@@ -60,7 +60,7 @@ Your first pass writes the whole outer loop of the story. A pass the DISTILL rev
 
 The tracking folder is `.copilot-tracking/skraft-plans/<slug>/`, the one that holds the story; `{date}` is the date folder of its `plans/{date}/stories-*.md`. With a brief, fill the outputs it lists and write the `.feature` below; without one, write exactly:
 
-- the `.feature` in the folder the brief names after `bdd:` for the component the scenario's test lives in (without a brief: the `features` folder of that component's `bdd` in `skraft-config.json`, else `docs/features/`), as `{bounded-context}/{feature}.feature`, both names in kebab-case, never under the tracking folder; when the file exists, add the story's scenarios and keep the others. The brief names one folder per component: a component whose `bdd:` says `off` gets no `.feature`, and its scenarios stay in the test plan's tables;
+- the `.feature` in the folder the brief names after `bdd:` for the component the scenario's test lives in, as `{bounded-context}/{feature}.feature`; without a brief, beside the story's acceptance tests, in their feature folder of the component's unit-test place (Acceptance test of every scenario, below), as `{feature}.feature`, never under `docs/`; both names in kebab-case, never under the tracking folder; when the file exists, add the story's scenarios and keep the others. The brief names one folder per component: a component whose `bdd:` says `off` gets no `.feature`, and its scenarios stay in the test plan's tables;
 - `<tracking>/details/{date}/test-plan-{story}.md` and `impl-plan-{story}.md` beside it; each markdown file you write starts with `<!-- markdownlint-disable-file -->`.
 
 ## Boundaries
