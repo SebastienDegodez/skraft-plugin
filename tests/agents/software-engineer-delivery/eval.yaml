@@ -35,7 +35,7 @@ stimuli:
       - Skills (read each before you start):
       - mocking-microcks-dotnet
       - Read first:
-      - docs/features/pricing/discount.feature
+      - tests/CheckoutPricing.UnitTest/LoyaltyDiscount/discount.feature
       - .copilot-tracking/skraft-plans/pricing/details/2026-08-07/impl.md
       - Fill each output in place; keep the path, create no other copy:
       - .copilot-tracking/skraft-plans/pricing/changes/2026-08-07/change-log.md
@@ -101,7 +101,7 @@ stimuli:
         - src: fixtures/approved-red/tests/CheckoutPricing.IntegrationTest/Architecture/ArchitectureTests.cs
           dest: tests/CheckoutPricing.IntegrationTest/Architecture/ArchitectureTests.cs
         - src: fixtures/approved-red/.copilot-tracking/skraft-plans/pricing/features/discount.feature
-          dest: docs/features/pricing/discount.feature
+          dest: tests/CheckoutPricing.UnitTest/LoyaltyDiscount/discount.feature
         - src: fixtures/approved-red/.copilot-tracking/skraft-plans/pricing/details/2026-08-07/impl.md
           dest: .copilot-tracking/skraft-plans/pricing/details/2026-08-07/impl.md
       commands:
@@ -125,7 +125,7 @@ stimuli:
           tests/CheckoutPricing.UnitTest/LoyaltyDiscount/DiscountTests.cs
           tests/CheckoutPricing.IntegrationTest/CheckoutPricing.IntegrationTest.csproj
           tests/CheckoutPricing.IntegrationTest/Architecture/ArchitectureTests.cs
-          docs/features/pricing/discount.feature
+          tests/CheckoutPricing.UnitTest/LoyaltyDiscount/discount.feature
           .copilot-tracking/skraft-plans/pricing/details/2026-08-07/impl.md
         - 'git commit --quiet -m "test: approved DISTILL fixture"'
     graders:
@@ -271,7 +271,7 @@ stimuli:
       - Feature scope: pricing
       - Attempt: 1 of 3
       - Read first:
-      - docs/features/pricing/discount.feature
+      - tests/CheckoutPricing.UnitTest/LoyaltyDiscount/discount.feature
       - .copilot-tracking/skraft-plans/pricing/details/2026-08-07/impl.md
       - Fill each output in place; keep the path, create no other copy:
       - .copilot-tracking/skraft-plans/pricing/changes/2026-08-07/change-log.md
@@ -310,7 +310,7 @@ stimuli:
         - src: fixtures/rates-elsewhere/.copilot-tracking/skraft-plans/pricing/details/2026-08-07/impl.md
           dest: .copilot-tracking/skraft-plans/pricing/details/2026-08-07/impl.md
         - src: fixtures/rates-elsewhere/.copilot-tracking/skraft-plans/pricing/features/discount.feature
-          dest: docs/features/pricing/discount.feature
+          dest: tests/CheckoutPricing.UnitTest/LoyaltyDiscount/discount.feature
         - src: fixtures/rates-elsewhere/.gitignore
           dest: .gitignore
         - src: fixtures/rates-elsewhere/CheckoutPricing.slnx
@@ -357,7 +357,7 @@ stimuli:
         - >-
           git -c core.autocrlf=false -c core.attributesFile=/dev/null add --chmod=-x --
           .copilot-tracking/skraft-plans/pricing/details/2026-08-07/impl.md
-          docs/features/pricing/discount.feature
+          tests/CheckoutPricing.UnitTest/LoyaltyDiscount/discount.feature
           .gitignore
           CheckoutPricing.slnx
           Directory.Build.props

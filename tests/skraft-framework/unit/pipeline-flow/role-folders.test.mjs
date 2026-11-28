@@ -17,31 +17,27 @@ const withoutDocsFolders = (options, script) => {
   return host
 }
 
-/** A component that keeps its scenarios in docs/features, as a repository that writes Gherkin names it. */
-const GHERKIN = Object.freeze({ ...API, bdd: [{ features: 'docs/features', steps: 'tests/Steps' }] })
-
-test('the engine creates the docs folders of a role that the repository does not have yet, each with an empty .gitkeep it commits alone before the agent starts, and leaves existing ones alone', async () => {
-  const host = withoutDocsFolders({ components: [GHERKIN] }, (it) => nominal(it, REFS_42))
+test('the engine creates the docs folders of a role that the repository does not have yet, each with an empty .gitkeep it commits alone before the agent starts, and leaves existing ones alone; the designer, whose scenarios sit beside their tests, asks for none', async () => {
+  const host = withoutDocsFolders({ components: [API] }, (it) => nominal(it, REFS_42))
 
   const outcome = await host.start({ story: { issue: 42, title: 'Pay by card' } })
 
   assert.equal(outcome.status, 'done')
   const kept = [...host.workspace.files.keys()].filter((path) => path.endsWith('/.gitkeep')).sort()
-  assert.deepEqual(kept, ['docs/adr/.gitkeep', 'docs/domain/event-model/.gitkeep', 'docs/features/.gitkeep'])
+  assert.deepEqual(kept, ['docs/adr/.gitkeep', 'docs/domain/event-model/.gitkeep'])
   assert.equal(host.workspace.files.get('docs/adr/.gitkeep'), '')
   assert.equal(host.workspace.files.get('docs/architecture/context-map.md'), '# Context map\n')
   assert.deepEqual(host.git.engineCommits, [
     { dir: '.', paths: ['docs/adr/.gitkeep', 'docs/domain/event-model/.gitkeep'], message: 'chore: create the folders solution-architect writes in\n\nRefs: #42' },
     { dir: '.', paths: ['docs/adr/adr-001-card-payment.md'], message: `docs(${SLUG}): design ${SLUG}\n\nRefs: #42` },
-    { dir: '.', paths: ['docs/features/.gitkeep'], message: 'chore: create the folders acceptance-designer writes in\n\nRefs: #42' },
   ])
   const started = host.events().filter((event) => event.type === 'step.started' && event.agent !== undefined)
   assert.deepEqual(started.map(({ step, heads }) => [step, heads]), [
     ['research', [{ repository: '.', sha: 'root-0', dirty: [] }]],
     ['design', [{ repository: '.', sha: 'root-1', dirty: [] }]],
-    ['distill', [{ repository: '.', sha: 'root-3', dirty: [] }]],
-    ['deliver', [{ repository: '.', sha: 'root-4', dirty: [] }]],
-    ['pr_writer', [{ repository: '.', sha: 'root-5', dirty: [] }]],
+    ['distill', [{ repository: '.', sha: 'root-2', dirty: [] }]],
+    ['deliver', [{ repository: '.', sha: 'root-3', dirty: [] }]],
+    ['pr_writer', [{ repository: '.', sha: 'root-4', dirty: [] }]],
   ])
 })
 
@@ -55,14 +51,4 @@ test('a folder of the role the machine cannot list gets no .gitkeep: the run ask
   assert.ok(outcome.reason.startsWith(waitingOnEnvironment('adr', UNLISTABLE_ADRS).split('\nThe run so far')[0]))
   assert.equal(host.workspace.files.has('docs/adr/.gitkeep'), false)
   assert.deepEqual(folderCommits(host), [['docs/domain/event-model/.gitkeep']])
-})
-
-test('a component that writes no Gherkin has no features folder created for it: the engine creates what its configuration names, and nothing else', async () => {
-  const host = withoutDocsFolders({ components: [{ ...API, bdd: false }] }, nominal)
-
-  const outcome = await host.start()
-
-  assert.equal(outcome.status, 'done', outcome.reason)
-  assert.deepEqual(folderCommits(host), [['docs/adr/.gitkeep', 'docs/domain/event-model/.gitkeep']], 'the architect still gets its folders; the designer asks for none')
-  assert.equal(host.workspace.files.has('docs/features/.gitkeep'), false)
 })

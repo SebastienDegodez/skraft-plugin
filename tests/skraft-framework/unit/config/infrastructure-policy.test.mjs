@@ -20,7 +20,7 @@ const policyOf = async (components) => (await doctorOn(components)).checks.filte
 /** Why the doctor refuses the configuration. */
 const refusalOf = async (components, layers) => (await doctorOn(components, layers)).checks.find(({ subject }) => subject === 'config').detail
 
-const component = (name, stack, more = {}) => ({ name, root: name, stack, bdd: false, commands: { test: 'x' }, ...more })
+const component = (name, stack, more = {}) => ({ name, root: name, stack, commands: { test: 'x' }, ...more })
 
 test('doctor shows the plugin\'s policy of each stack row by row: a back end mocks what it calls with Microcks, a React front end with MSW, each row with its tool and where it comes from', async () => {
   const lines = await policyOf([component('api', 'dotnet'), component('web', 'react')])
@@ -79,8 +79,17 @@ test('a row a component overrides in skraft-config.json says so, keeps the plugi
 test('a component that still names its test reports is refused like any unknown key: the engine reads no report', async () => {
   assert.equal(
     await refusalOf([component('api', 'dotnet', { testReports: ['reports/junit.xml'] })]),
-    'skraft-config.json is invalid: component api: unknown key testReports (allowed: name, root, stack, paths, commands, baseBranch, mocking, contractTesting, bdd, infrastructure)',
+    'skraft-config.json is invalid: component api: unknown key testReports (allowed: name, root, stack, paths, commands, baseBranch, mocking, contractTesting, infrastructure)',
   )
+})
+
+test('a component that still names where its Gherkin lives, or declines it, is refused: every component writes its scenarios beside their acceptance tests', async () => {
+  for (const bdd of [false, [{ runner: 'reqnroll', features: 'tests/Features', steps: 'tests/Steps' }]]) {
+    assert.equal(
+      await refusalOf([component('api', 'dotnet', { bdd })]),
+      'skraft-config.json is invalid: component api: bdd is gone; every component describes its behaviour in Gherkin, its scenarios beside their acceptance tests in its tests paths',
+    )
+  }
 })
 
 test('an infrastructure row is refused, naming the component, when it is no row of its stack, the external gateway mocking.strategy sets, no object, a stage the row has not or a mechanism no row runs on', async () => {

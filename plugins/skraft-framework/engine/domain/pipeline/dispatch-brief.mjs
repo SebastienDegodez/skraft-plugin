@@ -2,11 +2,9 @@ import { RESULT_SHAPE } from './agent-result.mjs'
 import { issueOf } from './commits.mjs'
 
 /**
- * @typedef {{ name: string, root: string, stack: string, mocking: string, contractTesting: boolean, bdd: BddPair[], test: string | null, gates: BriefGate[] }} BriefComponent
+ * @typedef {{ name: string, root: string, stack: string, mocking: string, contractTesting: boolean, test: string | null, gates: BriefGate[] }} BriefComponent
  *   gates: the gate commands of the component the agent runs before its result, in the order the
- *   developer lists them, mutation left out. bdd: where its scenarios and their bindings live,
- *   relative to its root; empty when its tests are written without Gherkin.
- * @typedef {import('../config/skraft-config.mjs').BddPair} BddPair
+ *   developer lists them, mutation left out.
  * @typedef {{ gate: string, line: string | null }} BriefGate
  *   line: the gate's command; null when the component names none, which the agent declares absent.
  * @typedef {{
@@ -216,14 +214,7 @@ const writablePaths = (allowed, components) => [
 ]
 
 /** @param {BriefComponent} component */
-const componentLine = ({ name, root, stack, mocking, contractTesting, bdd, test }) => `${name}: ${root} (${stack}), mocking: ${mocking}, contract testing: ${contractTesting ? 'on' : 'off'}, bdd: ${bddLine(bdd)}${test ? `, tests: ${test}` : ''}`
-
-/**
- * Where the component's scenarios go, as the agent that writes them reads it: the folder of each
- * pair and what binds it, so no agent has to guess a folder the engine already knows.
- * @param {BddPair[]} pairs
- */
-const bddLine = (pairs) => (pairs.length === 0 ? 'off' : pairs.map(({ features, steps }) => (steps === null ? features : `${features} → ${steps}`)).join(', '))
+const componentLine = ({ name, root, stack, mocking, contractTesting, test }) => `${name}: ${root} (${stack}), mocking: ${mocking}, contract testing: ${contractTesting ? 'on' : 'off'}${test ? `, tests: ${test}` : ''}`
 
 /** The commits whose gates the agent runs through the REPL, which the DELIVER review reads: a TDD cycle's. */
 const GATED = Object.freeze(['cycle'])

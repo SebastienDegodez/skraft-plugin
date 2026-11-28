@@ -23,23 +23,22 @@ const COMMANDS = {
 
 /**
  * Writes the command lines the developer confirms with `/skraft-init`, to each component of the
- * file that has none, and the answer about Gherkin when `bdd` is given.
- * @param {string} cwd @param {{ bdd?: boolean }} [answer]
+ * file that has none.
+ * @param {string} cwd
  */
-const answerAsTheSkillDoes = (cwd, { bdd } = {}) => {
+const answerAsTheSkillDoes = (cwd) => {
   const file = join(cwd, 'skraft-config.json')
   const config = readJson(file)
   for (const component of config.components) {
     component.commands = { ...COMMANDS[component.stack], ...component.commands }
-    if (bdd !== undefined) component.bdd = bdd
   }
   writeFileSync(file, `${JSON.stringify(config, null, 2)}\n`)
 }
 
-const initThenDoctor = async (cwd, env, add = [], { gherkin = 'declined' } = {}) => {
+const initThenDoctor = async (cwd, env, add = []) => {
   const init = await skraft(cwd, ['init', ...add.flatMap((folder) => ['--add', folder])], { env })
   assert.equal(init.status, 0, init.stderr)
-  answerAsTheSkillDoes(cwd, gherkin === 'declined' ? { bdd: false } : {})
+  answerAsTheSkillDoes(cwd)
   return { init, doctor: await skraft(cwd, ['doctor'], { env }) }
 }
 
@@ -55,33 +54,25 @@ for (const [fixture, stack, commands, paths] of [
   ['payment-fastapi', 'python', ['build', 'test'], { src: ['src/'], tests: ['tests/'] }],
   ['react', 'react', ['build', 'lint', 'test'], { src: ['src/'], tests: ['tests/'] }],
 ]) {
-  test(`skraft init then doctor on the ${fixture} fixture: the Gherkin nobody answered is what is left to do, and doctor passes once it is`, async (t) => {
+  test(`skraft init then doctor on the ${fixture} fixture: init writes no bdd, and doctor passes once the commands are answered`, async (t) => {
     const cwd = copyFixture(FIXTURES[fixture], join(tempFolder(t), fixture))
 
-    const { init, doctor } = await initThenDoctor(cwd, machine(t), [], { gherkin: 'unanswered' })
+    const { init, doctor } = await initThenDoctor(cwd, machine(t))
 
     const [component] = readJson(join(cwd, 'skraft-config.json')).components
     assert.deepEqual([component.name, component.root, component.stack, component.paths], [fixture, '.', stack, paths])
     assert.equal(init.stdout, `skraft-config.json: ${fixture} (${stack}, .)\n`)
-    assert.equal(component.bdd, undefined, 'the fixture holds no Gherkin, so init writes no pair and answers nothing')
-    assert.equal(doctor.status, 1, doctor.stdout)
+    assert.equal('bdd' in component, false, 'every component writes its scenarios beside their acceptance tests: there is nothing to answer')
+    assert.equal(doctor.status, 0, doctor.stdout)
     const lines = doctor.stdout.trim().split(/\r?\n/)
     assert.deepEqual(checksOf(lines).map((line) => line.split(': ')[0]), [
-      'ok    plugin', 'ok    node', 'ok    config', 'WARN  forge', ...commands.map((name) => `ok    ${fixture}/${name}`), `FAIL  ${fixture}/bdd`,
+      'ok    plugin', 'ok    node', 'ok    config', 'WARN  forge', ...commands.map((name) => `ok    ${fixture}/${name}`),
       ...Array.from({ length: stack === 'react' ? 3 : 4 }, () => 'ok    infrastructure'),
       'ok    models/claude-code', 'WARN  models/copilot', 'ok    vscode',
     ])
-    assert.match(checksOf(lines).find((line) => line.startsWith('FAIL')), /bdd: the component does not say whether it describes its behaviour in Gherkin; run \/skraft-init, or write "bdd" in skraft-config\.json$/)
-    assert.equal(lines.at(-1), 'skraft doctor: 1 checks failed')
+    assert.equal(lines.at(-1), `skraft doctor: no check failed, 2 with a warning`)
     assert.match(lines[0], /^ok {4}plugin: skraft \S+$/)
 
-    const file = join(cwd, 'skraft-config.json')
-    const answered = readJson(file)
-    answered.components[0].bdd = false
-    writeFileSync(file, `${JSON.stringify(answered, null, 2)}\n`)
-    const again = await skraft(cwd, ['doctor'], { env: machine(t) })
-    assert.equal(again.status, 0, again.stdout)
-    assert.equal(again.stdout.trim().split(/\r?\n/).at(-1), `skraft doctor: no check failed, 2 with a warning`)
   })
 }
 
@@ -91,7 +82,7 @@ test('init lists skraft-config.local.json in .gitignore, and doctor reads it and
   const home = join(root, 'home')
   const env = machine(t)
   assert.equal((await skraft(cwd, ['init'], { env, home })).status, 0)
-  answerAsTheSkillDoes(cwd, { bdd: false })
+  answerAsTheSkillDoes(cwd)
   assert.match(readFileSync(join(cwd, '.gitignore'), 'utf8'), /^skraft-config\.local\.json$/m)
   const configLine = async () => (await skraft(cwd, ['doctor'], { env, home })).stdout.split(/\r?\n/).find((line) => line.includes(' config: '))
 
@@ -123,7 +114,7 @@ test('doctor\'s tables align each column under its heading, a model list in its 
   const cwd = copyFixture(FIXTURES.payment, join(root, 'payment'))
   const env = machine(t)
   assert.equal((await skraft(cwd, ['init'], { env })).status, 0)
-  answerAsTheSkillDoes(cwd, { bdd: false })
+  answerAsTheSkillDoes(cwd)
   writeFileSync(join(cwd, 'skraft-config.local.json'), JSON.stringify({ models: { implementer: { copilot: { model: ['gpt-6.0', 'gpt-5.5'] } } }, assign: { agents: { 'business-alignment-lens': 'inherit' } } }))
 
   const lines = (await skraft(cwd, ['doctor'], { env })).stdout.split(/\r?\n/)
@@ -143,7 +134,7 @@ test('doctor warns of CLAUDE_CODE_EFFORT_LEVEL and of a ~/.copilot/settings.json
   const home = join(root, 'home')
   const env = machine(t)
   assert.equal((await skraft(cwd, ['init'], { env, home })).status, 0)
-  answerAsTheSkillDoes(cwd, { bdd: false })
+  answerAsTheSkillDoes(cwd)
   writeFileSync(join(cwd, 'skraft-config.local.json'), JSON.stringify({ models: { standard: { copilot: { model: 'gpt-5.5' } } } }))
   mkdirSync(join(home, '.copilot'), { recursive: true })
   const warnings = async (settings, more = {}) => {

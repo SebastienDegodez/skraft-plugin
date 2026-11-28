@@ -32,25 +32,6 @@
     }
   },
   "$defs": {
-    "innerFolder": {
-      "description": "A folder inside the component root: relative, never absolute, never leaving the root.",
-      "type": "string",
-      "allOf": [
-        {
-          "pattern": "\\S"
-        },
-        {
-          "not": {
-            "pattern": "^([\\\\/]|[A-Za-z]:)"
-          }
-        },
-        {
-          "not": {
-            "pattern": "^\\.\\."
-          }
-        }
-      ]
-    },
     "mechanism": {
       "description": "What a row of the infrastructure policy runs a dependency on in a test.",
       "enum": [
@@ -275,36 +256,6 @@
         },
         "contractTesting": {
           "type": "boolean"
-        },
-        "bdd": {
-          "description": "Where each runner of this component reads its scenarios and the definitions that bind them, one pair per runner; or false when its tests are written without Gherkin. An absent key, and a bare true, decide nothing: no folder is invented from the stack, so a run is refused until one of the two is written.",
-          "oneOf": [
-            {
-              "type": "boolean"
-            },
-            {
-              "type": "array",
-              "minItems": 1,
-              "items": {
-                "type": "object",
-                "properties": {
-                  "runner": {
-                    "type": "string"
-                  },
-                  "features": {
-                    "$ref": "#/$defs/innerFolder"
-                  },
-                  "steps": {
-                    "$ref": "#/$defs/innerFolder"
-                  }
-                },
-                "required": [
-                  "features"
-                ],
-                "additionalProperties": false
-              }
-            }
-          ]
         },
         "infrastructure": {
           "description": "The rows of the plugin's infrastructure policy this component's tests override, by dependency kind: entryPoint, internalGateway and clock for a back end, entryPoint, frontToBack and clock for React; each stage one of the mechanisms. externalGateway follows mocking.strategy.",

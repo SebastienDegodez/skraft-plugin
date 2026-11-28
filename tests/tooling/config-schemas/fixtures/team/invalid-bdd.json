@@ -1,0 +1,11 @@
+{
+  "components": [
+    {
+      "name": "batch",
+      "root": "services/batch",
+      "stack": "python",
+      "commands": { "test": "pytest -q" },
+      "bdd": false
+    }
+  ]
+}

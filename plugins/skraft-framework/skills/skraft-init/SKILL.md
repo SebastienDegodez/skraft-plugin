@@ -1,6 +1,6 @@
 ---
 name: skraft-init
-description: Use when the developer asks to initialise skraft in a working copy, when a run refuses to start because the configuration is incomplete, or when the developer asks to set up mutation testing (`/skraft-init mutation`). Detects the components, then settles with the developer the base branch, the gate commands, the publication consents, BDD per component and the model choice, and writes them to skraft-config.json so that no run has to ask; with the argument `mutation`, declares only each component's mutation command.
+description: Use when the developer asks to initialise skraft in a working copy, when a run refuses to start because the configuration is incomplete, or when the developer asks to set up mutation testing (`/skraft-init mutation`). Detects the components, then settles with the developer the base branch, the gate commands, the publication consents and the model choice, and writes them to skraft-config.json so that no run has to ask; with the argument `mutation`, declares only each component's mutation command.
 ---
 
 # skraft init
@@ -102,65 +102,7 @@ is not settled, and a run is refused until you ask again.
 
 A refusal is an answer: a run then publishes nothing and is not held up.
 
-## 5. BDD, per component
-
-The engine has already looked. Each component of the Configuration view carries two lists, and you
-read them instead of searching the disk yourself: `bddPaths`, the pairs its file names — empty when
-the file names none, since no stack decides them — and `bddFound`, the pairs the working copy
-actually holds, one per test project whose manifest names a BDD runner and whose folders hold both
-the `.feature` files and the bindings.
-
-Leave no component undecided: a component whose `bdd` says nothing, or says a bare `true`, refuses
-every run with `skraft is not initialised`, and `skraft doctor` fails on it.
-
-- **`bddFound` is not empty**: show those pairs, one line per pair, and ask the developer to confirm
-  them. Write them as `bdd` on a yes, and write a pair they correct as they give it. Say when they
-  differ from `bddPaths`, because that is the case where the file is wrong and nobody noticed.
-- **`bddFound` is empty and a test project names a BDD runner or holds a `.feature`**: the engine
-  found one half only. Ask where both folders are and write the pair. Never guess the missing one:
-  a folder the runner does not read holds scenarios nothing runs.
-- **Neither, and the component says nothing or `true`**: ask whether it describes its behaviour in
-  Gherkin. Declining writes `"bdd": false`. Accepting means naming the folders: ask for them and
-  write the pair. Never invent a folder from the stack — one nobody chose is one the runner may
-  never read, and a component holding several test projects would get a pair belonging to none of
-  them. This is the question a run is refused for until it is answered.
-- **The component writes Gherkin and runs none of it**: write the pair with `features` only. The
-  scenarios live there as the story's specification, and nothing is asked of them.
-
-One pair per runner: a definition of one pair binds no step of another, so a component holding
-several test projects carries several pairs.
-
-A pair is `{ "runner": "<runner>", "features": "<folder>", "steps": "<folder>" }`, both folders
-relative to the component root and inside it; `runner` may be left out, and `steps` too when
-nothing binds the scenarios. `bdd` is a list of pairs, or `false`.
-
-For new layouts, use `clean-architecture-testing`: executable scenarios and bindings belong
-to the unit-test suite, grouped by feature; integration tests, including the walking skeleton,
-use ordinary test code. Specification-only files use `docs/features/<context>/<feature>/`
-and a `features`-only entry. Never move an existing confirmed pair automatically.
-
-Before confirming an executable pair, check the runner's actual discovery configuration and
-run the selected scenarios with the developer's command:
-
-- Cucumber-JVM: classpath resource selector, Java glue package and discoverable JUnit runner;
-  a filesystem `steps` folder is not glue configuration.
-- pytest-bdd: collected `test_*.py` modules bind scenarios, and decorated steps are fixtures
-  in those modules, applicable `conftest.py` files or explicitly registered plugins. A
-  `steps` folder alone is not discovered.
-- behave: each selected feature root has its own `steps/` directory; pytest does not run it.
-  A wrapper command must invoke each independent behave root and propagate failures.
-
-Require executed scenario counts and resolved bindings, not just a successful process exit.
-Detection is a folder-name proposal, never proof that a runner executes those files.
-
-Every component leaves this step with a `bdd` list or `"bdd": false`, never with an absent key and
-never with a bare `true`: either of those is the state a run is refused for.
-
-Declining asks DISTILL for no `.feature`: the acceptance designer takes its scenarios from the test
-plan's `Scenario` column, and TDD runs as it always does. Accepting holds the component to its
-scenarios in full; it is not a bar that can be lowered later.
-
-## 6. The models
+## 5. The models
 
 Ask the developer to choose:
 
@@ -172,7 +114,7 @@ Ask the developer to choose:
 
 Never write a model name the developer did not choose.
 
-## 7. Before you stop
+## 6. Before you stop
 
 Run `<cli> doctor`. It refuses an invalid file and names every error; fix each one and run it
 again. Then tell the developer, in one line each:

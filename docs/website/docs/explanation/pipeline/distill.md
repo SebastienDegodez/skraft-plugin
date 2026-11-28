@@ -98,16 +98,13 @@ and a scenario missing now is a slice DELIVER cannot build later.
 
 ## Scenarios kept in the repository
 
-DISTILL writes its scenarios where the component's `bdd` says, as
-`<features folder>/<bounded-context>/<feature>.feature`, on the story's branch: the pull request shows them, and the next runs read them. When the component
-declares a Gherkin runner, each scenario's acceptance test is the binding of these files; either
-way it carries their values verbatim, and the `testability` lens checks it (T2).
+DISTILL writes its scenarios beside their acceptance tests, in the feature's folder of the
+component's unit-test place, where its stack's runner reads them, on the story's branch: the pull
+request shows them, and the next runs read them. Each scenario's acceptance test is the binding of
+these files; it carries their values verbatim, and the `testability` lens checks it (T2).
 
-A component says whether it describes its behaviour that way, with `bdd` in `skraft-config.json`
-([skraft-config.json](../../reference/skraft-config.md#component)). It declares a practice, not a
-bar: a component that leaves it on is held to its scenarios in full, and one that declines is
-asked for no `.feature` — DISTILL takes its scenarios from the test plan's `Scenario` column
-instead, and DELIVER's TDD runs exactly as it always does. An absent key means yes.
+Every component describes its behaviour that way: no key in `skraft-config.json` names the
+folders or turns the scenarios off. They are never written under `docs/`.
 
 ## What is not a scenario
 

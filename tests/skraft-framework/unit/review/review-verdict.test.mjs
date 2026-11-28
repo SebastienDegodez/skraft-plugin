@@ -119,7 +119,7 @@ test('a lens reads only its own inputs; the cold reader gets neither the story n
     '- Write no file, change nothing, start no agent.',
     ...answer('cold-reader'),
   ].join('\n'))
-  const KIND = { 'Review context (story, project rules, who wrote which document)': 'overview', 'Documents of this phase': 'outputs', 'Documents of the story and of the other phases': 'context', 'Paths those changes touch (a path with no section in the patch is a new file': 'files', 'Components (stack, mocking strategy, contract testing, BDD, gates with a traced run)': 'components', 'Trace of each delivering step (its runs.jsonl verified or invalid, with the reason code)': 'trace' }
+  const KIND = { 'Review context (story, project rules, who wrote which document)': 'overview', 'Documents of this phase': 'outputs', 'Documents of the story and of the other phases': 'context', 'Paths those changes touch (a path with no section in the patch is a new file': 'files', 'Components (stack, mocking strategy, contract testing, gates with a traced run)': 'components', 'Trace of each delivering step (its runs.jsonl verified or invalid, with the reason code)': 'trace' }
   const kinds = (dispatch) => [...new Set(dispatch.prompt.split('\n').filter((line) => /^  - .+: \//.test(line)).map((line) => line.slice(4, line.indexOf(':'))).map((title) => KIND[title] ?? 'patch'))]
   assert.deepEqual(Object.fromEntries(host.agentRunner.reviewed().map((dispatch) => [dispatch.agent, kinds(dispatch)])), {
     'consistency-lens': ['overview', 'outputs', 'context', 'patch', 'files'],
@@ -198,11 +198,11 @@ test('a lens whose trigger matches a changed path or an added line runs with the
 
   assert.deepEqual(host.agentRunner.batches.at(-1).map(({ agent: id }) => id), ['test-integrity-lens', 'architecture-boundaries-lens', 'cold-reader-lens', 'quality-gates-lens', 'mock-fidelity-lens'])
   const mocks = host.agentRunner.batches.at(-1).at(-1).prompt
-  assert.ok(mocks.includes(`  - Components (stack, mocking strategy, contract testing, BDD, gates with a traced run): ${TRACKING}/reviews/deliver_review-1/components.json`), mocks)
-  assert.deepEqual(JSON.parse(await host.tracking.read(SLUG, 'reviews/deliver_review-1/components.json')), [{ name: 'api', root: '.', stack: 'dotnet', mocking: { strategy: 'inprocess' }, contractTesting: false, bdd: false, e2e: false, gates: ['build', 'format', 'lint', 'test', 'architecture', 'coverage'] }])
+  assert.ok(mocks.includes(`  - Components (stack, mocking strategy, contract testing, gates with a traced run): ${TRACKING}/reviews/deliver_review-1/components.json`), mocks)
+  assert.deepEqual(JSON.parse(await host.tracking.read(SLUG, 'reviews/deliver_review-1/components.json')), [{ name: 'api', root: '.', stack: 'dotnet', mocking: { strategy: 'inprocess' }, contractTesting: false, e2e: false, gates: ['build', 'format', 'lint', 'test', 'architecture', 'coverage'] }])
 
-  const web = { ...API, name: 'web', root: 'web', bdd: false, paths: { src: ['src'], tests: ['tests'] }, commands: { ...API.commands, e2e: 'npx playwright test' } }
-  const contracts = scripted({ components: [{ ...API, mocking: undefined, contractTesting: true, bdd: [{ features: 'docs/features', steps: 'tests/Steps' }], commands: { architecture: 'dotnet test --filter Architecture', ...API.commands } }, web] }, (it) => [
+  const web = { ...API, name: 'web', root: 'web', paths: { src: ['src'], tests: ['tests'] }, commands: { ...API.commands, e2e: 'npx playwright test' } }
+  const contracts = scripted({ components: [{ ...API, mocking: undefined, contractTesting: true, commands: { architecture: 'dotnet test --filter Architecture', ...API.commands } }, web] }, (it) => [
     ...nominal(it).slice(0, 3),
     agent({ work: ({ git }) => {
       git.removes('src/Checkout.cs', 'var server = WireMockServer.Start();')
@@ -212,8 +212,8 @@ test('a lens whose trigger matches a changed path or an added line runs with the
   await contracts.start()
   assert.deepEqual(contracts.agentRunner.batches.at(-1).map(({ agent: id }) => id), ['test-integrity-lens', 'architecture-boundaries-lens', 'cold-reader-lens', 'quality-gates-lens', 'contract-fidelity-lens'])
   assert.deepEqual(JSON.parse(await contracts.tracking.read(SLUG, 'reviews/deliver_review-1/components.json')), [
-    { name: 'api', root: '.', stack: 'dotnet', mocking: { strategy: 'microcks' }, contractTesting: true, bdd: true, e2e: false, gates: ['build', 'format', 'lint', 'test', 'architecture', 'coverage'] },
-    { name: 'web', root: 'web', stack: 'dotnet', mocking: { strategy: 'inprocess' }, contractTesting: false, bdd: false, e2e: true, gates: ['build', 'format', 'lint', 'test', 'architecture', 'coverage'] },
+    { name: 'api', root: '.', stack: 'dotnet', mocking: { strategy: 'microcks' }, contractTesting: true, e2e: false, gates: ['build', 'format', 'lint', 'test', 'architecture', 'coverage'] },
+    { name: 'web', root: 'web', stack: 'dotnet', mocking: { strategy: 'inprocess' }, contractTesting: false, e2e: true, gates: ['build', 'format', 'lint', 'test', 'architecture', 'coverage'] },
   ])
   assert.deepEqual(JSON.parse(await contracts.tracking.read(SLUG, 'reviews/design_review-1/components.json'))[0].gates, [])
 })
@@ -233,9 +233,9 @@ test('a lens runs on the trigger its node names, whichever lens it is: none runs
 test('a blind lens reads the changes without the decision records and design documents of the run: no ADR, no supersession registry, no context map, event model or scenario', async () => {
   const records = ['docs/adr/adr-001-card-payment.md', 'docs/adr/supersessions.md']
   const designs = ['docs/architecture/context-map.md', 'docs/architecture/payment.md', 'docs/domain/event-model/payment.md']
-  const scenarios = ['tests/Features/payment/pay-by-card.feature', 'specs/pay-later.feature']
+  const scenarios = ['tests/Features/payment/pay-by-card.feature', 'tests/Specs/pay-later.feature']
   const CODE_BEHIND = 'tests/Acceptance/PayByCard.feature.cs'
-  const host = scripted({ components: [{ ...API, bdd: [{ features: 'tests/Features', steps: 'tests/Steps' }, { features: 'specs' }] }] }, (it) => [
+  const host = scripted({ components: [{ ...API }] }, (it) => [
     agent()(it),
     agent({ work: ({ git }) => git.commit('docs(checkout): ADR and design of the card payment', [...records, ...designs]) })(it),
     agent({ work: ({ git }) => git.commit('test(checkout): acceptance of the card payment', ['tests/Acceptance/CheckoutAcceptanceTests.cs', CODE_BEHIND, ...scenarios]) })(it),
@@ -858,7 +858,7 @@ test('an instruction at a review ceiling sends the producer every finding left, 
 })
 
 test('the changes of a component in a neighbour repository are read from that repository, each repository once, its paths rebased whole', async () => {
-  const WEB = { name: 'web', root: '../web', stack: 'react', bdd: false, paths: { src: ['src'], tests: ['src'] }, commands: { build: 'npm run build', test: 'npx vitest run' } }
+  const WEB = { name: 'web', root: '../web', stack: 'react', paths: { src: ['src'], tests: ['src'] }, commands: { build: 'npm run build', test: 'npx vitest run' } }
   const git = new InMemoryGit({ repositories: { '.': { mergeBases: { main: 'root-0' } }, '../web': { mergeBases: { main: 'up-web-0' } } } })
   git.patched('../web/src/App.tsx', ['--- a/src/App.tsx', '+++ b/src/App.tsx'])
   git.adds('../web/src/App.tsx', 'export const App = () => null')

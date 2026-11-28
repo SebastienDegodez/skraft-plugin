@@ -97,7 +97,8 @@ docs/website/      ← handbook (Docusaurus): book.yml (structure contract), doc
 - State lives in `.copilot-tracking/skraft-plans/<slug>/`; `events.jsonl` (hash-chained)
   replaces `state.json`; `.active-slug` is mandatory and never guessed.
 - Developer configuration is `skraft-config.json` with components (root, stack, paths,
-  commands, mocking, contractTesting, bdd). The engine holds no command line of any stack: every command is the developer's. Quality thresholds are not configurable.
+  commands, mocking, contractTesting). Every component writes its scenarios in Gherkin, beside
+  their acceptance tests in its tests paths: no key names their folders or turns them off. The engine holds no command line of any stack: every command is the developer's. Quality thresholds are not configurable.
 - The workflow is a DOT graph shipped in the plugin and copied into a repo with
   `skraft workflow eject`.
 

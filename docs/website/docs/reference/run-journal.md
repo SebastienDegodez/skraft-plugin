@@ -41,7 +41,7 @@ Some documents belong to the repository, not to the run. The phase writes them u
 | context map, tactical design | DESIGN | `docs/architecture/context-map.md`, `docs/architecture/{bounded-context}.md` |
 | event model | DESIGN | `docs/domain/event-model/{bounded-context}.md` |
 | ADRs, decision index, supersession registry | DESIGN | `docs/adr/` |
-| Gherkin scenarios, not executable | DISTILL | `{features folder}/{bounded-context}/{feature}.feature` |
+| Gherkin scenarios | DISTILL | the feature's folder of the component's unit-test place, beside their acceptance tests |
 
 The research document, the consistency matrix, the supersession plan, the test plan, the impl plan, the change log, the pull request prose, the journal and the reports stay in the tracking folder. RESEARCH and DESIGN read `docs/` first and complete a file rather than rewrite it (instructions to the agents, not checks). The engine checks the consistency matrix's `docs-relied-on:` line (at least one existing file of `docs/adr`, `docs/architecture`, `docs/domain/event-model` or `docs/features`, or a `.feature`) and the write scope of each phase. `cold-reader` reads neither the ADRs nor these files. `events.jsonl` lines are only appended; a published ADR is never edited, a new ADR supersedes it.
 
@@ -117,7 +117,7 @@ The commands, the mod and the workflow return a **status** (`refused`: nothing w
 | Status | Code | When |
 | --- | --- | --- |
 | `refused` | `invalid-slug`, `invalid-base`, `invalid-args` | the slug is not kebab-case, `--base` is not a git ref, the arguments are unknown |
-| `refused` | `config-invalid`, `configuration-incomplete`, `bdd-unbound` | `skraft-config.json` is invalid, a consent is unanswered, a `bdd` runner reads a folder that does not exist |
+| `refused` | `config-invalid`, `configuration-incomplete` | `skraft-config.json` is invalid, a consent is unanswered |
 | `refused` | `forge-unreachable`, `base-unresolved`, `source-control-unavailable` | the forge, the merge base or Git cannot be reached |
 | `refused` | `no-active-pipeline`, `slug-mismatch`, `not-initialised` | no valid `.active-slug`, another slug asked, no journal |
 | `refused` | `pipeline-locked`, `lock-unavailable`, `journal-unverifiable` | another session drives the run, `.lock` cannot be written, the signature cannot be verified |

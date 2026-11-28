@@ -23,7 +23,6 @@ number of attempts, the verdicts, the gates and their thresholds.
 | A review's lenses | `.skraft/pipeline.skraft.dot`, `.skraft/review.skraft.dot` | [Add a lens to a review](../how-to/customise-review.md) |
 | Agents and questions of your repository | `.skraft/pipeline.skraft.dot` | [The DOT workflow](../reference/workflow-dot.mdx) |
 | Publishing the pull request and screenshots | `publish` | [Publish a run's pull request](../how-to/publish-pull-request.md) |
-| Whether a component describes its behaviour in Gherkin | `bdd` | [Configure the components](../how-to/configure-components.md) |
 
 What cannot be tuned, and why:
 
@@ -53,7 +52,6 @@ command that runs and proves nothing.
 | Remove the `adr` ask node | Human ratification of the ADRs, which stay `Proposed` | `skraft workflow diff` shows the node gone |
 | Remove the `scenario_review` ask node | A human's reading of the scenarios, the walking skeleton and S1's acceptance test before DELIVER builds them | `skraft workflow diff` shows the node gone |
 | Run the walking skeleton's entry point or internal gateways in memory (`infrastructure`) | The integration proof of the story: the walking skeleton no longer reaches a real entry point or database | `skraft doctor` prints the row with `source skraft-config.json` |
-| Set a component to `bdd: false` | The business-readable specification of that component: DISTILL is asked for no `.feature`, so its acceptance tests no longer carry the verbatim values of a scenario a domain expert can read | No `.feature` written for its features, and the test plan's `Feature File` column all dashes |
 | Edit `events.jsonl` by hand to unblock a run | The journal as evidence: the run is blocked with `journal-tampered` | [Resume or unblock a run](../how-to/resume-a-run.mdx) |
 
 Before you reduce a control, write the reason down where the team will read it: the pull request's

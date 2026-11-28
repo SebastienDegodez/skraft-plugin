@@ -321,7 +321,7 @@ const componentsOf = ({ inputs }) => {
 }
 
 /** @param {NonNullable<ReviewInputs['components']>[number]} component */
-const describedComponent = ({ name, root, stack, mocking, contractTesting, bdd, commands, gates }) => ({ name, root, stack, mocking, contractTesting, bdd, e2e: 'e2e' in commands, gates })
+const describedComponent = ({ name, root, stack, mocking, contractTesting, commands, gates }) => ({ name, root, stack, mocking, contractTesting, e2e: 'e2e' in commands, gates })
 
 /** Whether the review is a run's DELIVER review, the one bound to the delivery's trace. @param {Review} review */
 const delivers = ({ inputs }) => inputs.trace !== undefined
