@@ -3,6 +3,12 @@
 Toutes les modifications notables de ce projet sont documentées ici.
 Format basé sur [Conventional Commits](https://www.conventionalcommits.org/) — versionnage [SemVer](https://semver.org/).
 
+## [2.0.0-alpha.115](https://github.com/SebastienDegodez/skraft-plugin/compare/v2.0.0-alpha.114...v2.0.0-alpha.115) (2026-11-29)
+
+### ⚡ Performance
+
+* **skraft-framework:** each DISTILL lens loads the shared criteria and a skill of its own gates ([#659](https://github.com/SebastienDegodez/skraft-plugin/issues/659)) ([d7cc9c4](https://github.com/SebastienDegodez/skraft-plugin/commit/d7cc9c40d2309d41b4ebe2cc4150c8ca750b4845)), closes [#543](https://github.com/SebastienDegodez/skraft-plugin/issues/543)
+
 ## [2.0.0-alpha.114](https://github.com/SebastienDegodez/skraft-plugin/compare/v2.0.0-alpha.113...v2.0.0-alpha.114) (2026-11-27)
 
 ### ✨ Features
