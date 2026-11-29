@@ -227,24 +227,99 @@ gh aw add SebastienDegodez/skraft-plugin/plugins/skraft-backlog@v<version>
 Il a besoin du secret `COPILOT_GITHUB_TOKEN` de GitHub Agentic Workflows, et crée le label
 `skraft:prd-slicer`.
 
-1. Ouvrez une issue pour le PRD et ajoutez le label `skraft:prd-slicer`. Une réaction 👀 indique
-   que le run l'a prise. Le PRD est retrouvé depuis l'issue : un fichier, un lien, un nom de
-   fichier ou un `prd_id` qu'elle mentionne ; sinon le seul PRD du dépôt ; sinon le plus proche
-   du titre de l'issue, à confirmer ; sinon le corps de l'issue lui-même s'il porte des exigences
-   (`FR-001: …`). Le PRD n'est jamais réécrit.
+1. Ouvrez une issue pour le PRD et ajoutez le label `skraft:prd-slicer` (ou lancez-le à la main,
+   plus bas). Une réaction 👀 indique que le run l'a prise. Le PRD est retrouvé depuis l'issue :
+   un fichier, un lien, un nom de fichier ou un `prd_id` qu'elle mentionne ; sinon le seul PRD du
+   dépôt ; sinon le plus proche du titre de l'issue, à confirmer ; sinon le corps de l'issue
+   lui-même s'il porte des exigences (`FR-001: …`). Le PRD n'est jamais réécrit.
 2. Un seul commentaire pose toutes les questions de cadrage, options en lettres, recommandation
    marquée ★. Répondez en un seul commentaire — `1B 2A 3C` — et ajoutez librement du contexte en
    prose : il est lu comme `notes`, et les fichiers que les commentaires lient (documents, images)
    comme `context`.
-3. Un dernier commentaire propose les epics, leurs stories, les milestones, ce qui est différé et
-   les décisions. Commentez ce qu'il faut changer et le découpage est refait ; commentez
-   `/skraft accept` et les issues sont créées (sous-issues, liens blocked-by, milestones), puis
-   l'issue du PRD est fermée.
+3. Un commentaire propose **les épics seules** : ce que chacune couvre, les jalons, ce qui est
+   différé et les décisions. Commentez ce qu'il faut changer et les épics sont refaites ;
+   commentez `/skraft accept` pour les valider.
+4. Les stories sont ensuite découpées **une épic par run**, chaque run dans une session neuve : un
+   commentaire propose les stories de la première épic. Commentez ce qu'il faut changer et cette
+   épic est redécoupée ; commentez `/skraft accept` et ses issues sont créées (sous-issues, liens
+   blocked-by, jalons).
+5. Commentez `/skraft next` pour découper l'épic suivante, ou `/skraft next EP-003` pour en
+   choisir une. Une story publiée par une épic précédente compte comme prête. Après la dernière
+   épic, l'issue du PRD est fermée.
 
-Entre deux runs, les fichiers du run sont gardés sur la branche `skraft/prd-slicer-state`, un
-dossier par issue. Le workflow lance le workflow dynamique skraft-prd-backlog sans interface
+```mermaid
+flowchart LR
+  L["label ou<br/>lancement manuel"] --> Q[questions]
+  Q -- "1B 2A" --> E[épics]
+  E -- "/skraft accept" --> S["stories<br/>d'une épic"]
+  S -- "/skraft accept" --> P[issues créées]
+  P -- "/skraft next" --> S
+  P -- dernière épic --> C[issue du PRD fermée]
+```
+
+Une épic ne peut pas publier plus de **25 stories** : au-delà, la proposition n'offre pas
+`/skraft accept` et demande comment scinder l'épic.
+
+**Lancer à la main.** Lancez le workflow depuis l'onglet **Actions** (ou
+`gh aw run skraft-prd-slicer`) avec `issue_number`, `action` (`start`, `answer`, `accept`,
+`next`) et, pour `next`, `epic`.
+
+**État.** Entre deux runs, les fichiers du run sont gardés sur la branche
+`skraft/prd-slicer-state`, un dossier par issue : le cadrage, la carte des épics, les épics déjà
+publiées. Le workflow lance le workflow dynamique skraft-prd-backlog sans interface
 (`copilot workflow run`) ; son agent ne fait que poster les commentaires, et les issues sont
 créées par un job safe-output avec le publieur skraft, sans doublon.
+
+### Sur GitHub Enterprise
+
+Le workflow tient en deux fichiers : `skraft-prd-slicer.md` (déclencheurs, filtre, moteur)
+importe `shared/skraft-prd-slicer-core.md` (étapes, safe outputs, prompt, skills épinglées).
+gh-aw n'a pas d'`extends` : on l'adapte en écrivant son propre petit workflow qui importe le
+composant partagé.
+
+| Où vit le dépôt | Quoi faire |
+|---|---|
+| github.com, Enterprise Cloud compris | rien |
+| Enterprise Cloud avec résidence des données (`*.ghe.com`) | rien pour `gh` : gh-aw pose `GH_HOST` ; vérifiez le point d'accès Copilot de votre entreprise |
+| Enterprise Server (votre propre hôte) | votre propre workflow, ci-dessous |
+
+Sur GitHub Enterprise Server :
+
+1. Activez une fois le mode de compatibilité : `gh aw init` détecte le serveur et écrit
+   `{ "ghes": true }` dans `.github/workflows/aw.json`.
+2. Runners : auto-hébergés, Docker disponible, Actions Runner 2.327.1 ou plus récent.
+3. Copilot : GitHub Connect activé, licences Copilot, sortie HTTPS vers `api.githubcopilot.com`
+   et `api.enterprise.githubcopilot.com`.
+4. Copiez `skraft-prd-slicer.md` dans `.github/workflows/`, puis changez seulement le moteur, le
+   réseau et l'import :
+
+   ```yaml
+   engine:
+     id: copilot
+     api-target: api.enterprise.githubcopilot.com
+   network:
+     allowed: [defaults, api.enterprise.githubcopilot.com]
+   imports:
+     - uses: SebastienDegodez/skraft-plugin/plugins/skraft-backlog/workflows/shared/skraft-prd-slicer-core.md@v<version>
+       with:
+         skraft-server-url: https://github.com     # ou le serveur de votre miroir interne
+         skraft-repository: SebastienDegodez/skraft-plugin
+   ```
+
+   Avec un miroir interne de skraft (tags gardés), pointez aussi le checkout du filtre vers lui
+   (`github-server-url`, `repository`). Les skills skraft sont installées par APM depuis
+   github.com.
+5. `gh aw compile skraft-prd-slicer`.
+
+Le script du slicer pose lui-même `GH_HOST` et `GH_ENTERPRISE_TOKEN` d'après le serveur du run :
+`gh` parle à votre serveur, pas à github.com.
+
+### Sur Azure DevOps
+
+Il n'y a pas de déclenchement depuis un commentaire de work item : il faudrait un service hook
+vers un webhook. Découpez à la main, depuis un terminal,
+[une épic par session](#4-laisser-écrire-et-relire-les-stories) : le même run publie dans
+[Azure Boards](#publier-dans-azure-devops-boards).
 
 ## Dépannage
 

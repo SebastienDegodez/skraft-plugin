@@ -35,9 +35,12 @@ const stamped = [
   ['plugins/skraft-backlog/workflows/skraft-refine.md', /SKRAFT_BACKLOG_VERSION: "[^"]*"/, `SKRAFT_BACKLOG_VERSION: "${version}"`],
   // The skills the workflow installs, pinned to the release tag that ships this workflow.
   ['plugins/skraft-backlog/workflows/skraft-refine.md', /(\/plugins\/skraft-backlog\/skills\/[\w-]+)#v[^\s]+/g, `$1#v${version}`],
-  // skraft-prd-slicer: the skills it installs and the release it checks out.
-  ['plugins/skraft-backlog/workflows/skraft-prd-slicer.md', /(\/plugins\/skraft-backlog\/skills\/[\w-]+)#v[^\s]+/g, `$1#v${version}`],
+  // skraft-prd-slicer: the release its gate checks out; its shared component: the skills it
+  // installs and the release it checks out.
   ['plugins/skraft-backlog/workflows/skraft-prd-slicer.md', /ref: v\d[^\s]*/g, `ref: v${version}`],
+  ['plugins/skraft-backlog/workflows/shared/skraft-prd-slicer-core.md', /(\/plugins\/skraft-backlog\/skills\/[\w-]+)#v[^\s]+/g, `$1#v${version}`],
+  ['plugins/skraft-backlog/workflows/shared/skraft-prd-slicer-core.md', /ref: v\d[^\s]*/g, `ref: v${version}`],
+  ['plugins/skraft-backlog/workflows/shared/skraft-prd-slicer-core.md', /(skraft-prd-slicer-core\.md)@v[^\s]+/g, `$1@v${version}`],
 ];
 
 for (const [rel, pattern, replacement] of stamped) {

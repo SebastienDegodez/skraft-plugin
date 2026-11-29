@@ -11,8 +11,6 @@ includes:
 resources:
   - source: workflows/shared/skraft-refine-marker.mjs
     destination: .github/workflows/shared/skraft-refine-marker.mjs
-  - source: workflows/shared/skraft-prd-slicer.mjs
-    destination: .github/workflows/shared/skraft-prd-slicer.mjs
 config:
   - type: repo-label
     name: skraft-refine

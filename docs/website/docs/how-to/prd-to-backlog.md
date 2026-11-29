@@ -224,21 +224,92 @@ gh aw add SebastienDegodez/skraft-plugin/plugins/skraft-backlog@v<version>
 It needs the `COPILOT_GITHUB_TOKEN` secret of GitHub Agentic Workflows, and creates the
 `skraft:prd-slicer` label.
 
-1. Open an issue for the PRD and add the label `skraft:prd-slicer`. A 👀 reaction says the run
-   took it. The PRD is found from the issue: a file, link, file name or `prd_id` it mentions;
-   else the only PRD of the repository; else the closest to the issue's title, to confirm; else
-   the issue body itself when it carries requirements (`FR-001: …`). The PRD is never rewritten.
+1. Open an issue for the PRD and add the label `skraft:prd-slicer` (or start it by hand, below).
+   A 👀 reaction says the run took it. The PRD is found from the issue: a file, link, file name
+   or `prd_id` it mentions; else the only PRD of the repository; else the closest to the issue's
+   title, to confirm; else the issue body itself when it carries requirements (`FR-001: …`). The
+   PRD is never rewritten.
 2. One comment asks every framing question, options lettered, the recommendation marked ★.
    Answer in one comment — `1B 2A 3C` — and add any context in prose: it is read as `notes`, and
    the files the comments link (documents, images) as `context`.
-3. A last comment proposes the epics, their stories, the milestones, what is deferred and the
-   decisions. Comment what to change and the slicing is redone; comment `/skraft accept` and the
-   issues are created (sub-issues, blocked-by links, milestones), then the PRD issue is closed.
+3. A comment proposes the **epics only**: what each covers, the milestones, what is deferred and
+   the decisions. Comment what to change and the epics are redone; comment `/skraft accept` to
+   validate them.
+4. The stories are then cut **one epic per run**, each run in a fresh session: a comment proposes
+   the stories of the first epic. Comment what to change and that epic is cut again; comment
+   `/skraft accept` and its issues are created (sub-issues, blocked-by links, milestones).
+5. Comment `/skraft next` to cut the next epic, or `/skraft next EP-003` to pick one. A story
+   an earlier epic published counts as ready. After the last epic, the PRD issue is closed.
 
-Between two runs the run's files are kept on the branch `skraft/prd-slicer-state`, one folder
-per issue. The workflow runs the skraft-prd-backlog dynamic workflow headless
-(`copilot workflow run`); its agent only posts the comments, and the issues are created by a
-safe-output job with the skraft publisher, nothing twice.
+```mermaid
+flowchart LR
+  L["label or<br/>manual run"] --> Q[questions]
+  Q -- "1B 2A" --> E[epics]
+  E -- "/skraft accept" --> S["stories of<br/>one epic"]
+  S -- "/skraft accept" --> P[issues created]
+  P -- "/skraft next" --> S
+  P -- last epic --> C[PRD issue closed]
+```
+
+An epic may not publish more than **25 stories**: past that, the proposal does not offer
+`/skraft accept` and asks how to split the epic.
+
+**Start it by hand.** Run the workflow from the **Actions** tab (or `gh aw run skraft-prd-slicer`)
+with `issue_number`, `action` (`start`, `answer`, `accept`, `next`) and, for `next`, `epic`.
+
+**State.** Between two runs the run's files are kept on the branch `skraft/prd-slicer-state`, one
+folder per issue: the framing, the epic map, the epics already published. The workflow runs the
+skraft-prd-backlog dynamic workflow headless (`copilot workflow run`); its agent only posts the
+comments, and the issues are created by a safe-output job with the skraft publisher, nothing twice.
+
+### On GitHub Enterprise
+
+The workflow is two files: `skraft-prd-slicer.md` (triggers, gate, engine) imports
+`shared/skraft-prd-slicer-core.md` (steps, safe outputs, prompt, pinned skills). gh-aw has no
+`extends`: you adapt it by writing your own small workflow that imports the shared component.
+
+| Where the repository lives | What to do |
+|---|---|
+| github.com, Enterprise Cloud included | nothing |
+| Enterprise Cloud with data residency (`*.ghe.com`) | nothing for `gh`: gh-aw sets `GH_HOST`; check the Copilot endpoint of your enterprise |
+| Enterprise Server (your own host) | your own workflow, below |
+
+On GitHub Enterprise Server:
+
+1. Turn on the compatibility mode once: `gh aw init` detects the server and writes
+   `{ "ghes": true }` to `.github/workflows/aw.json`.
+2. Runners: self-hosted, Docker available, Actions Runner 2.327.1 or later.
+3. Copilot: GitHub Connect on, Copilot licences, outbound HTTPS to `api.githubcopilot.com` and
+   `api.enterprise.githubcopilot.com`.
+4. Copy `skraft-prd-slicer.md` into `.github/workflows/`, then change only the engine, the
+   network and the import:
+
+   ```yaml
+   engine:
+     id: copilot
+     api-target: api.enterprise.githubcopilot.com
+   network:
+     allowed: [defaults, api.enterprise.githubcopilot.com]
+   imports:
+     - uses: SebastienDegodez/skraft-plugin/plugins/skraft-backlog/workflows/shared/skraft-prd-slicer-core.md@v<version>
+       with:
+         skraft-server-url: https://github.com     # or the server of your internal mirror
+         skraft-repository: SebastienDegodez/skraft-plugin
+   ```
+
+   With an internal mirror of skraft (tags kept), point the gate's checkout to it too
+   (`github-server-url`, `repository`). The skraft skills are installed by APM from github.com.
+5. `gh aw compile skraft-prd-slicer`.
+
+The slicer script sets `GH_HOST` and `GH_ENTERPRISE_TOKEN` itself from the server the run is on,
+so `gh` talks to your server, not to github.com.
+
+### On Azure DevOps
+
+There is no trigger from a work item comment: it would need a service hook towards a webhook.
+Slice by hand, from a terminal,
+[one epic per session](#4-let-the-stories-be-written-and-reviewed): the same run publishes to
+[Azure Boards](#publish-to-azure-devops-boards).
 
 ## Troubleshooting
 
