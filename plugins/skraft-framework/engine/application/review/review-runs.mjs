@@ -321,7 +321,7 @@ const componentsOf = ({ inputs }) => {
 }
 
 /** @param {NonNullable<ReviewInputs['components']>[number]} component */
-const describedComponent = ({ name, root, stack, mocking, contractTesting, bdd, commands, gates }) => ({ name, root, stack, mocking, contractTesting, bdd, e2e: 'e2e' in commands, gates })
+const describedComponent = ({ name, root, stack, mocking, contractTesting, commands, gates }) => ({ name, root, stack, mocking, contractTesting, e2e: 'e2e' in commands, gates })
 
 /** Whether the review is a run's DELIVER review, the one bound to the delivery's trace. @param {Review} review */
 const delivers = ({ inputs }) => inputs.trace !== undefined
@@ -576,7 +576,7 @@ const lensDispatch = ({ deps, slug, sources, step, assignments, inputs: given, r
   agent: lens.agent,
   source: sources[lens.agent],
   label: reviewLabel({ slug, step: step.node.id, visit: step.visit, what: lens.id, attempt }),
-  prompt: composeLensBrief({ lens, phase: step.phase, slug, story: given.story, inputs: located(deps, slug, inputs), skills: pathsOf(skills), known, unchanged, retry, baseRules: rulesBrief ?? null, instructions: humanInstructions(step) }),
+  prompt: composeLensBrief({ lens, phase: step.phase, slug, story: given.story, inputs: located(deps, slug, inputs), known, unchanged, retry, baseRules: rulesBrief ?? null, instructions: humanInstructions(step) }),
   ...modelOf(assignments.lenses[lens.agent]),
 })
 

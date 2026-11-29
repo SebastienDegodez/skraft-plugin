@@ -147,27 +147,16 @@ version changes. `paths` is also the **write scope** of DELIVER: the software en
 `web/test`. `skraft init` also added `skraft-config.local.json`, your personal layer, to
 `.gitignore`.
 
-Three answers are yours to give, and `skraft init` writes none. The first is the commands: the
+Two answers are yours to give, and `skraft init` writes neither. The first is the commands: the
 engineer runs the ones you write, so give `web` its test command, the script of `web/package.json`:
 
 ```json title="skraft-config.json"
       "commands": { "test": "npm test" }
 ```
 
-A command is run from the component's root. The second is Gherkin: it detects
-the folders a runner reads when a project has them, and this one has none, so say that the tests
-are written without it:
+A command is run from the component's root.
 
-```json title="skraft-config.json"
-      "stack": "javascript",
-      "bdd": false,
-```
-
-DISTILL then asks `web` for no `.feature`. A component that does write Gherkin names the folders
-instead — `"bdd": [{ "features": "features", "steps": "features/step_definitions" }]` — and no key
-at all answers nothing, so the run is refused until one of the two is written.
-
-The third is the publication consents, beside `components`. A run that publishes starts only once
+The second is the publication consents, beside `components`. A run that publishes starts only once
 they are settled; this repository has no remote, so decline both:
 
 ```json title="skraft-config.json"

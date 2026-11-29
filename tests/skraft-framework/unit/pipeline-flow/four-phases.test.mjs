@@ -24,7 +24,10 @@ const POLICY = Object.freeze([
   '- api (dotnet) internal gateway: in-memory (targeted), testcontainers (walking skeleton) — Testcontainers; source plugin',
   '- api (dotnet) external gateway: in-process (targeted), in-process (walking skeleton) — WebApplicationFactory; source skraft-config.json (mocking.strategy)',
   '- api (dotnet) clock: fake (targeted), fake (walking skeleton); source plugin',
-  '- Before you write your result, check your outputs against every gate of /plugin/skills/acceptance-review-criteria/SKILL.md, the gates the review of your phase judges them by, and fix each one they fail.',
+  '- Before you write your result, check your outputs against every gate of the skill `acceptance-review-coverage` you loaded, the gates the review of your phase judges them by, and fix each one they fail.',
+  '- Before you write your result, check your outputs against every gate of the skill `acceptance-review-business-alignment` you loaded, the gates the review of your phase judges them by, and fix each one they fail.',
+  '- Before you write your result, check your outputs against every gate of the skill `acceptance-review-testability` you loaded, the gates the review of your phase judges them by, and fix each one they fail.',
+  '- Before you write your result, check your outputs against every gate of the skill `acceptance-review-boundary-enforcement` you loaded, the gates the review of your phase judges them by, and fix each one they fail.',
 ])
 
 test('the nominal run goes through RESEARCH, DESIGN, DISTILL and DELIVER, the traced gate runs and the delivery review closing it, then PUBLISH writes the pull request', async () => {
@@ -175,7 +178,7 @@ test('each agent is told its story, inputs, outputs, result file and the paths i
     '- tests',
     '- ./* (the files right in the root of api)',
     '- Components:',
-    '- api: . (dotnet), mocking: inprocess, contract testing: off, bdd: off, tests: dotnet test',
+    '- api: . (dotnet), mocking: inprocess, contract testing: off, tests: dotnet test',
     '- Commit every file you change outside the tracking folder before you write your result, as `type(<story>): subject` (`docs(<story>): …` for a document); the engine refuses a change left uncommitted.',
     '- End every commit body with `Refs: #42`; never close the issue in a commit: the pull request closes it.',
     '- Groups, in the order you work them; their code and their unit tests go in one green commit (a group whose acceptance tests already pass needs no code: name the scenario whose code makes them pass on the change-log line):',
@@ -198,7 +201,7 @@ test('each agent is told its story, inputs, outputs, result file and the paths i
     '- tests',
     '- ./* (the files right in the root of api)',
     '- Components:',
-    '- api: . (dotnet), mocking: inprocess, contract testing: off, bdd: off, tests: dotnet test',
+    '- api: . (dotnet), mocking: inprocess, contract testing: off, tests: dotnet test',
     '- Commit every file you change outside the tracking folder before you write your result, as `type(<story>): subject` (`docs(<story>): …` for a document); the engine refuses a change left uncommitted.',
     '- End every commit body with `Refs: #42`; never close the issue in a commit: the pull request closes it.',
     '- Scenarios: write every scenario of the story, then list them in your test plan under a `## Scenarios` heading, as the table',
@@ -443,13 +446,13 @@ test('a configuration that became invalid stops the run before anything is dispa
 })
 
 test('the engineer works on every component, each with its test command when it has one and each gate it runs before its result with its command or, without one, the exact absent call that declares it, a front end\'s e2e command last among them and mutation left out, a path list left out being the whole root', async () => {
-  const WEB = { name: 'web', root: '../web', stack: 'react', mocking: { strategy: 'inprocess' }, bdd: false, paths: { src: ['src'], tests: ['src'] }, commands: { lint: 'npx eslint .' } }
+  const WEB = { name: 'web', root: '../web', stack: 'react', mocking: { strategy: 'inprocess' }, paths: { src: ['src'], tests: ['src'] }, commands: { lint: 'npx eslint .' } }
   const host = scripted({ components: [API, WEB] }, (it) => [agent()(it), agent()(it), agent()(it), () => ({ ok: false, unavailable: true, text: '' })])
 
   await host.start()
 
   const deliver = host.agentRunner.dispatches[3].prompt
-  assert.ok(deliver.includes(`- .copilot-tracking/skraft-plans/${SLUG}\n- src\n- tests\n- ../web/src\n- ./* (the files right in the root of api)\n- ../web/* (the files right in the root of web)\n- Components:\n- api: . (dotnet), mocking: inprocess, contract testing: off, bdd: off, tests: dotnet test\n- web: ../web (react), mocking: inprocess, contract testing: off, bdd: off\n`), deliver)
+  assert.ok(deliver.includes(`- .copilot-tracking/skraft-plans/${SLUG}\n- src\n- tests\n- ../web/src\n- ./* (the files right in the root of api)\n- ../web/* (the files right in the root of web)\n- Components:\n- api: . (dotnet), mocking: inprocess, contract testing: off, tests: dotnet test\n- web: ../web (react), mocking: inprocess, contract testing: off\n`), deliver)
   assert.ok(host.agentRunner.dispatches[2].prompt.includes(`- .copilot-tracking/skraft-plans/${SLUG}\n- src\n- tests\n- ../web/src\n- ./* (the files right in the root of api)`))
   assert.ok(deliver.endsWith(`- Gate commands: run those of each component you changed, from its root, through skraft_repl, and fix every failure; the DELIVER review reads the traced runs of your attempt:\n${[...API_GATES, absentLine('web', 'build'), absentLine('web', 'format'), '- web: lint: npx eslint .', absentLine('web', 'architecture'), absentLine('web', 'coverage')].join('\n')}\n${EVIDENCE}`), deliver)
 
@@ -466,6 +469,6 @@ test('the test and gate commands the engineer is given have the run\'s base in p
 
   await host.start()
 
-  assert.ok(host.agentRunner.dispatches[3].prompt.includes('- api: . (dotnet), mocking: inprocess, contract testing: off, bdd: off, tests: dotnet test --filter Since=root-0\n'))
+  assert.ok(host.agentRunner.dispatches[3].prompt.includes('- api: . (dotnet), mocking: inprocess, contract testing: off, tests: dotnet test --filter Since=root-0\n'))
   assert.ok(host.agentRunner.dispatches[3].prompt.endsWith(`\n- api: test: dotnet test --filter Since=root-0\n${absentLine('api', 'architecture')}\n${absentLine('api', 'coverage')}\n${EVIDENCE}`), host.agentRunner.dispatches[3].prompt)
 })

@@ -21,6 +21,10 @@ skills:
   - test-design-mandates
   - clean-architecture-testing
   - acceptance-review-criteria
+  - acceptance-review-coverage
+  - acceptance-review-business-alignment
+  - acceptance-review-testability
+  - acceptance-review-boundary-enforcement
 ---
 
 # Acceptance-designer agent
@@ -35,8 +39,12 @@ Your first turn loads these skills by name, reads [the outer-loop rules](../../s
 - `test-design-mandates`
 - `clean-architecture-testing`
 - `acceptance-review-criteria`
+- `acceptance-review-coverage`
+- `acceptance-review-business-alignment`
+- `acceptance-review-testability`
+- `acceptance-review-boundary-enforcement`
 
-Announce only a missing one as `[SKILL MISSING] <name>` and go on. Read each file once in the pass; read the solution only through the files these inputs name, never by listing or printing files from the shell. `acceptance-review-criteria` gives the gates of your self-check (step 8).
+Announce only a missing one as `[SKILL MISSING] <name>` and go on. Read each file once in the pass; read the solution only through the files these inputs name, never by listing or printing files from the shell. The four `acceptance-review-*` gate skills give the gates of your self-check (step 8).
 
 Load `skraft-quality-bar` by name only when a test-plan row needs a threshold; load `mocking-strategy-roster` by name when a test reaches an external gateway and your brief lists no `mocking-*` skill for its component.
 
@@ -52,7 +60,7 @@ Your first pass writes the whole outer loop of the story. A pass the DISTILL rev
 
 The tracking folder is `.copilot-tracking/skraft-plans/<slug>/`, the one that holds the story; `{date}` is the date folder of its `plans/{date}/stories-*.md`. With a brief, fill the outputs it lists and write the `.feature` below; without one, write exactly:
 
-- the `.feature` in the folder the brief names after `bdd:` for the component the scenario's test lives in, as `{bounded-context}/{feature}.feature`, both names in kebab-case, never under the tracking folder; when the file exists, add the story's scenarios and keep the others. The brief names one folder per component: a component whose `bdd:` says `off` gets no `.feature`, and its scenarios stay in the test plan's tables;
+- the `.feature` beside the story's acceptance tests, in their feature folder of the component's unit-test place, where its stack's runner reads it (`clean-architecture-testing`), as `{feature}.feature` in kebab-case, never under `docs/` nor the tracking folder; when the file exists, add the story's scenarios and keep the others;
 - `<tracking>/details/{date}/test-plan-{story}.md` and `impl-plan-{story}.md` beside it; each markdown file you write starts with `<!-- markdownlint-disable-file -->`.
 
 ## Boundaries
@@ -92,7 +100,7 @@ You plan Domain unit tests; you never write them: the domain emerges from the en
 
 1. **Read** the stories, the acceptance criteria (the primary source of truth), the context map (`docs/architecture/context-map.md`: the bounded context of each story), the event model (`docs/domain/event-model/{bounded-context}.md`: its Commands and Queries are the use case boundaries), the tactical design (`docs/architecture/{bounded-context}.md`), `docs/adr/decisions-index.md` (open an ADR body only for its rationale), the research document's `Project conventions` (test framework, layout, naming: settled, never re-derived from the code), and its `Existing tests`.
 2. **Map** each acceptance criterion to the use case boundary it enters through (a Command or Query of the event model), its observable outcome (the `Observed:` line of its event-model slice; an error-case criterion observes the rejection field or Domain Event that slice gives) and its boundary conditions: at least one happy path, plus the edge cases of the domain examples. Tag each `@happy-path`, `@edge-case` or `@error-case`.
-3. **Gherkin.** Write the `.feature` (Paths) of every scenario of the story when its component's `bdd:` names a folder: one scenario of its own per acceptance criterion, tagged with the criterion's number as the story writes it (`@AC-11`) and covering that criterion alone, its values verbatim; two criteria never share a scenario, whatever their outcomes have in common, and a `Scenario Outline` holds only the examples of one criterion; business vocabulary only in Given/When/Then (no class, method, type or endpoint name), titles `{persona} {action} {outcome}`, S1 tagged `@walking-skeleton` unless the story is exempt. Keywords in English — `Feature:`, `Scenario:`, `Scenario Outline:`, `Examples:`, `Given`, `When`, `Then`, `And` — whatever language the story and the steps are written in; never a `# language:` header.
+3. **Gherkin.** Write the `.feature` (Paths) of every scenario of the story: one scenario of its own per acceptance criterion, tagged with the criterion's number as the story writes it (`@AC-11`) and covering that criterion alone, its values verbatim; two criteria never share a scenario, whatever their outcomes have in common, and a `Scenario Outline` holds only the examples of one criterion; business vocabulary only in Given/When/Then (no class, method, type or endpoint name), titles `{persona} {action} {outcome}`, S1 tagged `@walking-skeleton` unless the story is exempt. Keywords in English — `Feature:`, `Scenario:`, `Scenario Outline:`, `Examples:`, `Given`, `When`, `Then`, `And` — whatever language the story and the steps are written in; never a `# language:` header.
 4. **Test plan.** The software-engineer applies each row as written: leave no cell to decide later. Write two tables:
    - `## Scenarios`, the table the engine reads, then the exemption line when the story has one:
 
@@ -149,7 +157,7 @@ You plan Domain unit tests; you never write them: the domain emerges from the en
    - every acceptance test and the walking skeleton failed on a business assertion in the run of step 7, committed in one test commit;
    - no production behaviour written: stubs only;
    - the acceptance tests live in the component's unit-test place, never under its integration tests: an HTTP, API or infrastructure test alone never stands for one;
-   - the `.feature`, the test plan, the implementation plan and the acceptance tests pass every gate of `acceptance-review-criteria` (G1–G11, B1, T1–T4, E1–E2); fix each place that fails one.
+   - the `.feature`, the test plan, the implementation plan and the acceptance tests pass every gate of the four `acceptance-review-*` skills (G1–G11, B1, T1–T4, E1–E2); fix each place that fails one.
    Your result summary names the test plan, the implementation plan, the acceptance-test files, the red commit and what you left open.
 
 ## Rework

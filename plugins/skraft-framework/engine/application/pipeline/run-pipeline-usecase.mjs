@@ -548,8 +548,8 @@ const documentsWritten = async (context, { result, scan }) => {
  * before the attempt, so never held against the agent.
  * @param {Context} context @param {RunState} run @param {WorkStep['node']} node
  */
-const createRoleFolders = async ({ deps, config }, run, node) => {
-  const created = await missingFolders(deps, roleFolders(node, config.components))
+const createRoleFolders = async ({ deps }, run, node) => {
+  const created = await missingFolders(deps, roleFolders(node))
   if (created.length === 0) return
   await deps.sourceControl.commitFiles('.', created, engineMessage(`chore: create the folders ${node.agent} writes in`, issueOf(run.story)))
 }
@@ -768,9 +768,9 @@ const briefStack = ({ config }, run, role) => ({
  * @returns {import('../../domain/pipeline/dispatch-brief.mjs').BriefComponent}
  */
 const briefComponent = (component, sha) => {
-  const { name, root, stack, mocking, contractTesting, bddPaths, commands } = component
+  const { name, root, stack, mocking, contractTesting, commands } = component
   const gates = deliveredGatesOf(component).map((gate) => ({ gate, line: gate in commands ? withBase(commands[gate], sha) : null }))
-  return { name, root, stack, mocking: mocking.strategy, contractTesting, bdd: bddPaths, test: testLine(commands.test, sha), gates }
+  return { name, root, stack, mocking: mocking.strategy, contractTesting, test: testLine(commands.test, sha), gates }
 }
 
 /**

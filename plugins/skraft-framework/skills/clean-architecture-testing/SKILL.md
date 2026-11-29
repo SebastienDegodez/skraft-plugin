@@ -80,12 +80,10 @@ not "which ticket created it?"
   fail until the story's one green. Never exclude `@walking-skeleton`, a whole feature or a tag of
   a scenario from the runner: the engineer filters a group's scenarios by their numbers while it
   works (`outside-in-tdd`).
-- Declare the folders actually read by each runner in the component's `bdd` list, relative to
-  its root. One pair per independent runner/binding scope, not one global pair per language.
-  Existing confirmed paths are not moved by configuration detection.
-- With no Gherkin runner, keep specifications in `docs/features/<context>/<feature>/` and
-  declare `features` only: no `runner`, no `steps`, no generated bindings. With no Gherkin
-  practice at all, write `bdd: false`.
+- Every component writes its scenarios in Gherkin; no configuration names their folders. Put
+  each `.feature` in the component's unit-test place, in its feature's folder, where the stack's
+  runner reads it beside its bindings; never under `docs/`. Keep the folders an existing runner
+  already reads.
 - Read `references/examples-java.md` or `references/examples-python.md` before choosing new
   runner folders. A folder named `steps` proves neither pytest collection nor Cucumber glue.
 

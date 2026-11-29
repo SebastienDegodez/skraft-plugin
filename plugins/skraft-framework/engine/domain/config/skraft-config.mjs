@@ -30,8 +30,6 @@ export { HOSTS } from './model-assignment.mjs'
  *   baseBranch: string | null,
  *   mocking: { strategy: 'microcks' | 'inprocess' },
  *   contractTesting: boolean,
- *   bdd: boolean | null,
- *   bddPaths: BddPair[],
  *   infrastructure: import('./infrastructure-policy.mjs').Infrastructure,
  * }} Component
  *   root is relative to the working copy, normalised (`.`, `services/api`, `../payment-web`).
@@ -39,14 +37,6 @@ export { HOSTS } from './model-assignment.mjs'
  *   or an empty list (`skraft init` on a project with no tests folder yet).
  *   infrastructure: the rows of its tests' infrastructure policy the component overrides, {} when
  *   it overrides none.
- * @typedef {{ runner: string | null, features: string, steps: string | null }} BddPair
- *   Where a story's scenarios are written, and where the definitions that bind them live, both
- *   relative to the component root. A component declares one pair per runner: the binding scope is
- *   the runner's, so a definition of another pair binds no step of this one.
- *   steps null: the scenarios are written and nothing is asked of them, so no runner reads them.
- *   bdd null: nobody has decided. The engine invents no folder — one nobody chose is one the
- *   runner may never read — so a run is refused until `skraft init` detects the pairs or
- *   `/skraft-init` asks for them.
  * @typedef {import('./model-assignment.mjs').Host} Host
  * @typedef {import('./model-assignment.mjs').Models} Models
  * @typedef {import('./model-assignment.mjs').Assign} Assign
@@ -84,10 +74,8 @@ export const STACKS = Object.freeze(['dotnet', 'java', 'python', 'typescript', '
 export const MOCKING_STRATEGIES = Object.freeze(['microcks', 'inprocess'])
 
 
-/** What a pair may name, and nothing else. */
-const BDD_KEYS = Object.freeze(['runner', 'features', 'steps'])
 const NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
-const COMPONENT_KEYS = Object.freeze(['name', 'root', 'stack', 'paths', 'commands', 'baseBranch', 'mocking', 'contractTesting', 'bdd', 'infrastructure'])
+const COMPONENT_KEYS = Object.freeze(['name', 'root', 'stack', 'paths', 'commands', 'baseBranch', 'mocking', 'contractTesting', 'infrastructure'])
 
 /** The keys a component held once, each with what replaces it. */
 const GONE_KEYS = Object.freeze({
@@ -365,22 +353,21 @@ const checkedComponent = (component) => {
   const { entry, label, errors } = component
   const before = errors.length
   for (const check of FIELD_CHECKS) check(component)
-  const gherkin = bddOf(entry, label, errors)
   const paths = pathsOf(entry.paths ?? {}, label, errors)
   const commands = commandsOf(entry.commands ?? {}, label, errors)
   const baseBranch = optionalRef(entry.baseBranch, `${label}: baseBranch`, errors)
   const strategy = mockingOf(entry, label, errors)
   if (errors.length > before) return null
-  return componentFrom(entry, { paths, commands, baseBranch, strategy, gherkin })
+  return componentFrom(entry, { paths, commands, baseBranch, strategy })
 }
 
 /**
  * A component whose fields passed their checks, its root normalised.
  * @param {Record<string, any>} entry
- * @param {{ paths: Component['paths'], commands: Record<string, string>, baseBranch: string | null, strategy: any, gherkin: { bdd: boolean, bddPaths: BddPair[] } }} values
+ * @param {{ paths: Component['paths'], commands: Record<string, string>, baseBranch: string | null, strategy: any }} values
  * @returns {Component}
  */
-const componentFrom = (entry, { paths, commands, baseBranch, strategy, gherkin }) => ({
+const componentFrom = (entry, { paths, commands, baseBranch, strategy }) => ({
   name: entry.name,
   root: normalizeRelative(entry.root),
   stack: entry.stack,
@@ -389,7 +376,6 @@ const componentFrom = (entry, { paths, commands, baseBranch, strategy, gherkin }
   baseBranch,
   mocking: { strategy },
   contractTesting: entry.contractTesting === true,
-  ...gherkin,
   ...testsOf(entry),
 })
 
@@ -409,55 +395,6 @@ const mockingOf = ({ mocking, stack }, label, errors) => {
   if (!MOCKING_STRATEGIES.includes(strategy)) errors.push(`${label}: mocking must be { "strategy": "${MOCKING_STRATEGIES.join('" or "')}" }`)
   return strategy
 }
-
-/** What `bdd` may be, said as the person has to write it. */
-const BDD_SHAPE = 'bdd must be true, false, or a list of { runner, features, steps } whose folders are inside the component root; steps may be left out when nothing binds the scenarios'
-
-/**
- * Whether a component describes its behaviour in Gherkin, and where. A list says both at once,
- * since naming a folder is declaring BDD; `false` declines Gherkin; `true` alone, and no key at
- * all, leave the question open, and a run is refused rather than held to a folder nobody chose.
- * @param {Record<string, any>} entry @param {string} label @param {string[]} errors
- * @returns {{ bdd: boolean | null, bddPaths: BddPair[] }}
- */
-const bddOf = ({ bdd }, label, errors) => {
-  if (bdd === false) return { bdd: false, bddPaths: [] }
-  const pairs = listedPairs(bdd)
-  if (pairs !== null) return { bdd: true, bddPaths: pairs }
-  if (bdd !== undefined && bdd !== true) errors.push(`${label}: ${BDD_SHAPE}`)
-  return { bdd: null, bddPaths: [] }
-}
-
-/**
- * The pairs a list names; null when the component names no list, and null when it names one this
- * engine refuses, whose error leaves the question open, as a component that named nothing.
- * @param {unknown} bdd @returns {BddPair[] | null}
- */
-const listedPairs = (bdd) => {
-  if (!Array.isArray(bdd) || bdd.length === 0) return null
-  const pairs = bdd.map(pairOf)
-  return pairs.includes(null) ? null : /** @type {BddPair[]} */ (pairs)
-}
-
-/**
- * One pair, its folders normalised; null when it names something else, a folder outside the root,
- * or a runner that is no name. `steps` left out: nothing is asked of the scenarios.
- * @param {unknown} entry @returns {BddPair | null}
- */
-const pairOf = (entry) => {
-  if (!isRecord(entry) || !Object.keys(entry).every((key) => BDD_KEYS.includes(key))) return null
-  if (!namesFolders(entry) || !namesRunner(entry)) return null
-  return { runner: entry.runner ?? null, features: normalizeRelative(entry.features), steps: innerOrNull(entry.steps) }
-}
-
-/** The scenarios' folder is inside the root, and the bindings' too when the pair names one. @param {Record<string, any>} entry */
-const namesFolders = ({ features, steps }) => isInnerFolder(features) && (steps === undefined || isInnerFolder(steps))
-
-/** @param {Record<string, any>} entry */
-const namesRunner = ({ runner }) => runner === undefined || typeof runner === 'string'
-
-/** @param {unknown} folder @returns {string | null} */
-const innerOrNull = (folder) => (folder === undefined ? null : normalizeRelative(/** @type {string} */ (folder)))
 
 /** @param {unknown} value @param {string} label @param {string[]} errors @returns {Record<string, string>} */
 const commandsOf = (value, label, errors) => {
