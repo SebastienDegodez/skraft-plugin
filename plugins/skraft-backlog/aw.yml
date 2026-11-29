@@ -1,5 +1,5 @@
 # gh-aw package: `gh aw add SebastienDegodez/skraft-plugin/plugins/skraft-backlog@<tag>`
-# installs the skraft-refine and skraft-prd-slicer workflows, their shared APM import and the
+# installs the skraft-refine and skraft-prd-slicer workflows, the shared slicer component and the
 # scripts they run before the agent, and creates the labels that trigger them.
 manifest-version: "1"
 name: SKRAFT backlog refinement

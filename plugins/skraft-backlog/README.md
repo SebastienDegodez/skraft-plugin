@@ -208,11 +208,11 @@ it in a repository with:
 gh aw add SebastienDegodez/skraft-plugin/plugins/skraft-backlog@v<version>
 ```
 
-`gh aw add` reads [aw.yml](aw.yml): it installs `workflows/skraft-refine.md`, its import
-`shared/apm.md` (Microsoft APM, which brings the plugin's skills to the runner, pinned to the
-same tag) and `.github/workflows/shared/skraft-refine-marker.mjs`, creates the `skraft-refine`
-label, and compiles the workflow. Set the engine secret (`COPILOT_GITHUB_TOKEN` for the
-Copilot engine) in the repository or the organization.
+`gh aw add` reads [aw.yml](aw.yml): it installs `workflows/skraft-refine.md` and
+`.github/workflows/shared/skraft-refine-marker.mjs`, creates the `skraft-refine` label, and
+compiles the workflow. Both backlog workflows copy their skills from the pinned skraft checkout
+without APM. Set the engine secret (`COPILOT_GITHUB_TOKEN` for the Copilot engine) in the
+repository or the organization.
 
 | Trigger | How |
 |---|---|

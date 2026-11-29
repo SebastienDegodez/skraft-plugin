@@ -66,17 +66,19 @@ permissions:
   contents: read
   issues: read
 
-imports:
-  - uses: shared/apm.md
+pre-agent-steps:
+  - name: Check out skraft at the release this workflow ships with
+    uses: actions/checkout@v5
     with:
-      target: copilot
-      packages:
-        - SebastienDegodez/skraft-plugin/plugins/skraft-backlog/skills/refinement-proposal#v2.0.0-alpha.114
-        - SebastienDegodez/skraft-plugin/plugins/skraft-backlog/skills/issue-refinement#v2.0.0-alpha.114
-        - SebastienDegodez/skraft-plugin/plugins/skraft-backlog/skills/issue-triage#v2.0.0-alpha.114
-        - SebastienDegodez/skraft-plugin/plugins/skraft-backlog/skills/github-issue-search#v2.0.0-alpha.114
-        - SebastienDegodez/skraft-plugin/plugins/skraft-backlog/skills/planning-review-criteria#v2.0.0-alpha.114
-        - SebastienDegodez/skraft-plugin/plugins/skraft-backlog/skills/backlog-review-lenses#v2.0.0-alpha.114
+      github-server-url: https://github.com
+      repository: SebastienDegodez/skraft-plugin
+      ref: v2.0.0-alpha.114
+      path: .skraft/skraft-plugin
+      persist-credentials: false
+  - name: Install the skraft-backlog skills
+    run: |
+      mkdir -p .github/skills
+      cp -R .skraft/skraft-plugin/plugins/skraft-backlog/skills/. .github/skills/
 
 tools:
   github:

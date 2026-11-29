@@ -147,14 +147,12 @@ test('the workflow: label and comment triggers, reaction, read-only agent; its s
   assert.doesNotMatch(frontmatter, /slash_command|label_command|safe-outputs|pre-agent-steps/)
   assert.match(core, /^import-schema:\n\s+skraft-server-url:[\s\S]*default: https:\/\/github\.com[\s\S]*skraft-repository:[\s\S]*default: SebastienDegodez\/skraft-plugin/m)
   assert.doesNotMatch(core, /^(on|engine):/m, 'the triggers and the engine belong to the importing workflow')
-  const packages = [...core.matchAll(/- SebastienDegodez\/skraft-plugin\/plugins\/skraft-backlog\/skills\/([\w-]+)#v(\S+)$/gm)]
-  for (const needed of ['backlog-slicing', 'sprint-planning', 'issue-refinement', 'story-elaboration']) {
-    assert.ok(packages.some(([, skill]) => skill === needed), needed)
-  }
-  for (const [, skill, pin] of packages) {
+  assert.doesNotMatch(core, /apm\.md|apm-action/)
+  assert.match(core, /cp -R \.skraft\/skraft-plugin\/plugins\/skraft-backlog\/skills\/\. \.github\/skills\//)
+  for (const skill of ['backlog-slicing', 'sprint-planning', 'issue-refinement', 'story-elaboration', 'planning-review-criteria', 'backlog-review-lenses']) {
     assert.ok(existsSync(join(root, 'skills', skill, 'SKILL.md')), skill)
-    assert.equal(pin, version)
   }
+  assert.ok(existsSync(join(root, 'skills/backlog-review-lenses/scripts/review-verdict.mjs')))
   for (const text of [frontmatter, core]) assert.ok([...text.matchAll(/ref: v(\S+)/g)].every(([, pin]) => pin === version), 'the checked-out release is this one')
   assert.match(core, /jobs:\n\s+skraft-prd-slicer:[\s\S]*permissions:\n\s+contents: write\n\s+issues: write/)
   assert.match(core, /^permissions:\n\s+contents: read\n\s+issues: read$/m)

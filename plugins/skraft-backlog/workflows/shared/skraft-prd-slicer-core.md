@@ -18,18 +18,6 @@ import-schema:
     default: SebastienDegodez/skraft-plugin
     description: owner/repo of skraft on that server; a mirror keeps the release tags.
 
-imports:
-  - uses: ./apm.md
-    with:
-      target: copilot
-      packages:
-        - SebastienDegodez/skraft-plugin/plugins/skraft-backlog/skills/backlog-slicing#v2.0.0-alpha.114
-        - SebastienDegodez/skraft-plugin/plugins/skraft-backlog/skills/sprint-planning#v2.0.0-alpha.114
-        - SebastienDegodez/skraft-plugin/plugins/skraft-backlog/skills/issue-refinement#v2.0.0-alpha.114
-        - SebastienDegodez/skraft-plugin/plugins/skraft-backlog/skills/story-elaboration#v2.0.0-alpha.114
-        - SebastienDegodez/skraft-plugin/plugins/skraft-backlog/skills/planning-review-criteria#v2.0.0-alpha.114
-        - SebastienDegodez/skraft-plugin/plugins/skraft-backlog/skills/backlog-review-lenses#v2.0.0-alpha.114
-
 permissions:
   contents: read
   issues: read
@@ -45,15 +33,16 @@ pre-agent-steps:
       ref: v2.0.0-alpha.114
       path: .skraft/skraft-plugin
       persist-credentials: false
-  - name: Install the skraft-prd-backlog dynamic workflow and its agents
+  - name: Install the skraft-prd-backlog dynamic workflow, agents and skills
     run: |
-      mkdir -p .github/extensions/skraft-prd-backlog .github/agents
+      mkdir -p .github/extensions/skraft-prd-backlog .github/agents .github/skills
       cat > .github/extensions/skraft-prd-backlog/extension.mjs <<'EOF'
       import { CanvasError, createCanvas, defineWorkflow, joinSession } from '@github/copilot-sdk/extension'
       import { register } from '../../../.skraft/skraft-plugin/plugins/skraft-backlog/prd-backlog/register.mjs'
       await register({ defineWorkflow, joinSession, createCanvas, CanvasError })
       EOF
       cp .skraft/skraft-plugin/plugins/skraft-backlog/com.github.copilot/agents/*.agent.md .github/agents/
+      cp -R .skraft/skraft-plugin/plugins/skraft-backlog/skills/. .github/skills/
   - name: Install Copilot CLI
     run: npm install -g @github/copilot
   - name: Prepare the run from the issue

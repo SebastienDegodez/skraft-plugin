@@ -281,13 +281,17 @@ On GitHub Enterprise Server:
 2. Runners: self-hosted, Docker available, Actions Runner 2.327.1 or later.
 3. Copilot: GitHub Connect on, Copilot licences, outbound HTTPS to `api.githubcopilot.com` and
    `api.enterprise.githubcopilot.com`.
-4. Copy `skraft-prd-slicer.md` into `.github/workflows/`, then change only the engine, the
-   network and the import:
+4. Copy `skraft-prd-slicer.md` into `.github/workflows/`, then change the engine, permissions,
+   network and import:
 
    ```yaml
    engine:
      id: copilot
      api-target: api.enterprise.githubcopilot.com
+   permissions:
+     contents: read
+     issues: read
+     copilot-requests: write
    network:
      allowed: [defaults, api.enterprise.githubcopilot.com]
    imports:
@@ -297,8 +301,14 @@ On GitHub Enterprise Server:
          skraft-repository: SebastienDegodez/skraft-plugin
    ```
 
-   With an internal mirror of skraft (tags kept), point the gate's checkout to it too
-   (`github-server-url`, `repository`). The skraft skills are installed by APM from github.com.
+   `copilot-requests: write` bills the gh-aw agent's inference to the organization. The headless
+   dynamic workflow still uses `COPILOT_GITHUB_TOKEN`.
+
+   With an internal mirror of skraft (tags kept), point the gate's checkout and the shared
+   component import to it too. Both backlog workflows copy their skills, including scripts,
+   from their pinned skraft checkout without APM. Point the checkout in `skraft-refine.md` to
+   the mirror as well if you use that workflow. Actions, gh-aw and the Copilot CLI still need
+   access to their own approved or mirrored sources.
 5. `gh aw compile skraft-prd-slicer`.
 
 The slicer script sets `GH_HOST` and `GH_ENTERPRISE_TOKEN` itself from the server the run is on,
