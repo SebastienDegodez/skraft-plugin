@@ -3,6 +3,16 @@
 Toutes les modifications notables de ce projet sont documentées ici.
 Format basé sur [Conventional Commits](https://www.conventionalcommits.org/) — versionnage [SemVer](https://semver.org/).
 
+## [2.0.0-alpha.116](https://github.com/SebastienDegodez/skraft-plugin/compare/v2.0.0-alpha.115...v2.0.0-alpha.116) (2026-11-29)
+
+### ✨ Features
+
+* **local-ci:** enhance pre-push hook and local CI logic to handle changed files and ranges ([5204184](https://github.com/SebastienDegodez/skraft-plugin/commit/52041849cc427da5f0b8628510e37f33ab183ef4))
+
+### ♻️ Refactoring
+
+* **tests:** remove LoyaltyDiscountAcceptanceTests as they are no longer needed ([ce612eb](https://github.com/SebastienDegodez/skraft-plugin/commit/ce612ebe045a842cfe9333c22dfd882971314070))
+
 ## [2.0.0-alpha.115](https://github.com/SebastienDegodez/skraft-plugin/compare/v2.0.0-alpha.114...v2.0.0-alpha.115) (2026-11-29)
 
 ### ⚡ Performance
