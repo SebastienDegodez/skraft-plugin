@@ -46,7 +46,7 @@ stimuli:
       - tests
       - ./* (the files right in the root of checkout-pricing)
       - Components:
-      - checkout-pricing: . (dotnet), mocking: microcks, contract testing: off, bdd: on, tests: dotnet test CheckoutPricing.slnx --no-restore
+      - checkout-pricing: . (dotnet), mocking: microcks, contract testing: off, tests: dotnet test CheckoutPricing.slnx --no-restore
       - Groups, in the order you deliver them, one green commit each; a group whose acceptance tests already pass takes none (name the scenario whose code makes them pass on its change-log line):
       - 1 of 1 — S1 "Member receives the approved cart discount" (component checkout-pricing, tags @happy-path)
       - Acceptance tests DISTILL committed, which you never change (a wrong one, or one failing on a build or setup error: stop blocked, naming it):
@@ -284,8 +284,8 @@ stimuli:
       - ./* (the files right in the root of checkout-pricing)
       - rates/* (the files right in the root of loyalty-rates)
       - Components:
-      - checkout-pricing: . (dotnet), mocking: microcks, contract testing: off, bdd: off, tests: dotnet test CheckoutPricing.slnx --no-restore
-      - loyalty-rates: rates (dotnet), mocking: microcks, contract testing: off, bdd: off, tests: dotnet build LoyaltyRates/LoyaltyRates.csproj --no-restore
+      - checkout-pricing: . (dotnet), mocking: microcks, contract testing: off, tests: dotnet test CheckoutPricing.slnx --no-restore
+      - loyalty-rates: rates (dotnet), mocking: microcks, contract testing: off, tests: dotnet build LoyaltyRates/LoyaltyRates.csproj --no-restore
       - Reference no issue in a commit.
       - Groups, in the order you deliver them, one green commit each; a group whose acceptance tests already pass takes none (name the scenario whose code makes them pass on its change-log line):
       - 1 of 1 — S1 "Member receives the approved cart discount" (component checkout-pricing)

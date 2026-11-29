@@ -128,7 +128,7 @@ test('an edit the configuration would refuse writes nothing, with why; so does a
     [{ assign: { agents: { 'solution-architect': 'gpt-5.5' } } }, 'skraft-config.local.json is invalid: assign.agents.solution-architect must be a model family, inherit, or { "family": ..., "<host>": { "effort": ... } }'],
     [{ models: { standard: { copilot: { model: ['claude-haiku-4.5', 'gpt 5'] } } } }, `skraft-config.local.json is invalid: models.standard.copilot.model ${MODEL_NAMES}`],
     [{ components: [{ name: 'checkout' }] }, 'the edit names a component skraft-config.json does not list; skraft init adds components'],
-    [{ components: [{ name: 'payment-api', bdd: false }] }, 'a component edit takes name, root, stack, commands, mocking and contractTesting only'],
+    [{ components: [{ name: 'payment-api', testReports: [] }] }, 'a component edit takes name, root, stack, commands, mocking and contractTesting only'],
     [{ components: [{ name: 'payment-api', paths: { src: ['x'] } }] }, 'a component edit takes name, root, stack, commands, mocking and contractTesting only'],
     [{ workflow: 'mine' }, 'a configuration edit takes forge, components, consents, assign and models only'],
     [{ forge: {} }, 'a configuration edit takes a forge as text, or null'],

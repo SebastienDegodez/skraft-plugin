@@ -83,15 +83,6 @@ test('a component that still names its test reports is refused like any unknown 
   )
 })
 
-test('a component that still names where its Gherkin lives, or declines it, is refused: every component writes its scenarios beside their acceptance tests', async () => {
-  for (const bdd of [false, [{ runner: 'reqnroll', features: 'tests/Features', steps: 'tests/Steps' }]]) {
-    assert.equal(
-      await refusalOf([component('api', 'dotnet', { bdd })]),
-      'skraft-config.json is invalid: component api: bdd is gone; every component describes its behaviour in Gherkin, its scenarios beside their acceptance tests in its tests paths',
-    )
-  }
-})
-
 test('an infrastructure row is refused, naming the component, when it is no row of its stack, the external gateway mocking.strategy sets, no object, a stage the row has not or a mechanism no row runs on', async () => {
   const refusals = [
     ['dotnet', ['entryPoint'], 'infrastructure must be an object of rows (allowed: entryPoint, internalGateway, clock)'],

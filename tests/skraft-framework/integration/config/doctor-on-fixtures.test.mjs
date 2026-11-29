@@ -54,7 +54,7 @@ for (const [fixture, stack, commands, paths] of [
   ['payment-fastapi', 'python', ['build', 'test'], { src: ['src/'], tests: ['tests/'] }],
   ['react', 'react', ['build', 'lint', 'test'], { src: ['src/'], tests: ['tests/'] }],
 ]) {
-  test(`skraft init then doctor on the ${fixture} fixture: init writes no bdd, and doctor passes once the commands are answered`, async (t) => {
+  test(`skraft init then doctor on the ${fixture} fixture: doctor passes once the commands are answered`, async (t) => {
     const cwd = copyFixture(FIXTURES[fixture], join(tempFolder(t), fixture))
 
     const { init, doctor } = await initThenDoctor(cwd, machine(t))
@@ -62,7 +62,6 @@ for (const [fixture, stack, commands, paths] of [
     const [component] = readJson(join(cwd, 'skraft-config.json')).components
     assert.deepEqual([component.name, component.root, component.stack, component.paths], [fixture, '.', stack, paths])
     assert.equal(init.stdout, `skraft-config.json: ${fixture} (${stack}, .)\n`)
-    assert.equal('bdd' in component, false, 'every component writes its scenarios beside their acceptance tests: there is nothing to answer')
     assert.equal(doctor.status, 0, doctor.stdout)
     const lines = doctor.stdout.trim().split(/\r?\n/)
     assert.deepEqual(checksOf(lines).map((line) => line.split(': ')[0]), [

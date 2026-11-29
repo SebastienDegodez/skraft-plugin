@@ -81,7 +81,6 @@ const COMPONENT_KEYS = Object.freeze(['name', 'root', 'stack', 'paths', 'command
 const GONE_KEYS = Object.freeze({
   __proto__: null,
   mutationReport: 'have the mutation command write its result to the file SKRAFT_MUTATION_RESULT names, or leave its tool\'s report where the tool writes it',
-  bdd: 'every component describes its behaviour in Gherkin, its scenarios beside their acceptance tests in its tests paths',
 })
 
 /** @param {string} label @param {string} key */
