@@ -7,6 +7,7 @@ import { createDeliveryRun } from '../../application/architecture/delivery-run.m
 import { checkInCi, draftInCi } from '../../application/architecture/ci-mode.mjs'
 import { createCiKeep } from '../../application/architecture/ci-keep.mjs'
 import { createCiRestore } from '../../application/architecture/ci-restore.mjs'
+import { createCiRun } from '../../application/architecture/ci-run.mjs'
 import { createCiScope } from '../../application/architecture/ci-scope.mjs'
 import { createCommentAnswer } from '../../application/decisions/comment-answer-usecase.mjs'
 import { createDraftPublication } from '../../application/publish/draft-publication-usecase.mjs'
@@ -84,6 +85,8 @@ const SIMPLE = Object.freeze({
   'ci-scope': (args, deps) => createCiScope(deps).scope(args),
   'ci-keep': (args, deps) => createCiKeep(deps).keep(),
   'ci-restore': (args, deps) => createCiRestore(deps).restore(args),
+  // How a CI job starts the host; ci-run.mjs alone asks it, no MCP tool offers it (#662).
+  'ci-run': (args, deps) => createCiRun(deps).launch(args),
   precheck: (args, deps) => createPrecheck(deps).precheck(),
   status: (args, deps) => createObserve(deps).view(),
   draft: (args, deps) => createDraftPublication(deps).publish(),
