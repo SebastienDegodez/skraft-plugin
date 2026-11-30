@@ -39,6 +39,13 @@ test('no architecture starts with a light design before DISTILL, never RESEARCH,
   assert.equal((await loop.next()).code, 'not-recorded')
   assert.deepEqual(branches, [{ name: 'deliver/issue-42', existing: false }])
   assert.equal(host.events().some(({ phase }) => phase === 'RESEARCH'), false)
+  // The designer works six minutes: the step lasts that long, though another command records it.
+  host.clock.sleep(6 * 60_000)
+  await lightDesigner()(host)()
+  const [{ token }] = await pendingDispatches(host.tracking, 'issue-42')
+  await host.tracking.write('issue-42', reply, `done\nskraft-reply: ${token}\n`)
+  assert.equal((await loop.record()).status, 'dispatch')
+  assert.deepEqual(host.events().filter(({ type }) => type === 'step.recorded').map(({ step, durationMs }) => [step, durationMs]), [['architecture_mode', 0], ['light_design', 6 * 60_000], ['light_design_review', 0]])
 })
 
 test('a later handoff lets the host create a new reply without overwriting an earlier reply', async () => {

@@ -1,6 +1,7 @@
 import { CONFIG_FILE } from '../../domain/config/skraft-config.mjs'
 import { deriveRun } from '../../domain/journal/run-state.mjs'
 import { DEFAULT_ATTEMPTS, causeFields, nextStep } from '../../domain/pipeline/next-step.mjs'
+import { attemptMs } from '../../domain/pipeline/attempt-time.mjs'
 import { composeBrief, dispatchLabel } from '../../domain/pipeline/dispatch-brief.mjs'
 import { dayOf, isFilled, outputPath, templateName } from '../../domain/pipeline/outputs.mjs'
 import { isDocument, writtenDocuments } from '../../domain/pipeline/documents.mjs'
@@ -395,10 +396,9 @@ const dispatch = async (context, run, next) => {
   const job = await prepareJob(context, run, next)
   const { heads, engine } = await openAttempt(context, run, next, job)
   context.deps.progress.log(`${context.slug}: ${job.agent}${passOf(next.visit)}, attempt ${next.attempt} — ${modelText(onHost(job.assignment, context.deps.agentRunner.host))}`)
-  const started = context.deps.clock.now()
   const asked = await runAgent(context, run, next, job)
   if (asked.outcome !== null || asked.asked) return asked.outcome
-  return judgeAttempt(context, run, next, { job, heads, engine, started, cost: asked.cost, model: asked.model })
+  return judgeAttempt(context, run, next, { job, heads, engine, cost: asked.cost, model: asked.model })
 }
 
 /** @param {number} visit */
@@ -803,7 +803,7 @@ const briefComponent = (component, sha) => {
 /**
  * Checks what the attempt did and records it, unless the machine stopped it.
  * @param {Context} context @param {RunState} run @param {WorkStep} next
- * @param {{ job: Job, heads: any, engine: Array<{ path: string, hash: string | null }>, started: Date, cost?: number, model?: string | null }} attempt
+ * @param {{ job: Job, heads: any, engine: Array<{ path: string, hash: string | null }>, cost?: number, model?: string | null }} attempt
  * @returns {Promise<RunOutcome | null>}
  */
 const judgeAttempt = async (context, run, next, attempt) => {
@@ -867,7 +867,7 @@ const whatTheAttemptLeft = ({ events }, { run, scenario, engine }, { node, visit
 /**
  * Records the attempt: refused, or done with the node it leads to.
  * @param {Context} context @param {RunState} run @param {WorkStep} next
- * @param {{ job: Job, started: Date, cost?: number, model?: string | null, checked: Awaited<ReturnType<typeof checkStep>>, committed: import('./agent-commits.mjs').EngineCommit | null }} attempt
+ * @param {{ job: Job, cost?: number, model?: string | null, checked: Awaited<ReturnType<typeof checkStep>>, committed: import('./agent-commits.mjs').EngineCommit | null }} attempt
  *   committed: the engine's commit of what an agent with no shell changed, journaled with the step
  */
 const recordAttempt = async (context, run, next, attempt) => context.journal.append(
@@ -875,7 +875,7 @@ const recordAttempt = async (context, run, next, attempt) => context.journal.app
 )
 
 /** @param {Context} context @param {RunState} run @param {WorkStep} next @param {Parameters<typeof recordAttempt>[3]} attempt */
-const attemptRecord = async (context, run, { node, visit, attempt }, { job, started, cost, model, checked, committed }) => {
+const attemptRecord = async (context, run, { node, visit, attempt }, { job, cost, model, checked, committed }) => {
   const failed = failedCheck(checked)
   const incidents = failed ? await attemptIncidents(context, node.id, checked) : []
   const routed = failed ? repeatedAttemptRoute(node.id, incidents) : leave(context, run, node.id, null, [])
@@ -884,7 +884,7 @@ const attemptRecord = async (context, run, { node, visit, attempt }, { job, star
     outcome: failed ? 'failed' : 'done', code: attemptCode(failed, checked, routed),
     missing: checked.missing, failures: checked.failures, incidents,
     next: routed.next, ceiling: routed.ceiling, reason: routed.reason, model,
-    ...spent(context, started, cost), ...(committed ? { committed } : {}), ...(failed ? {} : checked.scenario),
+    ...spent(context, cost), ...(committed ? { committed } : {}), ...(failed ? {} : checked.scenario),
   }
 }
 
@@ -924,9 +924,13 @@ const carriedOf = (scenario, state, { events, step, visit }) => {
   return { heads: state.firstHeads, shas: earlier.flatMap((event) => event.commits.map((/** @type {{ sha: string }} */ commit) => commit.sha)) }
 }
 
-/** @param {Context} context @param {Date} started @param {number | undefined} cost */
-const spent = ({ deps }, started, cost) => ({
-  durationMs: deps.clock.now().getTime() - started.getTime(),
+/**
+ * What the open attempt took: its time since its step.started, as the journal tells it, so that
+ * a command that records what another one handed over counts the agents' time.
+ * @param {Context} context @param {number | undefined} cost
+ */
+const spent = ({ deps, journal }, cost) => ({
+  durationMs: attemptMs(journal.events, deps.clock.now()),
   cost, // undefined when the host reports none: the journal line leaves it out
 })
 
@@ -965,12 +969,11 @@ const unknownFailureRoute = (step, incident) => ({
  */
 const review = async (context, run, next) => {
   const assignments = await openReview(context, next)
-  const started = context.deps.clock.now()
   const { deps, slug, journal, loaded, config } = context
   const inputs = boundInputs(next.node, { workflow: loaded.workflow, run, phase: next.phase, components: config.components, events: journal.events })
   const reviewed = await runReview({ deps, slug, journal, assignments, sources: loaded.sources, step: next, inputs })
   if ('stop' in reviewed) return stoppedReview(context, next, reviewed.stop)
-  await recordReview(context, run, next, { reviewed, started })
+  await recordReview(context, run, next, reviewed)
   return null
 }
 
@@ -1006,14 +1009,13 @@ const openReview = async ({ deps, slug, journal, config }, next) => {
 /**
  * Records the review: its verdict with the node it leads to, or the lenses that block it.
  * @param {Context} context @param {RunState} run @param {WorkStep} next
- * @param {{ reviewed: Exclude<Awaited<ReturnType<typeof runReview>>, { stop: unknown }>, started: Date }} review
+ * @param {Exclude<Awaited<ReturnType<typeof runReview>>, { stop: unknown }>} reviewed
  */
-const recordReview = async (context, run, { node, visit }, { reviewed, started }) => {
+const recordReview = async (context, run, { node, visit }, reviewed) => {
   const fields = reviewed.verdict.status === 'BLOCKED' ? blockedReview(reviewed.verdict) : recordedFieldsOf(context, run, node.id, reviewed.verdict)
   await context.journal.append('step.recorded', {
     step: node.id, visit, attempt: 1, ...fields,
-    durationMs: context.deps.clock.now().getTime() - started.getTime(),
-    cost: reviewed.costUsd,
+    ...spent(context, reviewed.costUsd),
   })
   context.deps.progress.log(`${context.slug}: ${node.id} ${fields.outcome === 'blocked' ? `blocked (${fields.code})` : fields.reason}`)
   for (const line of detailLines(reviewed)) context.deps.progress.log(line)

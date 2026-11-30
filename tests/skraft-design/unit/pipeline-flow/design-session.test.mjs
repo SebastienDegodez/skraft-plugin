@@ -1,8 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash, createHmac } from 'node:crypto'
-import { agent, finding, lenses, pipelineHost, refutes, says, SETTLED_PUBLISH } from '../support/pipeline-host.mjs'
-import { InMemoryCodeHost } from '../support/in-memory-host.mjs'
+import { agent, finding, lenses, pipelineHost, prWriter, refutes, says, SETTLED_PUBLISH } from '../support/pipeline-host.mjs'
+import { InMemoryCodeHost, passing } from '../support/in-memory-host.mjs'
 import { createDesignRun } from '../../../../plugins/skraft-design/engine/application/architecture/design-run.mjs'
 import { createAgentLoop } from '../../../../plugins/skraft-design/engine/drivers/cli/agent-loop.mjs'
 import { createRunPipeline } from '../../../../plugins/skraft-design/engine/application/pipeline/run-pipeline-usecase.mjs'
@@ -39,6 +39,65 @@ test('a story creates an isolated resumable run and hands only research to the h
   assert.equal((await run.prepare()).status, 'ready')
   assert.equal((await loop.next()).code, 'not-recorded')
   assert.deepEqual(branches, [{ name: 'design/issue-42', existing: false }])
+})
+
+const MINUTE = 60_000
+
+/** The agents the loop handed over save their replies, each ending with the token of its brief. */
+const replied = async (host, text = () => 'done') => {
+  const { dispatches } = JSON.parse(await host.tracking.read(host.slug, 'results/loop/pending.json'))
+  for (const dispatch of dispatches) await host.tracking.write(host.slug, dispatch.reply, `${text(dispatch)}\nskraft-reply: ${dispatch.token}\n`)
+}
+
+/** The agent handed over works that long, leaves what it writes, then saves its reply. */
+const worked = async (host, ms, behaviour) => {
+  host.clock.sleep(ms)
+  await behaviour(host)()
+  await replied(host)
+}
+
+/** The brief of the one story of the pass, as the architect writes and stages it. */
+const briefed = async ({ workspace, git, tracking, slug }) => {
+  const [current] = JSON.parse(await tracking.read(slug, 'plans/architecture-pass.json')).stories
+  const brief = { version: 1, issue: current.number, forge: current.forge, repository: current.repository, bodySha256: current.bodySha256,
+    components: ['api'], criteria: [{ id: 'AC-1', components: ['api'], adrs: [] }], adrs: [], documents: ['docs/architecture/context-map.md'] }
+  const path = `docs/architecture/runs/${slug}/${current.number}-card-checkout.md`
+  await workspace.write(path, `<!-- skraft-architecture-brief:v1\n${JSON.stringify(brief)}\n-->\n\n# Checkout\n`)
+  git.change(path)
+}
+
+test('a step lasts as long as its agents worked, whichever command records them, the time the run waited on an answer left out', async () => {
+  const { host, deps, run, loop } = session([story(42)], 'issue-42', { config: { publish: { ...SETTLED_PUBLISH, pullRequest: true } } })
+  await run.start({ issue: 42 })
+  await loop.next()
+  // The researcher stops after four minutes with nothing saved; the answer that retries it comes two hours later.
+  host.clock.sleep(4 * MINUTE)
+  assert.equal((await loop.record()).code, 'unforeseen')
+  host.clock.sleep(120 * MINUTE)
+  assert.equal((await createDecide(deps).decide({ key: 'research-1', answer: 'RETRY', by: 'host-llm', model: 'observed', cost: 0, costUnit: 'USD' })).ok, true)
+  await loop.next()
+  // Started again, it stops after two more minutes; a person retries it an hour later.
+  host.clock.sleep(2 * MINUTE)
+  assert.equal((await loop.record()).code, 'environment')
+  host.clock.sleep(60 * MINUTE)
+  assert.equal((await createDecide(deps).decide({ key: 'research-2', answer: 'RETRY', by: 'decide' })).ok, true)
+  await loop.next()
+  await worked(host, 3 * MINUTE, agent())
+  assert.deepEqual((await loop.record()).dispatches.map(({ agent: name }) => name), ['design-solution-architect'])
+  await worked(host, 10 * MINUTE, agent({ work: briefed }))
+  assert.equal((await loop.record()).dispatches.length, 3)
+  host.clock.sleep(20 * MINUTE)
+  await replied(host, passing)
+  assert.deepEqual((await loop.record()).dispatches.map(({ agent: name }) => name), ['design-pr-writer'])
+  await worked(host, 5 * MINUTE, prWriter())
+  const done = await loop.record()
+  assert.equal(done.status, 'done', done.reason)
+  const minutes = (events) => events.filter(({ durationMs }) => durationMs > 0).map(({ step, durationMs }) => [step, durationMs / MINUTE])
+  const spent = [['research', 9], ['design', 10], ['design_review', 20], ['pr_writer', 5]]
+  assert.deepEqual(minutes(host.events().filter(({ type }) => type === 'step.recorded')), spent)
+  const report = await createObserve(deps).report()
+  assert.deepEqual(minutes(report.steps), spent)
+  assert.equal(report.totals.durationMs, 44 * MINUTE)
 })
 
 test('an epic leaves its closed stories out without asking, in one journal that keeps them', async () => {
