@@ -19,13 +19,13 @@ const numbered = (value) => Number.isInteger(value) && Number(value) > 0
  * What a launch by hand designs: one issue or one epic; null when it names neither, both, or
  * something that is no issue number.
  * @param {{ issue?: unknown, epic?: unknown }} request
- * @returns {{ number: number, label: string, task: string } | null}
+ * @returns {{ number: number, slug: string, label: string, task: string } | null} `slug` names the run the launch opens
  */
 export const started = ({ issue, epic }) => {
   const given = [['issue', issue], ['epic', epic]].filter(([, value]) => named(value))
   if (given.length !== 1 || !numbered(given[0][1])) return null
   const [[kind, number]] = given
-  return { number: Number(number), label: `${kind} #${number}`, task: `Use the skraft-design skill to design the architecture of ${kind} #${number} with mode ci.` }
+  return { number: Number(number), slug: `${kind}-${number}`, label: `${kind} #${number}`, task: `Use the skraft-design skill to design the architecture of ${kind} #${number} with mode ci.` }
 }
 
 /**

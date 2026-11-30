@@ -4,8 +4,8 @@ import { latestRunBranch, PLUGIN, RUN_BRANCHES, runBranch } from '../../domain/a
 import { ciForge } from './ci-forge.mjs'
 
 /**
- * CI run — how a CI job starts the host that conducts the agents (#662): the program, its
- * arguments and its prompt, to start a run or to resume the one a reply answers. The job starts
+ * CI run — how a CI job starts the host that conducts the agents (#662): the program, the npm
+ * package the job installs it from, its arguments and its prompt, to start a run or to resume the one a reply answers. The job starts
  * the program itself; nothing is launched here. A start is refused while the remote holds a
  * branch of a run of the same issue: that run is answered, or its branch deleted.
  * @param {any} deps
@@ -16,7 +16,7 @@ export const createCiRun = (deps) => Object.freeze({
 })
 
 /** Nothing to start, which fails the job. @param {string} code @param {string} reason */
-const refused = (code, reason) => ({ ok: false, program: null, args: [], code, reason })
+const refused = (code, reason) => ({ ok: false, program: null, install: null, args: [], code, reason })
 
 /** Whether a path can be one argument of a launch written one argument per line. @param {unknown} text */
 const lined = (text) => typeof text === 'string' && text !== '' && !/[\r\n]/.test(text)
@@ -38,8 +38,8 @@ const tasked = (deps, request) => {
 /** @param {any} request @param {{ task: string, what: string }} asked */
 const launched = ({ host, kind, workspace, plugin }, { task, what }) => {
   const more = allowances({ kind, plugin })
-  const { program, args } = hostLaunch({ host, plugin, more, prompt: promptOf({ task, workspace, care: more.care }) })
-  return { ok: true, program, args, code: null, reason: `${program} ${what}` }
+  const { program, install, args } = hostLaunch({ host, plugin, more, prompt: promptOf({ task, workspace, care: more.care }) })
+  return { ok: true, program, install, args, code: null, reason: `${program} ${what}` }
 }
 
 /** A run is started for an issue no run of this plugin holds a branch of. @param {any} deps @param {any} request */

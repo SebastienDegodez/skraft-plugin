@@ -1,28 +1,38 @@
 import { readAnswerComment } from '../../domain/decisions/answer-comment.mjs'
-import { isRunBranch, lastAsker, latestRunBranch, PLUGIN, RUN_BRANCHES } from '../../domain/architecture/reply-route.mjs'
+import { SCOPE, started } from '../../domain/architecture/ci-task.mjs'
+import { isRunBranch, lastAsker, latestRunBranch, PLUGIN, RUN_BRANCHES, runBranch } from '../../domain/architecture/reply-route.mjs'
 import { writerAccess } from '../../domain/decisions/writer-access.mjs'
 import { ciForge } from './ci-forge.mjs'
 
 /**
  * CI scope — what a CI workflow does with the event that woke it, before anything is installed:
- * start a run, resume the one a reply answers, or nothing (#662).
+ * start a run, resume the one a reply answers, or nothing (#662). A scope that runs names its
+ * `lane`, the branch of the run: the workflow lets one job at a time work in a lane, so a reply
+ * waits for the job that asked its question to have kept the run.
  * @param {any} deps
  */
 export const createCiScope = (deps) => Object.freeze({
-  /** @param {{ event: string, body?: unknown, author?: string, number?: number, pullRequest?: boolean }} request */
+  /** @param {{ event: string, issue?: number, epic?: number, body?: unknown, author?: string, number?: number, pullRequest?: boolean }} request */
   scope: (request) => scopeOf(deps, request),
 })
 
 /** Nothing for this workflow to do, which fails no job. @param {string} code @param {string} reason */
-const nothing = (code, reason) => ({ ok: true, run: false, kind: null, branch: null, code, reason })
+const nothing = (code, reason) => ({ ok: true, run: false, kind: null, branch: null, lane: null, code, reason })
 
 /** What the workflow cannot decide, which fails the job. @param {string} code @param {string} reason */
-const undecided = (code, reason) => ({ ok: false, run: false, kind: null, branch: null, code, reason })
+const undecided = (code, reason) => ({ ok: false, run: false, kind: null, branch: null, lane: null, code, reason })
 
 /** A launch by hand starts a run, a comment may resume one. @param {any} deps @param {any} request */
 const scopeOf = async (deps, request) => {
-  if (request.event === 'workflow_dispatch') return { ok: true, run: true, kind: 'start', branch: null, code: null, reason: 'a launch by hand starts a run' }
+  if (request.event === 'workflow_dispatch') return byHand(request)
   return request.event === 'issue_comment' ? commented(deps, request) : undecided('unknown-event', 'this workflow starts a run by hand and resumes one on a comment: it knows no other event')
+}
+
+/** A launch by hand opens the run of what it names: the default branch is checked out, and the run's branch is its lane. @param {any} request */
+const byHand = (request) => {
+  const scope = started(request)
+  if (scope === null) return undecided('invalid-request', SCOPE)
+  return { ok: true, run: true, kind: 'start', branch: null, lane: runBranch(scope.slug), code: null, reason: `a launch by hand starts a ${PLUGIN} run of ${scope.label}` }
 }
 
 /** Whether the comment names who wrote it and what it is on. @param {{ author?: unknown, number?: unknown }} request */
@@ -42,7 +52,7 @@ const commented = async (deps, request) => {
 const repliedOn = (codeHost, { number, pullRequest }) => (pullRequest ? onPullRequest(codeHost, number) : onIssue(codeHost, number))
 
 /** The run a reply resumes, on its branch. @param {string} branch */
-const resumed = (branch) => ({ ok: true, run: true, kind: 'resume', branch, code: null, reason: `the reply resumes the run on ${branch}` })
+const resumed = (branch) => ({ ok: true, run: true, kind: 'resume', branch, lane: branch, code: null, reason: `the reply resumes the run on ${branch}` })
 
 /** A reply on a pull request answers the run whose branch it carries. @param {any} codeHost @param {number} number */
 const onPullRequest = async (codeHost, number) => {

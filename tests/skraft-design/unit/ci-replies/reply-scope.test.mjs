@@ -49,7 +49,7 @@ test('a reply on the pull request of a design run resumes that run on its branch
   const { codeHost, comment } = repository()
   codeHost.pullRequests.push(pullRequest(50, 'design/issue-7'), pullRequest(51, 'design/epic-42-run-2'))
   const scope = await comment({ body: '/skraft-answer\nQ1: B' })
-  assert.deepEqual({ ok: scope.ok, run: scope.run, kind: scope.kind, branch: scope.branch, code: scope.code }, { ok: true, run: true, kind: 'resume', branch: 'design/epic-42-run-2', code: null })
+  assert.deepEqual({ ok: scope.ok, run: scope.run, kind: scope.kind, branch: scope.branch, lane: scope.lane, code: scope.code }, { ok: true, run: true, kind: 'resume', branch: 'design/epic-42-run-2', lane: 'design/epic-42-run-2', code: null })
 })
 
 test('a reply on a pull request that is no design run is another workflow\'s: nothing starts and no job fails', async () => {
@@ -128,10 +128,26 @@ test('a design question whose run has no branch left, or a forge that cannot be 
   assert.deepEqual(failed(await reply()), { ok: false, run: false, code: 'comments-unreadable', reason: 'gh could not list the comments of issue #42 of github.com/acme/shop' })
 })
 
-test('a launch by hand starts a run: nothing is asked of the forge and no branch is named', async () => {
+/** What the workflow's next job reads of a scope. @param {any} scope */
+const handed = ({ ok, run, kind, branch, lane, code }) => ({ ok, run, kind, branch, lane, code })
+
+test('a launch by hand starts a run of the issue or the epic it names: no branch to check out, and the lane of the run it will open, the forge not asked', async () => {
   const { deps, codeHost } = repository()
-  const scope = await createCiScope(deps).scope({ event: 'workflow_dispatch' })
-  assert.deepEqual({ ok: scope.ok, run: scope.run, kind: scope.kind, branch: scope.branch, code: scope.code }, { ok: true, run: true, kind: 'start', branch: null, code: null })
+  const launch = (request) => createCiScope(deps).scope({ event: 'workflow_dispatch', ...request })
+  const story = await launch({ issue: 42 })
+  assert.deepEqual(handed(story), { ok: true, run: true, kind: 'start', branch: null, lane: 'design/issue-42', code: null })
+  assert.equal(story.reason, 'a launch by hand starts a skraft-design run of issue #42')
+  assert.deepEqual(handed(await launch({ epic: 7 })), { ok: true, run: true, kind: 'start', branch: null, lane: 'design/epic-7', code: null })
+  assert.deepEqual([codeHost.calls, codeHost.reads], [[], []])
+})
+
+test('a launch by hand that names no issue, two of them or no number fails the job before anything is installed', async () => {
+  const { deps, codeHost } = repository()
+  for (const request of [{}, { issue: 42, epic: 7 }, { issue: 0 }, { epic: 1.5 }, { issue: '42' }]) {
+    const scope = await createCiScope(deps).scope({ event: 'workflow_dispatch', ...request })
+    assert.deepEqual(handed(scope), { ok: false, run: false, kind: null, branch: null, lane: null, code: 'invalid-request' }, JSON.stringify(request))
+    assert.equal(scope.reason, 'a design is started with one issue or one epic, by its number')
+  }
   assert.deepEqual([codeHost.calls, codeHost.reads], [[], []])
 })
 

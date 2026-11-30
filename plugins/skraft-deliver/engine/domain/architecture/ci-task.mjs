@@ -18,11 +18,11 @@ const numbered = (value) => Number.isInteger(value) && Number(value) > 0
 /**
  * What a launch by hand delivers: one story; null when it names an epic, or no issue number.
  * @param {{ issue?: unknown, epic?: unknown }} request
- * @returns {{ number: number, label: string, task: string } | null}
+ * @returns {{ number: number, slug: string, label: string, task: string } | null} `slug` names the run the launch opens
  */
 export const started = ({ issue, epic }) => {
   if (named(epic) || !numbered(issue)) return null
-  return { number: Number(issue), label: `issue #${issue}`, task: `Use the skraft-deliver skill to deliver issue #${issue} with mode ci.` }
+  return { number: Number(issue), slug: `issue-${issue}`, label: `issue #${issue}`, task: `Use the skraft-deliver skill to deliver issue #${issue} with mode ci.` }
 }
 
 /** What a delivery is told, whatever the host: it changes the project's files, on its own branch only. */

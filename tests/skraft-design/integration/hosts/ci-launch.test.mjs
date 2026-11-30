@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { mkdtemp, realpath, rm } from 'node:fs/promises'
 import { delimiter, dirname, join } from 'node:path'
 import { tmpdir } from 'node:os'
@@ -52,15 +52,17 @@ const repository = async (t, { branches = [] } = {}) => {
 
 /** The executable in the working copy, and the launch it left for the workflow. */
 const launched = ({ root, work, env }, ...args) => {
-  const file = join(root, 'launch.txt')
-  const result = spawnSync(process.execPath, [entry, ...args, '--launch-file', file], { cwd: work, encoding: 'utf8', env })
-  return { status: result.status, stdout: result.stdout, stderr: result.stderr, file, outcome: JSON.parse(result.stdout.trim().split('\n').at(-1) || '{}'), lines: existsSync(file) ? readFileSync(file, 'utf8').split('\n') : null }
+  const [file, output] = [join(root, 'launch.txt'), join(root, 'github-output.txt')]
+  rmSync(output, { force: true })
+  const result = spawnSync(process.execPath, [entry, ...args, '--launch-file', file, '--output', output], { cwd: work, encoding: 'utf8', env })
+  return { outputs: existsSync(output) ? readFileSync(output, 'utf8') : null, status: result.status, stdout: result.stdout, stderr: result.stderr, file, outcome: JSON.parse(result.stdout.trim().split('\n').at(-1) || '{}'), lines: existsSync(file) ? readFileSync(file, 'utf8').split('\n') : null }
 }
 
-test('a start writes the launch one argument per line: Claude Code, the prompt for this workspace, this plugin and its tools', async (t) => {
+test('a start writes the launch one argument per line and names the Claude Code to install: the prompt for this workspace, this plugin and its tools', async (t) => {
   const copy = await repository(t, { branches: ['design/issue-421', 'deliver/issue-42'] })
-  const { status, stderr, outcome, lines } = launched(copy, '--kind', 'start', '--host', 'claude', '--issue', '42', '--epic', '')
+  const { status, stderr, outcome, lines, outputs } = launched(copy, '--kind', 'start', '--host', 'claude', '--issue', '42', '--epic', '')
   assert.equal(status, 0, stderr)
+  assert.equal(outputs, 'install=@anthropic-ai/claude-code@2.1.332\n')
   assert.deepEqual({ ok: outcome.ok, program: outcome.program, code: outcome.code }, { ok: true, program: 'claude', code: null })
   assert.deepEqual(lines, ['claude', ...outcome.args, ''])
   assert.deepEqual(lines.slice(1, 3), ['-p', `Use the skraft-design skill to design the architecture of issue #42 with mode ci. The workspace is ${copy.work}. This is a CI run: never answer a question yourself. When the engine waits, report its result and stop. Run every agent in the foreground and wait for its final reply: never end your turn while an agent is still running.`])
@@ -83,8 +85,9 @@ test('a reply has Copilot resume the run restored on its branch', async (t) => {
   git(copy.work, 'switch', '--quiet', '--create', 'design/issue-42')
   mkdirSync(join(copy.work, '.copilot-tracking', 'skraft-design-runs', 'issue-42'), { recursive: true })
   writeFileSync(join(copy.work, '.copilot-tracking', 'skraft-design-runs', '.active-slug'), 'issue-42\n')
-  const { status, stderr, outcome, lines } = launched(copy, '--kind', 'resume', '--host', 'copilot')
+  const { status, stderr, outcome, lines, outputs } = launched(copy, '--kind', 'resume', '--host', 'copilot')
   assert.equal(status, 0, stderr)
+  assert.equal(outputs, 'install=@github/copilot@1.0.115\n')
   assert.equal(outcome.reason, 'copilot resumes run issue-42')
   assert.deepEqual(lines.slice(0, 2), ['copilot', '-p'])
   assert.match(lines[2], /^Use the skraft-design skill to resume the active architecture run: call skraft_design_next\. /)
@@ -94,7 +97,7 @@ test('a reply has Copilot resume the run restored on its branch', async (t) => {
 test('a refused launch fails the job and writes no launch: a run already on the remote, a host skraft does not launch, an issue that is no number', async (t) => {
   const copy = await repository(t, { branches: ['design/issue-42'] })
   const again = launched(copy, '--kind', 'start', '--host', 'claude', '--issue', '42')
-  assert.deepEqual({ status: again.status, code: again.outcome.code, lines: again.lines }, { status: 1, code: 'run-exists', lines: null })
+  assert.deepEqual({ status: again.status, code: again.outcome.code, lines: again.lines, outputs: again.outputs }, { status: 1, code: 'run-exists', lines: null, outputs: 'install=\n' })
   assert.match(again.outcome.reason, /is on design\/issue-42: answer its question/)
   const unknown = launched(copy, '--kind', 'start', '--host', 'gemini', '--issue', '7')
   assert.deepEqual({ status: unknown.status, code: unknown.outcome.code, lines: unknown.lines }, { status: 1, code: 'unknown-host', lines: null })

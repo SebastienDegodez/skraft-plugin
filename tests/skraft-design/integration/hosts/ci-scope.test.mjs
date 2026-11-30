@@ -59,10 +59,10 @@ const repository = async (t, { branches = [], comments = {} } = {}) => {
 }
 
 /** The executable on a comment of issue #42, and what it left for the workflow's next jobs. */
-const scoped = ({ root, work, env }, { author = 'maintainer', comment, event = 'issue_comment' }) => {
+const scoped = ({ root, work, env }, { author = 'maintainer', comment, event = 'issue_comment', inputs = [] }) => {
   const output = join(root, 'github-output.txt')
   writeFileSync(join(root, 'comment.md'), comment ?? '')
-  const result = spawnSync(process.execPath, [entry, '--event', event, '--author', author, '--number', '42', '--comment-file', join(root, 'comment.md'), '--output', output], { cwd: work, encoding: 'utf8', env })
+  const result = spawnSync(process.execPath, [entry, '--event', event, '--author', author, '--number', '42', '--comment-file', join(root, 'comment.md'), ...inputs, '--output', output], { cwd: work, encoding: 'utf8', env })
   return { status: result.status, stderr: result.stderr, outcome: JSON.parse(result.stdout.trim().split('\n').at(-1) || '{}'), outputs: existsSync(output) ? readFileSync(output, 'utf8') : null }
 }
 
@@ -74,23 +74,26 @@ test('a reply on an issue hands the workflow the branch of the latest design run
   const { status, stderr, outcome, outputs } = scoped(copy, { comment: '/skraft-answer B everywhere' })
   assert.equal(status, 0, stderr)
   assert.deepEqual({ run: outcome.run, kind: outcome.kind, branch: outcome.branch }, { run: true, kind: 'resume', branch: 'design/issue-42-run-2' })
-  assert.equal(outputs, 'run=true\nkind=resume\nbranch=design/issue-42-run-2\n')
+  assert.equal(outputs, 'run=true\nkind=resume\nbranch=design/issue-42-run-2\nlane=design/issue-42-run-2\n')
 })
 
 test('a comment that is no reply, or a reply from a reader, ends the job green with nothing to run', async (t) => {
   const copy = await repository(t, { branches: ['design/issue-42'], comments: COMMENTS })
   const chat = scoped(copy, { comment: 'Looks good to me' })
-  assert.deepEqual([chat.status, chat.outcome.code, chat.outputs], [0, 'not-an-answer', 'run=false\nkind=\nbranch=\n'], chat.stderr)
+  assert.deepEqual([chat.status, chat.outcome.code, chat.outputs], [0, 'not-an-answer', 'run=false\nkind=\nbranch=\nlane=\n'], chat.stderr)
   const reader = scoped(copy, { author: 'reader', comment: '/skraft-answer CONTINUE' })
   assert.deepEqual([reader.status, reader.outcome.code], [0, 'not-a-writer'], reader.stderr)
-  assert.equal(reader.outputs, 'run=false\nkind=\nbranch=\nrun=false\nkind=\nbranch=\n')
+  assert.equal(reader.outputs, 'run=false\nkind=\nbranch=\nlane=\nrun=false\nkind=\nbranch=\nlane=\n')
 })
 
-test('a launch by hand is handed on as a run to start', async (t) => {
+test('a launch by hand is handed on as a run to start, on the lane of the run it will open; an input that is no number fails the job', async (t) => {
   const copy = await repository(t)
-  const { status, stderr, outputs } = scoped(copy, { event: 'workflow_dispatch' })
+  const { status, stderr, outputs } = scoped(copy, { event: 'workflow_dispatch', inputs: ['--issue', '', '--epic', '7'] })
   assert.equal(status, 0, stderr)
-  assert.equal(outputs, 'run=true\nkind=start\nbranch=\n')
+  assert.equal(outputs, 'run=true\nkind=start\nbranch=\nlane=design/epic-7\n')
+  const unnumbered = scoped(copy, { event: 'workflow_dispatch', inputs: ['--issue', '7; echo yes', '--epic', ''] })
+  assert.deepEqual([unnumbered.status, unnumbered.outcome.code], [1, 'invalid-request'])
+  assert.equal(unnumbered.outputs.endsWith('run=false\nkind=\nbranch=\nlane=\n'), true)
 })
 
 test('a forge that refuses to list the comments fails the job with a fixed reason, and nothing runs', async (t) => {
@@ -98,5 +101,5 @@ test('a forge that refuses to list the comments fails the job with a fixed reaso
   const { status, outcome, outputs } = scoped(copy, { comment: '/skraft-answer CONTINUE' })
   assert.equal(status, 1)
   assert.deepEqual({ code: outcome.code, reason: outcome.reason }, { code: 'comments-unreadable', reason: 'gh could not list the comments of issue #42 of github.com/acme/shop' })
-  assert.equal(outputs, 'run=false\nkind=\nbranch=\n')
+  assert.equal(outputs, 'run=false\nkind=\nbranch=\nlane=\n')
 })
