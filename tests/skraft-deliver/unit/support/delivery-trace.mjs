@@ -3,7 +3,7 @@ import { signedLine } from '../../../../plugins/skraft-deliver/engine/domain/jou
 /** The gates the engine asks a delivery attempt for, per component. */
 export const GATES = Object.freeze(['build', 'format', 'lint', 'test', 'architecture', 'coverage'])
 
-const componentsOf = (host) => JSON.parse(host.workspace.files.get('skraft-deliver-config.json') ?? '{}').components ?? []
+const componentsOf = (host) => JSON.parse(host.workspace.files.get('skraft-config.json') ?? '{}').components ?? []
 
 /**
  * What the REPL traced of an attempt: one signed line per ended run, the way `skraft_deliver_repl`

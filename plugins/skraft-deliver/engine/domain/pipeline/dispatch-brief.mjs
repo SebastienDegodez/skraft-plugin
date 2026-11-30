@@ -244,7 +244,7 @@ const EVIDENCE = "- Evidence: before the commit line, run the gates of each comp
 const gatesLine = ({ name, gates }) => gates.map(({ gate, line }) => `${name}: ${gate}: ${line ?? absentCall(gate, name)}`)
 
 /** @param {string} gate @param {string} component kebab-case, as the configuration checks it */
-const absentCall = (gate, component) => `no command → absent('${gate}', '${component}', 'no command in skraft-deliver-config.json')`
+const absentCall = (gate, component) => `no command → absent('${gate}', '${component}', 'no command in skraft-config.json')`
 
 /** The outputs the previous attempt left empty, or the pass a human reopened. @param {Brief} brief */
 const missingLines = ({ missing, attempt, maxAttempts, visit }) => (missing.length > 0

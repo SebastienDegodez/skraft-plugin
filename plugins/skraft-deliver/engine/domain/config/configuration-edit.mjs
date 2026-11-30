@@ -1,9 +1,9 @@
 import { CONSENT_VERSIONS } from '../decisions/consents.mjs'
 
 /**
- * An edit of the configuration a person makes in a page: the forge skraft-deliver-config.json names, the fields of the components
- * skraft-deliver-config.json lists, the consents it keeps, and the `assign` and `models` of their own
- * skraft-deliver-config.local.json. Applied, it changes only what differs from the configuration now: a
+ * An edit of the configuration a person makes in a page: the forge skraft-config.json names, the fields of the components
+ * skraft-config.json lists, the consents it keeps, and the `assign` and `models` of their own
+ * skraft-config.local.json. Applied, it changes only what differs from the configuration now: a
  * command line is written as given, a blank one removes the command, nothing is filled in; every
  * key the edit does not name stays as written. Whether the files it gives are valid is the
  * configuration's own check.
@@ -18,20 +18,20 @@ const EDIT_KEYS = Object.freeze(['forge', 'components', 'consents', 'assign', 'm
 const COMPONENT_EDIT_KEYS = Object.freeze(['name', 'root', 'stack', 'commands', 'mocking', 'contractTesting', 'bdd'])
 /** The consents a person gives in the page, in the order it shows them. */
 export const EDITED_CONSENTS = Object.freeze(/** @type {Array<'pullRequest' | 'visuals'>} */ (['pullRequest', 'visuals']))
-/** The keys of skraft-deliver-config.local.json an edit writes. */
+/** The keys of skraft-config.local.json an edit writes. */
 const LOCAL_KEYS = Object.freeze(['assign', 'models'])
 
 const REFUSALS = Object.freeze({
   keys: 'a configuration edit takes forge, components, consents, assign and models only',
   forge: 'a configuration edit takes a forge as text, or null',
   component: 'a component edit takes name, root, stack, commands, mocking, contractTesting and bdd only',
-  unknown: 'the edit names a component skraft-deliver-config.json does not list; skraft init adds components',
+  unknown: 'the edit names a component skraft-config.json does not list; skraft init adds components',
   consents: 'consents takes pullRequest and visuals, each true, false or null',
 })
 
 /**
  * Why an edit is refused before it is applied; null when it has a shape an edit takes.
- * @param {unknown} edit @param {string[]} names the components skraft-deliver-config.json lists
+ * @param {unknown} edit @param {string[]} names the components skraft-config.json lists
  * @returns {string | null}
  */
 export const editRefusal = (edit, names) => {
@@ -55,14 +55,14 @@ const consentsRefusal = (consents) => (isRecord(consents) && Object.entries(cons
 const isConsentEdit = ([key, value]) => EDITED_CONSENTS.includes(/** @type {any} */ (key)) && (value === null || typeof value === 'boolean')
 
 /**
- * skraft-deliver-config.json's object once the edit is applied.
+ * skraft-config.json's object once the edit is applied.
  * @param {Record<string, any>} raw what the file holds @param {SkraftConfig} config the configuration now
  * @param {ConfigurationEdit} edit an edit editRefusal took
  */
 export const editedTeam = (raw, config, edit) => withForge(withConsents(withComponents(raw, config, edit.components ?? []), config.publish, edit.consents ?? {}), config.forge, edit)
 
 /**
- * skraft-deliver-config.local.json's object once the edit is applied: `assign` and `models` as the edit
+ * skraft-config.local.json's object once the edit is applied: `assign` and `models` as the edit
  * gives them, removed when it gives them empty.
  * @param {Record<string, unknown>} local @param {ConfigurationEdit} edit
  */
@@ -118,7 +118,7 @@ const writtenCommands = (commands) => (isRecord(commands) ? Object.fromEntries(O
 const isBlank = (line) => typeof line === 'string' && line.trim() === ''
 
 /**
- * skraft-deliver-config.json's object with the forge the edit names; null removes it, so that the Git
+ * skraft-config.json's object with the forge the edit names; null removes it, so that the Git
  * remote chooses. An edit naming no forge, or the one the configuration now has from any layer,
  * leaves the file as it is.
  * @param {Record<string, any>} raw @param {import('./forge.mjs').Forge | null} now @param {ConfigurationEdit} edit

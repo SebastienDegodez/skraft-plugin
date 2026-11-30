@@ -8,8 +8,8 @@ import { maskedFamilies } from './masked-families.mjs'
  * @typedef {Omit<import('./load-workflow.mjs').WorkflowDeps, 'workspace'> & { workspace: import('../ports/workspace.mjs').Workspace }} WorkflowCommandDeps
  * @typedef {{ ok: boolean, path: string, reason: string }} EjectOutcome
  * @typedef {{ ok: boolean, name: string, errors: string[], warnings: string[], reason: string }} CheckOutcome
- *   warnings: the families the workflow names that an agent rule of skraft-deliver-config.json or
- *   skraft-deliver-config.local.json masks.
+ *   warnings: the families the workflow names that an agent rule of skraft-config.json or
+ *   skraft-config.local.json masks.
  * @typedef {{ ok: boolean, name: string, changes: string[], reason: string }} DiffOutcome
  * @typedef {import('../../domain/workflow/workflow.mjs').Workflow} Workflow
  */

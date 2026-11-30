@@ -106,7 +106,7 @@ export const questionKey = (step, asked) => `${step}-${asked + 1}`
 
 export const CONFIGURATION_TEXT =
   'Start this run with the configuration of this working copy? The Configuration tab of the skraft canvas and skraft doctor show it. ' +
-  'START goes on, and is kept in skraft-deliver-config.local.json (configurationConfirmed) so that later runs start without asking; STOP starts nothing.'
+  'START goes on, and is kept in skraft-config.local.json (configurationConfirmed) so that later runs start without asking; STOP starts nothing.'
 
 // Each consent text changes only with its version in consents.mjs: an acceptance of an earlier
 // text is not settled, so /skraft-init asks it again
@@ -114,11 +114,11 @@ export const CONFIGURATION_TEXT =
 // none of them itself; it owns their wording so that a change to it carries a version with it.
 export const CONSENT_TEXT =
   'May skraft show the screenshots of its front end\'s e2e runs in the pull request of the branch (on GitHub gh attaches them to it; on Azure DevOps they are committed on the branch)? They can show private data. ' +
-  'ACCEPTED or DECLINED; the answer is kept in skraft-deliver-config.json for every later run.'
+  'ACCEPTED or DECLINED; the answer is kept in skraft-config.json for every later run.'
 
 export const PUBLISH_CONSENT_TEXT =
   'May skraft push this branch and open or update its pull request when a run ends, and keep one comment on its story\'s issue up to date with the run\'s progress, time and cost? ' +
-  'ACCEPTED or DECLINED; the answer is kept in skraft-deliver-config.json (publish.pullRequest) for every later run.'
+  'ACCEPTED or DECLINED; the answer is kept in skraft-config.json (publish.pullRequest) for every later run.'
 
 export const REVIEW_CONSENT_TEXT =
   'May skraft keep one comment on the pull request it reviews with skraft review --pr --publish, rewritten at each review, with the verdict and the findings? It is posted as you. ' +

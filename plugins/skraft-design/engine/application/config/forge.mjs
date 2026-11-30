@@ -2,7 +2,7 @@ import { forgeOfRemote, forgeUnreachable } from '../../domain/config/forge.mjs'
 
 /**
  * The adapters of the forge the working copy reads its stories from and opens its pull requests
- * on: the one skraft-design-config.json names, else the one its Git remote's host names. A forge skraft
+ * on: the one skraft-config.json names, else the one its Git remote's host names. A forge skraft
  * has no adapters for says why it cannot be reached, so that no forge client runs on another
  * forge's remote.
  *
@@ -23,14 +23,14 @@ import { forgeOfRemote, forgeUnreachable } from '../../domain/config/forge.mjs'
 export const remoteForge = async (sourceControl) => forgeOfRemote(await sourceControl.remoteUrl())
 
 /**
- * The forge a run uses and what chose it: config when skraft-design-config.json names one, remote otherwise.
+ * The forge a run uses and what chose it: config when skraft-config.json names one, remote otherwise.
  * @param {Pick<ForgeDeps, 'sourceControl'>} deps @param {Forge | null} named
  * @returns {Promise<{ forge: Forge, by: 'config' | 'remote' }>}
  */
 export const chosenForge = async ({ sourceControl }, named) => (named === null ? { forge: await remoteForge(sourceControl), by: 'remote' } : { forge: named, by: 'config' })
 
 /**
- * @param {ForgeDeps} deps @param {Forge | null} named the forge skraft-design-config.json names, null for none
+ * @param {ForgeDeps} deps @param {Forge | null} named the forge skraft-config.json names, null for none
  * @returns {Promise<ForgeAdapters>}
  */
 export const forgeAdapters = async ({ forges, sourceControl }, named) => {
@@ -41,7 +41,7 @@ export const forgeAdapters = async ({ forges, sourceControl }, named) => {
 /**
  * What this machine misses to reach the forge a run uses (no remote, no forge client, not signed
  * in), as the forge's adapter fixes it; null when it reaches it.
- * @param {ForgeDeps} deps @param {Forge | null} named the forge skraft-design-config.json names, null for none
+ * @param {ForgeDeps} deps @param {Forge | null} named the forge skraft-config.json names, null for none
  * @returns {Promise<string | null>}
  */
 export const forgeMissing = async (deps, named) => (await forgeAdapters(deps, named)).codeHost.unavailable()

@@ -1,13 +1,13 @@
 ---
 name: deliver-quality-gates-javascript
-description: Use in a plain JavaScript/Node.js component tested with `node --test` to pick or check the gate command lines of its skraft-deliver-config.json entry from its checked-in package scripts, or to read and kill the surviving mutants of the developer's own mutation run. Not for TypeScript or Vitest packages (deliver-quality-gates-typescript) or coverage enforcement.
+description: Use in a plain JavaScript/Node.js component tested with `node --test` to pick or check the gate command lines of its skraft-config.json entry from its checked-in package scripts, or to read and kill the surviving mutants of the developer's own mutation run. Not for TypeScript or Vitest packages (deliver-quality-gates-typescript) or coverage enforcement.
 ---
 
 # Quality Gates — JavaScript (node --test)
 
 In a DELIVER attempt, run each gate of the component through `skraft_deliver_repl` with
 `gate(name, command, { cwd: <the component root> })`, the command from your brief, else from the
-component's `commands` in `skraft-deliver-config.json`: the engine reads the traced run as the evidence.
+component's `commands` in `skraft-config.json`: the engine reads the traced run as the evidence.
 Never write an evidence file by hand, never launch a mutation run. Outside a
 pipeline, when the developer asks for a gate, run its command line below from the component
 root and report its exit code and verdict line. Thresholds come from `deliver-skraft-quality-bar`.
@@ -18,7 +18,7 @@ config and runs it apart from the pipeline.
 
 ## Gate command lines
 
-| Gate | Command line in `skraft-deliver-config.json` |
+| Gate | Command line in `skraft-config.json` |
 |---|---|
 | test, build, lint | the package's own `test`, `build`, `typecheck` or `lint` script (`npm run lint`), only when it exists; an absent script is no gate, never a pass |
 | test (no script) | `node --test --test-reporter=spec --test-reporter-destination=stdout <explicit test paths>` |

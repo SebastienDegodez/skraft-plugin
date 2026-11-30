@@ -11,7 +11,7 @@ import { isTestFile } from './patch-scan.mjs'
  *              (Failsafe) integration; `<context>-unit-test(s)` and `-integration-test(s)` modules too
  *   otherwise  unit: `unit/` under the test path         integration: `integration/` under it
  *   (python, typescript, javascript, react: `tests/unit/` and `tests/integration/`)
- * The test paths are those skraft-design-config.json gives the component (`paths.tests`), from its root:
+ * The test paths are those skraft-config.json gives the component (`paths.tests`), from its root:
  * a test counts only under one of them, and a test path that is itself a place counts as it
  * (`tests/unit`, `tests/MonAssurance.UnitTests`). A .NET or Java place is read on the whole
  * path, so it may sit anywhere under the test path. A folder that names both, such as

@@ -14,9 +14,9 @@ import { ignoreLocalConfig, ignoreReplPackages } from './local-config.mjs'
 
 /**
  * ConfigureComponents — `skraft init` without a slug: one component per project found in the
- * working copy and in the neighbour folders named, written to `skraft-deliver-config.json`. Components
+ * working copy and in the neighbour folders named, written to `skraft-config.json`. Components
  * already listed, and every other key of the file, stay as the developer wrote them. No command is written.
- * The working copy's `.gitignore` lists `skraft-deliver-config.local.json`, the developer's own layer, and
+ * The working copy's `.gitignore` lists `skraft-config.local.json`, the developer's own layer, and
  * `/.repl/node_modules/`, the packages of the project's REPL library.
  * @param {{ workspace: Workspace, userSettings: import('../ports/user-settings.mjs').UserSettings }} deps
  */

@@ -1,6 +1,6 @@
 /**
  * Workspace — the files of the working copy and of its neighbours, by paths relative to the
- * working copy (`skraft-deliver-config.json`, `services/api`, `../payment-web`), `/`-separated.
+ * working copy (`skraft-config.json`, `services/api`, `../payment-web`), `/`-separated.
  *
  * @typedef {{ name: string, kind: 'file' | 'dir' }} WorkspaceEntry
  * @typedef {{
@@ -14,6 +14,6 @@
  *   when it is one the machine cannot list; an entry is `dir` only for a folder itself, never for
  *   a symbolic link to one, which is a `file`.
  * @typedef {Pick<Workspace, 'read'>} ConfigSource
- *   What reads `skraft-deliver-config.json` and nothing else needs.
+ *   What reads `skraft-config.json` and nothing else needs.
  */
 export {}

@@ -22,7 +22,7 @@ const PULL_REQUEST = Object.freeze({
 const reviewSession = () => {
   const reviews = new InMemoryTracking({ root: '/work/.copilot-tracking/skraft-reviews' })
   const git = new InMemoryGit({ repositories: { '.': { mergeBases: { 'main-tip': 'root-0' } } } })
-  git.holds('main-tip', { 'skraft-deliver-config.json': JSON.stringify({ components: [API] }) })
+  git.holds('main-tip', { 'skraft-config.json': JSON.stringify({ components: [API] }) })
   const pullRequests = new InMemoryPullRequests({ pullRequests: [PULL_REQUEST] })
   const clock = new FixedClock('2026-10-20T09:00:00.000Z')
   const adapters = {

@@ -14,7 +14,7 @@ edit production code except dead code the developer approved, and never in the `
 
 ## 1. Scope
 
-Ask the developer for the scope: one `components[]` entry of `skraft-deliver-config.json` (its `root`,
+Ask the developer for the scope: one `components[]` entry of `skraft-config.json` (its `root`,
 `stack`, `paths.src`, `paths.tests`) or one folder. Pick the runner from the stack:
 
 | Stack | Runner | Report the script reads |

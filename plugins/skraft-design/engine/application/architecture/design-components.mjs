@@ -3,7 +3,7 @@ import { newComponents } from '../config/detected-components.mjs'
 
 /**
  * The components a design run's briefs may cite, each by its root, with its stack: those of
- * skraft-design-config.json, else the projects the working copy holds, detected at each run and
+ * skraft-config.json, else the projects the working copy holds, detected at each run and
  * kept nowhere but the run's plans/components.json (#669).
  */
 export const COMPONENTS_FILE = 'plans/components.json'
@@ -18,7 +18,7 @@ export const designComponents = async (deps) => {
 
 /**
  * What a brief cites that no component of the run is: by its root, or by the name
- * skraft-design-config.json gives it, as briefs written before #669 do.
+ * skraft-config.json gives it, as briefs written before #669 do.
  * @param {any} deps @param {string} slug @param {{ components: string[] }} brief @returns {Promise<string[]>}
  */
 export const unknownComponents = async (deps, slug, brief) => {

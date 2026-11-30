@@ -16,7 +16,7 @@ import { joinRelative } from '../config/relative-path.mjs'
  * @typedef {{ outputs: readonly OutputSpec[], writes: readonly string[], components: readonly ComponentPaths[], records: boolean, scan: boolean, tdd: TddMode, prose: boolean, files?: readonly string[], shell?: boolean, citations?: boolean, scenarios?: boolean, brief?: boolean }} Role
  *   writes: folders relative to the working copy; files: files at the working copy's root the role
  *   may change, never created as folders; components: which paths of every component of
- *   skraft-deliver-config.json the agent may write; records: the engine checks the DESIGN records
+ *   skraft-config.json the agent may write; records: the engine checks the DESIGN records
  *   (consistency matrix, ADR names and supersessions) its attempts leave;
  *   scan: the engine scans the code for its structural commitments before each attempt;
  *   citations: the engine checks the citations of the research document its attempts leave;

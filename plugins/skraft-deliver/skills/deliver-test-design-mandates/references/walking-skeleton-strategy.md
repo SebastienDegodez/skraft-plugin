@@ -69,7 +69,7 @@ A React front end:
 | The back end it calls | MSW | Microcks |
 
 - The plugin holds these defaults per stack. A component overrides a row with `infrastructure`
-  in `skraft-deliver-config.json`, in the team file only; the external gateway row follows its
+  in `skraft-config.json`, in the team file only; the external gateway row follows its
   `mocking.strategy`. The brief of the acceptance designer names each component's effective
   policy, and `skraft doctor` shows it with its source.
 - Internal or external is ownership, not transport: a database the component owns is internal;

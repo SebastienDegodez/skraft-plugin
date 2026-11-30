@@ -12,7 +12,7 @@ import { createConfigureComponents } from '../config/configure-components-usecas
  */
 
 /**
- * The v1 `skraft-design-config.json` without its v1 keys, then the components `skraft init` finds
+ * The v1 `skraft-config.json` without its v1 keys, then the components `skraft init` finds
  * added to it. A key that maps to no V2 key is reported, never guessed: the file stays as it is.
  * @param {ConfigDeps} deps @param {{ dryRun: boolean, workingCopyName: string }} request
  * @returns {Promise<ConfigOutcome>}

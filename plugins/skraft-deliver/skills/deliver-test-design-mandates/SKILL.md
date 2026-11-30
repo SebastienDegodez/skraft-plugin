@@ -168,7 +168,7 @@ binding of its Gherkin, like every scenario.
 
 What each kind of dependency runs on, in a targeted scenario (every scenario's acceptance test,
 S1's included) and in the walking skeleton. A component overrides a row with `infrastructure` in
-`skraft-deliver-config.json`; the brief names each component's effective policy.
+`skraft-config.json`; the brief names each component's effective policy.
 
 | Dependency | Targeted scenario | Walking skeleton |
 |---|---|---|

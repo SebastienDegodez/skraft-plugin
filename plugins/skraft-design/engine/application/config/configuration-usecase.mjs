@@ -13,9 +13,9 @@ import { bddPairs } from './bdd-detection.mjs'
 
 /**
  * Configuration — what a page shows of the configuration a run starts with, and the edit a
- * person saves from it, into the files the CLI writes: the forge (skraft-design-config.json, and the one
+ * person saves from it, into the files the CLI writes: the forge (skraft-config.json, and the one
  * the Git remote names), the components and the consents in
- * skraft-design-config.json, the models the person chooses in their own skraft-design-config.local.json. An
+ * skraft-config.json, the models the person chooses in their own skraft-config.local.json. An
  * edit is checked as the configuration is when a run loads it: refused whole, nothing written,
  * when a file it gives would be invalid. The quality bar is shown; no file changes it.
  *

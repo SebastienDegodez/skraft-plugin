@@ -32,7 +32,7 @@ import { listed, migrateConfig } from './migrate-config.mjs'
 export const MIGRATED_FROM = 'v1'
 
 /**
- * Migrate — `skraft migrate`: the v1 `skraft-deliver-config.json` first, in the components format;
+ * Migrate — `skraft migrate`: the v1 `skraft-config.json` first, in the components format;
  * then each v1 run still in progress (`<slug>/state.json`, no journal) gets the journal V2
  * reads: its run.started on the workflow in force, marked migratedFrom v1, then one
  * phase.closed per completed phase; its current phase restarts at its first node.

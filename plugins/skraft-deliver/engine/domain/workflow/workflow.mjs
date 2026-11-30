@@ -35,7 +35,7 @@ import { branchReasons, foldReviews, formerFanInReasons, formerReviewReasons } f
  *   agent node's agent runs on, or a review node's lenses that name none; refuter: the family a
  *   review node's refuter runs on. publish: what a publish node (a
  *   parallelogram with `publish=`) publishes: the run's pull request, or the screenshots of the
- *   e2e runs of its front ends. when: a publish node runs only when skraft-deliver-config.json has a
+ *   e2e runs of its front ends. when: a publish node runs only when skraft-config.json has a
  *   component of that kind, and is skipped otherwise. refutedBy: the refuter node a review (or the
  *   review a call runs) joins its lenses in, null for any other node.
  * @typedef {{ id: string, mandatory: boolean | null }} Refuter

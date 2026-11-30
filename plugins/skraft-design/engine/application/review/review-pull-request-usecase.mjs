@@ -96,8 +96,8 @@ const reviewOf = async (deps, request) => {
 
 /**
  * The pull requests of the working copy's forge: the one the developer's own files name
- * (~/.skraft-design/config.json, skraft-design-config.local.json), else the one its remote names, also when
- * those files cannot be read. The team's skraft-design-config.json at the pull request's head, which its
+ * (~/.skraft-design/config.json, skraft-config.local.json), else the one its remote names, also when
+ * those files cannot be read. The team's skraft-config.json at the pull request's head, which its
  * author wrote, chooses no forge.
  * @param {ReviewDeps} deps @returns {Promise<OnForge>}
  */
@@ -186,7 +186,7 @@ const prepare = async (deps, { number }) => {
 }
 
 /**
- * skraft-design-config.json and the review workflow as the base commit holds them: what the pull
+ * skraft-config.json and the review workflow as the base commit holds them: what the pull
  * request's head says counts for nothing; a file the base lacks is the plugin's default.
  * @param {ReviewDeps} deps @param {string} sha the base commit
  * @returns {Promise<Pick<Prepared, 'config' | 'team' | 'review'> | Stop>}

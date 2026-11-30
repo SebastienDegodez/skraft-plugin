@@ -30,9 +30,9 @@ const questionComments = (comments) => comments.filter(({ body }) => body.starts
 
 test('CI fails when the delivery is refused before it can dispatch or publish a question', async () => {
   const { host, deps, run } = ciSession()
-  const config = JSON.parse(await host.workspace.read('skraft-deliver-config.json'))
+  const config = JSON.parse(await host.workspace.read('skraft-config.json'))
   delete config.components[0].bdd
-  await host.workspace.write('skraft-deliver-config.json', JSON.stringify(config))
+  await host.workspace.write('skraft-config.json', JSON.stringify(config))
   assert.equal((await run.start({ issue: 42, mode: 'ci' })).status, 'ready')
   assert.equal((await createRunPipeline(deps).run()).code, 'configuration-incomplete')
   assert.equal((await checkInCi(deps)).ok, false)

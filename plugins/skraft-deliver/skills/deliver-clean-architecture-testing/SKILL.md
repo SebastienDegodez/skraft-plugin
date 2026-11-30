@@ -48,7 +48,7 @@ A test asserting `new PolicyNumber("abc").value == "abc"` is noise. It tests the
 | TypeScript / Node | `tests/unit/` folder | `tests/integration/` folder |
 
 Name a new project or module in the singular; Java adds no test module. `tests/` stands for the component's test path in
-`skraft-deliver-config.json` (`paths.tests`); a test path itself named `unit` or `integration` is that place.
+`skraft-config.json` (`paths.tests`); a test path itself named `unit` or `integration` is that place.
 In Java the two "projects" are the two runners: a test that starts the application (`@SpringBootTest`,
 `@QuarkusTest`, `@QuarkusIntegrationTest`) is an `*IT`, never a `*Test`.
 

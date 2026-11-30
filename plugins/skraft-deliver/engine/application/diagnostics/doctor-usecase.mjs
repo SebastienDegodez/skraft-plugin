@@ -134,7 +134,7 @@ const bddChecks = async (deps, component) => {
 }
 
 /** What a component whose Gherkin nobody decided leaves the developer to do. */
-const UNDECIDED = 'the component does not say whether it describes its behaviour in Gherkin; run /skraft-init, or write "bdd" in skraft-deliver-config.json'
+const UNDECIDED = 'the component does not say whether it describes its behaviour in Gherkin; run /skraft-init, or write "bdd" in skraft-config.json'
 
 /**
  * One pair's line: where its runner reads, and a failure naming each folder of the pair that is no

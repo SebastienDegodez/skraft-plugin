@@ -1,13 +1,13 @@
 ---
 name: deliver-quality-gates-python
-description: Use in a Python component (`pyproject.toml`) to pick or check the gate command lines of its skraft-deliver-config.json entry, or to read and kill the surviving mutants of the developer's own mutation run. Provides the bundled coverage and no-mocks scripts (Node, no shell) that run pytest, import-linter and coverage.py from the project's virtual environment.
+description: Use in a Python component (`pyproject.toml`) to pick or check the gate command lines of its skraft-config.json entry, or to read and kill the surviving mutants of the developer's own mutation run. Provides the bundled coverage and no-mocks scripts (Node, no shell) that run pytest, import-linter and coverage.py from the project's virtual environment.
 ---
 
 # Quality Gates — Python
 
 In a DELIVER attempt, run each gate of the component through `skraft_deliver_repl` with
 `gate(name, command, { cwd: <the component root> })`, the command from your brief, else from the
-component's `commands` in `skraft-deliver-config.json`: the engine reads the traced run as the evidence.
+component's `commands` in `skraft-config.json`: the engine reads the traced run as the evidence.
 Never write an evidence file by hand, never launch a mutation run. Outside a
 pipeline, when the developer asks for a gate, run its command line below from the component
 root and report its exit code and verdict line. Thresholds come from `deliver-skraft-quality-bar`
@@ -33,7 +33,7 @@ scripts/ folder next to this SKILL.md, never in the consumer repository. Every s
 
 ## Gate command lines
 
-| Gate | Command line in `skraft-deliver-config.json` |
+| Gate | Command line in `skraft-config.json` |
 |---|---|
 | build | `python -m compileall -q src` |
 | test | `python -m pytest -q -p no:cacheprovider` |

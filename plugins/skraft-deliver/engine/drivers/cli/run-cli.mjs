@@ -481,8 +481,8 @@ const migrate = async (args, services, console) => {
 /** @param {MigrateOutcome} outcome */
 const migrateLines = ({ config, pipelines, reason }) => [config.reason, ...configText(config), ...pipelines.flatMap(pipelineLines), reason]
 
-/** What a dry run would write to skraft-deliver-config.json. @param {MigrateOutcome['config']} config */
-const configText = ({ text }) => (text === undefined ? [] : ['would write skraft-deliver-config.json:', ...text.trimEnd().split('\n').map((line) => `  ${line}`)])
+/** What a dry run would write to skraft-config.json. @param {MigrateOutcome['config']} config */
+const configText = ({ text }) => (text === undefined ? [] : ['would write skraft-config.json:', ...text.trimEnd().split('\n').map((line) => `  ${line}`)])
 
 /** @param {MigrateOutcome['pipelines'][number]} pipeline */
 const pipelineLines = ({ status: state, reason, events = [] }) => [`${state}  ${reason}`, ...events.map((event) => `  would append: ${JSON.stringify(event)}`)]
@@ -495,7 +495,7 @@ const unknown = (_args, _services, console) => usage(console)
 const TABLE = [
   ['--version', version, [{}]],
   ['init', initOrConfigure, [
-    { synopsis: '[--add <folder>]...', summary: 'detect the components into skraft-deliver-config.json' },
+    { synopsis: '[--add <folder>]...', summary: 'detect the components into skraft-config.json' },
     { synopsis: '<slug> [--issue <number>] [--title <text>] [--base <ref>] [--from-artifacts]', summary: 'start or resume a pipeline' },
   ]],
   ['status', status, [{ synopsis: '[--json]' }]],
@@ -506,7 +506,7 @@ const TABLE = [
     { synopsis: 'show [--last <n>] [--json]', summary: "the active pipeline's journal: the state of its chain, then its last steps and decisions" },
     { synopsis: 'adopt [--pr <number>]', summary: "sign a journal this machine cannot verify with a key of this machine (--pr: a pull request's review journal)" },
   ]],
-  ['migrate', migrate, [{ synopsis: '[--dry-run] [--json]', summary: 'turn the v1 runs in progress and skraft-deliver-config.json into V2 ones' }]],
+  ['migrate', migrate, [{ synopsis: '[--dry-run] [--json]', summary: 'turn the v1 runs in progress and skraft-config.json into V2 ones' }]],
   ['next', loopStep('next'), [{ synopsis: '[--json]', summary: 'run the active pipeline until it needs agents or a human' }]],
   ['record', loopStep('record'), [{ synopsis: '[--json]', summary: 'hand the saved agent replies to the run, then go on' }]],
   ['precheck', precheck, [{ synopsis: '[--json]', summary: "run, inside the open attempt, the mechanical checks the engine runs on its submission, and keep what it read" }]],

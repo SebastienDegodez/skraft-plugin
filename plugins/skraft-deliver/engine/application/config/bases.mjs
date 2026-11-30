@@ -1,5 +1,4 @@
-import { CONFIG_FILE, isRef, LOCAL_CONFIG_FILE, readConfigLayers, refusalOf } from '../../domain/config/skraft-config.mjs'
-import { repositoryOfRemote } from '../../domain/config/forge.mjs'
+import { CONFIG_FILE, FORMER_FILES, formerNameReason, isRef, LOCAL_CONFIG_FILE, readConfigLayers, refusalOf } from '../../domain/config/skraft-config.mjs'
 
 /**
  * @typedef {import('../../domain/config/skraft-config.mjs').SkraftConfig} SkraftConfig
@@ -14,30 +13,36 @@ import { repositoryOfRemote } from '../../domain/config/forge.mjs'
 const DEFAULT_BASE_BRANCH = 'main'
 
 /**
- * @typedef {{ workspace: import('../ports/workspace.mjs').ConfigSource, userSettings: import('../ports/user-settings.mjs').UserSettings, sourceControl?: import('../ports/source-control.mjs').SourceControl }} ConfigDeps
- *   sourceControl: names the repository whose answers the developer's own file keeps; without it, none counts.
+ * @typedef {{ workspace: import('../ports/workspace.mjs').ConfigSource, userSettings: import('../ports/user-settings.mjs').UserSettings }} ConfigDeps
  */
 
 /**
  * The developer configuration: the plugin's defaults, `~/.skraft-deliver/config.json`,
- * `skraft-deliver-config.json`, the answers the first keeps for this working copy's repository, and
- * `skraft-deliver-config.local.json`, each read and checked, then merged.
- * present: whether skraft-deliver-config.json exists; raw: the object it holds, {} when absent; local:
- * the object skraft-deliver-config.local.json holds, {} when absent.
+ * `skraft-config.json` and `skraft-config.local.json`, each read and checked, then merged. A
+ * working copy that still holds one of the two under its former name is refused.
+ * present: whether skraft-config.json exists; raw: the object it holds, {} when absent; local:
+ * the object skraft-config.local.json holds, {} when absent.
  * @param {ConfigDeps} deps
  * @returns {Promise<{ ok: true, config: SkraftConfig, present: boolean, raw: Record<string, unknown>, local: Record<string, unknown> } | { ok: false, reason: string }>}
  */
-export const loadConfig = async ({ workspace, userSettings, sourceControl }) => {
-  const [user, team, local, repository] = await Promise.all([userSettings.read(), workspace.read(CONFIG_FILE), workspace.read(LOCAL_CONFIG_FILE), workingRepository(sourceControl)])
-  const reading = readConfigLayers({ user, team, local, repository })
+export const loadConfig = async ({ workspace, userSettings }) => {
+  const former = await formerName(workspace)
+  if (former !== null) return { ok: false, reason: former }
+  const [user, team, local] = await Promise.all([userSettings.read(), workspace.read(CONFIG_FILE), workspace.read(LOCAL_CONFIG_FILE)])
+  const reading = readConfigLayers({ user, team, local })
   return reading.ok ? reading : { ok: false, reason: refusalOf(reading.invalid) }
 }
 
 /**
- * The working copy's repository, as its remote names it; null without a remote or a source control.
- * @param {import('../ports/source-control.mjs').SourceControl | undefined} sourceControl
+ * Why the working copy's configuration is not read: a file it still holds under its former name; null without one.
+ * @param {import('../ports/workspace.mjs').ConfigSource} workspace
  */
-export const workingRepository = async (sourceControl) => (sourceControl === undefined ? null : repositoryOfRemote(await sourceControl.remoteUrl()))
+const formerName = async (workspace) => {
+  for (const [former, named] of FORMER_FILES) {
+    if (await workspace.read(former) !== null) return formerNameReason(former, named)
+  }
+  return null
+}
 
 /** Why a `--base` is refused: never the value, which a model may have written. */
 const INVALID_BASE = '--base must be a git ref: text with no blank that does not start with -'

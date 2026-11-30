@@ -125,7 +125,7 @@ const NO_ISSUE = Object.freeze({ refusal: null, artifacts: [] })
  * The story's issue read from the forge, by its command line, and kept in the tracking folder. A
  * forge that cannot be asked, or a number it says is no issue, refuses the run before anything is
  * journaled.
- * @param {InitDeps} deps @param {StartRequest} request @param {import('../config/forge.mjs').Forge | null} forge the forge skraft-design-config.json names
+ * @param {InitDeps} deps @param {StartRequest} request @param {import('../config/forge.mjs').Forge | null} forge the forge skraft-config.json names
  * @returns {Promise<{ refusal: InitOutcome } | KeptIssue>}
  */
 const keepIssue = async (deps, { slug, story, fromArtifacts }, forge) => {

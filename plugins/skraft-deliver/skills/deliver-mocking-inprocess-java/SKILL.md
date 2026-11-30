@@ -1,6 +1,6 @@
 ---
 name: deliver-mocking-inprocess-java
-description: 'Use when a Java component''s brief line says `mocking: inprocess` (the component sets `"mocking": { "strategy": "inprocess" }` in skraft-deliver-config.json) and an integration test must replace a downstream dependency with an in-process double (WireMock answering at the HTTP layer, or a hand-written fake passed to the application wiring).'
+description: 'Use when a Java component''s brief line says `mocking: inprocess` (the component sets `"mocking": { "strategy": "inprocess" }` in skraft-config.json) and an integration test must replace a downstream dependency with an in-process double (WireMock answering at the HTTP layer, or a hand-written fake passed to the application wiring).'
 ---
 
 # Mocking — In-process x Java

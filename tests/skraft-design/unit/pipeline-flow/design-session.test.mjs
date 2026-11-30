@@ -800,30 +800,40 @@ test('an open design branch on other contexts asks nothing', async () => {
   assert.equal(host.events().some(({ type, kind }) => type === 'question.asked' && kind === 'architecture-concurrent'), false)
 })
 
-/** The developer's own settings, the publication consent kept for one repository. */
-const consentFor = (repository) => JSON.stringify({ repositories: { [repository]: { publish: { pullRequest: true, questionVersions: { pullRequest: 2 } } } } })
+/** The developer's file beside the team's, holding the publication consent and nothing else. */
+const CONSENT = Object.freeze({ 'skraft-config.local.json': JSON.stringify({ publish: { pullRequest: true, questionVersions: { pullRequest: 2 } } }) })
 
-test('a design runs and publishes on a working copy with no skraft-design-config.json, with the consent its developer keeps for this repository', async () => {
-  const { host, deps, run } = session([story(42)], 'issue-42', { config: null, user: consentFor('github.com/acme/shop'), files: { 'package.json': '{"name":"shop"}' } })
+test('a design runs and publishes on a working copy with no skraft-config.json, with the consent its developer keeps beside it', async () => {
+  const { host, deps, run } = session([story(42)], 'issue-42', { config: null, files: { ...CONSENT, 'package.json': '{"name":"shop"}' } })
   assert.equal((await run.start({ issue: 42 })).status, 'ready')
   host.agentRunner.behaviours.push(agent()(host), contextDesign('issue-42', ['.'])(host))
   const outcome = await createRunPipeline(deps).run()
   assert.equal(outcome.status, 'done', outcome.reason)
   assert.equal(host.codeHost.pullRequests.length, 1)
-  assert.equal(host.workspace.files.has('skraft-design-config.json'), false)
+  assert.equal(host.workspace.files.has('skraft-config.json'), false)
 })
 
-test('a consent kept for another repository publishes nothing on this one', async () => {
-  const { host, deps, run } = session([story(42)], 'issue-42', { config: null, user: consentFor('github.com/acme/billing') })
+test('a design refuses to start while the working copy holds a configuration file under its former name, and says which name it now has', async () => {
+  for (const [former, named] of [['skraft-design-config.json', 'skraft-config.json'], ['skraft-design-config.local.json', 'skraft-config.local.json']]) {
+    const { host, run } = session([story(42)], 'issue-42', { config: null, files: { ...CONSENT, [former]: '{}' } })
+    const refused = await run.start({ issue: 42 })
+    assert.deepEqual([refused.code, refused.reason], ['config-invalid', `${former} is now named ${named}: rename it, then run again`])
+    assert.deepEqual(host.events(), [])
+  }
+})
+
+test('a consent the developer\'s home file holds under the repository\'s name publishes nothing: the working copy keeps it', async () => {
+  const user = JSON.stringify({ repositories: { 'github.com/acme/shop': { publish: { pullRequest: true, questionVersions: { pullRequest: 2 } } } } })
+  const { host, deps, run } = session([story(42)], 'issue-42', { config: null, user })
   await run.start({ issue: 42 })
   const outcome = await createRunPipeline(deps).run()
   assert.equal(outcome.code, 'configuration-incomplete')
   assert.equal(host.agentRunner.dispatches.length, 0)
 })
 
-/** A design of story 42 run to its end on a team file that says no pull request, with what the developer's own files say. */
-const designedOver = async (options) => {
-  const { host, deps, run } = session([story(42)], 'issue-42', { config: { publish: SETTLED_PUBLISH }, ...options })
+/** A design of story 42 run to its end on a team file that says no pull request, with these files beside it. */
+const designedOver = async (files) => {
+  const { host, deps, run } = session([story(42)], 'issue-42', { config: { publish: SETTLED_PUBLISH }, files })
   await run.start({ issue: 42 })
   host.agentRunner.behaviours.push(agent()(host), contextDesign('issue-42', ['api'])(host))
   const outcome = await createRunPipeline(deps).run()
@@ -831,12 +841,9 @@ const designedOver = async (options) => {
   return host.codeHost.pullRequests.length
 }
 
-test('the consent kept for this repository is read over the publish of the team\'s file, and the developer\'s file beside the team\'s over both', async () => {
-  const kept = consentFor('github.com/acme/shop')
-  assert.equal(await designedOver({ user: kept }), 1)
-  assert.equal(await designedOver({ user: consentFor('github.com/acme/billing') }), 0)
-  const refused = JSON.stringify({ publish: { pullRequest: false, questionVersions: { pullRequest: 2 } } })
-  assert.equal(await designedOver({ user: kept, files: { 'skraft-design-config.local.json': refused } }), 0)
+test('the consent kept beside the team\'s file is read over the publish that file holds', async () => {
+  assert.equal(await designedOver({}), 0)
+  assert.equal(await designedOver(CONSENT), 1)
 })
 
 /** An architect whose brief cites these components for its one criterion. */
@@ -848,11 +855,11 @@ const citing = (slug, components) => agent({ work: async ({ workspace, git, trac
   git.change(path)
 } })
 
-/** A monorepo with no skraft-design-config.json: a .NET service and a React front end. */
+/** A monorepo with no skraft-config.json: a .NET service and a React front end. */
 const MONOREPO = Object.freeze({ 'services/api/Api.csproj': '<Project Sdk="Microsoft.NET.Sdk.Web" />', 'web/package.json': '{"name":"web","dependencies":{"react":"19.0.0"}}' })
 
 test('without a configuration, the run lists the projects it detects as the components, and a brief citing one the working copy has not got is refused naming them', async () => {
-  const { host, deps, run } = session([story(42)], 'issue-42', { config: null, user: consentFor('github.com/acme/shop'), files: MONOREPO })
+  const { host, deps, run } = session([story(42)], 'issue-42', { config: null, files: { ...CONSENT, ...MONOREPO } })
   await run.start({ issue: 42 })
   const wrong = citing('issue-42', ['services/api', 'services/payments'])(host)
   host.agentRunner.behaviours.push(agent()(host), wrong, wrong, wrong, wrong)
@@ -961,8 +968,8 @@ test('a run blocked while the default branch moved on takes it with REFRESH: the
   assert.match(question.text, /REFRESH takes the default branch as it is now, detects the components again and designs again from RESEARCH, in this run\./)
 
   // Meanwhile the default branch gained a front end, which the configuration now lists.
-  const config = JSON.parse(host.workspace.files.get('skraft-design-config.json'))
-  host.workspace.files.set('skraft-design-config.json', JSON.stringify({ ...config, components: [...config.components, { ...config.components[0], name: 'web', root: 'web', stack: 'react' }] }))
+  const config = JSON.parse(host.workspace.files.get('skraft-config.json'))
+  host.workspace.files.set('skraft-config.json', JSON.stringify({ ...config, components: [...config.components, { ...config.components[0], name: 'web', root: 'web', stack: 'react' }] }))
   assert.equal((await createDecide(deps).decide({ key: question.key, answer: 'REFRESH' })).ok, true)
   host.agentRunner.behaviours.push(agent()(host), agent({ result: { status: 'blocked', summary: 'Still undecided.' } })(host))
   await createRunPipeline(deps).run()

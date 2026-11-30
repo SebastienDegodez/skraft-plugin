@@ -37,7 +37,7 @@ import { forgeAdapters } from '../config/forge.mjs'
  *   workflow: import('../../domain/workflow/workflow.mjs').Workflow, requested?: boolean,
  * }} PublishRequest
  *   requested: the developer typed skraft publish, which consents for this publication whatever
- *   skraft-deliver-config.json answers.
+ *   skraft-config.json answers.
  * @typedef {{ published: boolean, reason: string, number?: number }} Publication
  * @typedef {{ ok: true, base: string, head: string, defaultBranch: string } | { ok: false, reason: string }} Target
  */
@@ -150,7 +150,7 @@ const targetOf = async ({ codeHost }, { config, requested = false }, run) => {
   if (unavailable !== null) return { ok: false, reason: unavailable }
   const own = run.base[0]
   const base = own === undefined ? null : branchOf(own.ref, await codeHost.remotes())
-  if (base === null) return { ok: false, reason: 'the run\'s base names no branch (a sha or a revision): set baseBranch in skraft-deliver-config.json, or start the run with --base <branch>' }
+  if (base === null) return { ok: false, reason: 'the run\'s base names no branch (a sha or a revision): set baseBranch in skraft-config.json, or start the run with --base <branch>' }
   return branchesOf(codeHost, base)
 }
 

@@ -9,9 +9,9 @@ import { createObserve } from '../../application/pipeline/observe-usecase.mjs'
 import { createDraftPublication } from '../../application/publish/draft-publication-usecase.mjs'
 import { createDecide } from '../../application/decisions/decide-usecase.mjs'
 import { createPrecheck } from '../../application/pipeline/precheck-usecase.mjs'
-import { loadConfig, workingRepository } from '../../application/config/bases.mjs'
+import { loadConfig } from '../../application/config/bases.mjs'
+import { keepConsents } from '../../application/config/local-config.mjs'
 import { chosenForge, forgeAdapters } from '../../application/config/forge.mjs'
-import { withRepositoryConsent } from '../../domain/config/skraft-config.mjs'
 import { PUBLISH_CONSENT_TEXT } from '../../domain/decisions/questions.mjs'
 import { unsettledConsents } from '../../domain/decisions/consents.mjs'
 import { checkInCi, draftInCi } from '../../application/architecture/ci-mode.mjs'
@@ -73,7 +73,7 @@ const adaptersFor = async (services) => {
 
 // The branch merged architecture lives on: baseBranch when the configuration names one, else the
 // forge's default branch, asked once and only when a run needs it, so a repository with no
-// skraft-design-config.json needs none (#669).
+// skraft-config.json needs none (#669).
 const mergedBase = (codeHost, { baseBranch }) => {
   if (baseBranch) return baseBranch
   let named = null
@@ -123,14 +123,11 @@ const advance = async (operation, deps, services, log, prepared) => {
 }
 
 /**
- * The publication consent, kept in the developer's own ~/.skraft-design/config.json for this
- * repository; nothing written in the working copy, whose skraft-design-config.json stays optional (#669).
+ * The publication consent, kept in the working copy's skraft-config.local.json, which is never
+ * committed; skraft-config.json stays optional (#669), and setup writes none.
  */
 const setup = async (deps, args) => {
-  if (args.pullRequest === undefined) return consentQuestions(deps)
-  const repository = await workingRepository(deps.sourceControl)
-  if (repository === null) return { ok: false, code: 'repository-unnamed', reason: 'The working copy has no Git remote naming its repository, so no consent can be kept for it.' }
-  await deps.userSettings.write(withRepositoryConsent(await deps.userSettings.read(), repository, 'pullRequest', args.pullRequest))
+  await keepConsents(deps.workspace, { pullRequest: args.pullRequest })
   return consentQuestions(deps)
 }
 

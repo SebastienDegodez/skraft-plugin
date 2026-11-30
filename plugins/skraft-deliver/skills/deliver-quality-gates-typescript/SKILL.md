@@ -1,13 +1,13 @@
 ---
 name: deliver-quality-gates-typescript
-description: Use in a TypeScript or React component tested with Vitest (`vitest` in its `package.json`) to pick or check the gate command lines of its skraft-deliver-config.json entry, or to read and kill the surviving mutants of the developer's own mutation run. Provides the bundled architecture, coverage and no-mocks scripts (Node, no shell) for Vitest, tsc, ESLint boundaries and v8 coverage. Plain JavaScript tested with `node --test` belongs to deliver-quality-gates-javascript.
+description: Use in a TypeScript or React component tested with Vitest (`vitest` in its `package.json`) to pick or check the gate command lines of its skraft-config.json entry, or to read and kill the surviving mutants of the developer's own mutation run. Provides the bundled architecture, coverage and no-mocks scripts (Node, no shell) for Vitest, tsc, ESLint boundaries and v8 coverage. Plain JavaScript tested with `node --test` belongs to deliver-quality-gates-javascript.
 ---
 
 # Quality Gates — TypeScript (Vitest)
 
 In a DELIVER attempt, run each gate of the component through `skraft_deliver_repl` with
 `gate(name, command, { cwd: <the component root> })`, the command from your brief, else from the
-component's `commands` in `skraft-deliver-config.json`: the engine reads the traced run as the evidence.
+component's `commands` in `skraft-config.json`: the engine reads the traced run as the evidence.
 Never write an evidence file by hand, never launch a mutation run. Outside a
 pipeline, when the developer asks for a gate, run its command line below from the component
 root and report its exit code and verdict line. Thresholds come from `deliver-skraft-quality-bar`
@@ -33,7 +33,7 @@ scripts/ folder next to this SKILL.md, never in the consumer repository. Every s
 
 ## Gate command lines
 
-| Gate | Command line in `skraft-deliver-config.json` |
+| Gate | Command line in `skraft-config.json` |
 |---|---|
 | build | `npx tsc --noEmit` |
 | lint | `npx eslint . --max-warnings 0` |

@@ -10,7 +10,7 @@ import { reviewFacts } from '../../domain/reporting/run-facts.mjs'
 /**
  * The review's comment: rendered beside the review on every pass, then, with `--publish`, kept as
  * one comment of the pull request, rewritten at each pass, once consented: the repository's
- * skraft-design-config.json answer (`publish.reviewComment`) when it holds one, else the developer's,
+ * skraft-config.json answer (`publish.reviewComment`) when it holds one, else the developer's,
  * asked once per repository and kept in their ~/.skraft-design/config.json. Nothing is ever written in
  * the working copy; never a review, never a request for changes.
  *
@@ -21,7 +21,7 @@ import { reviewFacts } from '../../domain/reporting/run-facts.mjs'
  *   journal: import('../journal/run-journal.mjs').OpenJournal,
  *   team: unknown, language: import('../../domain/reporting/language.mjs').Language,
  * }} CommentContext
- *   team: what the repository's skraft-design-config.json sets publish.reviewComment to, if anything;
+ *   team: what the repository's skraft-config.json sets publish.reviewComment to, if anything;
  *   language: the pull request's, from its title and body, which the comment is written in.
  * @typedef {{ comment: string | null, unpublished: string | null }} Published
  *   comment: the URL of the comment kept; unpublished: why `--publish` posted nothing.

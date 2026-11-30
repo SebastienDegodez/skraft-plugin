@@ -68,8 +68,8 @@ If tools or worker agents are missing, stop rather than substituting another plu
 ## 2. Run design {/* #design */}
 
 Ask the host to use `skraft-design` for the issue or epic. Design needs no
-`skraft-design-config.json`: its setup asks publication consent once per repository and keeps
-the answer in your own `~/.skraft-design/config.json`, writing nothing in the working copy; it is
+`skraft-config.json`: its setup asks publication consent once and keeps the answer in
+`skraft-config.local.json`, which it lists in `.gitignore` and which is never committed; it is
 read over the `publish` of a team file. The
 merged base is the forge's default branch; a team file that sets `baseBranch` overrides it.
 A brief cites each component by its root (`services/api`): the team file's components, else the
@@ -106,7 +106,7 @@ consequence. Before the review, the run waits on one decision that holds them al
   own words. Every answer reaches the engine at once, and design runs again once with them.
 - **In CI**, put the plugin's workflow in the project ([Run them in CI](#ci)), then run it with an
   issue or an epic. Committing the workflow is the team's consent to publish, read over the
-  `publish` of a committed `skraft-design-config.json`. When
+  `publish` of a committed `skraft-config.json`. When
   the run waits, the engine publishes a draft pull request and asks
   each question in a comment of its own there, with the reply to copy; while nothing is designed
   yet, such as a researcher that cannot go on, it asks in a comment on the issue or epic instead.
@@ -132,8 +132,9 @@ a question out, records nothing. A story the architect cannot design stops a CI 
 ## 3. Merge, then deliver {/* #deliver */}
 
 Review and merge the architecture PR yourself. Ask the host to use `skraft-deliver` for one story.
-Its separate setup and `skraft-deliver-config.json` preserve independent publication choices,
-commands and Gherkin bindings. Use the same `baseBranch` as design.
+It reads the same `skraft-config.json` and `skraft-config.local.json` as design: one publication
+consent and one `baseBranch` for both. Its setup adds the components, their commands and their
+Gherkin bindings.
 
 To deliver in CI, put the delivery's workflow in the project ([Run them in CI](#ci)) and run it
 with a story: each question
@@ -200,7 +201,7 @@ Commit the file as it is: nothing in it is edited.
 
 ### Give a delivery its toolchain {/* #ci-toolchain */}
 
-Commit `skraft-deliver-config.json` with the project's components, their commands and their
+Commit `skraft-config.json` with the project's components, their commands and their
 Gherkin choice. The agents run those commands and never install a toolchain: the project installs
 its own in a local action, `.github/actions/skraft-toolchain/action.yml`, which the workflow runs
 when the branch of the run holds it. For a Java 21 project built with Maven, for instance:

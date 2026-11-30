@@ -5,7 +5,7 @@ import { CONFIG_FILE } from './skraft-config.mjs'
  * test reaches, what a targeted scenario runs it on, and what the walking skeleton runs it on (the
  * end-to-end run for a React component, whose walking skeleton lives in a back component), with
  * the tool that does it on the component's stack. The plugin's rows hold unless the component
- * overrides one in skraft-design-config.json; the external gateway row, and React's front-to-back row,
+ * overrides one in skraft-config.json; the external gateway row, and React's front-to-back row,
  * follow the component's mocking.strategy. No Node: the mod loads this too.
  *
  * Rows, by dependency kind:
@@ -20,8 +20,8 @@ import { CONFIG_FILE } from './skraft-config.mjs'
  * @typedef {'entryPoint' | 'internalGateway' | 'externalGateway' | 'clock' | 'frontToBack'} Row
  * @typedef {'targeted' | 'walkingSkeleton' | 'e2e'} Stage
  * @typedef {Partial<Record<Stage, Mechanism>>} Stages
- * @typedef {Partial<Record<Row, Stages>>} Infrastructure the rows a component overrides, as skraft-design-config.json writes them
- * @typedef {'plugin' | 'skraft-design-config.json' | 'skraft-design-config.json (mocking.strategy)'} PolicySource
+ * @typedef {Partial<Record<Row, Stages>>} Infrastructure the rows a component overrides, as skraft-config.json writes them
+ * @typedef {'plugin' | 'skraft-config.json' | 'skraft-config.json (mocking.strategy)'} PolicySource
  * @typedef {{ row: Row, targeted: Mechanism, walkingSkeleton?: Mechanism, e2e?: Mechanism, tool: string | null, source: PolicySource }} PolicyRow
  *   tool: what runs the row's mechanisms on the component's stack, null when nothing is needed.
  * @typedef {{ row: Row, stages: Stages } | { row: Row, byMocking: Record<'microcks' | 'inprocess', Stages> }} RowDefinition

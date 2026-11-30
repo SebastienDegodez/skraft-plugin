@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawn, spawnSync } from 'node:child_process'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { mkdtemp, mkdir, realpath, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
@@ -26,7 +26,18 @@ const projectWith = async (t) => {
   return { workspace, home }
 }
 
-test('setup keeps the publication consent in the developer\'s own settings for this repository and writes nothing in the working copy', async (t) => {
+/** What setup leaves in the working copy: the consent in the developer's file, that file ignored, and no team file. */
+const assertConsentKept = ({ workspace, home }) => {
+  assert.equal(existsSync(join(workspace, 'skraft-config.local.json')), true)
+  const local = JSON.parse(readFileSync(join(workspace, 'skraft-config.local.json'), 'utf8'))
+  assert.deepEqual(local, { publish: { pullRequest: true, questionVersions: { pullRequest: 2 } } })
+  assert.equal(readFileSync(join(workspace, '.gitignore'), 'utf8'), 'skraft-config.local.json\n')
+  assert.equal(existsSync(join(workspace, 'skraft-config.json')), false)
+  assert.equal(existsSync(join(home, '.skraft-design')), false)
+  assert.equal(spawnSync('git', ['status', '--porcelain'], { cwd: workspace, encoding: 'utf8' }).stdout, '?? .gitignore\n')
+}
+
+test('setup keeps the publication consent in the developer\'s file of the working copy, never committed, and writes no team file', async (t) => {
   const { workspace, home } = await projectWith(t)
   const client = connect(t, workspace, home)
   await client.call('initialize', { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'Claude Code', version: 'test' } })
@@ -34,20 +45,24 @@ test('setup keeps the publication consent in the developer\'s own settings for t
   assert.deepEqual(asked.questions.map(({ key }) => key), ['pullRequest'])
   const answered = await client.tool('skraft_design_setup', { workspace, pullRequest: true })
   assert.deepEqual(answered.questions, [])
-  const own = JSON.parse(readFileSync(join(home, '.skraft-design', 'config.json'), 'utf8'))
-  assert.equal(own.repositories['github.com/acme/shop'].publish.pullRequest, true)
-  for (const file of ['skraft-design-config.json', 'skraft-design-config.local.json', '.gitignore']) assert.equal(existsSync(join(workspace, file)), false, file)
-  assert.equal(spawnSync('git', ['status', '--porcelain'], { cwd: workspace, encoding: 'utf8' }).stdout, '')
+  assertConsentKept({ workspace, home })
 })
 
-test('the CI workflow that a team commits gives the publication consent for its repository, in the job\'s own home, and writes nothing in the working copy', async (t) => {
+test('the CI workflow that a team commits gives the publication consent in the job\'s working copy, as a developer\'s setup does', async (t) => {
   const { workspace, home } = await projectWith(t)
   const result = spawnSync(process.execPath, [ciConsent], { cwd: workspace, encoding: 'utf8', env: { ...process.env, HOME: home, USERPROFILE: home } })
   assert.equal(result.status, 0, result.stdout + result.stderr)
   assert.deepEqual(JSON.parse(result.stdout.trim().split('\n').at(-1)).questions, [])
-  const own = JSON.parse(readFileSync(join(home, '.skraft-design', 'config.json'), 'utf8'))
-  assert.equal(own.repositories['github.com/acme/shop'].publish.pullRequest, true)
-  assert.equal(spawnSync('git', ['status', '--porcelain', '--ignored'], { cwd: workspace, encoding: 'utf8' }).stdout, '')
+  assertConsentKept({ workspace, home })
+})
+
+test('setup refuses a working copy that still holds the consent under the file\'s former name, and writes nothing beside it', async (t) => {
+  const { workspace, home } = await projectWith(t)
+  writeFileSync(join(workspace, 'skraft-design-config.local.json'), '{"publish":{"pullRequest":false}}\n')
+  const result = spawnSync(process.execPath, [ciConsent], { cwd: workspace, encoding: 'utf8', env: { ...process.env, HOME: home, USERPROFILE: home } })
+  const outcome = JSON.parse(result.stdout.trim().split('\n').at(-1))
+  assert.deepEqual([result.status, outcome.ok, outcome.reason], [1, false, 'skraft-design-config.local.json is now named skraft-config.local.json: rename it, then run again'])
+  assert.deepEqual(readdirSync(workspace).sort(), ['.git', 'skraft-design-config.local.json'])
 })
 
 const connect = (t, workspace, home) => {

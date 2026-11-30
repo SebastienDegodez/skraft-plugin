@@ -1,6 +1,6 @@
 ---
 name: deliver-skraft-quality-bar
-description: Use before judging, reviewing or reporting any quality gate. States the one permanent threshold for mutation score and line coverage, and the enforcement level of every gate. Load when deciding whether a gate blocks, when reviewing a gate result, when a skill or descriptor appears to state a threshold of its own, and whenever a number would otherwise be copied from memory or from an older document. There are no tiers, no advisory level, and no override. Does not choose the gate commands (the component's commands in skraft-deliver-config.json and its deliver-quality-gates-<stack> skill), classify survivors (deliver-quality-gates-<stack>), or set the reviewer lens count (each review-criteria skill owns its own).
+description: Use before judging, reviewing or reporting any quality gate. States the one permanent threshold for mutation score and line coverage, and the enforcement level of every gate. Load when deciding whether a gate blocks, when reviewing a gate result, when a skill or descriptor appears to state a threshold of its own, and whenever a number would otherwise be copied from memory or from an older document. There are no tiers, no advisory level, and no override. Does not choose the gate commands (the component's commands in skraft-config.json and its deliver-quality-gates-<stack> skill), classify survivors (deliver-quality-gates-<stack>), or set the reviewer lens count (each review-criteria skill owns its own).
 ---
 <!-- markdownlint-disable-file -->
 
@@ -45,7 +45,7 @@ A gate that cannot run is not a passed gate. Report it as a failure and stop.
 ## Running the gate
 
 The agent runs each gate of a component through `skraft_deliver_repl`, from the component's `commands` in
-`skraft-deliver-config.json`, and the engine checks the traced run of each on the attempt's last commit.
+`skraft-config.json`, and the engine checks the traced run of each on the attempt's last commit.
 Every gate takes its exit code as its verdict.
 
 Mutation testing is the developer's: the story's pipeline runs no mutation, and skraft ships no

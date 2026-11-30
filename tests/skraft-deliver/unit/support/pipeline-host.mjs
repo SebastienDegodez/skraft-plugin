@@ -45,7 +45,7 @@ export const API = Object.freeze({
  *   git?: InMemoryGit, machine?: ScriptedMachine, catalog?: InMemoryAgentCatalog,
  *   workflow?: string, clock?: FixedClock, answers?: Array<{ answer: string, reason?: string } | null>, user?: string, codeHost?: InMemoryCodeHost,
  *   tracking?: InMemoryTracking, owner?: string, journalKeys?: import('./in-memory-host.mjs').InMemoryJournalKeys,
- * }} [options] config: the rest of skraft-deliver-config.json, where a run of a workflow that asks the publish-consent or the
+ * }} [options] config: the rest of skraft-config.json, where a run of a workflow that asks the publish-consent or the
  *   reporting-consent question finds publish.pullRequest or publish.visuals set to false unless config
  *   says otherwise, so that no question waits on a consent; files: more files of the working copy;
  *   answers: what the human at the host answers, in order; user: the text of ~/.skraft-deliver/config.json;
@@ -73,7 +73,7 @@ export const pipelineHost = ({
     agentRunner: new ScriptedAgentRunner(behaviours),
     human: new ScriptedHuman(answers, { scenarioReviews }),
     progress: new RecordingProgress(),
-    workspace: new InMemoryWorkspace({ 'skraft-deliver-config.json': JSON.stringify({ ...answered, ...config, components }), ...DOCS_FOLDERS, 'docs/architecture/context-map.md': '# Context map\n', ...files }),
+    workspace: new InMemoryWorkspace({ 'skraft-config.json': JSON.stringify({ ...answered, ...config, components }), ...DOCS_FOLDERS, 'docs/architecture/context-map.md': '# Context map\n', ...files }),
     userSettings: new InMemoryUserSettings(user),
     sourceControl: git,
     commandRunner: machine ?? new ScriptedMachine({ clock }),
@@ -200,7 +200,7 @@ const groupsOwed = (host) => {
  * @param {ReturnType<typeof pipelineHost>} host @param {{ type: string, index?: number, subject?: string, paths: 'src' | 'tests', file: string }} commit
  */
 const scenarioCommit = (host, { type, index, subject = `scenario ${index}`, paths, file }) => ({ git }) => {
-  const [first = { root: '.', paths: { [paths]: [paths] } }] = JSON.parse(host.workspace.files.get('skraft-deliver-config.json')).components ?? []
+  const [first = { root: '.', paths: { [paths]: [paths] } }] = JSON.parse(host.workspace.files.get('skraft-config.json')).components ?? []
   const folder = [first.root, first.paths?.[paths]?.[0]].filter((part) => part && part !== '.').join('/')
   const issue = host.events()[0]?.story?.issue
   git.commit(`${type}(${host.slug}): ${subject}`, [`${folder === '' ? '' : `${folder}/`}${file}`], issue ? `Refs: #${issue}` : '')
@@ -215,7 +215,7 @@ const plansScenarios = (step) => step.agent === 'deliver-acceptance-designer' &&
  * @param {ReturnType<typeof pipelineHost>} host @param {Array<[string, string?, string?]> | undefined} plan @param {string} [exemption]
  */
 export const scenarioTable = (host, plan, exemption) => {
-  const [first = { name: 'api' }] = JSON.parse(host.workspace.files.get('skraft-deliver-config.json') ?? '{}').components ?? []
+  const [first = { name: 'api' }] = JSON.parse(host.workspace.files.get('skraft-config.json') ?? '{}').components ?? []
   const rows = (plan ?? [['Customer pays by card']]).map(([title, component = first.name, tags], index) => `| S${index + 1} | ${title} | ${component} | ${tags ?? (index === 0 ? '@walking-skeleton' : '@happy-path')} |`)
   return `\n## Scenarios\n\n| # | Scenario | Component | Tags |\n|---|---|---|---|\n${rows.join('\n')}\n${exemption === undefined ? '' : `\nWalking skeleton exemption: ${exemption}\n`}`
 }

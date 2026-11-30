@@ -1,5 +1,5 @@
 /**
- * Paths relative to the working copy, `/`-separated, as `skraft-design-config.json` writes them
+ * Paths relative to the working copy, `/`-separated, as `skraft-config.json` writes them
  * (`services/api`, `../payment-web`). No Node: the mod loads this too.
  */
 

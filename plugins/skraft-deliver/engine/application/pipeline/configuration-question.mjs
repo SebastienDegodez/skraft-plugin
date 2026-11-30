@@ -7,7 +7,7 @@ import { answerNow, askQuestion, waiting } from './run-questions.mjs'
 /**
  * The question a run puts before anything starts when its driver asks to confirm the
  * configuration: `once`, while nobody confirmed the configuration of this working copy; `always`,
- * at each start. START is kept in skraft-deliver-config.local.json and the run goes on with the
+ * at each start. START is kept in skraft-config.local.json and the run goes on with the
  * configuration as it is then; STOP starts nothing, and the next start asks again.
  *
  * @typedef {import('./run-pipeline-usecase.mjs').Context} Context
@@ -20,7 +20,7 @@ import { answerNow, askQuestion, waiting } from './run-questions.mjs'
 /** The step the question is asked at, which keys it. */
 const STEP = 'configuration'
 
-const STOPPED = 'you chose not to start with this configuration; change it in the Configuration tab of the skraft canvas or in skraft-deliver-config.json, then start the pipeline again'
+const STOPPED = 'you chose not to start with this configuration; change it in the Configuration tab of the skraft canvas or in skraft-config.json, then start the pipeline again'
 
 /**
  * @param {Context} context @param {RunState} run @param {Confirm} confirm
@@ -56,7 +56,7 @@ const newQuestion = async (context, confirm) => {
 }
 
 /**
- * START kept in skraft-deliver-config.local.json, every other key kept, and the configuration read again:
+ * START kept in skraft-config.local.json, every other key kept, and the configuration read again:
  * the person may have changed it before answering.
  * @param {Context} context @returns {Promise<RunOutcome | null>}
  */

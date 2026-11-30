@@ -57,12 +57,12 @@ export const TOOLS = Object.freeze([
   }),
   tool({
     name: 'skraft_design_doctor', title: 'Check skraft is ready',
-    description: 'Checks the repository is ready for skraft: skraft-design-config.json, each component command, the workflow and the model of each agent. Call it before the first prompt in a repository; when its config check fails, set skraft up with skraft_design_init and the skraft-init skill.',
+    description: 'Checks the repository is ready for skraft: skraft-config.json, each component command, the workflow and the model of each agent. Call it before the first prompt in a repository; when its config check fails, set skraft up with skraft_design_init and the skraft-init skill.',
     annotations: { ...LOCAL, idempotentHint: true }, argv: () => ['doctor', '--json'],
   }),
   tool({
     name: 'skraft_design_init', title: 'Detect the components',
-    description: 'Detects the components of the repository into skraft-design-config.json; never overwrites a value the file holds. Then settle the rest of the configuration with the skraft-init skill.',
+    description: 'Detects the components of the repository into skraft-config.json; never overwrites a value the file holds. Then settle the rest of the configuration with the skraft-init skill.',
     parameters: { add: { kind: 'strings', description: 'folders to detect beyond the ones found' } },
     annotations: { ...LOCAL, idempotentHint: true }, argv: (args) => ['init', ...(args.add ?? []).flatMap((/** @type {string} */ folder) => ['--add', folder])],
   }),
@@ -152,7 +152,7 @@ export const TOOLS = Object.freeze([
   }),
   tool({
     name: 'skraft_design_migrate', title: 'Preview the V2 migration',
-    description: 'Shows what turning the v1 runs in progress and skraft-design-config.json into V2 ones would write. The migration itself takes a person: skraft migrate in a terminal.',
+    description: 'Shows what turning the v1 runs in progress and skraft-config.json into V2 ones would write. The migration itself takes a person: skraft migrate in a terminal.',
     annotations: READ_ONLY, argv: () => ['migrate', '--dry-run', '--json'],
   }),
 ])

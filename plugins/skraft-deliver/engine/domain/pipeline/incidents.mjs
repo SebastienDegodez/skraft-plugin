@@ -3,7 +3,7 @@
  *
  * @typedef {'agent' | 'environment' | 'config' | 'interrupted' | 'unknown'} Owner
  *   agent: its work, which the run sends back to it; environment: the machine (a program, a
- *   service, a permission, a Git hook); config: skraft-deliver-config.json (a command, a path);
+ *   service, a permission, a Git hook); config: skraft-config.json (a command, a path);
  *   interrupted: a person who stopped the command (Ctrl-C), whom the run never asks again
  * @typedef {{ owner: Exclude<Owner, 'agent'>, log: string | null }} Incident
  *   log: the file that holds what the failing command printed, absolute;
@@ -15,7 +15,7 @@
 /** What a human reads of each cause the engine does not send back to an agent. */
 const CAUSES = Object.freeze({
   environment: 'the machine: a program, a service, a permission or a Git hook it lacks or refuses',
-  config: 'skraft-deliver-config.json: a command or a path it gives the engine',
+  config: 'skraft-config.json: a command or a path it gives the engine',
   unknown: 'the failure has not been classified; skraft stopped without sending it to an agent',
 })
 

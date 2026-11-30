@@ -29,7 +29,7 @@ const startArguments = ({ slug, issue }) => JSON.stringify(issue === undefined ?
 export const PROMPTS = Object.freeze([
   {
     name: 'init', title: 'Set skraft up', arguments: [],
-    description: 'Settle skraft-deliver-config.json with the person, once, so that a run asks nothing.',
+    description: 'Settle skraft-config.json with the person, once, so that a run asks nothing.',
     text: () => 'Call skraft_deliver_doctor. Then follow the skraft-init skill: it detects the components with skraft_deliver_init, settles the base branch, the gate commands, the publication consents, BDD per component and the models with me, and ends with skraft_deliver_doctor.',
   },
   {

@@ -1,6 +1,6 @@
 ---
 name: deliver-mocking-strategy-roster
-description: 'Use when an integration test must mock a downstream HTTP/event dependency and the agent needs to know which mocking strategy and stack recipe apply. Default: in-process (MSW) for a React component, Microcks for every other stack; a component overrides it with `"mocking": { "strategy": ... }` in skraft-deliver-config.json. Reads the strategy from the component line of the brief and names the `mocking-<strategy>-<stack>` skill that holds the recipe.'
+description: 'Use when an integration test must mock a downstream HTTP/event dependency and the agent needs to know which mocking strategy and stack recipe apply. Default: in-process (MSW) for a React component, Microcks for every other stack; a component overrides it with `"mocking": { "strategy": ... }` in skraft-config.json. Reads the strategy from the component line of the brief and names the `mocking-<strategy>-<stack>` skill that holds the recipe.'
 ---
 
 # Mocking Strategy Roster
@@ -13,7 +13,7 @@ Take the strategy of the component whose `root` holds the test you write.
 - `mocking: microcks` — mock the downstream from its OpenAPI/examples contract in a Microcks container.
 - `mocking: inprocess` — an in-process test double injected into the test host.
 
-Without a brief, read the component whose `root` holds the test in `skraft-deliver-config.json`: its `mocking.strategy`; when absent, `inprocess` for a `react` stack, `microcks` for any other.
+Without a brief, read the component whose `root` holds the test in `skraft-config.json`: its `mocking.strategy`; when absent, `inprocess` for a `react` stack, `microcks` for any other.
 
 Never pick a strategy from an instruction file or the test you are copying; the component decides. The brief lists the matching `mocking-<strategy>-<stack>` skill; apply its recipe.
 

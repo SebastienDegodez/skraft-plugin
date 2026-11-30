@@ -10,7 +10,7 @@ import { defaultMocking, infrastructureOf } from './infrastructure-policy.mjs'
 export { HOSTS } from './model-assignment.mjs'
 
 /**
- * `skraft-design-config.json`: components, each with its root, stack, source and test paths and
+ * `skraft-config.json`: components, each with its root, stack, source and test paths and
  * commands; the forge; which model family
  * each agent runs on and what each family runs on each host. A command the developer wrote is
  * used as written; nothing here fills in a default. `contractTesting` is off unless the
@@ -18,9 +18,8 @@ export { HOSTS } from './model-assignment.mjs'
  *
  * The configuration is four layers, each a JSON Merge Patch (RFC 7386) on the ones before it:
  * the plugin's defaults, the developer's `~/.skraft-design/config.json`, the team's
- * `skraft-design-config.json`, the developer's `skraft-design-config.local.json`; the consents the
- * developer's own file keeps for this repository are read between the last two. Only the team's
- * file holds components. No file names a workflow: the run follows `.skraft-design/pipeline.skraft.dot` when the
+ * `skraft-config.json`, the developer's `skraft-config.local.json`. Only the team's file holds
+ * components. A publication consent is kept in the developer's file beside the team's. No file names a workflow: the run follows `.skraft-design/pipeline.skraft.dot` when the
  * repository ejected it.
  *
  * @typedef {'dotnet' | 'java' | 'python' | 'typescript' | 'javascript' | 'react'} Stack
@@ -55,7 +54,7 @@ export { HOSTS } from './model-assignment.mjs'
  * @typedef {{ baseBranch: string | null, forge: Forge | null, publish: Publish, models: Models, assign: Assign, configurationConfirmed: boolean }} Settings
  *   forge: the forge the developer named, null to take the one the Git remote's host names.
  *   configurationConfirmed: a person confirmed, once, that runs of this working copy start with
- *   its configuration; kept in the developer's own skraft-design-config.local.json only.
+ *   its configuration; kept in the developer's own skraft-config.local.json only.
  * @typedef {{ visuals: boolean | null, pullRequest: boolean | null, reviewComment: boolean | null, draft: boolean, questionVersions: Record<import('../decisions/consents.mjs').ConsentKey, number> }} Publish
  *   visuals: whether the run may show a front end's screenshots in the pull request; pullRequest:
  *   whether it may push the branch, open or update its pull request and keep its progress on its
@@ -67,18 +66,27 @@ export { HOSTS } from './model-assignment.mjs'
  * @typedef {Settings & { components: Component[] }} SkraftConfig
  * @typedef {{ file: string, errors: string[] }} InvalidFile
  * @typedef {{ ok: true, present: boolean, config: SkraftConfig, raw: Record<string, unknown>, local: Record<string, unknown> }} ValidConfig
- *   present: whether skraft-design-config.json exists; raw: the object it holds, {} when absent; local:
- *   the object skraft-design-config.local.json holds, {} when absent.
+ *   present: whether skraft-config.json exists; raw: the object it holds, {} when absent; local:
+ *   the object skraft-config.local.json holds, {} when absent.
  * @typedef {ValidConfig | { ok: false, errors: string[] }} ConfigReading
  * @typedef {ValidConfig | { ok: false, invalid: InvalidFile[] }} LayeredReading
- * @typedef {{ user?: string | null, team: string | null, local?: string | null, repository?: string | null }} ConfigTexts
- *   each file's content, null when the file is absent; repository: the working copy's, `<host>/<path>`,
- *   whose answers the developer's own file keeps under repositories.
+ * @typedef {{ user?: string | null, team: string | null, local?: string | null }} ConfigTexts
+ *   each file's content, null when the file is absent.
  */
 
-export const CONFIG_FILE = 'skraft-design-config.json'
+export const CONFIG_FILE = 'skraft-config.json'
 /** The developer's own layer beside the team's file, never committed. */
-export const LOCAL_CONFIG_FILE = 'skraft-design-config.local.json'
+export const LOCAL_CONFIG_FILE = 'skraft-config.local.json'
+
+/**
+ * The names the two files had while each plugin kept its own (#662), each with the name it has
+ * now: a working copy that still holds one is refused, never read under two names.
+ * @type {ReadonlyArray<readonly [former: string, named: string]>}
+ */
+export const FORMER_FILES = Object.freeze([['skraft-design-config.json', CONFIG_FILE], ['skraft-design-config.local.json', LOCAL_CONFIG_FILE]])
+
+/** Why a file left under its former name is refused. @param {string} former @param {string} named */
+export const formerNameReason = (former, named) => `${former} is now named ${named}: rename it, then run again`
 
 /** The packages the developer installs for the project's REPL library: listed in `.gitignore`, never committed. */
 export const REPL_PACKAGES = '/.repl/node_modules/'
@@ -115,7 +123,7 @@ const keyError = (label, key) => (key in GONE_KEYS ? `${label}: ${key} is gone; 
 export const COMMAND_NAMES = Object.freeze([...GATE_NAMES, 'mutation', 'e2e'])
 /** What only the team's file holds. */
 const TEAM_KEYS = Object.freeze(['components'])
-/** What only the developer's skraft-design-config.local.json holds. */
+/** What only the developer's skraft-config.local.json holds. */
 export const CONFIRMED_KEY = 'configurationConfirmed'
 
 /** Why a config with no component cannot be checked or gated. */
@@ -124,7 +132,7 @@ export const NO_COMPONENT = `${CONFIG_FILE} lists no component; run skraft init 
 /**
  * The team's file, and the developer's beside it when given, over the plugin's defaults.
  * @param {string | null} text the file's content, null when the file is absent
- * @param {string | null} [local] skraft-design-config.local.json's content, null when absent
+ * @param {string | null} [local] skraft-config.local.json's content, null when absent
  * @returns {ConfigReading}
  */
 export const readConfig = (text, local = null) => {
@@ -133,10 +141,7 @@ export const readConfig = (text, local = null) => {
 }
 
 /**
- * The four layers, each checked on its own, then merged and checked as a whole. What the
- * developer's own file keeps for this repository is read over the team's file, as their file
- * beside it is: a consent is one person's answer for one repository, and a CI job keeps its own
- * there, in the job's home, with nothing written in the working copy.
+ * The four layers, each checked on its own, then merged and checked as a whole.
  * @param {ConfigTexts} texts @returns {LayeredReading}
  */
 export const readConfigLayers = (texts) => {
@@ -144,32 +149,7 @@ export const readConfigLayers = (texts) => {
   const invalid = layers.filter(({ errors }) => errors.length > 0).map(({ file, errors }) => ({ file, errors }))
   if (invalid.length > 0) return { ok: false, invalid }
   const [user, team, local] = layers.map(({ raw }) => raw)
-  return mergedReading({ user, team, own: ownAnswersFor(user, texts.repository ?? null), local })
-}
-
-/** Where the developer's own file keeps their answers for one repository (#669). */
-export const REPOSITORIES_KEY = 'repositories'
-
-/**
- * The publication consents the developer's own file keeps for this repository, a layer over the
- * rest of their file; null when it keeps none, or no repository is named.
- * @param {Record<string, any> | null} user @param {string | null} repository @returns {Record<string, any> | null}
- */
-const ownAnswersFor = (user, repository) => {
-  const kept = repository === null ? undefined : user?.[REPOSITORIES_KEY]?.[repository]
-  return isRecord(kept) && isRecord(kept.publish) ? { publish: kept.publish } : null
-}
-
-/**
- * The developer's own file with one consent kept for one repository, every other key kept.
- * @param {string | null} text @param {string} repository @param {import('../decisions/consents.mjs').ConsentKey} key @param {boolean} value
- */
-export const withRepositoryConsent = (text, repository, key, value) => {
-  const raw = text === null ? {} : JSON.parse(text)
-  const repositories = isRecord(raw[REPOSITORIES_KEY]) ? raw[REPOSITORIES_KEY] : {}
-  const own = isRecord(repositories[repository]) ? repositories[repository] : {}
-  const publish = JSON.parse(withPublishSetting(own, key, value)).publish
-  return `${JSON.stringify({ ...raw, [REPOSITORIES_KEY]: { ...repositories, [repository]: { ...own, publish } } }, null, 2)}\n`
+  return mergedReading({ user, team, local })
 }
 
 /** Why a configuration is refused: each invalid file with its errors. @param {InvalidFile[]} invalid */
@@ -188,7 +168,7 @@ const LAYERS = Object.freeze([
 ])
 
 /**
- * A layer other than skraft-design-config.local.json, refused the key only that file holds.
+ * A layer other than skraft-config.local.json, refused the key only that file holds.
  * @param {Record<string, any>} raw @param {string} file @param {string[]} errors @returns {Record<string, any>}
  */
 const onlyLocal = (raw, file, errors) => {
@@ -238,11 +218,11 @@ const reportRank = (raw, errors) => {
 
 /**
  * The layers merged over the plugin's defaults, checked as a whole.
- * @param {Record<'user' | 'team' | 'own' | 'local', Record<string, any> | null>} raws null for an absent file; own: the user's answers for this repository
+ * @param {Record<'user' | 'team' | 'local', Record<string, any> | null>} raws null for an absent file
  * @returns {LayeredReading}
  */
-const mergedReading = ({ user, team, own, local }) => {
-  const merged = /** @type {Record<string, any>} */ ([user, team, own, local].reduce((target, raw) => mergePatch(target, raw ?? {}), PLUGIN_DEFAULTS))
+const mergedReading = ({ user, team, local }) => {
+  const merged = /** @type {Record<string, any>} */ ([user, team, local].reduce((target, raw) => mergePatch(target, raw ?? {}), PLUGIN_DEFAULTS))
   /** @type {string[]} */
   const errors = []
   const settings = settingsOf(merged, errors)
@@ -278,7 +258,7 @@ const confirmedOf = (confirmed = false, errors) => {
 }
 
 /**
- * skraft-design-config.local.json's text once a person confirmed the configuration, every other key kept.
+ * skraft-config.local.json's text once a person confirmed the configuration, every other key kept.
  * @param {Record<string, unknown>} raw the object read from the file ({} when absent)
  */
 export const withConfirmedConfiguration = (raw) => `${JSON.stringify({ ...raw, [CONFIRMED_KEY]: true }, null, 2)}\n`

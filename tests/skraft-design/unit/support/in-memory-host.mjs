@@ -337,7 +337,7 @@ export class InMemoryWorkspace {
     if (entries.size === 0 && dir !== '') return null
     return [...entries].map(([name, kind]) => ({ name, kind }))
   }
-  config() { return JSON.parse(this.files.get('skraft-design-config.json')) }
+  config() { return JSON.parse(this.files.get('skraft-config.json')) }
 }
 
 /** The developer's own `~/.skraft-design/config.json`: its text, none when undefined. */
@@ -1049,14 +1049,14 @@ export class ScriptedMachine {
 
 /**
  * Every dependency a use case takes, over the doubles above; a test names only the ones it
- * looks at. config: the text of skraft-design-config.json, no file when undefined; local: the text of
- * skraft-design-config.local.json; user: the text of ~/.skraft-design/config.json; now: the clock.
+ * looks at. config: the text of skraft-config.json, no file when undefined; local: the text of
+ * skraft-config.local.json; user: the text of ~/.skraft-design/config.json; now: the clock.
  */
 export const inMemoryDeps = ({ tracking = new InMemoryTracking(), config, local, user, now = '2026-10-15T08:00:00.000Z', ...given } = {}) => ({
   journal: tracking,
   activePipeline: tracking,
   files: tracking,
-  workspace: new InMemoryWorkspace({ ...(config === undefined ? {} : { 'skraft-design-config.json': config }), ...(local === undefined ? {} : { 'skraft-design-config.local.json': local }) }),
+  workspace: new InMemoryWorkspace({ ...(config === undefined ? {} : { 'skraft-config.json': config }), ...(local === undefined ? {} : { 'skraft-config.local.json': local }) }),
   userSettings: new InMemoryUserSettings(user),
   sourceControl: new InMemorySourceControl(),
   commandRunner: new ScriptedMachine(),

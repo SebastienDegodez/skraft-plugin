@@ -32,9 +32,9 @@ contracts/{api}.yaml        .apiexamples.yaml                MicrocksContainer
 
 ## When to write provider contract tests
 
-Contract testing is off by default. A component turns it on with `"contractTesting": true` in `skraft-deliver-config.json`; its brief line then reads `contract testing: on` and the brief lists this skill and the component's `deliver-contract-testing-<stack>` skill.
+Contract testing is off by default. A component turns it on with `"contractTesting": true` in `skraft-config.json`; its brief line then reads `contract testing: on` and the brief lists this skill and the component's `deliver-contract-testing-<stack>` skill.
 
-Without a brief, read the component's `contractTesting` in `skraft-deliver-config.json`; absent means off.
+Without a brief, read the component's `contractTesting` in `skraft-config.json`; absent means off.
 
 - `contract testing: on` → write the provider contract test for the component's API through its `deliver-contract-testing-<stack>` skill (section 3).
 - `contract testing: off` → write no provider contract test and no `contract-testing-*` wiring. Sections 1 and 2 still apply when a Microcks mock needs a downstream contract.

@@ -68,9 +68,9 @@ Si les outils ou agents manquent, arretez sans remplacer le plugin.
 ## 2. Lancer design {/* #design */}
 
 Demandez a l'hote d'utiliser `skraft-design` pour l'issue ou l'epique. Le design n'a pas besoin
-de `skraft-design-config.json` : sa configuration demande le consentement de publication une fois
-par depot et garde la reponse dans votre `~/.skraft-design/config.json`, sans rien ecrire dans la
-copie de travail ; elle est lue par-dessus le `publish` d'un fichier d'equipe. La base fusionnee est la branche par defaut de la forge ; un fichier d'equipe
+de `skraft-config.json` : sa configuration demande le consentement de publication une fois et
+garde la reponse dans `skraft-config.local.json`, qu'elle inscrit dans `.gitignore` et qui n'est
+jamais commite ; elle est lue par-dessus le `publish` d'un fichier d'equipe. La base fusionnee est la branche par defaut de la forge ; un fichier d'equipe
 qui fixe `baseBranch` l'emporte.
 Un brief cite chaque composant par sa racine (`services/api`) : les composants du fichier
 d'equipe, sinon les projets que le run detecte dans la copie de travail. Un brief qui cite une
@@ -110,7 +110,7 @@ consequence. Avant la revue, le run attend une seule decision qui les regroupe t
   repart une seule fois avec elles.
 - **En CI**, posez le workflow du plugin dans le projet ([Les lancer en CI](#ci)), puis lancez-le
   avec une issue ou une epique. Commiter le workflow est le consentement de l'equipe a publier,
-  lu par-dessus le `publish` d'un `skraft-design-config.json` commite. Quand le run attend, le moteur publie une PR en brouillon
+  lu par-dessus le `publish` d'un `skraft-config.json` commite. Quand le run attend, le moteur publie une PR en brouillon
   et y pose chaque question dans son propre commentaire, avec la reponse a recopier ; tant que rien
   n'est concu, comme pour une recherche qui ne peut pas avancer, il la pose dans un commentaire de
   l'issue ou de l'epique. Une nouvelle question ne reecrit jamais la precedente : une fois repondue,
@@ -136,8 +136,9 @@ concevoir arrete tout de suite un run CI.
 ## 3. Fusionner, puis livrer {/* #deliver */}
 
 Relisez et fusionnez vous-meme la PR d'architecture. Demandez a l'hote d'utiliser `skraft-deliver`
-pour une story. Sa configuration et `skraft-deliver-config.json` gardent des choix de publication,
-commandes et bindings Gherkin independants. Utilisez le meme `baseBranch` que design.
+pour une story. Il lit les memes `skraft-config.json` et `skraft-config.local.json` que design : un
+seul consentement de publication et un seul `baseBranch` pour les deux. Sa configuration ajoute les
+composants, leurs commandes et leurs bindings Gherkin.
 
 Pour livrer en CI, posez le workflow de livraison dans le projet ([Les lancer en CI](#ci)) et
 lancez-le avec une story : chaque question est posee dans son propre commentaire, sur la story, puis sur la PR en
@@ -204,7 +205,7 @@ Commitez le fichier tel quel : rien ne s'y modifie.
 
 ### Donner sa chaine d'outils a une livraison {/* #ci-toolchain */}
 
-Commitez `skraft-deliver-config.json` avec les composants du projet, leurs commandes et leur choix
+Commitez `skraft-config.json` avec les composants du projet, leurs commandes et leur choix
 Gherkin. Les agents lancent ces commandes et n'installent jamais de chaine d'outils : le projet
 installe la sienne dans une action locale, `.github/actions/skraft-toolchain/action.yml`, que le
 workflow lance quand la branche du run la contient. Pour un projet Java 21 construit avec Maven,

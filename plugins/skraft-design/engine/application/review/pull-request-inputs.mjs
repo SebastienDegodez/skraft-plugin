@@ -7,7 +7,7 @@ import { runDocuments } from './run-documents.mjs'
 /**
  * What a pull request hands its review: the changes from the merge base to its head, its number
  * as the story (its title and body only in pull-request.md, framed as its author's), the repository's decision records as documents, and the components of
- * skraft-design-config.json, else those `skraft init` would detect, written nowhere. When a skraft run of
+ * skraft-config.json, else those `skraft init` would detect, written nowhere. When a skraft run of
  * this working copy opened the pull request, the documents its own review read come too
  * (`run-documents.mjs`).
  *
@@ -21,7 +21,7 @@ import { runDocuments } from './run-documents.mjs'
  *   committed: import('../ports/workspace.mjs').ConfigSource,
  *   workflow: import('../../domain/workflow/workflow.mjs').Workflow, phase: string,
  * }} InputFacts
- *   components: those of skraft-design-config.json; declared: the inputs the review reads; committed:
+ *   components: those of skraft-config.json; declared: the inputs the review reads; committed:
  *   the files as the pull request's base holds them, where the decision records are read;
  *   workflow and phase: the pipeline that calls the review, and the phase of that call.
  */
@@ -72,7 +72,7 @@ const withRun = (artifacts, run) => {
 }
 
 /**
- * The components of skraft-design-config.json; without any, those `skraft init` would detect, with the
+ * The components of skraft-config.json; without any, those `skraft init` would detect, with the
  * defaults the file would give them.
  * @param {InputDeps} deps @param {InputFacts} facts @returns {Promise<Component[]>}
  */

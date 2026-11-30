@@ -38,7 +38,7 @@ test run is this run: run no other.
 ### C3 — Build passes
 
 Run the component's `build` command through `skraft_deliver_repl` (`gate('build', …)`): your brief's, else `commands.build` of the component in
-`skraft-deliver-config.json`, else the stack's standard one (`dotnet build`).
+`skraft-config.json`, else the stack's standard one (`dotnet build`).
 
 All projects compile without warnings. Treat warnings as errors. A test run that compiles the
 project is the build: run no `build` apart when the test command has just compiled it.
@@ -46,7 +46,7 @@ project is the build: run no `build` apart when the test command has just compil
 ### C4 — Format and static analysis pass
 
 Run the component's `format` and `lint` commands the same way, through `skraft_deliver_repl` (brief, else `commands.format` and
-`commands.lint` in `skraft-deliver-config.json`); a missing command is skipped. When the formatter has a
+`commands.lint` in `skraft-config.json`); a missing command is skipped. When the formatter has a
 fix mode, run it first, then the check. Both report no finding, including one on a line the change
 did not write. On a story's pass those fixes go in its one commit; commit them as `style` only on a
 pass after the story is delivered.

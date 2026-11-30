@@ -43,7 +43,7 @@ test('a run branch starts after setup listed what it ignores in .gitignore', asy
 
 test('a run branch still refuses any other tracked change, .gitignore included', async (t) => {
   const { work, repository } = await cloneWith(t)
-  appendFileSync(join(work, '.gitignore'), 'skraft-design-config.local.json\nsecrets/\n')
+  appendFileSync(join(work, '.gitignore'), 'skraft-config.local.json\nsecrets/\n')
   assert.equal((await repository.branch({ name: 'design/epic-7', existing: false })).code, 'architecture-repository-unavailable')
   git(work, 'checkout', '--', '.gitignore')
   appendFileSync(join(work, 'README.md'), 'edit\n')
