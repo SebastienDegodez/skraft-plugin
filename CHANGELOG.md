@@ -3,6 +3,14 @@
 Toutes les modifications notables de ce projet sont documentées ici.
 Format basé sur [Conventional Commits](https://www.conventionalcommits.org/) — versionnage [SemVer](https://semver.org/).
 
+## [2.0.0-alpha.117](https://github.com/SebastienDegodez/skraft-plugin/compare/v2.0.0-alpha.116...v2.0.0-alpha.117) (2026-11-30)
+
+### ♻️ Refactoring
+
+* **pre-push:** improve comments for clarity on commit checks ([ebb7d0e](https://github.com/SebastienDegodez/skraft-plugin/commit/ebb7d0e18b6221532835f4e23c951c53c04c2010))
+* **tests:** remove obsolete test for DISCOVER / DISCUSS phases in layer separation ([984b6e4](https://github.com/SebastienDegodez/skraft-plugin/commit/984b6e47f300dc771550d16de79c204f980964d4))
+* **tests:** remove obsolete tests for native Claude agent and acceptance review skills ([bd4b047](https://github.com/SebastienDegodez/skraft-plugin/commit/bd4b047133e36abca5608fe519fac27614421d19))
+
 ## [2.0.0-alpha.116](https://github.com/SebastienDegodez/skraft-plugin/compare/v2.0.0-alpha.115...v2.0.0-alpha.116) (2026-11-29)
 
 ### ✨ Features
