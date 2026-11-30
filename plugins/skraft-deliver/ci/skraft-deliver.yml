@@ -1,4 +1,6 @@
-# skraft-deliver in CI (#662). Copy this file into the project as .github/workflows/skraft-deliver.yml.
+# skraft-deliver in CI (#662). The plugin's ci-install command, run in a project, writes this file as
+# .github/workflows/skraft-deliver.yml and lists the secrets and variables below:
+#   node "<plugin>/engine/drivers/cli/ci-install.mjs"
 #
 # - Run it by hand (workflow_dispatch) with one story issue: the delivery runs in mode "ci". When it
 #   waits on a person, the engine asks each question in a comment of its own: on the story while
@@ -23,13 +25,14 @@
 #   branch of the run holds it. The runner's Docker serves Testcontainers and Microcks.
 #
 # Nothing in this file is a project's own: what a project chooses is in its variables and secrets,
-# and the prompt, the host's arguments and its version come from the plugin. Do not edit it; take
-# a new one with a new version of the plugin.
+# and the prompt, the host's arguments and its version come from the plugin. Do not edit it:
+# ci-install --check fails on a file that is not the plugin's. Take a new one with a new version
+# of the plugin (ci-install --force).
 #
 # Secrets:
 # - SKRAFT_DELIVER_JOURNAL_KEY: 64 hexadecimal characters (`openssl rand -hex 32`); the journal is
 #   signed with it, so the job that resumes verifies what the pausing job wrote.
-# - ANTHROPIC_API_KEY: only when the host is Claude Code.
+# - ANTHROPIC_API_KEY: the key Claude Code runs with; not needed when SKRAFT_HOST is copilot.
 # - SKRAFT_FORGE_TOKEN (optional): a token the run pushes, opens its pull request and comments
 #   with, instead of the workflow's own (contents, pull requests and issues: write; actions: read).
 #   A pull request opened with the workflow's own token starts none of the project's workflows.

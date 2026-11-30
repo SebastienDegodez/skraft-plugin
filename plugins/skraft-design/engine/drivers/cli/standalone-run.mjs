@@ -15,6 +15,7 @@ import { withRepositoryConsent } from '../../domain/config/skraft-config.mjs'
 import { PUBLISH_CONSENT_TEXT } from '../../domain/decisions/questions.mjs'
 import { unsettledConsents } from '../../domain/decisions/consents.mjs'
 import { checkInCi, draftInCi } from '../../application/architecture/ci-mode.mjs'
+import { createCiInstall } from '../../application/architecture/ci-install.mjs'
 import { createCiKeep } from '../../application/architecture/ci-keep.mjs'
 import { createCiRestore } from '../../application/architecture/ci-restore.mjs'
 import { createCiRun } from '../../application/architecture/ci-run.mjs'
@@ -93,6 +94,8 @@ const SIMPLE = Object.freeze({
   'ci-check': (args, deps) => checkInCi(deps),
   // What a CI workflow does with the event that woke it; ci-scope.mjs alone asks it, no MCP tool offers it (#662).
   'ci-scope': (args, deps) => createCiScope(deps).scope(args),
+  // The plugin's CI workflow, put in a project; ci-install.mjs alone asks it, no MCP tool offers it (#662).
+  'ci-install': (args, deps) => createCiInstall(deps).install(args),
   'ci-keep': (args, deps) => createCiKeep(deps).keep(),
   'ci-restore': (args, deps) => createCiRestore(deps).restore(args),
   // How a CI job starts the host; ci-run.mjs alone asks it, no MCP tool offers it (#662).
