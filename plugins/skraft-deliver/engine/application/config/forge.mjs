@@ -67,14 +67,21 @@ const nowhere = (reason) => ({ unavailable: async () => reason, repository: asyn
 // Stryker disable next-line all: no run reaches it, every caller stops on unavailable() first
 const refusal = (reason) => async () => ({ ok: false, reason })
 
+/** What a run reads on its forge: nothing, where it reaches none. @param {string} reason */
+const nothingRead = (reason) => ({
+  // Stryker disable next-line all: no run reaches them, every caller stops on unavailable() first
+  localTip: async () => null, remoteTip: refusal(reason), readComment: refusal(reason), readPullRequest: refusal(reason),
+  // Stryker disable next-line all: no run reaches them, every caller stops on unavailable() first
+  remoteBranches: refusal(reason), issueComments: refusal(reason),
+})
+
 /** @param {string} reason @returns {import('../ports/code-host.mjs').CodeHost} */
 const nowhereCodeHost = (reason) => Object.freeze({
   ...nowhere(reason),
   // Stryker disable next-line all: no run reaches them, every caller stops on unavailable() first
   remotes: async () => [], currentBranch: async () => null, defaultBranch: async () => null,
   push: refusal(reason), findPullRequest: refusal(reason), create: refusal(reason), edit: refusal(reason), keepIssueComment: refusal(reason), keepPullRequestComment: refusal(reason),
-  // Stryker disable next-line all: no run reaches them, every caller stops on unavailable() first
-  localTip: async () => null, remoteTip: refusal(reason), readComment: refusal(reason), readPullRequest: refusal(reason),
+  ...nothingRead(reason),
   issue: async () => ({ read: /** @type {const} */ ('failed'), reason }),
   storyLink: () => null,
   // Stryker disable next-line all: a forge skraft cannot reach opens no pull request, whose body would be cut for it

@@ -15,6 +15,7 @@ import { withRepositoryConsent } from '../../domain/config/skraft-config.mjs'
 import { PUBLISH_CONSENT_TEXT } from '../../domain/decisions/questions.mjs'
 import { unsettledConsents } from '../../domain/decisions/consents.mjs'
 import { checkInCi, draftInCi } from '../../application/architecture/ci-mode.mjs'
+import { createCiScope } from '../../application/architecture/ci-scope.mjs'
 import { createCommentAnswer } from '../../application/decisions/comment-answer-usecase.mjs'
 
 export const runStandalone = async ([operation, encoded], services, console) => {
@@ -87,6 +88,8 @@ const SIMPLE = Object.freeze({
   reply: (args, deps) => createCommentAnswer(deps).answer(args),
   // What a CI job ends on; ci-check.mjs alone asks it, no MCP tool offers it (#662).
   'ci-check': (args, deps) => checkInCi(deps),
+  // What a CI workflow does with the event that woke it; ci-scope.mjs alone asks it, no MCP tool offers it (#662).
+  'ci-scope': (args, deps) => createCiScope(deps).scope(args),
   precheck: (args, deps) => createPrecheck(deps).precheck(),
   status: (args, deps) => createObserve(deps).view(),
   draft: (args, deps) => createDraftPublication(deps).publish(),

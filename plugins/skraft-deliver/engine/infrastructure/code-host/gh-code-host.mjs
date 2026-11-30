@@ -60,6 +60,7 @@ const comments = (commandRunner) => ({
   keepIssueComment: (/** @type {import('../../application/ports/code-host.mjs').IssueCommentRequest} */ request) => keepIssueComment(commandRunner, request, remoteOf, OPENS),
   keepPullRequestComment: (/** @type {import('../../application/ports/code-host.mjs').PullRequestCommentRequest} */ request) => keepPullRequestComment(commandRunner, request),
   readComment: (/** @type {string} */ url) => readComment(commandRunner, url, remoteOf),
+  issueComments: (/** @type {number} */ number) => issueComments(commandRunner, number),
 })
 
 const LIMITS = Object.freeze({
@@ -582,6 +583,19 @@ const signedIn = async (forge) => {
 
 /** @param {Forge} forge @param {number} number @param {string} bodyFile @returns {Promise<KeptComment | typeof LOST | null>} */
 const postComment = async (forge, number, bodyFile) => keptOf(await api(forge, `issues/${number}/comments`, ['--method=POST', `--field=body=@${bodyFile}`, '--jq=.html_url']))
+
+/**
+ * What each comment of the issue, or of the pull request the number names, says, oldest first,
+ * whoever wrote it. @param {CommandRunner} commandRunner @param {number} number
+ * @returns {Promise<{ ok: true, bodies: string[] } | Refusal>}
+ */
+const issueComments = async (commandRunner, number) => {
+  const remote = await remoteOf(commandRunner)
+  if (remote === null) return refused(NO_REMOTE)
+  const listed = await api({ commandRunner, remote }, `issues/${number}/comments`, ['--paginate', '--jq=.[]'])
+  const comments = succeeded(listed) ? readComments(listed.stdout) : null
+  return comments === null ? refused(`gh could not list the comments of issue #${number} of ${remote.repository}`) : { ok: true, bodies: comments.map(({ body }) => String(body ?? '')) }
+}
 
 /** A login as the forge spells one, a bot's included. */
 const LOGIN = /^[A-Za-z0-9][A-Za-z0-9-]*(?:\[bot\])?$/

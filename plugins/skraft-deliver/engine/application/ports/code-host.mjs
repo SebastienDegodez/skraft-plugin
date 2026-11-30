@@ -59,6 +59,7 @@
  *   push: (branch: string) => Promise<Done>,
  *   localTip: (branch: string) => Promise<string | null>,
  *   remoteTip: (branch: string) => Promise<{ ok: true, sha: string | null } | { ok: false, reason: string }>,
+ *   remoteBranches: (prefix: string) => Promise<{ ok: true, branches: string[] } | { ok: false, reason: string }>,
  *   findPullRequest: (head: string) => Promise<{ ok: true, found: FoundPullRequest | null } | { ok: false, reason: string }>,
  *   readPullRequest: (number: number) => Promise<{ ok: true, found: ReadPullRequest | null } | { ok: false, reason: string }>,
  *   create: (request: PullRequestRequest) => Promise<({ ok: true, note?: string } & PullRequest) | Failed>,
@@ -67,6 +68,7 @@
  *   keepIssueComment: (request: IssueCommentRequest) => Promise<{ ok: true, url: string } | Failed>,
  *   keepPullRequestComment: (request: PullRequestCommentRequest) => Promise<{ ok: true, url: string } | Failed>,
  *   readComment: (url: string) => Promise<CommentReading>,
+ *   issueComments: (number: number) => Promise<{ ok: true, bodies: string[] } | { ok: false, reason: string }>,
  *   issue: (number: number) => Promise<IssueReading>,
  *   storyLink: (issue: number, closes: boolean) => string | null,
  *   bodyLimit: number,
@@ -84,7 +86,9 @@
  *   tell. push: the branch to the same branch of the remote, never forced. localTip: the commit
  *   the branch points at in the working copy, null when it has none. remoteTip: the commit the
  *   branch points at where it is pushed, as `git ls-remote` reads it, null when the remote has no
- *   such branch. findPullRequest: the
+ *   such branch. remoteBranches: the branches of that remote whose name starts so, as
+ *   `git ls-remote` lists them. issueComments: what each comment of the issue says, oldest first,
+ *   whoever wrote it (GitHub only: Azure DevOps answers none yet). findPullRequest: the
  *   latest pull request whose head is that branch, open, closed or merged, with its body; null
  *   when there is none; its body may be cut (Azure DevOps lists 400 characters of a description).
  *   readPullRequest: the pull request of that number, its description whole; null when the forge

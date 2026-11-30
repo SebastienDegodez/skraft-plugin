@@ -13,6 +13,9 @@ import { readComment } from './az-read-back.mjs'
  * @typedef {import('./az-cli.mjs').Remote} Remote
  */
 
+/** Why no comment of a work item is listed. */
+const NO_COMMENTS_LISTED = 'skraft lists the comments of an issue on GitHub only'
+
 /**
  * CodeHost on `git` and `az`, the Azure CLI with its azure-devops extension, through any host's
  * CommandRunner: the organization, project and repository the remote's URL names. The body always
@@ -27,6 +30,8 @@ export const createAzCodeHost = ({ commandRunner }) => Object.freeze({
   ...pullRequestsOf(commandRunner),
   ...comments(commandRunner),
   issue: (number) => workItem(commandRunner, number),
+  // No reply is read on Azure DevOps yet (#662), so no CI scope lists a work item's comments.
+  issueComments: async () => refused(NO_COMMENTS_LISTED),
   // Azure Repos links `#N`; `Fixes #N` also completes the work item when the pull request merges.
   storyLink: (issue, closes) => `${closes ? 'Fixes ' : ''}#${issue}`,
   // Azure DevOps refuses a pull request description past 4,000 characters.

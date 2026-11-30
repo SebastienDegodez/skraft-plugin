@@ -5,6 +5,7 @@ import { createArchitectureForge } from '../../infrastructure/architecture/forge
 import { createMergedRepository } from '../../infrastructure/architecture/merged-repository.mjs'
 import { createDeliveryRun } from '../../application/architecture/delivery-run.mjs'
 import { checkInCi, draftInCi } from '../../application/architecture/ci-mode.mjs'
+import { createCiScope } from '../../application/architecture/ci-scope.mjs'
 import { createCommentAnswer } from '../../application/decisions/comment-answer-usecase.mjs'
 import { createDraftPublication } from '../../application/publish/draft-publication-usecase.mjs'
 import { createAgentLoop } from './agent-loop.mjs'
@@ -77,6 +78,8 @@ const SIMPLE = Object.freeze({
   reply: (args, deps) => createCommentAnswer(deps).answer(args),
   // What a CI job ends on; ci-check.mjs alone asks it, no MCP tool offers it (#662).
   'ci-check': (args, deps) => checkInCi(deps),
+  // What a CI workflow does with the event that woke it; ci-scope.mjs alone asks it, no MCP tool offers it (#662).
+  'ci-scope': (args, deps) => createCiScope(deps).scope(args),
   precheck: (args, deps) => createPrecheck(deps).precheck(),
   status: (args, deps) => createObserve(deps).view(),
   draft: (args, deps) => createDraftPublication(deps).publish(),

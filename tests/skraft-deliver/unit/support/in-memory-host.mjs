@@ -782,6 +782,18 @@ export class InMemoryCodeHost {
     if (this.fails.lsRemote) return { ok: false, reason: this.fails.lsRemote }
     return { ok: true, sha: this.remote[branch] ?? null }
   }
+  /** The remote's branches whose name starts so. @param {string} prefix */
+  async remoteBranches(prefix) {
+    this.reads.push(`ls-remote ${prefix}*`)
+    if (this.fails.lsRemote) return { ok: false, reason: this.fails.lsRemote }
+    return { ok: true, branches: Object.keys(this.remote).filter((branch) => branch.startsWith(prefix)) }
+  }
+  /** What each comment of the issue says, oldest first. @param {number} number */
+  async issueComments(number) {
+    this.calls.push(`comments #${number}`)
+    if (this.fails.comments) return { ok: false, reason: this.fails.comments }
+    return { ok: true, bodies: this.comments.filter((comment) => comment.number === number && !comment.hidden).map(({ body }) => body) }
+  }
   /** What a write that the forge did answers: done, unless its answer is cut. @param {string} write */
   answered(write, done = {}) {
     return this.cut[write] ? { ok: false, reason: this.cut[write], outcome: 'unknown' } : { ok: true, ...done }

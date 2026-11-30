@@ -1,12 +1,10 @@
 import { readAnswerComment } from '../../domain/decisions/answer-comment.mjs'
+import { writerAccess } from '../../domain/decisions/writer-access.mjs'
 import { createDecide } from './decide-usecase.mjs'
 import { loadConfig } from '../config/bases.mjs'
 import { forgeAdapters } from '../config/forge.mjs'
 import { openActiveRun } from '../pipeline/active-run.mjs'
 import { deriveRun } from '../../domain/journal/run-state.mjs'
-
-/** The access a person needs to answer for the repository. */
-const WRITERS = Object.freeze(['admin', 'maintain', 'write'])
 
 /**
  * Comment answer — records a `/skraft-answer` reply a CI workflow read in the draft pull request,
@@ -90,11 +88,5 @@ const openQuestionsOf = (journal, key) => {
 const writerConfirmation = (codeHost, author) => ({
   by: 'pr-comment',
   author,
-  confirm: async () => writerCheck(author, await codeHost.permissionOf(author)),
+  confirm: async () => writerAccess(author, await codeHost.permissionOf(author)),
 })
-
-/** @param {string} author @param {string | null} permission */
-const writerCheck = (author, permission) => {
-  if (permission === null) return { ok: false, code: 'writer-unverifiable', reason: `the forge cannot tell whether ${author} has write access, so the reply is not recorded` }
-  return WRITERS.includes(permission) ? { ok: true } : { ok: false, code: 'not-a-writer', reason: `${author} has no write access to the repository, so the reply is not recorded` }
-}
