@@ -20,12 +20,24 @@
 #   holds no `publish`, which would be read over it. No skraft-design-config.json is needed;
 #   the merged base is the repository's default branch unless one sets baseBranch.
 #
+# Nothing in this file is a project's own: what a project chooses is in its variables and secrets,
+# and the prompt, the host's arguments and its version come from the plugin. Do not edit it; take
+# a new one with a new version of the plugin.
+#
 # Secrets:
 # - SKRAFT_DESIGN_JOURNAL_KEY: 64 hexadecimal characters (`openssl rand -hex 32`); the journal is
 #   signed with it, so the job that resumes verifies what the pausing job wrote.
-# - ANTHROPIC_API_KEY: the Claude Code host that conducts the agents.
+# - ANTHROPIC_API_KEY: only when the host is Claude Code.
+# - SKRAFT_FORGE_TOKEN (optional): a token the run pushes, opens its pull request and comments
+#   with, instead of the workflow's own (contents, pull requests and issues: write; actions: read).
+#   A pull request opened with the workflow's own token starts none of the project's workflows.
 # Variables:
-# - SKRAFT_PLUGIN_REF: the skraft-plugin ref the plugin is taken from (a tag), main by default.
+# - SKRAFT_HOST: `claude` (the default) or `copilot`, the host that conducts the agents. Copilot is
+#   billed through the workflow's own token (`copilot-requests: write`), which the organization's
+#   Copilot policy must allow.
+# - SKRAFT_PLUGIN_REF: the tag, branch or commit the plugin is taken at; main by default. Pin a tag.
+# - SKRAFT_PLUGIN_REPOSITORY: the github.com repository the plugin is taken from, when it is a
+#   fork; SebastienDegodez/skraft-plugin by default.
 
 name: skraft-design
 
@@ -42,76 +54,138 @@ on:
     # edited: a reply corrected in place; the engine refuses a key that is already answered.
     types: [created, edited]
 
-concurrency:
-  group: skraft-design-${{ github.event.issue.number || github.event.inputs.epic || github.event.inputs.issue }}
-  cancel-in-progress: false
+permissions: {}
 
-permissions:
-  contents: write
-  pull-requests: write
-  issues: write
-  actions: read
+defaults:
+  run:
+    shell: bash
 
 jobs:
-  design:
-    # A comment resumes only a design run, and only when it is a reply; the engine checks the
-    # author's access before anything runs.
+  # What the event asks of this plugin, decided by the engine before anything is installed: a
+  # launch by hand starts a run; a reply resumes the run it answers when its author has write
+  # access and the run is skraft-design's; any other comment runs nothing and fails nothing.
+  scope:
     if: >-
       github.event_name == 'workflow_dispatch' ||
-      startsWith(github.event.comment.body, '/skraft-answer ')
+      startsWith(github.event.comment.body, '/skraft-answer')
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+    outputs:
+      run: ${{ steps.scope.outputs.run }}
+      kind: ${{ steps.scope.outputs.kind }}
+      branch: ${{ steps.scope.outputs.branch }}
+      lane: ${{ steps.scope.outputs.lane }}
     env:
-      GH_TOKEN: ${{ github.token }}
-      SKRAFT_DESIGN_JOURNAL_KEY: ${{ secrets.SKRAFT_DESIGN_JOURNAL_KEY }}
-      PLUGIN: ${{ github.workspace }}/.skraft-plugin/plugins/skraft-design
+      GH_TOKEN: ${{ secrets.SKRAFT_FORGE_TOKEN || github.token }}
     steps:
-      - name: Find the design branch the reply answers
-        id: target
-        if: github.event_name == 'issue_comment'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          token: ${{ secrets.SKRAFT_FORGE_TOKEN || github.token }}
+
+      # Outside the workspace, so that the project's working copy holds nothing of the plugin.
+      - name: Take the plugin
+        id: plugin
         env:
-          NUMBER: ${{ github.event.issue.number }}
-          ON_PULL_REQUEST: ${{ github.event.issue.pull_request && 'yes' || '' }}
+          REPOSITORY: ${{ vars.SKRAFT_PLUGIN_REPOSITORY || 'SebastienDegodez/skraft-plugin' }}
+          REF: ${{ vars.SKRAFT_PLUGIN_REF || 'main' }}
         run: |
-          if [ -n "$ON_PULL_REQUEST" ]; then
-            head="$(gh pr view "$NUMBER" --repo "$GITHUB_REPOSITORY" --json headRefName --jq .headRefName)"
-          else
-            head=""
-            for candidate in "design/epic-$NUMBER" "design/issue-$NUMBER"; do
-              if gh api "repos/$GITHUB_REPOSITORY/branches/$candidate" --silent 2>/dev/null; then head="$candidate"; break; fi
-            done
+          source="$RUNNER_TEMP/skraft-plugin"
+          git init --quiet "$source"
+          git -C "$source" fetch --quiet --depth 1 "https://github.com/$REPOSITORY" "$REF"
+          git -C "$source" -c advice.detachedHead=false checkout --quiet FETCH_HEAD
+          if [ ! -f "$source/plugins/skraft-design/engine/drivers/cli/ci-scope.mjs" ]; then
+            echo "::error::$REPOSITORY holds no skraft-design plugin at $REF: set the variable SKRAFT_PLUGIN_REF"
+            exit 1
           fi
-          case "$head" in design/*) ;; *) echo "no design run answers #$NUMBER"; exit 1 ;; esac
-          echo "branch=$head" >> "$GITHUB_OUTPUT"
-
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ steps.target.outputs.branch || github.event.repository.default_branch }}
-          fetch-depth: 0
-
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: SebastienDegodez/skraft-plugin
-          ref: ${{ vars.SKRAFT_PLUGIN_REF || 'main' }}
-          path: .skraft-plugin
+          echo "PLUGIN=$source/plugins/skraft-design" >> "$GITHUB_ENV"
 
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: '22'
 
-      - name: Restore the run this reply resumes
-        if: github.event_name == 'issue_comment'
+      - name: Scope the event
+        id: scope
         env:
-          BRANCH: ${{ steps.target.outputs.branch }}
+          ISSUE: ${{ github.event.inputs.issue }}
+          EPIC: ${{ github.event.inputs.epic }}
+          AUTHOR: ${{ github.event.comment.user.login }}
+          NUMBER: ${{ github.event.issue.number }}
+          COMMENT: ${{ github.event.comment.body }}
+          ON_PULL_REQUEST: ${{ github.event.issue.pull_request && 'yes' || '' }}
         run: |
-          name="skraft-design-${BRANCH//\//-}"
-          id="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$name&per_page=1" --jq '.artifacts[0].id // empty')"
-          if [ -z "$id" ]; then echo "no kept run for $BRANCH"; exit 1; fi
-          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$RUNNER_TEMP/run.zip"
-          mkdir -p .copilot-tracking/skraft-design-runs
-          unzip -q -o "$RUNNER_TEMP/run.zip" -d .copilot-tracking/skraft-design-runs
+          printf '%s' "$COMMENT" > "$RUNNER_TEMP/comment.md"
+          node "$PLUGIN/engine/drivers/cli/ci-scope.mjs" --event "$GITHUB_EVENT_NAME" "--issue=$ISSUE" "--epic=$EPIC" \
+            --author "$AUTHOR" --number "$NUMBER" --comment-file "$RUNNER_TEMP/comment.md" \
+            ${ON_PULL_REQUEST:+--pull-request} --output "$GITHUB_OUTPUT"
+
+  design:
+    needs: scope
+    if: needs.scope.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    # One job at a time works on a run: a reply waits for the job that asked its question to have
+    # kept the run, and a reply on the issue and one on its pull request never run together.
+    # GitHub keeps one waiting job per group: of several replies sent while a job runs, the last
+    # one is the one that runs.
+    concurrency:
+      group: skraft-design-${{ needs.scope.outputs.lane }}
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      actions: read
+      copilot-requests: write
+    env:
+      GH_TOKEN: ${{ secrets.SKRAFT_FORGE_TOKEN || github.token }}
+      SKRAFT_DESIGN_JOURNAL_KEY: ${{ secrets.SKRAFT_DESIGN_JOURNAL_KEY }}
+      HOST: ${{ vars.SKRAFT_HOST || 'claude' }}
+    steps:
+      # The run's branch for a reply, the default branch for a run to start.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.scope.outputs.branch || github.event.repository.default_branch }}
+          fetch-depth: 0
+          token: ${{ secrets.SKRAFT_FORGE_TOKEN || github.token }}
+
+      # Outside the workspace, so that the project's working copy holds nothing of the plugin.
+      - name: Take the plugin
+        id: plugin
+        env:
+          REPOSITORY: ${{ vars.SKRAFT_PLUGIN_REPOSITORY || 'SebastienDegodez/skraft-plugin' }}
+          REF: ${{ vars.SKRAFT_PLUGIN_REF || 'main' }}
+        run: |
+          source="$RUNNER_TEMP/skraft-plugin"
+          git init --quiet "$source"
+          git -C "$source" fetch --quiet --depth 1 "https://github.com/$REPOSITORY" "$REF"
+          git -C "$source" -c advice.detachedHead=false checkout --quiet FETCH_HEAD
+          if [ ! -f "$source/plugins/skraft-design/engine/drivers/cli/ci-scope.mjs" ]; then
+            echo "::error::$REPOSITORY holds no skraft-design plugin at $REF: set the variable SKRAFT_PLUGIN_REF"
+            exit 1
+          fi
+          echo "PLUGIN=$source/plugins/skraft-design" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '22'
+
+      # The engine commits with git as it is configured, and sets no author of its own.
+      - name: Commit as the Actions bot
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Restore the run this reply resumes
+        if: needs.scope.outputs.kind == 'resume'
+        env:
+          BRANCH: ${{ needs.scope.outputs.branch }}
+        run: node "$PLUGIN/engine/drivers/cli/ci-restore.mjs" --branch "$BRANCH"
 
       - name: Record the reply
-        if: github.event_name == 'issue_comment'
+        if: needs.scope.outputs.kind == 'resume'
         env:
           COMMENT: ${{ github.event.comment.body }}
           AUTHOR: ${{ github.event.comment.user.login }}
@@ -122,44 +196,59 @@ jobs:
       - name: Consent to publish on this repository
         run: node "$PLUGIN/engine/drivers/cli/ci-consent.mjs"
 
-      - name: Install Claude Code
-        run: npm install --global @anthropic-ai/claude-code
-
-      - name: Design
+      # The program, its arguments, its prompt and the version to install are the engine's. It
+      # refuses here, before anything is installed: a host skraft does not launch, a run whose
+      # branch the remote already holds, a reply where no run is restored.
+      - name: Prepare the host's launch
+        id: launch
         env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          KIND: ${{ needs.scope.outputs.kind }}
           ISSUE: ${{ github.event.inputs.issue }}
           EPIC: ${{ github.event.inputs.epic }}
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            scope="issue #$ISSUE"; [ -n "$EPIC" ] && scope="epic #$EPIC"
-            task="Use the skraft-design skill to design the architecture of $scope with mode ci."
-          else
-            task="Use the skraft-design skill to resume the active architecture run: call skraft_design_next."
-          fi
-          printf '%s\n\n%s\n' "$task The workspace is $GITHUB_WORKSPACE." \
-            "This is a CI run: never answer a question yourself. When the engine waits, report its result and stop. Run every agent in the foreground and wait for its final reply: never end your turn while an agent is still running." > "$RUNNER_TEMP/prompt.txt"
-          claude -p --plugin-dir "$PLUGIN" --permission-mode acceptEdits \
-            --allowedTools "mcp__plugin_skraft-design_skraft-design,Agent,Read,Write,Edit,Glob,Grep,Skill,Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(mkdir -p:*)" \
-            < "$RUNNER_TEMP/prompt.txt"
+          node "$PLUGIN/engine/drivers/cli/ci-run.mjs" --kind "$KIND" --host "$HOST" "--issue=$ISSUE" "--epic=$EPIC" \
+            --launch-file "$RUNNER_TEMP/skraft-launch.txt" --output "$GITHUB_OUTPUT"
 
-      # Fails the job when the run waits on a question no draft and no issue comment holds.
+      # Copilot CLI loads a plugin from its own home, kept outside the workspace.
+      - name: Install the host
+        env:
+          INSTALL: ${{ steps.launch.outputs.install }}
+        run: |
+          npm install --global "$INSTALL"
+          if [ "$HOST" = "copilot" ]; then
+            export COPILOT_HOME="$RUNNER_TEMP/copilot-home"
+            echo "COPILOT_HOME=$COPILOT_HOME" >> "$GITHUB_ENV"
+            copilot plugin marketplace add "$RUNNER_TEMP/skraft-plugin"
+            copilot plugin install skraft-design@skraft
+          fi
+
+      # The launch file holds the program on its first line and one argument on each line after
+      # it. Each host is given its own credential, and never the other's.
+      - name: Design
+        env:
+          ANTHROPIC_API_KEY: ${{ vars.SKRAFT_HOST != 'copilot' && secrets.ANTHROPIC_API_KEY || '' }}
+          COPILOT_GITHUB_TOKEN: ${{ vars.SKRAFT_HOST == 'copilot' && github.token || '' }}
+        run: |
+          mapfile -t launch < "$RUNNER_TEMP/skraft-launch.txt"
+          "${launch[@]}" < /dev/null
+
+      # Fails the job when the run waits on a question no comment holds.
       - name: Check the question reached people
         run: node "$PLUGIN/engine/drivers/cli/ci-check.mjs"
 
-      - name: Name the kept run
+      # The run's branch is pushed and its tracking folder kept under a name that carries the
+      # branch's commit, which is how the job of the next reply finds it. Whatever the job's end.
+      - name: Push the run's branch and name what is kept
         id: kept
-        if: always()
-        run: |
-          branch="$(git branch --show-current)"
-          echo "name=skraft-design-${branch//\//-}" >> "$GITHUB_OUTPUT"
+        if: always() && steps.plugin.outcome == 'success'
+        run: node "$PLUGIN/engine/drivers/cli/ci-keep.mjs" --output "$GITHUB_OUTPUT"
 
       - name: Keep the run for the next reply
-        if: always()
+        if: always() && steps.kept.outputs.name != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ steps.kept.outputs.name }}
-          path: .copilot-tracking/skraft-design-runs/
+          path: ${{ steps.kept.outputs.path }}
           include-hidden-files: true
           overwrite: true
           retention-days: 30
