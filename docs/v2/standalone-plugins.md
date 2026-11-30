@@ -84,12 +84,10 @@ the draft it opened to ask a person; a forge that refuses leaves the publication
 journaled as `run.mode`: a CI delivery asks each of its questions in a comment of its own, on the
 story's issue until its branch holds a commit, then on its draft pull request, and records
 `/skraft-answer` replies the same way; a refusal takes its corrections after it
-(`/skraft-answer REVISE …`). `ci/skraft-deliver.yml` is the workflow a project copies: a reply on the
+(`/skraft-answer REVISE …`). A reply on the
 story or the draft resumes the story's latest delivery (`deliver/issue-<n>`, or its newest
-`-run-<k>`), its tracking folder kept as an artifact named after the run, so that a new delivery of
-the story never overwrites an earlier one's; a reply to a design run is left to skraft-design's
-workflow. The project's toolchain is installed by steps the team adds there: the agents never
-install one. The workflow's consent (`ci-consent.mjs`) is kept in the job's
+`-run-<k>`); a reply to a design run is left to skraft-design's
+workflow. The workflow's consent (`ci-consent.mjs`) is kept in the job's
 `skraft-deliver-config.local.json`, never committed and read over the team's file. skraft-design's
 is kept for the repository in the job's own `~/.skraft-design/config.json`, with the team's file
 read over it: a `publish` committed in `skraft-design-config.json` (`"pullRequest": false`) stops
@@ -99,7 +97,39 @@ key may be left out) is recorded by `engine/drivers/cli/ci-reply.mjs`, without a
 when the forge says its author has `admin`, `maintain` or `write` access, with the provenance
 `pr-comment`. Between the pausing and the resuming job, the run's tracking folder travels as a
 workflow artifact and the journal is signed with the `SKRAFT_DESIGN_JOURNAL_KEY` repository
-secret. `ci/skraft-design.yml` is the workflow a project copies.
+secret (`SKRAFT_DELIVER_JOURNAL_KEY` for a delivery).
+
+### The CI workflow
+
+Each plugin ships one GitHub Actions workflow, `ci/skraft-design.yml` or `ci/skraft-deliver.yml`,
+the same in every project: it holds no prompt, no list of tools, no host version and nothing a
+project edits. Its steps call the engine's commands under `engine/drivers/cli/`, each printing one
+JSON outcome with a fixed reason:
+
+| Command | What it decides |
+| --- | --- |
+| `ci-install.mjs [--check] [--force]` | Run in a project: writes the workflow as `.github/workflows/<plugin>.yml`, word for word, and lists the secrets and variables it reads. A file that is not the plugin's is replaced only with `--force`; `--check` writes nothing and fails on a missing or changed file. |
+| `ci-scope.mjs` | Before anything is installed, what the event is for: a launch by hand starts a run; a `/skraft-answer` comment resumes this plugin's latest run of that issue when the last question asked there is this plugin's and the author may write; anything else runs nothing. It names the run's `lane`, its branch, and the workflow lets one job at a time work in a lane. |
+| `ci-restore.mjs --branch <branch>` | Brings back the tracking folder a former job kept at the newest commit of the run's branch that has one, among its last 20; a run that expired and one never kept are told apart. |
+| `ci-reply.mjs` | Records the reply, without a model, when its author has write access. |
+| `ci-consent.mjs` | Records the workflow's publication consent in the job's own files. |
+| `ci-run.mjs` | Checks what is asked (one issue or one epic for a design, one story for a delivery; no start while the remote holds a branch of a run of the same issue) and hands the workflow the host's program, its arguments and prompt in a launch file, and the npm package, pinned, the job installs it from. The engine launches nothing: the job starts the program. |
+| `ci-check.mjs` | Fails the job when the run waits on a question that neither a draft pull request nor an issue comment holds, so a refused publication is never a passed job. |
+| `ci-keep.mjs` | Pushes the run's branch and names what the job keeps: the tracking folder, as an artifact named `<plugin>-<run>-at-<commit>`, so the job that resumes takes the state that goes with the commits it has. |
+
+What a project chooses is outside the file: the secrets `SKRAFT_DESIGN_JOURNAL_KEY` or
+`SKRAFT_DELIVER_JOURNAL_KEY`, `ANTHROPIC_API_KEY` (Claude Code only) and the optional
+`SKRAFT_FORGE_TOKEN`; the variables `SKRAFT_HOST` (`claude` by default, or `copilot`),
+`SKRAFT_PLUGIN_REF` (`main` by default) and `SKRAFT_PLUGIN_REPOSITORY`. The job takes the plugin
+at that ref into the runner's temporary folder, outside the working copy. A delivery's toolchain
+is the project's local action `.github/actions/skraft-toolchain/action.yml`, run when the branch
+of the run holds it: the agents never install one.
+
+Not measured by a real run yet: the workflow as a whole on either host, the local action guarded
+by `hashFiles`, Copilot billed through the workflow's token on a personal account, and Claude Code
+reading the plugin outside the working copy. The host arguments are read from the help of Claude
+Code 2.1.332 and of Copilot CLI 1.0.111; the job installs Claude Code 2.1.332 and Copilot CLI
+1.0.115.
 
 A run keeps the default branch it started from, its research and `plans/components.json`. A
 person who sees the default branch moved while the run waited (a merged back end, a new

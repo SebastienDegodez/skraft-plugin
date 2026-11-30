@@ -103,9 +103,8 @@ consequence. Before the review, the run waits on one decision that holds them al
 
 - **From your editor**, the host asks each question in its chat: pick an option or answer in your
   own words. Every answer reaches the engine at once, and design runs again once with them.
-- **In CI**, copy `plugins/skraft-design/ci/skraft-design.yml` into `.github/workflows/`, add the
-  secrets `SKRAFT_DESIGN_JOURNAL_KEY` (`openssl rand -hex 32`) and `ANTHROPIC_API_KEY`, then run it
-  with an issue or an epic. A committed `skraft-design-config.json` holds no `publish`: it is read
+- **In CI**, put the plugin's workflow in the project ([Run them in CI](#ci)), then run it with an
+  issue or an epic. A committed `skraft-design-config.json` holds no `publish`: it is read
   over the workflow's consent, and its `"pullRequest": false` would stop every pull request. When
   the run waits, the engine publishes a draft pull request and asks
   each question in a comment of its own there, with the reply to copy; while nothing is designed
@@ -135,22 +134,8 @@ Review and merge the architecture PR yourself. Ask the host to use `skraft-deliv
 Its separate setup and `skraft-deliver-config.json` preserve independent publication choices,
 commands and Gherkin bindings. Use the same `baseBranch` as design.
 
-To deliver in CI, copy `plugins/skraft-deliver/ci/skraft-deliver.yml` into `.github/workflows/`,
-commit `skraft-deliver-config.json` with the project's components, add the secrets
-`SKRAFT_DELIVER_JOURNAL_KEY` and `ANTHROPIC_API_KEY`, and add the steps that install the project's
-toolchain where the file says so: the agents never install one. For a Java 21 project built with
-Maven, for instance:
-
-```yaml
-- uses: actions/setup-java@<commit> # pin the release you trust
-  if: github.event_name == 'workflow_dispatch' || steps.target.outputs.branch != ''
-  with:
-    distribution: temurin
-    java-version: '21'
-    cache: maven
-```
-
-Run it with a story: each question
+To deliver in CI, put the delivery's workflow in the project ([Run them in CI](#ci)) and run it
+with a story: each question
 is asked in a comment of its own, on the story, then on the draft pull request (the light design
 to ratify, the scenarios and their red), and answered with `/skraft-answer`, such as
 `/skraft-answer REVISE mail the receipt from orders`.
@@ -167,6 +152,91 @@ Resume by asking the same plugin to continue its active run. State stays under
 `.copilot-tracking/skraft-design-runs/` or `.copilot-tracking/skraft-deliver-runs/`;
 each uses its own `.active-slug`. Answer engine questions through native chat.
 Dismissal leaves the run paused.
+
+## 4. Run them in CI {/* #ci */}
+
+Each plugin ships one GitHub Actions workflow, the same in every project: what a project chooses
+is in its repository secrets and variables, and the prompt, the host's arguments and its version
+come from the plugin. A project on Azure DevOps has no such workflow.
+
+:::caution[Not measured by a real run yet]
+The engine commands the workflow calls are tested; the workflow as a whole has not completed a
+run on GitHub Actions in this form, on either host.
+:::
+
+### Write the workflow {/* #ci-install */}
+
+From the project's root, run the command of each plugin the project uses:
+
+```console
+$ node "<clone path>/plugins/skraft-design/engine/drivers/cli/ci-install.mjs"
+$ node "<clone path>/plugins/skraft-deliver/engine/drivers/cli/ci-install.mjs"
+```
+
+Each writes its own file, `.github/workflows/skraft-design.yml` or
+`.github/workflows/skraft-deliver.yml`, and prints the secrets and the variables that file reads.
+Commit the file as it is: nothing in it is edited.
+
+- `--check` writes nothing and fails when the project's file is missing or is not the plugin's;
+  run it in the project's own CI to see a file drift.
+- `--force` replaces a file the project changed, or the file of an earlier version of the plugin.
+  Without it, such a file is left as it is and the command fails.
+
+### Set the secrets and the variables {/* #ci-settings */}
+
+| Repository secret | Needed | What it is |
+| --- | --- | --- |
+| `SKRAFT_DESIGN_JOURNAL_KEY` | With skraft-design | 64 hexadecimal characters (`openssl rand -hex 32`). The journal is signed with it, so the job that resumes verifies what the pausing job wrote. |
+| `SKRAFT_DELIVER_JOURNAL_KEY` | With skraft-deliver | The same, for a delivery's journal. |
+| `ANTHROPIC_API_KEY` | Unless the host is Copilot | The key Claude Code runs with. |
+| `SKRAFT_FORGE_TOKEN` | No | A token the run pushes, opens its pull request and comments with (contents, pull requests and issues: write; actions: read). A pull request opened with the workflow's own token starts none of the project's workflows. |
+
+| Repository variable | Default | What it chooses |
+| --- | --- | --- |
+| `SKRAFT_HOST` | `claude` | The host that conducts the agents: `claude` or `copilot`. Copilot is billed through the workflow's own token, which the organization's Copilot policy must allow. |
+| `SKRAFT_PLUGIN_REF` | `main` | The tag, branch or commit the plugin is taken at. Pin a tag. |
+| `SKRAFT_PLUGIN_REPOSITORY` | `SebastienDegodez/skraft-plugin` | The github.com repository the plugin is taken from, when it is a fork. |
+
+### Give a delivery its toolchain {/* #ci-toolchain */}
+
+Commit `skraft-deliver-config.json` with the project's components, their commands and their
+Gherkin choice. The agents run those commands and never install a toolchain: the project installs
+its own in a local action, `.github/actions/skraft-toolchain/action.yml`, which the workflow runs
+when the branch of the run holds it. For a Java 21 project built with Maven, for instance:
+
+```yaml
+name: skraft toolchain
+description: What the project's commands need on the runner
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@<commit> # pin the release you trust
+      with:
+        distribution: temurin
+        java-version: '21'
+        cache: maven
+```
+
+A design needs no toolchain and no configuration file.
+
+### Run, then answer {/* #ci-run */}
+
+Start a workflow by hand, from the Actions tab or with `gh`:
+
+```console
+$ gh workflow run skraft-design.yml -f issue=42
+$ gh workflow run skraft-design.yml -f epic=7
+$ gh workflow run skraft-deliver.yml -f issue=42
+```
+
+A run works on its own branch, `design/issue-42`, `design/epic-7` or `deliver/issue-42`. While
+that branch exists on the remote, a second launch for the same issue is refused: answer the run's
+question, or delete its branch to start again.
+
+A `/skraft-answer` comment on the issue or on the run's pull request resumes the run it answers.
+Each workflow takes only the replies to its own questions, so both live in one repository. Between
+two jobs, the run's tracking folder is kept as a workflow artifact for 30 days: a reply that comes
+later finds nothing to resume, and the job says so.
 
 ## Troubleshooting {/* #troubleshooting */}
 
