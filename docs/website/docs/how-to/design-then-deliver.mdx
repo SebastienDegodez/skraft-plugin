@@ -242,7 +242,7 @@ later finds nothing to resume, and the job says so.
 
 ### Let the board say what is ready {/* #ci-conductor */}
 
-`skraft-design` ships a third workflow, the conductor. It calls no model: on a schedule, it reads
+`skraft-design` ships a third workflow, the conductor. It calls no model: when you run it, it reads
 the cards a person moved to the `Ready` column of a board (project) of the repository, and where
 the design of each one stands.
 
@@ -263,7 +263,14 @@ The command writes `.github/workflows/skraft-conductor.yml`, with the same `--ch
 | --- | --- | --- |
 | `SKRAFT_BOARD_TOKEN` | Yes | A token that reads the boards the issues are cards of, and the repository's issues and pull requests (a classic token: `read:project`, and `repo` for a private repository). The workflow's own token reads no board. |
 
-Every 15 minutes, or when you run it by hand, the summary of the run lists each card in `Ready`:
+Run it by hand, from the Actions tab or with `gh workflow run skraft-conductor.yml`. Its schedule
+is off by default:
+
+| Repository variable | Default | What it chooses |
+| --- | --- | --- |
+| `SKRAFT_CONDUCTOR_SCHEDULE` | off | `true`: the conductor also runs every 15 minutes. On a private repository each run is billed about a minute of a runner. While it is off, GitHub lists each wake as skipped; none uses a runner. |
+
+The summary of the run lists each card in `Ready`:
 
 | Card in Ready | Would |
 | --- | --- |
@@ -273,9 +280,7 @@ Every 15 minutes, or when you run it by hand, the summary of the run lists each 
 | A card whose design or delivery is on the way | Wait. |
 | An issue with stories whose merged run left its branch on the remote | Blocked: delete that branch first. |
 
-A board, a branch or a card that cannot be read fails the job, and the summary says why. On a
-private repository, each wake is billed about a minute of a runner: disable the workflow
-(`gh workflow disable skraft-conductor.yml`) to stop it.
+A board, a branch or a card that cannot be read fails the job, and the summary says why.
 
 ## Troubleshooting {/* #troubleshooting */}
 

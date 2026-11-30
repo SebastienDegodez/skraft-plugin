@@ -61,5 +61,7 @@ test('the install command puts the conductor\'s workflow in a project, and lists
   assert.equal(run(copy, 'ci-conduct-install', '--check').status, 0)
   assert.deepEqual([names(outcome.secrets), names(outcome.variables)], [read(shipped, 'secrets'), read(shipped, 'vars')])
   assert.deepEqual(read(shipped, 'secrets'), ['SKRAFT_BOARD_TOKEN'])
+  // The schedule is off until the project turns it on: a wake by the clock starts no job otherwise.
+  assert.match(shipped, /\n  survey:\n    if: github\.event_name != 'schedule' \|\| vars\.SKRAFT_CONDUCTOR_SCHEDULE == 'true'\n/)
   assert.match(shipped, /node "\$PLUGIN\/engine\/drivers\/cli\/ci-conduct\.mjs" --summary "\$GITHUB_STEP_SUMMARY"/)
 })

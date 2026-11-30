@@ -155,8 +155,10 @@ measured with gh 2.102.0 on github.com), on GitHub only: on Azure DevOps the com
 
 The board is the instruction, the remote and the merged base what was done. skraft-design ships a
 third workflow, `ci/skraft-conductor.yml`, which `ci-conduct-install.mjs` writes in a project as
-`ci-install.mjs` writes the design's (`--check`, `--force`). It calls no model. Every 15 minutes,
-or run by hand, `ci-conduct.mjs --summary "$GITHUB_STEP_SUMMARY"` reads every open issue with
+`ci-install.mjs` writes the design's (`--check`, `--force`). It calls no model. Run by hand, or
+every 15 minutes once the repository variable `SKRAFT_CONDUCTOR_SCHEDULE` is `true` (off by
+default: a wake by the clock then starts no job, and GitHub lists it as skipped),
+`ci-conduct.mjs --summary "$GITHUB_STEP_SUMMARY"` reads every open issue with
 the column (`Status`) it is in on each board it is a card of, keeps the cards in `Ready`, the
 only column a person sets for skraft, and decides for each one from its design state and the run
 branches on the remote:
@@ -184,8 +186,9 @@ archived card left out), with the token of the secret `SKRAFT_BOARD_TOKEN`. Meas
 2.102.0 on github.com: a token without the `read:project` scope is refused
 (`INSUFFICIENT_SCOPES`), which the survey reports with a fixed reason. Not measured yet: the
 answer of a token that reads projects, the workflow on a runner, and whether a card's move can
-wake a repository workflow, which is why the wake is a schedule. On a private repository, a wake
-every 15 minutes is billed runner time: about a minute each.
+wake a repository workflow, which is why the only wake besides a person's is a schedule; nor
+that a wake whose job is skipped uses no runner, which is what GitHub documents. On a private
+repository, a schedule turned on is billed runner time: about a minute every 15 minutes.
 
 A run keeps the default branch it started from, its research and `plans/components.json`. A
 person who sees the default branch moved while the run waited (a merged back end, a new
