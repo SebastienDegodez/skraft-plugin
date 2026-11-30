@@ -55,6 +55,17 @@ test('release-rules: integration/v2-next releases 2.0.0 pre-releases on the alph
   assert.equal(github.successCommentCondition, '<% return !nextRelease.channel %>', 'a pre-release must not comment or label the issues it ships')
 })
 
+test('release-rules: every file the release stamps with its version is committed back', () => {
+  const rc = JSON.parse(read('.releaserc.json'))
+  const [, git] = rc.plugins.find((p) => Array.isArray(p) && p[0] === '@semantic-release/git')
+  const stamped = new Set(read('scripts/set-version.mjs').match(/'plugins\/[^']+'/g).map((path) => path.slice(1, -1)))
+
+  assert.ok(stamped.has('plugins/skraft-backlog/workflows/shared/skraft-prd-slicer-core.md'))
+  for (const path of stamped) {
+    assert.ok(git.assets.includes(path), `${path} is stamped by set-version.mjs but not committed by @semantic-release/git`)
+  }
+})
+
 test('release-rules: documentation-only pushes never start the workflow', () => {
   const workflow = read('.github/workflows/release.yml')
 
