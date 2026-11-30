@@ -10,39 +10,55 @@ import { SECRETS, VARIABLES, WORKFLOW, WORKFLOW_FILE } from '../../domain/archit
  */
 export const createCiInstall = (deps) => Object.freeze({
   /** @param {{ check?: boolean, force?: boolean }} [request] */
-  install: (request = {}) => install(deps, request),
+  install: (request = {}) => installWorkflow(deps, OWN, request),
 })
 
-/** @param {boolean} ok @param {boolean} written @param {string | null} code @param {string} reason */
-const told = (ok, written, code, reason) => ({ ok, file: WORKFLOW_FILE, written, code, reason, secrets: SECRETS, variables: VARIABLES })
+/**
+ * @typedef {import('../../domain/architecture/ci-settings.mjs').Setting} Setting
+ * @typedef {{ workflow: string, file: string, command: string, secrets: readonly Setting[], variables: readonly Setting[] }} Shipped
+ *   a workflow the plugin ships under `ci/`, where a project holds it, the command that writes
+ *   it there, and what it reads
+ */
 
-const CURRENT = told(true, false, null, `${WORKFLOW_FILE} is the plugin's`)
-const CHANGED = told(false, false, 'workflow-changed', `${WORKFLOW_FILE} differs from the plugin's: ci-install --force replaces it`)
-const MISSING = told(false, false, 'workflow-missing', `${WORKFLOW_FILE} is missing: ci-install writes it`)
+/** @type {Shipped} */
+const OWN = Object.freeze({ workflow: WORKFLOW, file: WORKFLOW_FILE, command: 'ci-install', secrets: SECRETS, variables: VARIABLES })
 
-/** @param {any} deps @param {{ check?: boolean, force?: boolean }} request */
-const install = async (deps, { check, force }) => {
-  const shipped = await deps.ciWorkflows.read(WORKFLOW)
-  if (shipped === null) return told(false, false, 'workflow-not-shipped', `the plugin holds no ci/${WORKFLOW}`)
-  const state = stateOf(await deps.workspace.read(WORKFLOW_FILE), shipped)
-  if (check === true) return checked(state)
-  return state === 'missing' || (state === 'changed' && force === true) ? write(deps, shipped) : checked(state)
+/** @param {Shipped} shipped @param {boolean} ok @param {boolean} written @param {string | null} code @param {string} reason */
+const told = ({ file, secrets, variables }, ok, written, code, reason) => ({ ok, file, written, code, reason, secrets, variables })
+
+/** What a project that is not written to is told, by the state of its file. */
+const CHECKED = Object.freeze({
+  /** @param {Shipped} shipped */
+  current: (shipped) => told(shipped, true, false, null, `${shipped.file} is the plugin's`),
+  /** @param {Shipped} shipped */
+  changed: (shipped) => told(shipped, false, false, 'workflow-changed', `${shipped.file} differs from the plugin's: ${shipped.command} --force replaces it`),
+  /** @param {Shipped} shipped */
+  missing: (shipped) => told(shipped, false, false, 'workflow-missing', `${shipped.file} is missing: ${shipped.command} writes it`),
+})
+
+/**
+ * One shipped workflow, put in the project or checked there.
+ * @param {any} deps @param {Shipped} shipped @param {{ check?: boolean, force?: boolean }} request
+ */
+export const installWorkflow = async (deps, shipped, { check, force }) => {
+  const text = await deps.ciWorkflows.read(shipped.workflow)
+  if (text === null) return told(shipped, false, false, 'workflow-not-shipped', `the plugin holds no ci/${shipped.workflow}`)
+  const state = stateOf(await deps.workspace.read(shipped.file), text)
+  if (check === true) return CHECKED[state](shipped)
+  return state === 'missing' || (state === 'changed' && force === true) ? write(deps, shipped, text) : CHECKED[state](shipped)
 }
 
 /** A checkout may have given the project's file other line endings: they change nothing. @param {string} text */
 const lines = (text) => text.replaceAll('\r\n', '\n')
 
-/** @param {string | null} held @param {string} shipped */
+/** @param {string | null} held @param {string} shipped @returns {'missing' | 'current' | 'changed'} */
 const stateOf = (held, shipped) => {
   if (held === null) return 'missing'
   return lines(held) === lines(shipped) ? 'current' : 'changed'
 }
 
-/** What a project that is not written to is told. @param {string} state */
-const checked = (state) => ({ current: CURRENT, changed: CHANGED, missing: MISSING })[state]
-
-/** @param {any} deps @param {string} shipped */
-const write = async (deps, shipped) => {
-  await deps.workspace.write(WORKFLOW_FILE, shipped)
-  return told(true, true, null, `${WORKFLOW_FILE} written`)
+/** @param {any} deps @param {Shipped} shipped @param {string} text */
+const write = async (deps, shipped, text) => {
+  await deps.workspace.write(shipped.file, text)
+  return told(shipped, true, true, null, `${shipped.file} written`)
 }

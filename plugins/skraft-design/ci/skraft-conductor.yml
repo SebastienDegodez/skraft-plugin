@@ -1,0 +1,85 @@
+# skraft conductor, in shadow (#662). The plugin's ci-conduct-install command, run in a project,
+# writes this file as .github/workflows/skraft-conductor.yml and lists the secret and variables below:
+#   node "<plugin>/engine/drivers/cli/ci-conduct-install.mjs"
+#
+# - The board is the instruction: a person moves a card to the column "Ready". Every 15 minutes,
+#   or when run by hand (workflow_dispatch), this workflow reads each card in Ready on a board
+#   (project) of the repository and where its design stands, and writes in the run's summary what
+#   it would launch: `gh workflow run skraft-design.yml -f epic=<n>` for an issue whose open
+#   stories have no design or a stale one, `gh workflow run skraft-deliver.yml -f issue=<n>` for a
+#   story, nothing while a design or a delivery of it is on the way.
+# - Shadow: nothing is launched, no card is moved, nothing is written on the forge. No model is
+#   called. Read the summaries, then launch by hand what you agree with.
+# - A board, a branch or a card that cannot be read fails the job, and the summary says why.
+# - Each run takes about a minute of a runner: on a private repository, a wake every 15 minutes
+#   is billed. Disable the workflow (Actions tab, or `gh workflow disable skraft-conductor.yml`)
+#   to stop it.
+#
+# Nothing in this file is a project's own. Do not edit it: ci-conduct-install --check fails on a
+# file that is not the plugin's. Take a new one with a new version of the plugin
+# (ci-conduct-install --force).
+#
+# Secrets:
+# - SKRAFT_BOARD_TOKEN: a token that reads the boards (projects) the issues are cards of, and the
+#   repository's issues and pull requests (a classic token: read:project, and repo for a private
+#   repository). The workflow's own token reads no board.
+# Variables:
+# - SKRAFT_PLUGIN_REF: the tag, branch or commit the plugin is taken at; main by default. Pin a tag.
+# - SKRAFT_PLUGIN_REPOSITORY: the github.com repository the plugin is taken from, when it is a
+#   fork; SebastienDegodez/skraft-plugin by default.
+
+name: skraft-conductor
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '*/15 * * * *'
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash
+
+# One survey at a time; a wake that comes while one runs waits for it.
+concurrency:
+  group: skraft-conductor
+  cancel-in-progress: false
+
+jobs:
+  survey:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+    env:
+      # Without the secret, the workflow's own token: the survey then fails on the board, by name.
+      GH_TOKEN: ${{ secrets.SKRAFT_BOARD_TOKEN || github.token }}
+    steps:
+      # The default branch: the merged designs are read from the remote, not from this copy.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Outside the workspace, so that the project's working copy holds nothing of the plugin.
+      - name: Take the plugin
+        env:
+          REPOSITORY: ${{ vars.SKRAFT_PLUGIN_REPOSITORY || 'SebastienDegodez/skraft-plugin' }}
+          REF: ${{ vars.SKRAFT_PLUGIN_REF || 'main' }}
+        run: |
+          source="$RUNNER_TEMP/skraft-plugin"
+          git init --quiet "$source"
+          git -C "$source" fetch --quiet --depth 1 "https://github.com/$REPOSITORY" "$REF"
+          git -C "$source" -c advice.detachedHead=false checkout --quiet FETCH_HEAD
+          if [ ! -f "$source/plugins/skraft-design/engine/drivers/cli/ci-conduct.mjs" ]; then
+            echo "::error::$REPOSITORY holds no skraft conductor at $REF: set the variable SKRAFT_PLUGIN_REF"
+            exit 1
+          fi
+          echo "PLUGIN=$source/plugins/skraft-design" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '22'
+
+      - name: Survey the cards in Ready
+        run: node "$PLUGIN/engine/drivers/cli/ci-conduct.mjs" --summary "$GITHUB_STEP_SUMMARY"

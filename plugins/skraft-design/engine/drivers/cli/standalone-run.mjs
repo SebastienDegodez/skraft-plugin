@@ -4,6 +4,7 @@ import { createNodeAdapters } from '../../infrastructure/node-adapters.mjs'
 import { createArchitectureForge } from '../../infrastructure/architecture/forge.mjs'
 import { createMergedRepository } from '../../infrastructure/architecture/merged-repository.mjs'
 import { createIssueHierarchy } from '../../infrastructure/architecture/issue-hierarchy.mjs'
+import { createBoard } from '../../infrastructure/architecture/board.mjs'
 import { createDesignRun } from '../../application/architecture/design-run.mjs'
 import { createAgentLoop } from './agent-loop.mjs'
 import { createObserve } from '../../application/pipeline/observe-usecase.mjs'
@@ -22,6 +23,7 @@ import { createCiRestore } from '../../application/architecture/ci-restore.mjs'
 import { createCiRun } from '../../application/architecture/ci-run.mjs'
 import { createCiScope } from '../../application/architecture/ci-scope.mjs'
 import { createDesignState } from '../../application/architecture/design-state.mjs'
+import { createConductor } from '../../application/architecture/conduct.mjs'
 import { createCommentAnswer } from '../../application/decisions/comment-answer-usecase.mjs'
 
 export const runStandalone = async ([operation, encoded], services, console) => {
@@ -71,6 +73,7 @@ const adaptersFor = async (services) => {
   const { codeHost } = await forgeAdapters(adapters, config.config.forge)
   return { ok: true, adapters: { ...adapters, agentHost: services.host, codeHost, architectureForge: createArchitectureForge({ ...adapters, codeHost, forge }),
     issueHierarchy: createIssueHierarchy({ ...adapters, codeHost, forge }),
+    board: createBoard({ ...adapters, codeHost, forge }),
     architectureRepository: createMergedRepository({ ...adapters, base: mergedBase(codeHost, config.config) }) } }
 }
 
@@ -105,6 +108,10 @@ const SIMPLE = Object.freeze({
   'ci-run': (args, deps) => createCiRun(deps).launch(args),
   // Where the design of an issue stands; ci-design-state.mjs alone asks it, no MCP tool offers it (#662).
   'ci-design-state': (args, deps) => createDesignState(deps).of(args),
+  // What the conductor would do of each card in Ready; ci-conduct.mjs alone asks it, no MCP tool offers it (#662).
+  'ci-conduct': (args, deps) => createConductor(deps).survey(),
+  // The conductor's workflow, put in a project; ci-conduct-install.mjs alone asks it, no MCP tool offers it (#662).
+  'ci-conduct-install': (args, deps) => createConductor(deps).install(args),
   precheck: (args, deps) => createPrecheck(deps).precheck(),
   status: (args, deps) => createObserve(deps).view(),
   draft: (args, deps) => createDraftPublication(deps).publish(),

@@ -245,6 +245,44 @@ Chaque workflow ne prend que les reponses a ses propres questions : les deux viv
 depot. Entre deux jobs, le dossier de suivi du run est garde comme artefact du workflow pendant
 30 jours : une reponse qui arrive plus tard ne trouve rien a reprendre, et le job le dit.
 
+### Laisser le board dire ce qui est pret {/* #ci-conductor */}
+
+`skraft-design` fournit un troisieme workflow, le conducteur. Il n'appelle aucun modele : a
+intervalle regulier, il lit les cartes qu'une personne a mises dans la colonne `Ready` d'un board
+(projet) du depot, et ou en est le design de chacune.
+
+:::caution[Mode fantome seulement, et pas encore mesure sur un runner]
+Le conducteur ne lance rien et ne deplace aucune carte pour l'instant : il ecrit dans le resume
+du run ce qu'il lancerait, et vous le lancez a la main. Sa lecture des boards n'a pas ete mesuree
+avec un jeton qui lit les projets.
+:::
+
+```console
+$ node "<clone path>/plugins/skraft-design/engine/drivers/cli/ci-conduct-install.mjs"
+```
+
+La commande ecrit `.github/workflows/skraft-conductor.yml`, avec les memes `--check` et `--force`
+que `ci-install`. Posez un secret de plus dans le depot :
+
+| Secret du depot | Requis | Ce que c'est |
+| --- | --- | --- |
+| `SKRAFT_BOARD_TOKEN` | Oui | Un jeton qui lit les boards dont les issues sont des cartes, ainsi que les issues et les PR du depot (un jeton classique : `read:project`, et `repo` pour un depot prive). Le jeton du workflow ne lit aucun board. |
+
+Toutes les 15 minutes, ou quand vous le lancez a la main, le resume du run liste chaque carte en
+`Ready` :
+
+| Carte en Ready | Lancerait |
+| --- | --- |
+| Une story | `gh workflow run skraft-deliver.yml -f issue=<n>` : sur son design fusionne, sur un design leger quand elle n'en a pas, apres une question quand son design est perime. |
+| Une issue avec des stories, dont une sans design ou au design perime | `gh workflow run skraft-design.yml -f epic=<n>` |
+| Une issue avec des stories, toutes designees | Rien : mettez chaque story en `Ready`. |
+| Une carte dont le design ou la livraison est en cours | Attend. |
+| Une issue avec des stories dont le run fusionne a laisse sa branche sur le depot distant | Bloque : supprimez d'abord cette branche. |
+
+Un board, une branche ou une carte illisible fait echouer le job, et le resume dit pourquoi. Sur
+un depot prive, chaque reveil est facture environ une minute de runner : desactivez le workflow
+(`gh workflow disable skraft-conductor.yml`) pour l'arreter.
+
 ## Depannage {/* #troubleshooting */}
 
 ### Deliver attend un design {/* #freshness */}

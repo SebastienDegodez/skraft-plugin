@@ -14,7 +14,7 @@ export const WORKFLOW_FILE = `.github/workflows/${WORKFLOW}`
 /** @typedef {{ name: string, required: boolean, purpose: string }} Setting */
 
 /** @param {string} name @param {boolean} required @param {string} purpose @returns {Setting} */
-const setting = (name, required, purpose) => Object.freeze({ name, required, purpose })
+export const setting = (name, required, purpose) => Object.freeze({ name, required, purpose })
 
 /** The repository secrets the workflow reads. */
 export const SECRETS = Object.freeze([
@@ -23,9 +23,14 @@ export const SECRETS = Object.freeze([
   setting('SKRAFT_FORGE_TOKEN', false, 'a token the run pushes, opens its pull request and comments with, so that its pull request starts the project\'s workflows'),
 ])
 
+/** The repository variables that say where a workflow takes the plugin from. */
+export const PLUGIN_SOURCE = Object.freeze([
+  setting('SKRAFT_PLUGIN_REF', false, 'the tag, branch or commit the plugin is taken at; main by default'),
+  setting('SKRAFT_PLUGIN_REPOSITORY', false, 'the github.com repository the plugin is taken from, when it is a fork'),
+])
+
 /** The repository variables the workflow reads. */
 export const VARIABLES = Object.freeze([
   setting('SKRAFT_HOST', false, 'claude (the default) or copilot: the host that conducts the agents'),
-  setting('SKRAFT_PLUGIN_REF', false, 'the tag, branch or commit the plugin is taken at; main by default'),
-  setting('SKRAFT_PLUGIN_REPOSITORY', false, 'the github.com repository the plugin is taken from, when it is a fork'),
+  ...PLUGIN_SOURCE,
 ])

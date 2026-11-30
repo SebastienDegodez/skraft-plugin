@@ -134,8 +134,8 @@ reading the plugin outside the working copy. The host arguments are read from th
 Code 2.1.332 and of Copilot CLI 1.0.111; the job installs Claude Code 2.1.332 and Copilot CLI
 1.0.115.
 
-skraft-design alone also answers, with no workflow calling it yet, where the design of an issue
-stands: `ci-design-state.mjs --issue <number>` prints one of five states, with its reason, the
+skraft-design alone also answers where the design of an issue stands, which its conductor reads
+(below): `ci-design-state.mjs --issue <number>` prints one of five states, with its reason, the
 branch of the run when there is one and, for an issue with stories below it, the state of each
 open one.
 
@@ -150,6 +150,42 @@ open one.
 An issue with stories answers for its open ones, the least designed first: `in-progress`, then
 `absent`, `stale`, `designed`. The parents are read in one GraphQL call (`parent`, eight levels;
 measured with gh 2.102.0 on github.com), on GitHub only: on Azure DevOps the command is refused.
+
+### The conductor, in shadow
+
+The board is the instruction, the remote and the merged base what was done. skraft-design ships a
+third workflow, `ci/skraft-conductor.yml`, which `ci-conduct-install.mjs` writes in a project as
+`ci-install.mjs` writes the design's (`--check`, `--force`). It calls no model. Every 15 minutes,
+or run by hand, `ci-conduct.mjs --summary "$GITHUB_STEP_SUMMARY"` reads every open issue with
+the column (`Status`) it is in on each board it is a card of, keeps the cards in `Ready`, the
+only column a person sets for skraft, and decides for each one from its design state and the run
+branches on the remote:
+
+| Card in Ready | Its design | Would |
+| --- | --- | --- |
+| Any | `delivered` | Nothing: nothing is left to do. |
+| A story | A `deliver/issue-N` branch, or `-run-K`, is on the remote | Wait: a delivery run is on that branch. |
+| A story | `in-progress` | Wait: its design is on the way. |
+| A story | `designed`, `absent` or `stale` | `gh workflow run skraft-deliver.yml -f issue=N`. With no design the delivery designs it lightly; with a stale one it asks before it relies on it. |
+| An issue with stories | `in-progress` | Wait. |
+| An issue with stories | `designed` | Nothing: each open story is delivered from Ready. |
+| An issue with stories | `absent` or `stale`, a merged run's branch left on the remote | Blocked: a launch is refused while that branch exists (`run-exists`); a person deletes it. |
+| An issue with stories | `absent` or `stale` | `gh workflow run skraft-design.yml -f epic=N`. |
+
+In shadow, the conductor launches nothing, moves no card and writes nothing on the forge: the
+table above goes to the run's summary, with what was examined (open issues, how many on a board,
+how many in Ready), and a person launches by hand. A board, a branch or a card that cannot be
+read fails the job, and the summary says why; the cards that were read are still listed. Acting
+on a decision, the kill switch and the daily ceiling are not built yet.
+
+The boards are read from the issues' side, in one paginated GraphQL call
+(`repository.issues(states: OPEN) { projectItems { fieldValueByName(name: "Status") } }`, an
+archived card left out), with the token of the secret `SKRAFT_BOARD_TOKEN`. Measured with gh
+2.102.0 on github.com: a token without the `read:project` scope is refused
+(`INSUFFICIENT_SCOPES`), which the survey reports with a fixed reason. Not measured yet: the
+answer of a token that reads projects, the workflow on a runner, and whether a card's move can
+wake a repository workflow, which is why the wake is a schedule. On a private repository, a wake
+every 15 minutes is billed runner time: about a minute each.
 
 A run keeps the default branch it started from, its research and `plans/components.json`. A
 person who sees the default branch moved while the run waited (a merged back end, a new

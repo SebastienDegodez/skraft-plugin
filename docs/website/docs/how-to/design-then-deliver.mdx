@@ -240,6 +240,43 @@ Each workflow takes only the replies to its own questions, so both live in one r
 two jobs, the run's tracking folder is kept as a workflow artifact for 30 days: a reply that comes
 later finds nothing to resume, and the job says so.
 
+### Let the board say what is ready {/* #ci-conductor */}
+
+`skraft-design` ships a third workflow, the conductor. It calls no model: on a schedule, it reads
+the cards a person moved to the `Ready` column of a board (project) of the repository, and where
+the design of each one stands.
+
+:::caution[Shadow only, and not measured on a runner yet]
+The conductor launches nothing and moves no card yet: it writes in the run's summary what it
+would launch, and you launch it by hand. Its board read has not been measured with a token that
+reads projects.
+:::
+
+```console
+$ node "<clone path>/plugins/skraft-design/engine/drivers/cli/ci-conduct-install.mjs"
+```
+
+The command writes `.github/workflows/skraft-conductor.yml`, with the same `--check` and
+`--force` as `ci-install`. Set one more repository secret:
+
+| Repository secret | Needed | What it is |
+| --- | --- | --- |
+| `SKRAFT_BOARD_TOKEN` | Yes | A token that reads the boards the issues are cards of, and the repository's issues and pull requests (a classic token: `read:project`, and `repo` for a private repository). The workflow's own token reads no board. |
+
+Every 15 minutes, or when you run it by hand, the summary of the run lists each card in `Ready`:
+
+| Card in Ready | Would |
+| --- | --- |
+| A story | `gh workflow run skraft-deliver.yml -f issue=<n>`: on its merged design, on a light design when it has none, after a question when its design is stale. |
+| An issue with stories, one of them with no design or a stale one | `gh workflow run skraft-design.yml -f epic=<n>` |
+| An issue with stories, all designed | Nothing: move each story to `Ready`. |
+| A card whose design or delivery is on the way | Wait. |
+| An issue with stories whose merged run left its branch on the remote | Blocked: delete that branch first. |
+
+A board, a branch or a card that cannot be read fails the job, and the summary says why. On a
+private repository, each wake is billed about a minute of a runner: disable the workflow
+(`gh workflow disable skraft-conductor.yml`) to stop it.
+
 ## Troubleshooting {/* #troubleshooting */}
 
 ### Delivery waits for a design {/* #freshness */}
