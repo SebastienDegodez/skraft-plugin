@@ -1,18 +1,27 @@
 #!/bin/sh
 # skraft local CI gate — mirrors .github/workflows/skraft-framework-ci.yml.
 # Installed into .git/hooks/pre-push by: npm run hooks:install
-# Runs the fast gates before every push, never engine mutation.
+# Runs affected fast gates before a push; new branches and unknown paths run all gates.
+# Never runs engine mutation.
 # `npm run ci:local -- --mutation` remains optional, on explicit request.
-# A push that only deletes refs (a stale tag, a release note) sends no code: git
-# gives each deleted ref an all-zero local sha, and the gates have nothing to check.
+# A push that sends no commits has nothing to check: git gives each deleted ref (a stale
+# tag, a release note) an all-zero local sha, and passes no line at all for a ref it
+# already rejected (non-fast-forward), measured on git 2.47.
 sends_code=false
+ranges=''
+full_ci=false
 while read -r local_ref local_sha remote_ref remote_sha; do
   case "$local_sha" in
     *[!0]*) sends_code=true ;;
+    *) continue ;;
+  esac
+  case "$remote_sha" in
+    *[!0]*) ranges="${ranges}${ranges:+,}${remote_sha}:${local_sha}" ;;
+    *) full_ci=true ;;
   esac
 done
 if [ "$sends_code" = false ]; then
-  echo "↷ local CI skipped: this push only deletes refs."
+  echo "↷ local CI skipped: this push sends no commits (deleted or rejected refs only)."
   exit 0
 fi
-exec node scripts/local-ci.mjs
+SKRAFT_LOCAL_CI_RANGES="$ranges" SKRAFT_LOCAL_CI_FULL="$full_ci" exec node scripts/local-ci.mjs

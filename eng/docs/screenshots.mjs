@@ -230,8 +230,8 @@ const shop = () => {
 
 /**
  * What the tutorial answers by hand, as its page answers it: the shop has no remote, so it declines
- * both consents, and its tests are written without Gherkin, so it says so. Without either answer
- * the first `skraft` of a run is refused (`configuration-incomplete`) and `skraft doctor` fails.
+ * both consents. Without that answer the first `skraft` of a run is refused
+ * (`configuration-incomplete`).
  * @param {string} cwd
  */
 const answerAsThePageDoes = (cwd) => {
@@ -239,7 +239,6 @@ const answerAsThePageDoes = (cwd) => {
   const config = JSON.parse(readFileSync(path, 'utf8'))
   config.publish = { pullRequest: false, visuals: false, questionVersions: { pullRequest: 2, visuals: 1 } }
   for (const component of config.components) {
-    component.bdd = false
     component.commands = { test: 'npm test' }
   }
   writeFileSync(path, `${JSON.stringify(config, null, 2)}\n`)

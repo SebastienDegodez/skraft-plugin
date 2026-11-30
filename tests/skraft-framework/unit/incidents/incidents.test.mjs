@@ -10,7 +10,7 @@ const upToDeliver = (it) => [agent()(it), agent()(it), agent()(it)]
 const asked = (host) => host.events().filter(({ type }) => type === 'question.asked').at(-1)
 const dispatched = (host, step) => host.agentRunner.dispatches.filter(({ label }) => label.includes(` · ${step} `)).length
 /** A front end sharing the root of api: what changes there touches both. */
-const LINTED = { name: 'web', root: '.', stack: 'react', bdd: false, mocking: { strategy: 'inprocess' }, paths: { src: ['web/src'], tests: ['web/src'] }, commands: { lint: 'npx eslint .' } }
+const LINTED = { name: 'web', root: '.', stack: 'react', mocking: { strategy: 'inprocess' }, paths: { src: ['web/src'], tests: ['web/src'] }, commands: { lint: 'npx eslint .' } }
 
 test('a command the config cannot start is owned by config; an unclassified cause has no owner', () => {
   assert.deepEqual([ownerOfCause('config'), ownerOfCause('container-runtime-v3')], ['config', 'unknown'])

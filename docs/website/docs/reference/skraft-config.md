@@ -91,7 +91,6 @@ Any key outside this list is refused.
 | `mocking` | object | `inprocess` for `react`, `microcks` otherwise | `strategy` is `microcks`, `inprocess` or `null`; absent or `null` means the stack's default. The engine passes it in the brief and picks the matching mocking skill |
 | `paths` | object | `["."]` for each key, the whole root | `{ "src": […], "tests": […] }`, folders relative to the component root, never absolute nor starting with `..`; `skraft init` writes them. In DELIVER, the software engineer may write only there (write scope) |
 | `contractTesting` | boolean | `false` | `true` makes the software engineer read the contract testing skills of its stack; the review lenses see the setting among the component settings |
-| `bdd` | list or `false` | required | where each runner of the component reads its scenarios and the definitions that bind them: a list of `{ runner, features, steps }`, folders relative to the component root, `runner` optional, and `steps` optional too — left out, the scenarios are written and nothing is asked of them, so no runner reads them. **One pair per runner**, because the binding scope is the runner's own: a definition of another pair binds no step of this one, so a component holding several test projects declares one pair each. `false` names none, and asks DISTILL for no `.feature`: the acceptance designer takes its scenarios from the test plan's `Scenario` column and TDD runs as it always does. **No key at all, and a bare `true`, decide nothing**: the engine invents no folder — one nobody chose is one the runner may never read — so a run is refused with `skraft is not initialised: run /skraft-init (<component>: bdd is unanswered)` and `skraft doctor` fails on that component. It declares a practice, never a threshold: a component that names its folders is held to its scenarios in full. The folders are where DISTILL writes the story's scenarios and where the engine reads them back: one resolution for the brief, the write scope of the acceptance designer, the folder the engine creates before its attempt, and the check. A declared folder that is no folder of the working copy fails `skraft doctor`, and a pair naming a runner whose `steps` is no folder refuses the run (`bdd-unbound`) — a runner with no bindings executes nothing; `features` is exempt, since DISTILL creates it with the first scenario. The Gherkin keywords are English whatever language the sentences are in. `skraft init` detects the pairs, `/skraft-init` asks for the ones it did not find, `skraft doctor` names them, the engine passes the folders in the brief, and the review lenses see the setting among the component settings |
 | `infrastructure` | object | `{}`: every row is the plugin's ([infrastructure policy](#infrastructure)) | the rows of the policy the component's tests override: `entryPoint`, `internalGateway` and `clock`, each `{ "targeted", "walkingSkeleton" }`; for `react`, `entryPoint` and `clock` `{ "targeted" }` and `frontToBack` `{ "targeted", "e2e" }`. Each value among `in-process`, `real`, `in-memory`, `testcontainers`, `microcks`, `fake`, `msw`. `externalGateway` is refused: `mocking.strategy` sets it. A stage left out keeps the plugin's mechanism |
 
 Quality thresholds (coverage, mutation…) are **not** configurable: no key carries them.
@@ -254,7 +253,7 @@ otherwise.
 | entry not an object | `components[<index>] must be an object` |
 | name | `components[<index>].name must be kebab-case, got <JSON value>` |
 | duplicate name | `component name <name> is used twice` |
-| unknown key | `<label>: unknown key <key> (allowed: name, root, stack, paths, commands, baseBranch, mocking, contractTesting, bdd, infrastructure)` |
+| unknown key | `<label>: unknown key <key> (allowed: name, root, stack, paths, commands, baseBranch, mocking, contractTesting, infrastructure)` |
 | root | `<label>: root must be a path relative to the working copy` |
 | stack | `<label>: stack must be one of dotnet, java, python, typescript, javascript, react` |
 | `commands` not an object | `<label>: commands must be an object of command lines` |
@@ -264,7 +263,6 @@ otherwise.
 | `mocking` | `<label>: mocking must be { "strategy": "microcks" or "inprocess" }` |
 | `paths` | `<label>: paths must be { "src": [...], "tests": [...] }`; `<label>: paths.<key> must list folders inside the component root` |
 | `contractTesting` | `<label>: contractTesting must be true or false` |
-| `bdd` | `<label>: bdd must be true, false, or a list of { runner, features, steps } whose folders are inside the component root; steps may be left out when nothing binds the scenarios` |
 | `mutationReport` | `<label>: mutationReport is gone; have the mutation command write its result to the file SKRAFT_MUTATION_RESULT names, or leave its tool's report where the tool writes it` |
 | `infrastructure` | `<label>: infrastructure must be an object of rows (allowed: <rows>)`; `<label>: infrastructure.externalGateway is set by mocking.strategy; write "mocking": { "strategy": ... } instead`; `<label>: unknown infrastructure row <row> (allowed: <rows>)`; `<label>: infrastructure.<row> must be an object of <stages>`; `<label>: infrastructure.<row>: unknown field <stage> (allowed: <stages>)`; `<label>: infrastructure.<row>.<stage> must be one of in-process, real, in-memory, testcontainers, microcks, fake, msw` |
 
@@ -432,32 +430,7 @@ copy's folder name for the root, `app` when nothing is left; `-2`, `-3`… when 
 taken. A root already listed is not proposed again. The engine writes neither `mocking` nor
 `baseBranch`: the defaults apply.
 
-**BDD pairs**: a project names its runner in its own manifest, so init reads it there — Reqnroll or
-SpecFlow in a `.csproj`, Cucumber in a `package.json` or a `pom.xml`, behave or pytest-bdd in a
-Python manifest. A folder of the project named like bindings holds them — `Steps`,
-`StepDefinitions`, `step_definitions`, `step_defs`, `Bindings` or `glue`, whichever runner the
-project names, because which of those names a given runner reads is the runner's own rule and init
-reads none of it — and the folder its `.feature` files sit in is the scenarios'. Init proposes the
-first folder it meets of each, four folders below the component root and four below a project, past
-neither installed dependencies nor hidden folders. A project that names a runner but shows only one
-of the two is written without `bdd`: a half-guessed pair is worse than a question, and the question
-is asked rather than answered by a default. Each test project of a component gives its own pair, in
-folder order.
-
-**No stack decides the folders.** The stack does not determine the runner — behave and pytest-bdd
-read different folders, and so do Cucumber-JS and jest-cucumber — and a component holding several
-test projects (a solution with `Cart.Tests` and `Billing.Tests` under one `dotnet test`) would get
-one pair belonging to neither. So the folders come from the detection, from `/skraft-init`, or from
-the list written by hand, and never from the component's stack. A component whose `bdd` says
-nothing, or says a bare `true`, stops the run until one of the three answers it; `skraft doctor`
-names it meanwhile. The dividing line between pairs is the unit of commands: test projects sharing
-one `test` command are one component with several pairs; projects with their own stacks and commands
-are separate components.
-
-`skraft init` does not look at a component already listed, so an existing file keeps what it says
-until `/skraft-init` or a hand edit answers for it.
-
-### New test layouts and BDD paths <!-- #test-layouts -->
+### New test layouts and Gherkin <!-- #test-layouts -->
 
 The [testing skill](pathname:///dashboard/#skill-clean-architecture-testing) defines two suites
 per context: `UnitTest` targets Application and Domain through use cases, grouped by feature;
@@ -465,27 +438,26 @@ per context: `UnitTest` targets Application and Domain through use cases, groupe
 tests, without Gherkin. No tests live in production modules. Existing confirmed paths are kept;
 the following are conventions for new layouts, not detection defaults.
 
-Paths are relative to the component root (the repository root for a single component).
-`<package>` is the Java package path, for example `com/example/orders/unittest`.
+Every component writes its scenarios in Gherkin: no key names their folders. DISTILL writes each
+`.feature` beside the acceptance tests that bind it, in the feature's folder of the unit-test
+place, where the stack's runner reads it; never under `docs/`. Paths are relative to the component
+root (the repository root for a single component). `<package>` is the Java package path, for
+example `com/example/orders/unittest`.
 
-| Runner | `features` folder | `steps` folder | Discovery requirement |
+| Runner | Scenarios | Bindings | Discovery requirement |
 | --- | --- | --- | --- |
 | Cucumber-JVM | `<context>-unit-test/src/test/resources/features` (one subfolder per feature) | `<context>-unit-test/src/test/java/<package>` (feature subpackages with `steps/`) | Classpath resource selector, matching Java glue package and a JUnit runner collected by the build |
 | pytest-bdd | `tests/unit/<feature>/features` | `tests/unit/<feature>` | Collected `test_*.py` module binds scenarios; decorated steps in that module, applicable `conftest.py` or registered plugins |
 | behave | `tests/unit/<feature>/features` | `tests/unit/<feature>/features/steps` | Invoke that feature root explicitly; its `steps/*.py` files are loaded there |
-| Specifications not executed | `docs/features/<context>/<feature>` | omitted | `features` only, no `runner`; no generated bindings |
 
-Each independent binding scope has its own entry; a runner configured to bind several feature
-subfolders can declare their common roots. A folder named `steps` does not make pytest collect
-it. Running pytest does not run behave; a component using both needs a checked-in command
+A folder named `steps` does not make pytest collect it. Running pytest does not run behave; a component using both needs a checked-in command
 script invoking the required suites and propagating failures. Confirm scenario counts and
-resolved bindings, not just a zero exit status. With no Gherkin practice, use `"bdd": false`.
+resolved bindings, not just a zero exit status.
 
 ## Pitfalls & anti-patterns
 
 - **Accepting the detection without reading it**: `skraft init` proposes from what it can see, and
-  the file is yours from then on. A `bdd` pair naming a folder no runner reads leaves the scenarios
-  unrun with every gate green.
+  the file is yours from then on.
 - **A shell chain in `commands`** (`npm ci && npm test`): refused. Put the steps in a script
   and call it.
 - **Relying on an environment variable** (`$HOME`, `%PATH%`) in a line: it goes to the

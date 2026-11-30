@@ -1,5 +1,4 @@
 import { componentName, detectProject } from '../../domain/config/stack-detection.mjs'
-import { bddPairs } from './bdd-detection.mjs'
 import { joinRelative } from '../../domain/config/relative-path.mjs'
 
 /**
@@ -10,10 +9,7 @@ import { joinRelative } from '../../domain/config/relative-path.mjs'
  * @typedef {import('../ports/workspace.mjs').WorkspaceEntry} WorkspaceEntry
  * @typedef {import('../../domain/config/stack-detection.mjs').Detected} Detected
  * @typedef {{ root: string } & Detected} FoundProject
- * @typedef {import('../../domain/config/skraft-config.mjs').BddPair} BddPair
- * @typedef {{ name: string, root: string, stack: string, paths: { src: string[], tests: string[] }, commands: Record<string, string>, bdd?: BddPair[] }} ProposedComponent
- *   bdd: only when the walk found a runner and both its folders; absent leaves the question open,
- *   which `/skraft-init` asks and a run is refused until it is answered.
+ * @typedef {{ name: string, root: string, stack: string, paths: { src: string[], tests: string[] }, commands: Record<string, string> }} ProposedComponent
  */
 
 const DEPTH = 3
@@ -36,22 +32,17 @@ export const newComponents = async (workspace, starts, components, { workingCopy
   for (const found of await projectsUnder(workspace, starts)) {
     if (roots.has(found.root)) continue
     roots.add(found.root)
-    added.push(await proposedComponent(workspace, found, claimName(componentName(folderName(found.root, workingCopyName)), names)))
+    added.push(proposedComponent(found, claimName(componentName(folderName(found.root, workingCopyName)), names)))
   }
   return added
 }
 
 /**
- * One component as init writes it: its project, no command, and the pairs its folders show. A project whose
- * folders show no pair is written without `bdd`, which leaves the question open: `/skraft-init`
- * asks it, and a run is refused until it is answered.
- * @param {Workspace} workspace @param {FoundProject} found @param {string} name
- * @returns {Promise<ProposedComponent>}
+ * One component as init writes it: its project and no command.
+ * @param {FoundProject} found @param {string} name
+ * @returns {ProposedComponent}
  */
-const proposedComponent = async (workspace, { root, stack, paths }, name) => {
-  const bdd = await bddPairs(workspace, root)
-  return { name, root, stack, paths, commands: {}, ...(bdd.length === 0 ? {} : { bdd }) }
-}
+const proposedComponent = ({ root, stack, paths }, name) => ({ name, root, stack, paths, commands: {} })
 
 /** @param {string} root @param {string} workingCopyName the name of the folder `.` */
 const folderName = (root, workingCopyName) => (root === '.' ? workingCopyName : /** @type {string} */ (root.split('/').at(-1)))

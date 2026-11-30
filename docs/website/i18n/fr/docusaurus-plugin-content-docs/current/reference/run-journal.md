@@ -41,7 +41,7 @@ Certains documents appartiennent au dépôt, pas au run. La phase les écrit sou
 | carte des contextes, conception tactique | DESIGN | `docs/architecture/context-map.md`, `docs/architecture/{bounded-context}.md` |
 | modèle d'événements | DESIGN | `docs/domain/event-model/{bounded-context}.md` |
 | ADR, index des décisions, registre des remplacements | DESIGN | `docs/adr/` |
-| scénarios Gherkin, non exécutables | DISTILL | `{dossier features}/{bounded-context}/{feature}.feature` |
+| scénarios Gherkin | DISTILL | le dossier de la feature de l'emplacement des tests unitaires du composant, à côté de leurs tests d'acceptation |
 
 Le document de recherche, la matrice de cohérence, le plan de remplacement, le plan de test, le plan d'implémentation, le journal des changements, la prose de la pull request, le journal et les rapports restent dans le dossier de suivi. RESEARCH et DESIGN lisent `docs/` d'abord et complètent un fichier plutôt que le réécrire (consignes aux agents, pas des contrôles). Le moteur contrôle la ligne `docs-relied-on:` de la matrice de cohérence (au moins un fichier existant de `docs/adr`, `docs/architecture`, `docs/domain/event-model` ou `docs/features`, ou un `.feature`) et le périmètre d'écriture de chaque phase. `cold-reader` ne lit ni les ADR ni ces fichiers. Les lignes de `events.jsonl` ne sont qu'ajoutées ; un ADR publié n'est jamais modifié, un nouvel ADR le remplace.
 
@@ -117,7 +117,7 @@ Les commandes, le mod et le workflow rendent un **statut** (`refused` : rien n'a
 | Statut | Code | Quand |
 | --- | --- | --- |
 | `refused` | `invalid-slug`, `invalid-base`, `invalid-args` | le slug n'est pas en kebab-case, `--base` n'est pas une réf Git, des arguments inconnus |
-| `refused` | `config-invalid`, `configuration-incomplete`, `bdd-unbound` | `skraft-config.json` est invalide, un consentement n'a pas de réponse, un runner `bdd` lit un dossier qui n'existe pas |
+| `refused` | `config-invalid`, `configuration-incomplete` | `skraft-config.json` est invalide, un consentement n'a pas de réponse |
 | `refused` | `forge-unreachable`, `base-unresolved`, `source-control-unavailable` | la forge, la base de fusion ou Git est injoignable |
 | `refused` | `no-active-pipeline`, `slug-mismatch`, `not-initialised` | pas de `.active-slug` valide, un autre slug demandé, pas de journal |
 | `refused` | `pipeline-locked`, `lock-unavailable`, `journal-unverifiable` | une autre session conduit le run, `.lock` ne s'écrit pas, la signature ne peut pas être vérifiée |

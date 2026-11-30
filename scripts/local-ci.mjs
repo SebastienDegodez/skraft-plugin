@@ -15,6 +15,7 @@ import { existsSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { withoutRepositoryEnv } from '../eng/lib/repository-env.mjs'
 import { missingInstalls } from '../eng/lib/missing-installs.mjs'
+import { changedFilesForRanges, includeLocalCiTest, parseLocalCiRanges, selectLocalCiGates } from '../eng/lib/local-ci-plan.mjs'
 
 const flags = new Set(process.argv.slice(2))
 const withMutation = flags.has('--mutation') || flags.has('-m')
@@ -28,7 +29,7 @@ const testFiles = (dir) =>
   existsSync(dir)
     ? readdirSync(dir, { recursive: true })
         .map(String)
-        .filter((f) => f.endsWith('.test.mjs'))
+        .filter((f) => f.endsWith('.test.mjs') && includeLocalCiTest(dir, f))
         .sort()
         .map((f) => join(dir, f))
     : []
@@ -39,37 +40,37 @@ const testArgs = (dir) => {
   return files.length > 0 ? ['--test', ...files] : ['-e', `console.log('no test files under ${dir.split('\\').join('/')}')`]
 }
 
-// Fast gates — run on every push, fail the whole run if any fails.
+// Each gate watches the inputs that can affect it. Unknown or shared changes run every gate.
 const fastGates = [
-  { name: 'Engine unit tests (node --test)', cmd: 'node', args: testArgs(join('tests', 'skraft-framework', 'unit')) },
-  { name: 'Engine integration tests (node --test)', cmd: 'node', args: testArgs(join('tests', 'skraft-framework', 'integration')) },
-  { name: 'Pipeline canvas browser tests (Playwright)', cmd: 'node', args: [join('node_modules', '@playwright', 'test', 'cli.js'), 'test', '-c', 'playwright.pipeline-canvas.config.mjs'] },
+  { name: 'Engine unit tests (node --test)', watches: ['tests/skraft-framework/unit', 'plugins/skraft-framework/engine'], cmd: 'node', args: testArgs(join('tests', 'skraft-framework', 'unit')) },
+  { name: 'Engine integration tests (node --test)', watches: ['tests/skraft-framework/integration', 'plugins/skraft-framework/engine'], cmd: 'node', args: testArgs(join('tests', 'skraft-framework', 'integration')) },
+  { name: 'Pipeline canvas browser tests (Playwright)', watches: ['playwright.pipeline-canvas.config.mjs', 'tests/skraft-framework/integration/pipeline-canvas', 'plugins/skraft-framework/engine/drivers/copilot-workflow'], cmd: 'node', args: [join('node_modules', '@playwright', 'test', 'cli.js'), 'test', '-c', 'playwright.pipeline-canvas.config.mjs'] },
   // Needs ESLint from the engine's node_modules, like the skill script tests need Stryker.
-  { name: 'Engine lint (ESLint)', cmd: 'node', args: [join(ENGINE, 'node_modules', 'eslint', 'bin', 'eslint.js'), '--config', join(ENGINE, 'eslint.config.mjs'), ENGINE] },
-  { name: 'Repository tooling tests (node --test)', cmd: 'node', args: testArgs(join('tests', 'tooling')) },
+  { name: 'Engine lint (ESLint)', watches: ['plugins/skraft-framework/engine'], cmd: 'node', args: [join(ENGINE, 'node_modules', 'eslint', 'bin', 'eslint.js'), '--config', join(ENGINE, 'eslint.config.mjs'), ENGINE] },
+  { name: 'Repository tooling tests (node --test)', watches: ['tests/tooling', 'scripts', 'eng', 'docs/website', 'plugins'], cmd: 'node', args: testArgs(join('tests', 'tooling')) },
   // The JavaScript quality-gates runner tests resolve Stryker from the engine's node_modules.
-  { name: 'Skill script tests (node --test)', cmd: 'node', args: testArgs(join('tests', 'skill-scripts')) },
-  { name: 'Dashboard tooling tests (node --test)', cmd: 'node', args: testArgs(join('tests', 'dashboard')) },
-  { name: 'Plugin catalogue scan', cmd: 'node', args: ['eng/catalog/scan.mjs'] },
-  { name: 'Skill copies in sync', cmd: 'node', args: ['scripts/sync-skill-copies.mjs', '--check'] },
-  { name: 'Plugin adapters in sync', cmd: 'node', args: ['scripts/project-plugin-adapters.mjs', '--check'] },
-  { name: 'Copilot skills', cmd: 'node', args: ['scripts/agent-policy/build-config-bin.mjs'] },
-  { name: 'Claude Code skills', cmd: 'node', args: ['scripts/agent-policy/build-config-bin.mjs', '--dir', 'plugins/skraft-framework/com.anthropic.claude-code/agents'] },
-  { name: 'Agent model policy (B12)', cmd: 'node', args: ['scripts/agent-policy/resolve-model-bin.mjs', '--check', '--forbid-model'] },
+  { name: 'Skill script tests (node --test)', watches: ['tests/skill-scripts', 'plugins/skraft-framework/skills', 'plugins/skraft-backlog/skills', 'plugins/skraft-brownfield/skills', 'plugins/skraft-framework/engine'], cmd: 'node', args: testArgs(join('tests', 'skill-scripts')) },
+  { name: 'Dashboard tooling tests (node --test)', watches: ['tests/dashboard', 'tests/agents', 'eng', 'plugins'], cmd: 'node', args: testArgs(join('tests', 'dashboard')) },
+  { name: 'Plugin catalogue scan', watches: ['plugins', 'tests/agents', 'eng/catalog'], cmd: 'node', args: ['eng/catalog/scan.mjs'] },
+  { name: 'Skill copies in sync', watches: ['plugins/skraft-framework/skills', 'plugins/skraft-backlog/skills', 'plugins/skraft-brownfield/skills', 'scripts/sync-skill-copies.mjs'], cmd: 'node', args: ['scripts/sync-skill-copies.mjs', '--check'] },
+  { name: 'Plugin adapters in sync', watches: ['plugins', 'scripts/project-plugin-adapters.mjs'], cmd: 'node', args: ['scripts/project-plugin-adapters.mjs', '--check'] },
+  { name: 'Copilot skills', watches: ['plugins/skraft-framework/com.github.copilot/agents', 'scripts/agent-policy'], cmd: 'node', args: ['scripts/agent-policy/build-config-bin.mjs'] },
+  { name: 'Claude Code skills', watches: ['plugins/skraft-framework/com.anthropic.claude-code/agents', 'scripts/agent-policy'], cmd: 'node', args: ['scripts/agent-policy/build-config-bin.mjs', '--dir', 'plugins/skraft-framework/com.anthropic.claude-code/agents'] },
+  { name: 'Agent model policy', watches: ['plugins/skraft-framework/com.github.copilot/agents', 'plugins/skraft-framework/com.anthropic.claude-code/agents', 'scripts/agent-policy', 'eng/lib/model-family-policy.mjs'], cmd: 'node', args: ['scripts/agent-policy/resolve-model-bin.mjs', '--check', '--forbid-model'] },
   // skraft-backlog: its own tests, agent trees, dispatch tree and model policy.
-  { name: 'Backlog plugin tests (node --test)', cmd: 'node', args: testArgs(join('tests', 'skraft-backlog')) },
-  { name: 'Backlog canvas browser tests (Playwright)', cmd: 'node', args: [join('node_modules', '@playwright', 'test', 'cli.js'), 'test', '-c', 'playwright.backlog-canvas.config.mjs'] },
-  { name: 'Backlog plugin adapters in sync', cmd: 'node', args: ['scripts/project-plugin-adapters.mjs', '--check', '--plugin-root', 'plugins/skraft-backlog'] },
-  { name: 'Backlog Copilot skills', cmd: 'node', args: ['scripts/agent-policy/build-config-bin.mjs', '--dir', 'plugins/skraft-backlog/com.github.copilot/agents'] },
-  { name: 'Backlog Claude Code skills', cmd: 'node', args: ['scripts/agent-policy/build-config-bin.mjs', '--dir', 'plugins/skraft-backlog/com.anthropic.claude-code/agents'] },
-  { name: 'Backlog copies in sync', cmd: 'node', args: ['scripts/sync-backlog-copies.mjs', '--check'] },
-  { name: 'Backlog agent model policy (B12)', cmd: 'node', args: ['scripts/agent-policy/resolve-model-bin.mjs', '--check', '--dir', 'plugins/skraft-backlog/com.github.copilot/agents'] },
+  { name: 'Backlog plugin tests (node --test)', watches: ['tests/skraft-backlog', 'plugins/skraft-backlog', 'eng/lib', 'scripts/project-plugin-adapters.mjs'], cmd: 'node', args: testArgs(join('tests', 'skraft-backlog')) },
+  { name: 'Backlog canvas browser tests (Playwright)', watches: ['playwright.backlog-canvas.config.mjs', 'tests/skraft-backlog/canvas', 'plugins/skraft-backlog/canvas'], cmd: 'node', args: [join('node_modules', '@playwright', 'test', 'cli.js'), 'test', '-c', 'playwright.backlog-canvas.config.mjs'] },
+  { name: 'Backlog plugin adapters in sync', watches: ['plugins/skraft-backlog', 'scripts/project-plugin-adapters.mjs'], cmd: 'node', args: ['scripts/project-plugin-adapters.mjs', '--check', '--plugin-root', 'plugins/skraft-backlog'] },
+  { name: 'Backlog Copilot skills', watches: ['plugins/skraft-backlog/com.github.copilot/agents', 'scripts/agent-policy'], cmd: 'node', args: ['scripts/agent-policy/build-config-bin.mjs', '--dir', 'plugins/skraft-backlog/com.github.copilot/agents'] },
+  { name: 'Backlog Claude Code skills', watches: ['plugins/skraft-backlog/com.anthropic.claude-code/agents', 'scripts/agent-policy'], cmd: 'node', args: ['scripts/agent-policy/build-config-bin.mjs', '--dir', 'plugins/skraft-backlog/com.anthropic.claude-code/agents'] },
+  { name: 'Backlog copies in sync', watches: ['plugins/skraft-backlog/skills', 'scripts/sync-backlog-copies.mjs'], cmd: 'node', args: ['scripts/sync-backlog-copies.mjs', '--check'] },
+  { name: 'Backlog agent model policy', watches: ['plugins/skraft-backlog/com.github.copilot/agents', 'scripts/agent-policy', 'eng/lib/model-family-policy.mjs'], cmd: 'node', args: ['scripts/agent-policy/resolve-model-bin.mjs', '--check', '--dir', 'plugins/skraft-backlog/com.github.copilot/agents'] },
   // skraft-brownfield: agent trees, dispatch tree and model policy (its validator twins run
   // with the skill script tests above).
-  { name: 'Brownfield plugin adapters in sync', cmd: 'node', args: ['scripts/project-plugin-adapters.mjs', '--check', '--plugin-root', 'plugins/skraft-brownfield'] },
-  { name: 'Brownfield Copilot skills', cmd: 'node', args: ['scripts/agent-policy/build-config-bin.mjs', '--dir', 'plugins/skraft-brownfield/com.github.copilot/agents'] },
-  { name: 'Brownfield Claude Code skills', cmd: 'node', args: ['scripts/agent-policy/build-config-bin.mjs', '--dir', 'plugins/skraft-brownfield/com.anthropic.claude-code/agents'] },
-  { name: 'Brownfield agent model policy (B12)', cmd: 'node', args: ['scripts/agent-policy/resolve-model-bin.mjs', '--check', '--forbid-model', '--dir', 'plugins/skraft-brownfield/com.github.copilot/agents'] },
+  { name: 'Brownfield plugin adapters in sync', watches: ['plugins/skraft-brownfield', 'scripts/project-plugin-adapters.mjs'], cmd: 'node', args: ['scripts/project-plugin-adapters.mjs', '--check', '--plugin-root', 'plugins/skraft-brownfield'] },
+  { name: 'Brownfield Copilot skills', watches: ['plugins/skraft-brownfield/com.github.copilot/agents', 'scripts/agent-policy'], cmd: 'node', args: ['scripts/agent-policy/build-config-bin.mjs', '--dir', 'plugins/skraft-brownfield/com.github.copilot/agents'] },
+  { name: 'Brownfield Claude Code skills', watches: ['plugins/skraft-brownfield/com.anthropic.claude-code/agents', 'scripts/agent-policy'], cmd: 'node', args: ['scripts/agent-policy/build-config-bin.mjs', '--dir', 'plugins/skraft-brownfield/com.anthropic.claude-code/agents'] },
+  { name: 'Brownfield agent model policy', watches: ['plugins/skraft-brownfield/com.github.copilot/agents', 'scripts/agent-policy', 'eng/lib/model-family-policy.mjs'], cmd: 'node', args: ['scripts/agent-policy/resolve-model-bin.mjs', '--check', '--forbid-model', '--dir', 'plugins/skraft-brownfield/com.github.copilot/agents'] },
 ]
 
 for (const notice of missingInstalls(existsSync)) process.stdout.write(`\nℹ ${notice.text}\n`)
@@ -77,13 +78,31 @@ for (const notice of missingInstalls(existsSync)) process.stdout.write(`\nℹ ${
 // Run from the pre-push hook, GIT_DIR would send every test's own git repository into this one.
 const env = withoutRepositoryEnv(process.env)
 
+const rangeValue = process.env.SKRAFT_LOCAL_CI_RANGES
+const changedRanges = process.env.SKRAFT_LOCAL_CI_FULL === 'true'
+  ? null
+  : parseLocalCiRanges(rangeValue)
+if (rangeValue && changedRanges === null) {
+  process.stderr.write('\n⚠ Invalid pushed diff range; running all fast gates.\n')
+}
+const changedResult = changedRanges === null ? null : changedFilesForRanges(changedRanges, spawnSync, env)
+if (changedResult && !changedResult.ok) {
+  process.stderr.write(`\n⚠ Could not read pushed diff (${changedResult.error}); running all fast gates.\n`)
+}
+const changedFiles = changedResult?.ok ? changedResult.files : null
+const gatesToRun = selectLocalCiGates(fastGates, changedFiles)
+if (changedFiles !== null) {
+  process.stdout.write(`\nℹ local CI scope: ${gatesToRun.length}/${fastGates.length} gates for ${changedFiles.length} changed files\n`)
+  if (gatesToRun.length === 0) process.stdout.write('↷ no fast gates match this pushed diff.\n')
+}
+
 const run = (gate) => {
   process.stdout.write(`\n▶ ${gate.name}\n`)
   const result = spawnSync(gate.cmd, gate.args, { cwd: gate.cwd, env: { ...env, ...gate.env }, stdio: gate.quiet ? ['inherit', 'ignore', 'inherit'] : 'inherit' })
   return { name: gate.name, ok: result.status === 0 }
 }
 
-const results = fastGates.map(run)
+const results = gatesToRun.map(run)
 
 // Engine mutation is opt-in only, never an automatic gate.
 if (withMutation && results.every((r) => r.ok)) {
@@ -127,4 +146,6 @@ if (failed.length > 0) {
   process.stdout.write(`\n✗ local CI failed (${failed.length}) — push blocked\n`)
   process.exit(1)
 }
-process.stdout.write('\n✓ local CI passed — safe to push\n')
+process.stdout.write(results.length === 0
+  ? '\n↷ no applicable local CI checks for this pushed diff\n'
+  : '\n✓ local CI passed — safe to push\n')

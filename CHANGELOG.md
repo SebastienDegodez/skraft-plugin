@@ -3,6 +3,30 @@
 Toutes les modifications notables de ce projet sont documentées ici.
 Format basé sur [Conventional Commits](https://www.conventionalcommits.org/) — versionnage [SemVer](https://semver.org/).
 
+## [2.0.0-alpha.117](https://github.com/SebastienDegodez/skraft-plugin/compare/v2.0.0-alpha.116...v2.0.0-alpha.117) (2026-11-30)
+
+### ♻️ Refactoring
+
+* **pre-push:** improve comments for clarity on commit checks ([ebb7d0e](https://github.com/SebastienDegodez/skraft-plugin/commit/ebb7d0e18b6221532835f4e23c951c53c04c2010))
+* **tests:** remove obsolete test for DISCOVER / DISCUSS phases in layer separation ([984b6e4](https://github.com/SebastienDegodez/skraft-plugin/commit/984b6e47f300dc771550d16de79c204f980964d4))
+* **tests:** remove obsolete tests for native Claude agent and acceptance review skills ([bd4b047](https://github.com/SebastienDegodez/skraft-plugin/commit/bd4b047133e36abca5608fe519fac27614421d19))
+
+## [2.0.0-alpha.116](https://github.com/SebastienDegodez/skraft-plugin/compare/v2.0.0-alpha.115...v2.0.0-alpha.116) (2026-11-29)
+
+### ✨ Features
+
+* **local-ci:** enhance pre-push hook and local CI logic to handle changed files and ranges ([5204184](https://github.com/SebastienDegodez/skraft-plugin/commit/52041849cc427da5f0b8628510e37f33ab183ef4))
+
+### ♻️ Refactoring
+
+* **tests:** remove LoyaltyDiscountAcceptanceTests as they are no longer needed ([ce612eb](https://github.com/SebastienDegodez/skraft-plugin/commit/ce612ebe045a842cfe9333c22dfd882971314070))
+
+## [2.0.0-alpha.115](https://github.com/SebastienDegodez/skraft-plugin/compare/v2.0.0-alpha.114...v2.0.0-alpha.115) (2026-11-29)
+
+### ⚡ Performance
+
+* **skraft-framework:** each DISTILL lens loads the shared criteria and a skill of its own gates ([#659](https://github.com/SebastienDegodez/skraft-plugin/issues/659)) ([d7cc9c4](https://github.com/SebastienDegodez/skraft-plugin/commit/d7cc9c40d2309d41b4ebe2cc4150c8ca750b4845)), closes [#543](https://github.com/SebastienDegodez/skraft-plugin/issues/543)
+
 ## [2.0.0-alpha.114](https://github.com/SebastienDegodez/skraft-plugin/compare/v2.0.0-alpha.113...v2.0.0-alpha.114) (2026-11-27)
 
 ### ✨ Features

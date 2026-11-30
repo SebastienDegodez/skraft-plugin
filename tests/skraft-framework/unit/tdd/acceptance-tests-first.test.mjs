@@ -12,7 +12,7 @@ const checked = (host, step) => host.events().filter((event) => event.type === '
 const labels = (host) => host.agentRunner.dispatches.map(({ label }) => label)
 const promptOf = (host, label) => host.agentRunner.dispatches.find((dispatch) => dispatch.label === label).prompt
 const THREE = [['Customer pays by card'], ['Customer is refused an expired card', 'api', '@error-case'], ['Customer gets a receipt', 'api', '@happy-path']]
-const WEB = { name: 'web', root: 'web', stack: 'react', bdd: false, paths: { src: ['src'], tests: ['tests'] }, commands: { test: 'npx vitest run', mutation: 'npx stryker run' } }
+const WEB = { name: 'web', root: 'web', stack: 'react', paths: { src: ['src'], tests: ['tests'] }, commands: { test: 'npx vitest run', mutation: 'npx stryker run' } }
 const PLAN = 'details/2026-10-11/test-plan-checkout.md'
 const IMPL_PLAN = 'details/2026-10-11/impl-plan-checkout.md'
 /** The one red of the plan's pass: the walking skeleton and the acceptance test of each scenario given, as the acceptance designer commits them. */
@@ -171,7 +171,7 @@ test('a docs or chore commit that changes a component\'s source or tests is refu
 })
 
 test('the scenarios of every component are Gherkin, not code: they go with the red, or in a docs commit, whatever folder holds them', async () => {
-  const COMPONENTS = [API, { ...WEB, bdd: [{ features: 'tests/features' }] }]
+  const COMPONENTS = [API, { ...WEB }]
   const together = scripted({ components: COMPONENTS }, (it) => [...research(it), agent({ work: reds(1, ['tests/Integration/WalkingSkeletonTests.cs', 'web/tests/features/checkout/pay.feature']) })(it), unavailable])
   await together.start()
   assert.deepEqual(recorded(together, 'distill').map(({ outcome, failures }) => [outcome, failures]), [['done', []]])

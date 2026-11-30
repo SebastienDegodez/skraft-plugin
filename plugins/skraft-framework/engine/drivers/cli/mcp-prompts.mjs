@@ -30,7 +30,7 @@ export const PROMPTS = Object.freeze([
   {
     name: 'init', title: 'Set skraft up', arguments: [],
     description: 'Settle skraft-config.json with the person, once, so that a run asks nothing.',
-    text: () => 'Call skraft_doctor. Then follow the skraft-init skill: it detects the components with skraft_init, settles the base branch, the gate commands, the publication consents, BDD per component and the models with me, and ends with skraft_doctor.',
+    text: () => 'Call skraft_doctor. Then follow the skraft-init skill: it detects the components with skraft_init, settles the base branch, the gate commands, the publication consents and the models with me, and ends with skraft_doctor.',
   },
   {
     name: 'run', title: 'Run a story',
