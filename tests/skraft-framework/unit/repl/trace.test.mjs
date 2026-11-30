@@ -7,6 +7,11 @@ import { agent, green, nominal, scripted, SLUG } from '../support/pipeline-host.
 
 const TRACE = `${SLUG}/logs/runs/deliver-1-1/runs.jsonl`
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms))
+/** The program of the run started at `at`, once the launcher has started it, however loaded the machine. */
+const startedProgram = async (launcher, at) => {
+  while (launcher.started.length <= at) await sleep(1)
+  return launcher.started[at].program
+}
 
 /** A delivery attempt whose software engineer works as `work` says, with the REPL scripted by the test. */
 const delivery = ({ work, kernels = new ScriptedKernelHost(), launcher = new ScriptedLauncher(), commits = true }) => {
@@ -90,9 +95,10 @@ test('the line of a run holds Git\'s HEAD before and after it, so that a commit 
     kernels,
     commits: false,
     work: async (repl, one, { git }) => {
-      kernels.script.set('clean', async ({ run }) => { const pending = run('mvn verify', { gate: 'test' }); await sleep(5); green(SLUG, 'Checkout', '')({ git }); during = await git.head('.'); launcher.started[0].program.finish(); await pending })
-      kernels.script.set('dirty', async ({ run }) => { git.change('src/Dirty.cs'); const pending = run('mvn verify', { gate: 'test' }); await sleep(5); launcher.started[1].program.finish(); await pending })
-      kernels.script.set('tracking-only', async ({ run }) => { git.revert('src/Dirty.cs'); git.change('.copilot-tracking/skraft-plans/checkout/logs/x.log'); const pending = run('mvn verify', { gate: 'test' }); await sleep(5); launcher.started[2].program.finish(); await pending })
+      kernels.script.set('clean', async ({ run }) => { const pending = run('mvn verify', { gate: 'test' }); const program = await startedProgram(launcher, 0); green(SLUG, 'Checkout', '')({ git }); during = await git.head('.'); program.finish(); await pending })
+      kernels.script.set('dirty', async ({ run }) => { git.change('src/Dirty.cs'); const pending = run('mvn verify', { gate: 'test' }); (await startedProgram(launcher, 1)).finish(); await pending })
+      kernels.script.set('tracking-only', async ({ run }) => { git.revert('src/Dirty.cs'); git.change('.copilot-tracking/skraft-plans/checkout/logs/x.log'); const pending = run('mvn verify', { gate: 'test' }); (await startedProgram(launcher, 2)).finish(); await pending })
+      one.deps.repl.budgetMs = 10_000
       await repl.call({ code: 'clean' })
       await repl.call({ code: 'dirty' })
       await repl.call({ code: 'tracking-only' })
@@ -119,15 +125,16 @@ test('the gates a cell runs before its commit line are traced on the commit that
       kernels.script.set('warm-up', async () => {})
       kernels.script.set('gates then commit', async ({ run }) => {
         git.change('src/Checkout.cs')
-        for (const [at, gate] of ['build', 'format', 'lint', 'architecture'].entries()) { const pending = run(`npm run ${gate}`, { gate }); await sleep(2); launcher.started[at].program.finish(); await pending }
+        for (const [at, gate] of ['build', 'format', 'lint', 'architecture'].entries()) { const pending = run(`npm run ${gate}`, { gate }); (await startedProgram(launcher, at)).finish(); await pending }
         const line = run('npm test && git commit', { gate: 'test', label: 'green' })
-        await sleep(2)
+        const program = await startedProgram(launcher, 4)
         green(SLUG, 'Checkout', '')({ git })
-        launcher.started[4].program.finish()
+        program.finish()
         await line
       })
       await repl.call({ code: 'warm-up' })
       await repl.reset()
+      one.deps.repl.budgetMs = 10_000
       await repl.call({ code: 'gates then commit' })
     },
   })
@@ -148,7 +155,8 @@ test('the awaited handle gives the HEAD the run ended on, the very value its lin
     kernels,
     commits: false,
     work: async (repl, one, { git }) => {
-      kernels.script.set('commit', async ({ run }) => { const pending = run('mvn verify', { gate: 'test' }); await sleep(5); green(SLUG, 'Checkout', '')({ git }); launcher.started[0].program.finish(); awaited = await pending })
+      kernels.script.set('commit', async ({ run }) => { const pending = run('mvn verify', { gate: 'test' }); const program = await startedProgram(launcher, 0); green(SLUG, 'Checkout', '')({ git }); program.finish(); awaited = await pending })
+      one.deps.repl.budgetMs = 10_000
       await repl.call({ code: 'commit' })
     },
   })
