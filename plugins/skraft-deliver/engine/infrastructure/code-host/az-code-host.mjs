@@ -15,6 +15,7 @@ import { readComment } from './az-read-back.mjs'
 
 /** Why no comment of a work item is listed. */
 const NO_COMMENTS_LISTED = 'skraft lists the comments of an issue on GitHub only'
+const NO_KEPT_RUNS = 'skraft keeps a run from one CI job to the next on GitHub only'
 
 /**
  * CodeHost on `git` and `az`, the Azure CLI with its azure-devops extension, through any host's
@@ -30,8 +31,7 @@ export const createAzCodeHost = ({ commandRunner }) => Object.freeze({
   ...pullRequestsOf(commandRunner),
   ...comments(commandRunner),
   issue: (number) => workItem(commandRunner, number),
-  // No reply is read on Azure DevOps yet (#662), so no CI scope lists a work item's comments.
-  issueComments: async () => refused(NO_COMMENTS_LISTED),
+  ...ON_GITHUB_ONLY,
   // Azure Repos links `#N`; `Fixes #N` also completes the work item when the pull request merges.
   storyLink: (issue, closes) => `${closes ? 'Fixes ' : ''}#${issue}`,
   // Azure DevOps refuses a pull request description past 4,000 characters.
@@ -39,6 +39,15 @@ export const createAzCodeHost = ({ commandRunner }) => Object.freeze({
   // az sends a comment from a JSON file.
   takesRequestFile: true,
   ...screenshotsOf(commandRunner),
+})
+
+/** What a CI job asks of its forge, which skraft answers on GitHub only so far (#662). */
+const ON_GITHUB_ONLY = Object.freeze({
+  // No reply is read on Azure DevOps yet, so no CI scope lists a work item's comments.
+  issueComments: async () => refused(NO_COMMENTS_LISTED),
+  // No CI job keeps a run on Azure DevOps yet.
+  keptRuns: async () => refused(NO_KEPT_RUNS),
+  fetchKept: async () => refused(NO_KEPT_RUNS),
 })
 
 /**

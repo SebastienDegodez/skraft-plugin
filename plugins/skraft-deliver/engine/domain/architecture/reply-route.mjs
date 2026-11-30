@@ -17,6 +17,19 @@ const RUN_BRANCH = new RegExp(`^${RUN_BRANCHES}(?:epic|issue)-([1-9][0-9]*)(?:-r
 /** Whether the branch is one of this plugin's runs. @param {string} branch */
 export const isRunBranch = (branch) => RUN_BRANCH.test(branch)
 
+/** The branch a run works on. @param {string} slug */
+export const runBranch = (slug) => `${RUN_BRANCHES}${slug}`
+
+/** The run a branch is the work of; null when it is no run of this plugin. @param {string} branch */
+export const runOn = (branch) => (isRunBranch(branch) ? branch.slice(RUN_BRANCHES.length) : null)
+
+/**
+ * The name a run is kept under between two CI jobs: its plugin, its run and the commit its
+ * branch was at, so that the job that resumes takes the state that goes with the commits it has.
+ * @param {string} slug @param {string} sha
+ */
+export const keptName = (slug, sha) => `${PLUGIN}-${slug}-at-${sha}`
+
 /** The issue a run's branch names and which run of it this is, the first being 1. @param {string} branch */
 const runOf = (branch) => {
   const [, issue, index = '1'] = RUN_BRANCH.exec(branch) ?? []

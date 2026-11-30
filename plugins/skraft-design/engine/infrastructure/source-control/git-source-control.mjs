@@ -15,8 +15,7 @@ export const createGitSourceControl = ({ commandRunner }) => Object.freeze({
   unavailable: () => unavailable(commandRunner),
   remoteUrl: () => remoteUrl(gitThrough(commandRunner)),
   ...gitFacts(gitThrough(commandRunner)),
-  branch: (/** @type {string} */ dir) => branch(gitThrough(commandRunner), dir),
-  isAncestor: (/** @type {string} */ dir, /** @type {string} */ ancestor, /** @type {string} */ descendant) => isAncestor(gitThrough(commandRunner), dir, { ancestor, descendant }),
+  ...branchFacts(gitThrough(commandRunner)),
   commitFiles: (/** @type {string} */ dir, /** @type {string[]} */ paths, /** @type {string} */ message) => commitFiles(commandRunner, dir, { paths, message }),
   retireFiles: (/** @type {string} */ dir, /** @type {string[]} */ paths, /** @type {string} */ message) => retireFiles(commandRunner, dir, { paths, message }),
   takeBase: (/** @type {string} */ dir, /** @type {string} */ sha, /** @type {string} */ message) => takeBase(commandRunner, dir, { sha, message }),
@@ -36,6 +35,14 @@ const gitFacts = (git) => ({
   existsAt: (/** @type {string} */ dir, /** @type {string} */ sha, /** @type {string} */ path) => existsAt(git, dir, `${sha}:./${path}`),
   show: (/** @type {string} */ dir, /** @type {string} */ sha, /** @type {string} */ path) => git(dir, ['show', '--no-textconv', `${sha}:./${path}`]),
   filesAt: (/** @type {string} */ dir, /** @type {string} */ sha) => filesAt(git, dir, sha),
+})
+
+/** What Git tells of a branch: the one HEAD is on, what it descends from, the way it went and the commits no remote holds. @param {Git} git */
+const branchFacts = (git) => ({
+  branch: (/** @type {string} */ dir) => branch(git, dir),
+  isAncestor: (/** @type {string} */ dir, /** @type {string} */ ancestor, /** @type {string} */ descendant) => isAncestor(git, dir, { ancestor, descendant }),
+  lineage: (/** @type {string} */ dir, /** @type {string} */ branch, /** @type {number} */ limit) => lineage(git, dir, { branch, limit }),
+  bundle: (/** @type {string} */ dir, /** @type {string} */ path, /** @type {string} */ branch) => bundle(git, dir, { path, branch }),
 })
 
 /**
@@ -121,6 +128,23 @@ const head = async (git, dir) => {
   const sha = await git(dir, ['rev-parse', '--verify', '--quiet', 'HEAD'])
   return sha?.trim() || null
 }
+
+/**
+ * The commits a branch went through, its tip first, following first parents: what a merge
+ * brought in is not the branch's own way.
+ * @param {Git} git @param {string} dir @param {{ branch: string, limit: number }} asked @returns {Promise<string[] | null>}
+ */
+const lineage = async (git, dir, { branch, limit }) => {
+  const listed = await git(dir, ['rev-list', '--first-parent', `--max-count=${limit}`, '--end-of-options', `refs/heads/${branch}`])
+  return listed === null ? null : listed.split(/\r?\n/).filter((sha) => sha !== '')
+}
+
+/**
+ * The commits of a branch that no remote-tracking branch holds, in one bundle file; git writes
+ * none, and fails, when no commit is missing.
+ * @param {Git} git @param {string} dir @param {{ path: string, branch: string }} asked
+ */
+const bundle = async (git, dir, { path, branch }) => ({ ok: (await git(dir, ['bundle', 'create', path, `refs/heads/${branch}`, '--not', '--remotes'])) !== null })
 
 /**
  * The commits after `since` up to HEAD, oldest first, each with its subject, its body and the

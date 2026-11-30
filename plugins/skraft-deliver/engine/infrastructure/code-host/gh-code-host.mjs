@@ -24,6 +24,7 @@ export const createGhCodeHost = ({ commandRunner }) => Object.freeze({
   ...pullRequestsOf(commandRunner),
   ...screenshotsOf(commandRunner),
   ...comments(commandRunner),
+  ...keptByJobs(commandRunner),
   issue: (number) => findIssue(commandRunner, number),
   storyLink: (issue, closes) => `${closes ? 'Closes' : 'Refs'} #${issue}`,
   ...LIMITS,
@@ -61,6 +62,15 @@ const comments = (commandRunner) => ({
   keepPullRequestComment: (/** @type {import('../../application/ports/code-host.mjs').PullRequestCommentRequest} */ request) => keepPullRequestComment(commandRunner, request),
   readComment: (/** @type {string} */ url) => readComment(commandRunner, url, remoteOf),
   issueComments: (/** @type {number} */ number) => issueComments(commandRunner, number),
+})
+
+/**
+ * What CI jobs keep on GitHub from one to the next: the artifacts of its workflow runs (#662).
+ * @param {CommandRunner} commandRunner
+ */
+const keptByJobs = (commandRunner) => ({
+  keptRuns: (/** @type {string} */ name) => keptRuns(commandRunner, name),
+  fetchKept: (/** @type {{ job: number, name: string, folder: string }} */ request) => fetchKept(commandRunner, request),
 })
 
 const LIMITS = Object.freeze({
@@ -583,6 +593,38 @@ const signedIn = async (forge) => {
 
 /** @param {Forge} forge @param {number} number @param {string} bodyFile @returns {Promise<KeptComment | typeof LOST | null>} */
 const postComment = async (forge, number, bodyFile) => keptOf(await api(forge, `issues/${number}/comments`, ['--method=POST', `--field=body=@${bodyFile}`, '--jq=.html_url']))
+
+/**
+ * The artifacts of that name, expired ones included, each with the workflow run that uploaded it.
+ * The name goes as a field of a GET, never in the path: a `&` does not survive a gh started
+ * through a .cmd under Windows. Measured on gh 2.102.0: the field filters the listing by name.
+ * @param {CommandRunner} commandRunner @param {string} name
+ * @returns {Promise<{ ok: true, kept: import('../../application/ports/code-host.mjs').KeptRun[] } | Refusal>}
+ */
+const keptRuns = async (commandRunner, name) => {
+  const remote = await remoteOf(commandRunner)
+  if (remote === null) return refused(NO_REMOTE)
+  const listed = await api({ commandRunner, remote }, 'actions/artifacts', ['--method=GET', `--raw-field=name=${name}`, '--paginate', '--jq=.artifacts[]'])
+  const artifacts = succeeded(listed) ? readComments(listed.stdout) : null
+  return artifacts === null ? refused(`gh could not list what CI kept as ${name} on ${remote.repository}`) : { ok: true, kept: artifacts.map(keptRunOf).filter(({ job }) => Number.isInteger(job)) }
+}
+
+/** An artifact as the engine reads it: the workflow run that kept it, when, and whether GitHub still holds it. @param {any} artifact */
+const keptRunOf = (artifact) => ({ job: Number(artifact.workflow_run?.id), at: String(artifact.created_at ?? ''), expired: artifact.expired === true })
+
+/**
+ * One artifact of a workflow run, unpacked into the folder. Measured on gh 2.102.0: with one
+ * --name and no pattern gh unpacks into --dir itself, under no folder of the artifact's name,
+ * and fails rather than replace a file that is there.
+ * @param {CommandRunner} commandRunner @param {{ job: number, name: string, folder: string }} request
+ * @returns {Promise<{ ok: true } | Refusal>}
+ */
+const fetchKept = async (commandRunner, { job, name, folder }) => {
+  const remote = await remoteOf(commandRunner)
+  if (remote === null) return refused(NO_REMOTE)
+  const got = await run(commandRunner, ['gh', 'run', 'download', String(job), `--repo=${remote.repository}`, `--name=${name}`, `--dir=${folder}`])
+  return succeeded(got) ? { ok: true } : refused(`gh could not download ${name}, kept by workflow run ${job} of ${remote.repository}, into ${folder}`)
+}
 
 /**
  * What each comment of the issue, or of the pull request the number names, says, oldest first,

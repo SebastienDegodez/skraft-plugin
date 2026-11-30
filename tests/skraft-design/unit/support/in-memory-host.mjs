@@ -453,6 +453,10 @@ export class InMemoryGit {
     this.commitFails = commitFails
     /** @type {Array<{ dir: string, paths: string[], message: string }>} */
     this.engineCommits = []
+    /** @type {Array<{ dir: string, path: string, branch: string }>} the bundles asked of git, in order */
+    this.bundles = []
+    /** whether git writes no bundle, as when no commit is missing from the remote */
+    this.bundleFails = false
     /** @type {Array<{ from: string, to: string }>} */
     this.copies = []
     /** The files commitCopies refuses to copy: a symbolic link, outside its folder, not a PNG. @type {string[]} */
@@ -533,6 +537,15 @@ export class InMemoryGit {
     return shas.includes(ancestor) && shas.includes(descendant) && shas.indexOf(ancestor) <= shas.indexOf(descendant)
   }
   async head(dir) { return this.locate(dir)?.repo.history.at(-1).sha ?? null }
+  /** The commits the branch HEAD is on went through, newest first; null for any other branch. */
+  async lineage(dir, branch, limit) {
+    const shas = this.locate(dir)?.repo.history.map(({ sha }) => sha) ?? null
+    return shas === null || branch !== this.branchName ? null : shas.reverse().slice(0, limit)
+  }
+  async bundle(dir, path, branch) {
+    this.bundles.push({ dir, path, branch })
+    return { ok: !this.bundleFails }
+  }
   async commits(dir, since) {
     const at = this.locate(dir)
     const from = at?.repo.history.findIndex((commit) => commit.sha === since) ?? -1
@@ -724,6 +737,8 @@ export class InMemoryCodeHost {
     this.remote = {}
     /** the commit the local branch points at */
     this.tip = 'tip-1'
+    /** @type {Array<{ name: string, job: number, at: string, expired: boolean, unpack: () => void }>} the runs CI jobs kept on the forge */
+    this.kept = []
     this.bodyLimit = bodyLimit
     this.commentLimit = commentLimit
     /** @type {Array<{ number: number, body: string, bodies: string[], edits: number, url: string, threadFile: string, commentFile: string }>} the comments kept on pull requests, in the order they were posted */
@@ -789,6 +804,19 @@ export class InMemoryCodeHost {
     this.reads.push(`ls-remote ${branch}`)
     if (this.fails.lsRemote) return { ok: false, reason: this.fails.lsRemote }
     return { ok: true, sha: this.remote[branch] ?? null }
+  }
+  /** The runs kept under a name, as the forge lists them; `fails.keptRuns` makes it refuse. */
+  async keptRuns(name) {
+    this.reads.push(`kept ${name}`)
+    if (this.fails.keptRuns) return { ok: false, reason: this.fails.keptRuns }
+    return { ok: true, kept: this.kept.filter((one) => one.name === name).map(({ job, at, expired }) => ({ job, at, expired })) }
+  }
+  /** One kept run unpacked into a folder, as its `unpack` does it; `fails.fetchKept` makes the download fail. */
+  async fetchKept({ job, name, folder }) {
+    this.calls.push(`fetch ${name} of job ${job} into ${folder}`)
+    if (this.fails.fetchKept) return { ok: false, reason: this.fails.fetchKept }
+    this.kept.find((one) => one.job === job && one.name === name).unpack()
+    return { ok: true }
   }
   /** The remote's branches whose name starts so, as `git ls-remote` lists them; `fails.lsRemote` makes it fail. */
   async remoteBranches(prefix) {

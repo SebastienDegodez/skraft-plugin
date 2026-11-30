@@ -26,6 +26,9 @@
  * @typedef {{ ok: true, body: string | null } | { ok: false, reason: string }} CommentReading
  *   body: the comment's text as written (on Azure DevOps decoded as `normalisedComment` reads it),
  *   null when the forge has no comment there.
+ * @typedef {{ job: number, at: string, expired: boolean }} KeptRun
+ *   job: the CI job that kept it, as the forge numbers it (GitHub: a workflow run); at: when, ISO
+ *   8601 in UTC; expired: the forge no longer holds it.
  * @typedef {{ number: number, title: string, url: string, body: string }} Issue
  * @typedef {{ read: 'issue', issue: Issue } | { read: 'missing' } | { read: 'pull-request' } | { read: 'other-project', project: string } | { read: 'not-a-story' } | { read: 'failed', reason: string }} IssueReading
  *   missing: the forge answered and has no issue of that number; pull-request: the number is a
@@ -69,6 +72,8 @@
  *   keepPullRequestComment: (request: PullRequestCommentRequest) => Promise<{ ok: true, url: string } | Failed>,
  *   readComment: (url: string) => Promise<CommentReading>,
  *   issueComments: (number: number) => Promise<{ ok: true, bodies: string[] } | { ok: false, reason: string }>,
+ *   keptRuns: (name: string) => Promise<{ ok: true, kept: KeptRun[] } | { ok: false, reason: string }>,
+ *   fetchKept: (request: { job: number, name: string, folder: string }) => Promise<{ ok: true } | { ok: false, reason: string }>,
  *   issue: (number: number) => Promise<IssueReading>,
  *   storyLink: (issue: number, closes: boolean) => string | null,
  *   bodyLimit: number,
@@ -88,7 +93,10 @@
  *   branch points at where it is pushed, as `git ls-remote` reads it, null when the remote has no
  *   such branch. remoteBranches: the branches of that remote whose name starts so, as
  *   `git ls-remote` lists them. issueComments: what each comment of the issue says, oldest first,
- *   whoever wrote it (GitHub only: Azure DevOps answers none yet). findPullRequest: the
+ *   whoever wrote it (GitHub only: Azure DevOps answers none yet). keptRuns: what CI jobs kept
+ *   on the forge under that name, expired ones included (GitHub only: the artifacts of its
+ *   workflow runs). fetchKept: unpacks the one a job kept into the folder, relative to the
+ *   working copy; it replaces no file. findPullRequest: the
  *   latest pull request whose head is that branch, open, closed or merged, with its body; null
  *   when there is none; its body may be cut (Azure DevOps lists 400 characters of a description).
  *   readPullRequest: the pull request of that number, its description whole; null when the forge

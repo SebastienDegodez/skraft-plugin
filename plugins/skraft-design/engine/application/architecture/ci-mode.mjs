@@ -16,6 +16,9 @@ export const modeOf = (events) => events.find((event) => event.type === 'archite
 /** The run's events, as its journal holds them. @param {any} deps @param {string} slug */
 const eventsOf = async (deps, slug) => (await deps.journal.lines(slug)).map((line) => JSON.parse(line))
 
+/** The mode a run was started in, by its journal. @param {any} deps @param {string} slug */
+export const runMode = async (deps, slug) => modeOf(await eventsOf(deps, slug))
+
 /**
  * In CI nobody answers in a chat. Each question a person answered since gets its comment marked
  * answered, whatever the run does next. A run that waits on a person publishes its draft pull

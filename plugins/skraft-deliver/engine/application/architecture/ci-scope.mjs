@@ -1,8 +1,7 @@
 import { readAnswerComment } from '../../domain/decisions/answer-comment.mjs'
 import { isRunBranch, lastAsker, latestRunBranch, PLUGIN, RUN_BRANCHES } from '../../domain/architecture/reply-route.mjs'
 import { writerAccess } from '../../domain/decisions/writer-access.mjs'
-import { loadConfig } from '../config/bases.mjs'
-import { forgeAdapters } from '../config/forge.mjs'
+import { ciForge } from './ci-forge.mjs'
 
 /**
  * CI scope — what a CI workflow does with the event that woke it, before anything is installed:
@@ -34,16 +33,9 @@ const commented = async (deps, request) => {
   const reply = readAnswerComment(request.body)
   if (!reply.ok) return nothing('not-an-answer', reply.reason)
   if (!located(request)) return undecided('invalid-request', 'a reply is scoped with its author and the number of the issue or pull request it is on')
-  const loaded = await loadConfig(deps)
-  if (!loaded.ok) return undecided('config-invalid', loaded.reason)
-  const { codeHost } = await forgeAdapters(deps, loaded.config.forge)
-  return (await unanswerable(codeHost, request.author)) ?? repliedOn(codeHost, request)
-}
-
-/** Why the reply is not looked at further, null when it is: the forge out of reach, then its author's access. @param {any} codeHost @param {string} author */
-const unanswerable = async (codeHost, author) => {
-  const missing = await codeHost.unavailable()
-  return missing === null ? unauthorized(codeHost, author) : undecided('forge-unavailable', missing)
+  const forge = await ciForge(deps)
+  if (!forge.ok) return undecided(forge.code, forge.reason)
+  return (await unauthorized(forge.codeHost, request.author)) ?? repliedOn(forge.codeHost, request)
 }
 
 /** @param {any} codeHost @param {{ number: number, pullRequest?: boolean }} request */

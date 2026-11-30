@@ -13,6 +13,8 @@
  *   isAncestor: (dir: string, ancestor: string, descendant: string) => Promise<boolean>,
  *   changedFiles: (dir: string, sha: string) => Promise<string[] | null>,
  *   head: (dir: string) => Promise<string | null>,
+ *   lineage: (dir: string, branch: string, limit: number) => Promise<string[] | null>,
+ *   bundle: (dir: string, path: string, branch: string) => Promise<{ ok: boolean }>,
  *   files: (dir: string) => Promise<string[] | null>,
  *   commits: (dir: string, since: string) => Promise<Commit[] | null>,
  *   diff: (dir: string, sha: string) => Promise<string | null>,
@@ -35,6 +37,10 @@
  *   first commit is the second or one it descends from; false when Git cannot tell. changedFiles: files
  *   under dir changed since sha (committed, staged, unstaged, untracked), relative to dir;
  *   null when Git cannot tell. head: the sha HEAD points at in dir, null when there is none.
+ *   lineage: the commits the branch went through, its tip first, each one's first parent next,
+ *   limit at most; null when dir has no such branch. bundle: writes at path (absolute) the
+ *   commits of the branch that no remote-tracking branch holds, as a Git bundle; not ok when Git
+ *   wrote none, as when no commit is missing.
  *   files: the files Git lists under dir, tracked or untracked and not ignored, relative to dir;
  *   null when Git cannot tell.
  *   commits: the commits reachable from HEAD and not from since, oldest first; null when Git

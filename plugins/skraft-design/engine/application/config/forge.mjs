@@ -72,7 +72,7 @@ const nothingRead = (reason) => ({
   // Stryker disable next-line all: no run reaches them, every caller stops on unavailable() first
   localTip: async () => null, remoteTip: refusal(reason), readComment: refusal(reason), readPullRequest: refusal(reason),
   // Stryker disable next-line all: no run reaches them, every caller stops on unavailable() first
-  remoteBranches: refusal(reason), issueComments: refusal(reason),
+  remoteBranches: refusal(reason), issueComments: refusal(reason), keptRuns: refusal(reason), fetchKept: refusal(reason),
 })
 
 /** @param {string} reason @returns {import('../ports/code-host.mjs').CodeHost} */
