@@ -126,6 +126,28 @@ test('in CI a refusal takes its reason in the reply: REVISE and the person\'s co
   assert.equal(again.host.events().findLast(({ type }) => type === 'question.answered').reason, 'Mail it from orders.')
 })
 
+test('in CI the word a former workflow asked before every reply is left out before an option, a refusal with its reason and the JSON form', async () => {
+  const { host, deps, run } = ciSession()
+  await draftInCi(deps, await run.start({ issue: 42, mode: 'ci' }))
+  await draftInCi(deps, await createRunPipeline(deps).run())
+  const answered = () => host.events().findLast(({ type }) => type === 'question.answered')
+  assert.equal((await createCommentAnswer(deps).answer({ author: 'maintainer', body: '/skraft-answer delivery continue' })).ok, true)
+  assert.equal(answered().answer, 'CONTINUE')
+  host.agentRunner.behaviours.push(lightDesigner({ brief: { criteria: [{ id: 'AC-1', components: ['.'], adrs: [ADR] }], adrs: [ADR] }, adrs: { [ADR]: adrText } })(host))
+  await draftInCi(deps, await createRunPipeline(deps).run())
+  // A refusal alone still needs its reason: the word before it is none.
+  const bare = await createCommentAnswer(deps).answer({ author: 'maintainer', body: '/skraft-answer delivery revise' })
+  assert.deepEqual([bare.ok, bare.reason], [false, 'REVISE needs the reason, which goes back to the agent'])
+  const revised = await createCommentAnswer(deps).answer({ author: 'maintainer', body: '/skraft-answer delivery REVISE\nMail the receipt from the order context.' })
+  assert.equal(revised.ok, true, revised.reason)
+  assert.deepEqual([answered().answer, answered().reason], ['REVISE', 'Mail the receipt from the order context.'])
+  host.agentRunner.behaviours.push(lightDesigner({ brief: { criteria: [{ id: 'AC-1', components: ['.'], adrs: [ADR] }], adrs: [ADR] }, adrs: { [ADR]: adrText } })(host))
+  await draftInCi(deps, await createRunPipeline(deps).run())
+  const json = await createCommentAnswer(deps).answer({ author: 'maintainer', body: '/skraft-answer delivery {"answer":"design"}' })
+  assert.equal(json.ok, true, json.reason)
+  assert.equal(answered().answer, 'DESIGN')
+})
+
 test('in CI a story whose issue changed since its brief asks on the story, at the start, whether to keep the brief or design it again', async () => {
   const { host, deps, run } = ciSession()
   const path = 'docs/architecture/runs/epic-1/42-checkout-receipt.md'

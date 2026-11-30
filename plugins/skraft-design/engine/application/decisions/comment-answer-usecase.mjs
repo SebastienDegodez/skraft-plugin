@@ -1,4 +1,4 @@
-import { readAnswerComment } from '../../domain/decisions/answer-comment.mjs'
+import { readAnswerComment, readWords } from '../../domain/decisions/answer-comment.mjs'
 import { writerAccess } from '../../domain/decisions/writer-access.mjs'
 import { createDecide } from './decide-usecase.mjs'
 import { loadConfig } from '../config/bases.mjs'
@@ -32,17 +32,14 @@ const answerComment = async (deps, { body, author }) => {
 }
 
 /**
- * A refusal and its reason in one reply: `REVISE`, then the person's corrections on its line or the
- * next ones, when the question it answers takes REVISE with a reason; any other reply as it reads.
+ * A reply as the question it answers reads it: a person's words go through `readWords`; the JSON
+ * form, lines that each name a question and a reply to no question are kept as they read.
  * @param {any} deps @param {{ key: string | null, answer: unknown, reason?: string }} reply
  */
 const withReason = async (deps, { key, answer, reason }) => {
-  const decision = { key, answer, ...(reason === undefined ? {} : { reason }) }
-  if (typeof answer !== 'string' || reason !== undefined) return decision
+  if (typeof answer !== 'string' || reason !== undefined) return { key, answer, ...(reason === undefined ? {} : { reason }) }
   const question = await answeredQuestion(deps, key)
-  const [first, ...rest] = answer.trim().split(/\s+/)
-  const option = first.replace(/[:.,;-]+$/, '').toUpperCase()
-  return question?.refusals?.includes(option) && rest.length > 0 ? { key, answer: option, reason: rest.join(' ') } : decision
+  return question === null ? { key, answer } : { key, ...readWords(question, answer) }
 }
 
 /** The question a reply answers: the one its key names, else the one the run waits on. @param {any} deps @param {string | null} key */

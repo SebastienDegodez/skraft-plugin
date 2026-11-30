@@ -8,6 +8,13 @@
  * that does not start with `/skraft-answer` is no reply; no model reads any of it.
  */
 const COMMAND = '/skraft-answer'
+/**
+ * The word a project's own workflow once asked before every reply, to say which plugin it was for
+ * (`/skraft-answer design CONTINUE`): the run's branch or the question's marker says it now, so
+ * the word is left out when what follows it is a reply on its own, a JSON object, one line per
+ * question or an option (`withoutFormerWord`). Before anything else it is the person's own word.
+ */
+const FORMER_WORD = /^(?:design|delivery)\s+(?=\S)/i
 const NOT_A_REPLY = `a reply is ${COMMAND}, then one line per question such as "Q1: B", or one option, or one JSON object such as {"key":"…","answer":"…"}`
 /** A line that answers one question: its id, then what the person chose or wrote. */
 const QUESTION_LINE = /^(Q\d+)\b\s*[:=-]?\s*(.+)$/i
@@ -36,12 +43,19 @@ const jsonReply = (rest) => {
   return { ok: true, key: typeof reply.key === 'string' ? reply.key.trim() : null, answer: reply.answer, ...reasonOf(reply.reason) }
 }
 
-/** The free form: one line per question, or the person's words. @param {string[]} lines @returns {CommentReading} */
-const freeReply = (lines) => {
-  const answers = lines.map((line) => QUESTION_LINE.exec(line))
-  if (answers.every((match) => match !== null)) return { ok: true, key: null, answer: Object.fromEntries(answers.map((match) => [match[1].toUpperCase(), match[2].trim()])) }
-  // Anything else is the person's words, in one line: an option, or an instruction written over several lines.
-  return { ok: true, key: null, answer: lines.join(' ') }
+/** @param {string} rest */
+const linesOf = (rest) => rest.split('\n').map((line) => line.trim()).filter((line) => line !== '')
+
+/**
+ * A reply in one of the two forms a person's words never take: a JSON object, or one line per
+ * question; null for anything else.
+ * @param {string} rest @returns {CommentReading | null}
+ */
+const formal = (rest) => {
+  if (rest.startsWith('{')) return jsonReply(rest)
+  const answers = linesOf(rest).map((line) => QUESTION_LINE.exec(line))
+  if (answers.some((match) => match === null)) return null
+  return { ok: true, key: null, answer: Object.fromEntries(answers.map((match) => [/** @type {RegExpExecArray} */ (match)[1].toUpperCase(), /** @type {RegExpExecArray} */ (match)[2].trim()])) }
 }
 
 /**
@@ -52,7 +66,40 @@ export const readAnswerComment = (body) => {
   const text = typeof body === 'string' ? body.replaceAll('\r\n', '\n').trim() : ''
   if (text !== COMMAND && !/^\/skraft-answer\s/.test(text)) return { ok: false, reason: NOT_A_REPLY }
   const rest = text.slice(COMMAND.length).trim()
-  if (rest.startsWith('{')) return jsonReply(rest)
-  const lines = rest.split('\n').map((line) => line.trim()).filter((line) => line !== '')
-  return lines.length === 0 ? { ok: false, reason: NOT_A_REPLY } : freeReply(lines)
+  if (rest === '') return { ok: false, reason: NOT_A_REPLY }
+  // Anything else is the person's words, in one line: an option, or an instruction written over several lines.
+  return formal(rest) ?? formal(rest.replace(FORMER_WORD, '')) ?? { ok: true, key: null, answer: linesOf(rest).join(' ') }
+}
+
+/** The option a reply opens with, as a person writes it: in any case, a mark after it. @param {string} answer */
+const openingOption = (answer) => answer.trim().split(/\s+/)[0].replace(/[:.,;-]+$/, '').toUpperCase()
+
+/**
+ * @typedef {{ options?: readonly string[], refusals?: readonly string[] }} Answered the question a
+ *   person's words answer: what it offers, and which of its options take a reason
+ */
+
+/**
+ * A person's words without the former word, when an option the question offers follows it, alone
+ * or, for a refusal, with its reason; as written otherwise.
+ * @param {string} answer @param {Answered} question
+ */
+const withoutFormerWord = (answer, { options = [], refusals = [] }) => {
+  const rest = answer.trim().replace(FORMER_WORD, '')
+  const option = openingOption(rest)
+  const alone = !/\s/.test(rest)
+  return options.includes(option) && (alone || refusals.includes(option)) ? rest : answer
+}
+
+/**
+ * A person's words as the question they answer reads them: a refusal such as REVISE apart from the
+ * corrections after it, on its line or the next ones; anything else as written, the former word
+ * left out.
+ * @param {Answered} question @param {string} answer @returns {{ answer: string, reason?: string }}
+ */
+export const readWords = (question, answer) => {
+  const said = withoutFormerWord(answer, question)
+  const [, ...rest] = said.trim().split(/\s+/)
+  const option = openingOption(said)
+  return (question.refusals ?? []).includes(option) && rest.length > 0 ? { answer: option, reason: rest.join(' ') } : { answer: said }
 }

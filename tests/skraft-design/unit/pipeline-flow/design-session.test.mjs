@@ -597,6 +597,36 @@ test('a one-line reply under /skraft-answer answers the one decision a CI run wa
   assert.deepEqual(host.events().filter(({ type, key }) => type === 'question.answered' && key === question.key).map(({ answer }) => answer), ['STOP'])
 })
 
+test('the word a former workflow asked before every reply is left out when a reply follows it, and kept when it opens a person\'s own words', async () => {
+  const { host, deps, run } = session([story(42), story(43)], 'epic-42', { config: { publish: { ...SETTLED_PUBLISH, pullRequest: true } } })
+  await run.start({ epic: 42, mode: 'ci' })
+  host.agentRunner.behaviours.push(agent()(host), questioningArchitect(host, 'epic-42'))
+  const asked = await draftInCi(deps, await createRunPipeline(deps).run())
+  host.codeHost.permissions = { maintainer: 'write' }
+  const reply = (body) => createCommentAnswer(deps).answer({ author: 'maintainer', body })
+  const answerTo = (key) => host.events().find(({ type, key: answered }) => type === 'question.answered' && answered === key)?.answer
+  // One line per question after the word, on its line or the next one.
+  const lines = await reply('/skraft-answer design\nQ1: A\nQ2: KEEP')
+  assert.equal(lines.ok, true, lines.reason)
+  assert.match(answerTo(asked.question.key), /^Q1 \(#42 AC-1\): A/)
+  assert.match(answerTo(asked.question.key), /Q2 \(#43 AC-1\): KEEP/)
+  // A block takes a person's own words: the word that opens them is theirs, even before an option's word.
+  host.agentRunner.behaviours.push(agent({ result: { status: 'blocked', summary: 'The product owner decides the receipt proof.' } })(host))
+  await draftInCi(deps, await createRunPipeline(deps).run())
+  const blocked = (await createObserve(deps).view()).question
+  const words = await reply('/skraft-answer Design stop buttons in the UI story, not here.')
+  assert.equal(words.ok, true, words.reason)
+  assert.equal(answerTo(blocked.key), 'Design stop buttons in the UI story, not here.')
+  // Another block: an option after the word is the option, whichever plugin the word named.
+  host.agentRunner.behaviours.push(agent({ result: { status: 'blocked', summary: 'The product owner decides who receives the receipt.' } })(host))
+  await draftInCi(deps, await createRunPipeline(deps).run())
+  const again = (await createObserve(deps).view()).question
+  assert.notEqual(again.key, blocked.key)
+  const option = await reply('/skraft-answer Delivery stop')
+  assert.equal(option.ok, true, option.reason)
+  assert.equal(answerTo(again.key), 'STOP')
+})
+
 test('in CI a block met after something is committed goes to the draft, and a reply in several lines is the instruction', async () => {
   const { host, deps, run } = session([story(42), story(43)], 'epic-42', { config: { publish: { ...SETTLED_PUBLISH, pullRequest: true } } })
   await run.start({ epic: 42, mode: 'ci' })

@@ -95,7 +95,10 @@ either's `.local.json` is refused until the file is renamed. A scope question st
 `/skraft-answer` comment (then one `Q1: B` line per question, one option, or one JSON object; the
 key may be left out) is recorded by `engine/drivers/cli/ci-reply.mjs`, without a model, only
 when the forge says its author has `admin`, `maintain` or `write` access, with the provenance
-`pr-comment`. Between the pausing and the resuming job, the run's tracking folder travels as a
+`pr-comment`. The word a project's own workflow once asked before a reply, `design` or
+`delivery`, routes nothing: it is left out of what is recorded when a reply follows it (an
+option, a refusal with its reason, the lines per question, the JSON object), and kept when it
+opens a person's own words. Between the pausing and the resuming job, the run's tracking folder travels as a
 workflow artifact and the journal is signed with the `SKRAFT_DESIGN_JOURNAL_KEY` repository
 secret (`SKRAFT_DELIVER_JOURNAL_KEY` for a delivery).
 
