@@ -2,20 +2,16 @@
 # writes this file as .github/workflows/skraft-conductor.yml and lists the secret and variables below:
 #   node "<plugin>/engine/drivers/cli/ci-conduct-install.mjs"
 #
-# - The board is the instruction: a person moves a card to the column "Ready". When run by hand
-#   (workflow_dispatch), this workflow reads each card in Ready on a board (project) of the
-#   repository and where its design stands, and writes in the run's summary what it would launch:
-#   `gh workflow run skraft-design.yml -f epic=<n>` for an issue whose open stories have no design
-#   or a stale one, `gh workflow run skraft-deliver.yml -f issue=<n>` for a story, nothing while a
-#   design or a delivery of it is on the way.
+# - The board is the instruction: a person moves a card to the column "Ready". Run by hand
+#   (Actions tab, or `gh workflow run skraft-conductor.yml`), this workflow reads each card in
+#   Ready on a board (project) of the repository and where its design stands, and writes in the
+#   run's summary what it would launch: `gh workflow run skraft-design.yml -f epic=<n>` for an
+#   issue whose open stories have no design or a stale one, `gh workflow run skraft-deliver.yml
+#   -f issue=<n>` for a story, nothing while a design or a delivery of it is on the way.
 # - Shadow: nothing is launched, no card is moved, nothing is written on the forge. No model is
 #   called. Read the summaries, then launch by hand what you agree with.
 # - A board, a branch or a card that cannot be read fails the job, and the summary says why.
-# - The schedule is off by default. Set the variable SKRAFT_CONDUCTOR_SCHEDULE to `true` for the
-#   survey to run every 15 minutes: each run takes about a minute of a runner, which a private
-#   repository is billed. While it is off, the job of each wake by the clock is skipped: GitHub
-#   documents a skipped job as using no runner (not measured), and still lists the run in the
-#   Actions tab.
+# - Nothing else starts it: no schedule, no event. Each run takes about a minute of a runner.
 #
 # Nothing in this file is a project's own. Do not edit it: ci-conduct-install --check fails on a
 # file that is not the plugin's. Take a new one with a new version of the plugin
@@ -26,8 +22,6 @@
 #   repository's issues and pull requests (a classic token: read:project, and repo for a private
 #   repository). The workflow's own token reads no board.
 # Variables:
-# - SKRAFT_CONDUCTOR_SCHEDULE: `true` for the survey to run on its schedule; anything else, or no
-#   variable, and it runs only when started by hand.
 # - SKRAFT_PLUGIN_REF: the tag, branch or commit the plugin is taken at; main by default. Pin a tag.
 # - SKRAFT_PLUGIN_REPOSITORY: the github.com repository the plugin is taken from, when it is a
 #   fork; SebastienDegodez/skraft-plugin by default.
@@ -36,8 +30,6 @@ name: skraft-conductor
 
 on:
   workflow_dispatch:
-  schedule:
-    - cron: '*/15 * * * *'
 
 permissions: {}
 
@@ -45,14 +37,13 @@ defaults:
   run:
     shell: bash
 
-# One survey at a time; a wake that comes while one runs waits for it.
+# One survey at a time; a run started while one runs waits for it.
 concurrency:
   group: skraft-conductor
   cancel-in-progress: false
 
 jobs:
   survey:
-    if: github.event_name != 'schedule' || vars.SKRAFT_CONDUCTOR_SCHEDULE == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

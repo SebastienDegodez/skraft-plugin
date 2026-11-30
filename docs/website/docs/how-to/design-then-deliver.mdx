@@ -263,14 +263,9 @@ The command writes `.github/workflows/skraft-conductor.yml`, with the same `--ch
 | --- | --- | --- |
 | `SKRAFT_BOARD_TOKEN` | Yes | A token that reads the boards the issues are cards of, and the repository's issues and pull requests (a classic token: `read:project`, and `repo` for a private repository). The workflow's own token reads no board. |
 
-Run it by hand, from the Actions tab or with `gh workflow run skraft-conductor.yml`. Its schedule
-is off by default:
-
-| Repository variable | Default | What it chooses |
-| --- | --- | --- |
-| `SKRAFT_CONDUCTOR_SCHEDULE` | off | `true`: the conductor also runs every 15 minutes. On a private repository each run is billed about a minute of a runner. While it is off, GitHub lists each wake as skipped; none uses a runner. |
-
-The summary of the run lists each card in `Ready`:
+Run it by hand, from the Actions tab or with `gh workflow run skraft-conductor.yml`: nothing
+else starts it, neither a schedule nor a card's move. The summary of the run lists each card in
+`Ready`:
 
 | Card in Ready | Would |
 | --- | --- |

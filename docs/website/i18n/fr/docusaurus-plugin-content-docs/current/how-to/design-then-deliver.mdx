@@ -268,14 +268,9 @@ que `ci-install`. Posez un secret de plus dans le depot :
 | --- | --- | --- |
 | `SKRAFT_BOARD_TOKEN` | Oui | Un jeton qui lit les boards dont les issues sont des cartes, ainsi que les issues et les PR du depot (un jeton classique : `read:project`, et `repo` pour un depot prive). Le jeton du workflow ne lit aucun board. |
 
-Lancez-le a la main, depuis l'onglet Actions ou avec `gh workflow run skraft-conductor.yml`. Son
-reveil planifie est desactive par defaut :
-
-| Variable du depot | Defaut | Ce qu'elle choisit |
-| --- | --- | --- |
-| `SKRAFT_CONDUCTOR_SCHEDULE` | desactive | `true` : le conducteur tourne aussi toutes les 15 minutes. Sur un depot prive, chaque run est facture environ une minute de runner. Tant qu'il est desactive, GitHub liste chaque reveil comme ignore ; aucun n'utilise de runner. |
-
-Le resume du run liste chaque carte en `Ready` :
+Lancez-le a la main, depuis l'onglet Actions ou avec `gh workflow run skraft-conductor.yml` :
+rien d'autre ne le demarre, ni reveil planifie ni deplacement de carte. Le resume du run liste
+chaque carte en `Ready` :
 
 | Carte en Ready | Lancerait |
 | --- | --- |

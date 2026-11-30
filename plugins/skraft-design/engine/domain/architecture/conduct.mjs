@@ -32,10 +32,7 @@ export const CONDUCTOR = Object.freeze({
   secrets: Object.freeze([
     setting('SKRAFT_BOARD_TOKEN', true, 'a token that reads the boards (projects) the issues are cards of, and the repository\'s issues and pull requests: the workflow\'s own token reads no board'),
   ]),
-  variables: Object.freeze([
-    setting('SKRAFT_CONDUCTOR_SCHEDULE', false, 'true for the survey to run on its schedule, every 15 minutes; by default it runs only when started by hand'),
-    ...PLUGIN_SOURCE,
-  ]),
+  variables: PLUGIN_SOURCE,
 })
 
 /** The column a person moves a card to for skraft to take it. */

@@ -28,7 +28,6 @@ test('a project gets the conductor\'s workflow, word for word, beside the design
     { name: 'SKRAFT_BOARD_TOKEN', required: true, purpose: 'a token that reads the boards (projects) the issues are cards of, and the repository\'s issues and pull requests: the workflow\'s own token reads no board' },
   ])
   assert.deepEqual(installed.variables, [
-    { name: 'SKRAFT_CONDUCTOR_SCHEDULE', required: false, purpose: 'true for the survey to run on its schedule, every 15 minutes; by default it runs only when started by hand' },
     { name: 'SKRAFT_PLUGIN_REF', required: false, purpose: 'the tag, branch or commit the plugin is taken at; main by default' },
     { name: 'SKRAFT_PLUGIN_REPOSITORY', required: false, purpose: 'the github.com repository the plugin is taken from, when it is a fork' },
   ])
