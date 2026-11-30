@@ -89,9 +89,9 @@ story or the draft resumes the story's latest delivery (`deliver/issue-<n>`, or 
 `-run-<k>`); a reply to a design run is left to skraft-design's
 workflow. The workflow's consent (`ci-consent.mjs`) is kept in the job's
 `skraft-deliver-config.local.json`, never committed and read over the team's file. skraft-design's
-is kept for the repository in the job's own `~/.skraft-design/config.json`, with the team's file
-read over it: a `publish` committed in `skraft-design-config.json` (`"pullRequest": false`) stops
-every CI pull request, so that file holds none. A scope question stops it at once. A
+is kept for the repository in the job's own `~/.skraft-design/config.json`, with nothing written
+in the working copy, and read over the team's file too: committing the workflow is the team's
+consent, whatever `publish` its `skraft-design-config.json` holds. A scope question stops it at once. A
 `/skraft-answer` comment (then one `Q1: B` line per question, one option, or one JSON object; the
 key may be left out) is recorded by `engine/drivers/cli/ci-reply.mjs`, without a model, only
 when the forge says its author has `admin`, `maintain` or `write` access, with the provenance

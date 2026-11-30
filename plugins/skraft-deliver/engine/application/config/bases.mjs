@@ -19,9 +19,9 @@ const DEFAULT_BASE_BRANCH = 'main'
  */
 
 /**
- * The developer configuration: the plugin's defaults, `~/.skraft-deliver/config.json` then the answers it
- * keeps for this working copy's repository,
- * `skraft-deliver-config.json` and `skraft-deliver-config.local.json`, each read and checked, then merged.
+ * The developer configuration: the plugin's defaults, `~/.skraft-deliver/config.json`,
+ * `skraft-deliver-config.json`, the answers the first keeps for this working copy's repository, and
+ * `skraft-deliver-config.local.json`, each read and checked, then merged.
  * present: whether skraft-deliver-config.json exists; raw: the object it holds, {} when absent; local:
  * the object skraft-deliver-config.local.json holds, {} when absent.
  * @param {ConfigDeps} deps

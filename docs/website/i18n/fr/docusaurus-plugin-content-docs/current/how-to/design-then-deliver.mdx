@@ -70,7 +70,7 @@ Si les outils ou agents manquent, arretez sans remplacer le plugin.
 Demandez a l'hote d'utiliser `skraft-design` pour l'issue ou l'epique. Le design n'a pas besoin
 de `skraft-design-config.json` : sa configuration demande le consentement de publication une fois
 par depot et garde la reponse dans votre `~/.skraft-design/config.json`, sans rien ecrire dans la
-copie de travail. La base fusionnee est la branche par defaut de la forge ; un fichier d'equipe
+copie de travail ; elle est lue par-dessus le `publish` d'un fichier d'equipe. La base fusionnee est la branche par defaut de la forge ; un fichier d'equipe
 qui fixe `baseBranch` l'emporte.
 Un brief cite chaque composant par sa racine (`services/api`) : les composants du fichier
 d'equipe, sinon les projets que le run detecte dans la copie de travail. Un brief qui cite une
@@ -109,9 +109,8 @@ consequence. Avant la revue, le run attend une seule decision qui les regroupe t
   ou repondez avec vos mots. Toutes les reponses partent ensemble au moteur, et la conception
   repart une seule fois avec elles.
 - **En CI**, posez le workflow du plugin dans le projet ([Les lancer en CI](#ci)), puis lancez-le
-  avec une issue ou une epique. Un `skraft-design-config.json` commite ne contient pas de
-  `publish` : il est lu par-dessus le consentement du workflow, et son `"pullRequest": false`
-  bloquerait toute PR. Quand le run attend, le moteur publie une PR en brouillon
+  avec une issue ou une epique. Commiter le workflow est le consentement de l'equipe a publier,
+  lu par-dessus le `publish` d'un `skraft-design-config.json` commite. Quand le run attend, le moteur publie une PR en brouillon
   et y pose chaque question dans son propre commentaire, avec la reponse a recopier ; tant que rien
   n'est concu, comme pour une recherche qui ne peut pas avancer, il la pose dans un commentaire de
   l'issue ou de l'epique. Une nouvelle question ne reecrit jamais la precedente : une fois repondue,

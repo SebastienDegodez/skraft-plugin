@@ -18,8 +18,9 @@ export { HOSTS } from './model-assignment.mjs'
  *
  * The configuration is four layers, each a JSON Merge Patch (RFC 7386) on the ones before it:
  * the plugin's defaults, the developer's `~/.skraft-deliver/config.json`, the team's
- * `skraft-deliver-config.json`, the developer's `skraft-deliver-config.local.json`. Only the team's file holds
- * components. No file names a workflow: the run follows `.skraft-deliver/pipeline.skraft.dot` when the
+ * `skraft-deliver-config.json`, the developer's `skraft-deliver-config.local.json`; the consents the
+ * developer's own file keeps for this repository are read between the last two. Only the team's
+ * file holds components. No file names a workflow: the run follows `.skraft-deliver/pipeline.skraft.dot` when the
  * repository ejected it.
  *
  * @typedef {'dotnet' | 'java' | 'python' | 'typescript' | 'javascript' | 'react'} Stack
@@ -132,7 +133,10 @@ export const readConfig = (text, local = null) => {
 }
 
 /**
- * The four layers, each checked on its own, then merged and checked as a whole.
+ * The four layers, each checked on its own, then merged and checked as a whole. What the
+ * developer's own file keeps for this repository is read over the team's file, as their file
+ * beside it is: a consent is one person's answer for one repository, and a CI job keeps its own
+ * there, in the job's home, with nothing written in the working copy.
  * @param {ConfigTexts} texts @returns {LayeredReading}
  */
 export const readConfigLayers = (texts) => {
@@ -140,7 +144,7 @@ export const readConfigLayers = (texts) => {
   const invalid = layers.filter(({ errors }) => errors.length > 0).map(({ file, errors }) => ({ file, errors }))
   if (invalid.length > 0) return { ok: false, invalid }
   const [user, team, local] = layers.map(({ raw }) => raw)
-  return mergedReading([user, ownAnswersFor(user, texts.repository ?? null), team, local])
+  return mergedReading({ user, team, own: ownAnswersFor(user, texts.repository ?? null), local })
 }
 
 /** Where the developer's own file keeps their answers for one repository (#669). */
@@ -234,18 +238,18 @@ const reportRank = (raw, errors) => {
 
 /**
  * The layers merged over the plugin's defaults, checked as a whole.
- * @param {Array<Record<string, any> | null>} raws user, the user's answers for this repository, team, local; null for an absent file
+ * @param {Record<'user' | 'team' | 'own' | 'local', Record<string, any> | null>} raws null for an absent file; own: the user's answers for this repository
  * @returns {LayeredReading}
  */
-const mergedReading = (raws) => {
-  const merged = /** @type {Record<string, any>} */ (raws.reduce((target, raw) => mergePatch(target, raw ?? {}), PLUGIN_DEFAULTS))
+const mergedReading = ({ user, team, own, local }) => {
+  const merged = /** @type {Record<string, any>} */ ([user, team, own, local].reduce((target, raw) => mergePatch(target, raw ?? {}), PLUGIN_DEFAULTS))
   /** @type {string[]} */
   const errors = []
   const settings = settingsOf(merged, errors)
   const components = componentsOf(merged.components ?? [], errors)
   errors.push(...unrankedFamilies(settings))
   if (errors.length > 0) return { ok: false, invalid: [{ file: MERGED, errors }] }
-  return { ok: true, present: raws[2] !== null, config: { ...settings, components: /** @type {Component[]} */ (components) }, raw: raws[2] ?? {}, local: raws[3] ?? {} }
+  return { ok: true, present: team !== null, config: { ...settings, components: /** @type {Component[]} */ (components) }, raw: team ?? {}, local: local ?? {} }
 }
 
 /**

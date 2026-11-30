@@ -69,7 +69,8 @@ If tools or worker agents are missing, stop rather than substituting another plu
 
 Ask the host to use `skraft-design` for the issue or epic. Design needs no
 `skraft-design-config.json`: its setup asks publication consent once per repository and keeps
-the answer in your own `~/.skraft-design/config.json`, writing nothing in the working copy. The
+the answer in your own `~/.skraft-design/config.json`, writing nothing in the working copy; it is
+read over the `publish` of a team file. The
 merged base is the forge's default branch; a team file that sets `baseBranch` overrides it.
 A brief cites each component by its root (`services/api`): the team file's components, else the
 projects the run detects in the working copy. A brief citing any other root is refused.
@@ -104,8 +105,8 @@ consequence. Before the review, the run waits on one decision that holds them al
 - **From your editor**, the host asks each question in its chat: pick an option or answer in your
   own words. Every answer reaches the engine at once, and design runs again once with them.
 - **In CI**, put the plugin's workflow in the project ([Run them in CI](#ci)), then run it with an
-  issue or an epic. A committed `skraft-design-config.json` holds no `publish`: it is read
-  over the workflow's consent, and its `"pullRequest": false` would stop every pull request. When
+  issue or an epic. Committing the workflow is the team's consent to publish, read over the
+  `publish` of a committed `skraft-design-config.json`. When
   the run waits, the engine publishes a draft pull request and asks
   each question in a comment of its own there, with the reply to copy; while nothing is designed
   yet, such as a researcher that cannot go on, it asks in a comment on the issue or epic instead.

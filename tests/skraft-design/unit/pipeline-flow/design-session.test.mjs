@@ -821,6 +821,24 @@ test('a consent kept for another repository publishes nothing on this one', asyn
   assert.equal(host.agentRunner.dispatches.length, 0)
 })
 
+/** A design of story 42 run to its end on a team file that says no pull request, with what the developer's own files say. */
+const designedOver = async (options) => {
+  const { host, deps, run } = session([story(42)], 'issue-42', { config: { publish: SETTLED_PUBLISH }, ...options })
+  await run.start({ issue: 42 })
+  host.agentRunner.behaviours.push(agent()(host), contextDesign('issue-42', ['api'])(host))
+  const outcome = await createRunPipeline(deps).run()
+  assert.equal(outcome.status, 'done', outcome.reason)
+  return host.codeHost.pullRequests.length
+}
+
+test('the consent kept for this repository is read over the publish of the team\'s file, and the developer\'s file beside the team\'s over both', async () => {
+  const kept = consentFor('github.com/acme/shop')
+  assert.equal(await designedOver({ user: kept }), 1)
+  assert.equal(await designedOver({ user: consentFor('github.com/acme/billing') }), 0)
+  const refused = JSON.stringify({ publish: { pullRequest: false, questionVersions: { pullRequest: 2 } } })
+  assert.equal(await designedOver({ user: kept, files: { 'skraft-design-config.local.json': refused } }), 0)
+})
+
 /** An architect whose brief cites these components for its one criterion. */
 const citing = (slug, components) => agent({ work: async ({ workspace, git, tracking }) => {
   const [current] = JSON.parse(await tracking.read(slug, 'plans/architecture-pass.json')).stories

@@ -18,8 +18,8 @@
 #   Answer /skraft-answer REFRESH: the same run takes it as it is now and designs again from RESEARCH.
 #
 # - The workflow gives the publication consent for this repository (ci-consent.mjs), in the job's
-#   own home: committing this file is the team's consent; a committed skraft-design-config.json
-#   holds no `publish`, which would be read over it. No skraft-design-config.json is needed;
+#   own home: committing this file is the team's consent, read over the `publish` of a committed
+#   skraft-design-config.json. No skraft-design-config.json is needed;
 #   the merged base is the repository's default branch unless one sets baseBranch.
 #
 # Nothing in this file is a project's own: what a project chooses is in its variables and secrets,
