@@ -5,12 +5,17 @@
     "application/architecture/concurrent-designs.mjs",
     "application/architecture/design-components.mjs",
     "application/architecture/design-run.mjs",
+    "application/architecture/design-state.mjs",
     "application/architecture/readiness.mjs",
     "application/architecture/refresh-run.mjs",
     "application/architecture/reply-interpreter.mjs",
     "application/architecture/story-briefs.mjs",
+    "application/ports/issue-hierarchy.mjs",
+    "domain/architecture/design-state.mjs",
     "domain/architecture/glossary.mjs",
-    "domain/architecture/layout.mjs"
+    "domain/architecture/layout.mjs",
+    "drivers/cli/ci-design-state.mjs",
+    "infrastructure/architecture/issue-hierarchy.mjs"
   ],
   "ownedByCopy": [
     "application/architecture/delivery-run.mjs",

@@ -134,6 +134,23 @@ reading the plugin outside the working copy. The host arguments are read from th
 Code 2.1.332 and of Copilot CLI 1.0.111; the job installs Claude Code 2.1.332 and Copilot CLI
 1.0.115.
 
+skraft-design alone also answers, with no workflow calling it yet, where the design of an issue
+stands: `ci-design-state.mjs --issue <number>` prints one of five states, with its reason, the
+branch of the run when there is one and, for an issue with stories below it, the state of each
+open one.
+
+| State | When |
+| --- | --- |
+| `delivered` | The issue is closed, or every story below it is. Nothing else is read. |
+| `in-progress` | The latest run branch (`design/issue-N`, `design/epic-N`, `-run-K`) of the issue or of one of its parents, however far above, is on the remote and its pull request is not merged: open, closed without a merge, or not opened yet. Or a brief of the story sits on an architecture branch not merged yet. |
+| `designed` | A brief of the story is in the merged base and reads the issue as it is now, its ADRs Accepted. |
+| `stale` | A brief is merged and delivery could not rely on it: the issue was edited since, an ADR is not Accepted, the brief is invalid. |
+| `absent` | None of the above. |
+
+An issue with stories answers for its open ones, the least designed first: `in-progress`, then
+`absent`, `stale`, `designed`. The parents are read in one GraphQL call (`parent`, eight levels;
+measured with gh 2.102.0 on github.com), on GitHub only: on Azure DevOps the command is refused.
+
 A run keeps the default branch it started from, its research and `plans/components.json`. A
 person who sees the default branch moved while the run waited (a merged back end, a new
 configuration) answers `REFRESH` to its blocking question (`blocked`, `architecture-blocked`), in

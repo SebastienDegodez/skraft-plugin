@@ -3,6 +3,7 @@ import { appendFile, mkdir } from 'node:fs/promises'
 import { createNodeAdapters } from '../../infrastructure/node-adapters.mjs'
 import { createArchitectureForge } from '../../infrastructure/architecture/forge.mjs'
 import { createMergedRepository } from '../../infrastructure/architecture/merged-repository.mjs'
+import { createIssueHierarchy } from '../../infrastructure/architecture/issue-hierarchy.mjs'
 import { createDesignRun } from '../../application/architecture/design-run.mjs'
 import { createAgentLoop } from './agent-loop.mjs'
 import { createObserve } from '../../application/pipeline/observe-usecase.mjs'
@@ -20,6 +21,7 @@ import { createCiKeep } from '../../application/architecture/ci-keep.mjs'
 import { createCiRestore } from '../../application/architecture/ci-restore.mjs'
 import { createCiRun } from '../../application/architecture/ci-run.mjs'
 import { createCiScope } from '../../application/architecture/ci-scope.mjs'
+import { createDesignState } from '../../application/architecture/design-state.mjs'
 import { createCommentAnswer } from '../../application/decisions/comment-answer-usecase.mjs'
 
 export const runStandalone = async ([operation, encoded], services, console) => {
@@ -68,6 +70,7 @@ const adaptersFor = async (services) => {
   const { forge } = await chosenForge(adapters, config.config.forge)
   const { codeHost } = await forgeAdapters(adapters, config.config.forge)
   return { ok: true, adapters: { ...adapters, agentHost: services.host, codeHost, architectureForge: createArchitectureForge({ ...adapters, codeHost, forge }),
+    issueHierarchy: createIssueHierarchy({ ...adapters, codeHost, forge }),
     architectureRepository: createMergedRepository({ ...adapters, base: mergedBase(codeHost, config.config) }) } }
 }
 
@@ -100,6 +103,8 @@ const SIMPLE = Object.freeze({
   'ci-restore': (args, deps) => createCiRestore(deps).restore(args),
   // How a CI job starts the host; ci-run.mjs alone asks it, no MCP tool offers it (#662).
   'ci-run': (args, deps) => createCiRun(deps).launch(args),
+  // Where the design of an issue stands; ci-design-state.mjs alone asks it, no MCP tool offers it (#662).
+  'ci-design-state': (args, deps) => createDesignState(deps).of(args),
   precheck: (args, deps) => createPrecheck(deps).precheck(),
   status: (args, deps) => createObserve(deps).view(),
   draft: (args, deps) => createDraftPublication(deps).publish(),
