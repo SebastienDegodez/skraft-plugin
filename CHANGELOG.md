@@ -3,6 +3,12 @@
 Toutes les modifications notables de ce projet sont documentées ici.
 Format basé sur [Conventional Commits](https://www.conventionalcommits.org/) — versionnage [SemVer](https://semver.org/).
 
+## [2.0.0-alpha.118](https://github.com/SebastienDegodez/skraft-plugin/compare/v2.0.0-alpha.117...v2.0.0-alpha.118) (2026-12-01)
+
+### ✨ Features
+
+* **skraft-backlog:** prd-slicer cuts one epic per run, shared component for GitHub Enterprise ([#680](https://github.com/SebastienDegodez/skraft-plugin/issues/680)) ([d422ff1](https://github.com/SebastienDegodez/skraft-plugin/commit/d422ff1e0209d981a27fcba521119d2cf2b81571)), closes [#677](https://github.com/SebastienDegodez/skraft-plugin/issues/677)
+
 ## [2.0.0-alpha.117](https://github.com/SebastienDegodez/skraft-plugin/compare/v2.0.0-alpha.116...v2.0.0-alpha.117) (2026-11-30)
 
 ### ♻️ Refactoring
