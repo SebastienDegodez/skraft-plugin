@@ -28,8 +28,12 @@
   "ownedByCopy": [
     "application/architecture/delivery-run.mjs",
     "application/delivery-start.mjs",
+    "application/review/pull-request-base.mjs",
     "application/review/pull-request-tests.mjs",
+    "application/review/weakened-scenarios.mjs",
     "domain/review/pull-request-tests.mjs",
+    "domain/review/weakened-scenarios.mjs",
+    "drivers/cli/ci-pr-scenarios.mjs",
     "drivers/cli/ci-pr-tests-install.mjs",
     "drivers/cli/ci-pr-tests.mjs"
   ],

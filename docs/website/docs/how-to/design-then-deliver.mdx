@@ -318,6 +318,13 @@ on the base hides those that pass there too. The test command runs twice per pus
 repository, that is billed runner time.
 :::
 
+The same workflow compares, before the tests, each scenario of the `.feature` files the pull
+request changes or deletes with the pull request's version. The summary lists a scenario
+removed, a `Then` (with the `And` and `But` after it) removed or changed, and a row of
+`Examples` removed or changed: a test made to pass by asking less. These fail nothing; you judge
+whether they were meant. What the pull request adds is not listed, nor a `Given` or a `When` it
+changes. Only English Gherkin is read: a file with another `# language:` is named, not compared.
+
 ## Troubleshooting {/* #troubleshooting */}
 
 ### Delivery waits for a design {/* #freshness */}

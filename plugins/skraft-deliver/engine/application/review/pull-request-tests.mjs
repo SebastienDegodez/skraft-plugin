@@ -1,6 +1,7 @@
-import { PR_TESTS, RUN_MINUTES, WORKTREE, branchName, examined, failedHere, failing, noTests, onBase, summaryOf, testsOf, unexaminable, unprepared } from '../../domain/review/pull-request-tests.mjs'
+import { PR_TESTS, RUN_MINUTES, WORKTREE, examined, failedHere, failing, noTests, onBase, summaryOf, testsOf, unexaminable, unprepared } from '../../domain/review/pull-request-tests.mjs'
 import { installWorkflow } from '../architecture/ci-install.mjs'
 import { loadConfig } from '../config/bases.mjs'
+import { ASKED, askedRightly, forkOf, git, unfetched } from './pull-request-base.mjs'
 
 /**
  * The tests of a pull request, shown red on its base and green on it (#662): the review's stage
@@ -19,41 +20,30 @@ export const createPullRequestTests = (deps) => Object.freeze({
   install: (request = {}) => installWorkflow(deps, PR_TESTS, request),
 })
 
-const ASKED = 'a check takes the branch the pull request merges into, by its name'
 const NOT_PROVED = 'the tests of the pull request do not fail on its base and pass on it: see the summary'
 const RUN_MS = RUN_MINUTES * 60_000
 
 /** @param {string} code @param {string} reason */
 const failed = (code, reason) => ({ ok: false, code, reason })
 
-/** @param {any} request */
-const asked = (request) => request !== null && typeof request === 'object' && Object.keys(request).every((key) => key === 'base') && branchName(request.base)
-
 /** @param {any} deps @param {any} request */
 const check = async (deps, request) => {
-  if (!asked(request)) return failed('invalid-request', ASKED)
+  if (!askedRightly(request)) return failed('invalid-request', ASKED)
   const loaded = await loadConfig(deps)
   if (!loaded.ok) return failed('config-invalid', loaded.reason)
   const commits = await commitsOf(deps, request.base)
-  if (commits === null) return failed('base-unreadable', `origin/${request.base} is not in the working copy: fetch it (actions/checkout with fetch-depth: 0)`)
+  if (commits === null) return failed('base-unreadable', unfetched(request.base))
   const components = await examine(deps, loaded.config.components, commits)
   const base = { branch: request.base, commit: commits.base }
   const told = { base, components, summary: summaryOf(base, components) }
   return failing(components) ? { ...failed('tests-not-proved', NOT_PROVED), ...told } : { ok: true, ...told }
 }
 
-/** @param {any} deps @param {string[]} argv @param {string} [cwd] */
-const git = async (deps, argv, cwd = '.') => {
-  const result = await deps.commandRunner.run({ argv: ['git', ...argv], cwd })
-  return result.started && result.exitCode === 0 ? result.stdout : null
-}
-
 /** Where the pull request forks from its base, its own commit, and the files it adds or changes. @param {any} deps @param {string} branch */
 const commitsOf = async (deps, branch) => {
-  const base = (await git(deps, ['merge-base', 'HEAD', `refs/remotes/origin/${branch}`]))?.trim()
-  const head = base ? (await git(deps, ['rev-parse', '--verify', 'HEAD^{commit}']))?.trim() : null
-  const changed = head ? await git(deps, ['diff', '--name-only', '--no-renames', '--diff-filter=d', '-z', base, 'HEAD']) : null
-  return changed === null || !base || !head ? null : { base, head, changed: changed.split('\0') }
+  const fork = await forkOf(deps, branch)
+  const changed = fork === null ? null : await git(deps, ['diff', '--name-only', '--no-renames', '--diff-filter=d', '-z', fork.base, 'HEAD'])
+  return changed === null ? null : { ...fork, changed: changed.split('\0') }
 }
 
 /** @param {any} deps @param {import('../../domain/config/skraft-config.mjs').Component[]} components @param {{ base: string, head: string, changed: string[] }} commits */

@@ -1,9 +1,14 @@
-# skraft: the tests of a pull request, red on its base and green on it (#662). The plugin's
+# skraft: the tests of a pull request, red on its base and green on it, and the scenarios it
+# weakens (#662). The plugin's
 # ci-pr-tests-install command, run in a project, writes this file as
 # .github/workflows/skraft-pr-tests.yml and lists the variables below:
 #   node "<plugin>/engine/drivers/cli/ci-pr-tests-install.mjs"
 #
 # - On every pull request, skraft or not. No model is called and nothing is written on the forge.
+# - Each scenario of the .feature files the pull request changes or deletes is compared with the
+#   pull request's: a scenario removed, a Then removed or changed, a row of Examples removed or
+#   changed are listed in the run's summary for a person to judge. They do not fail the job. Only
+#   English Gherkin is read; a file in another language is named, not compared.
 # - For each component of skraft-config.json whose tests folders (paths.tests) the pull request
 #   changes, its test command (commands.test) runs on the pull request, then on the base, where
 #   the pull request forks from it, with the pull request's files of those folders. The tests
@@ -74,6 +79,11 @@ jobs:
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: '22'
+
+      - name: Compare the scenarios with the base
+        env:
+          BASE: ${{ github.base_ref }}
+        run: node "$PLUGIN/engine/drivers/cli/ci-pr-scenarios.mjs" --base "$BASE" --summary "$GITHUB_STEP_SUMMARY"
 
       # The project's own toolchain, when the pull request holds its local action.
       - name: Install the project's toolchain

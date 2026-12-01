@@ -323,6 +323,14 @@ nouveaux tests echouent sur la base cache ceux qui y passent aussi. La commande 
 deux fois par push : sur un depot prive, ce sont des minutes de runner facturees.
 :::
 
+Le meme workflow compare, avant les tests, chaque scenario des fichiers `.feature` que la pull
+request modifie ou supprime avec sa version dans la pull request. Le resume liste un scenario
+supprime, un `Then` (avec les `And` et `But` qui le suivent) supprime ou modifie, et une ligne
+d'`Examples` supprimee ou modifiee : un test qu'on fait passer en demandant moins. Rien de cela
+ne fait echouer le job ; a vous de juger si c'etait voulu. Ce que la pull request ajoute n'est
+pas liste, ni un `Given` ou un `When` qu'elle modifie. Seul le Gherkin en anglais est lu : un
+fichier avec un autre `# language:` est nomme, pas compare.
+
 ## Depannage {/* #troubleshooting */}
 
 ### Deliver attend un design {/* #freshness */}

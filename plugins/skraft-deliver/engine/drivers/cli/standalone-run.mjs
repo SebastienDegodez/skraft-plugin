@@ -11,6 +11,7 @@ import { createCiRestore } from '../../application/architecture/ci-restore.mjs'
 import { createCiRun } from '../../application/architecture/ci-run.mjs'
 import { createCiScope } from '../../application/architecture/ci-scope.mjs'
 import { createPullRequestTests } from '../../application/review/pull-request-tests.mjs'
+import { createWeakenedScenarios } from '../../application/review/weakened-scenarios.mjs'
 import { createCommentAnswer } from '../../application/decisions/comment-answer-usecase.mjs'
 import { createDraftPublication } from '../../application/publish/draft-publication-usecase.mjs'
 import { createAgentLoop } from './agent-loop.mjs'
@@ -92,6 +93,8 @@ const SIMPLE = Object.freeze({
   'ci-pr-tests': (args, deps) => createPullRequestTests(deps).check(args),
   // Its workflow, put in a project; ci-pr-tests-install.mjs alone asks it, no MCP tool offers it (#662).
   'ci-pr-tests-install': (args, deps) => createPullRequestTests(deps).install(args),
+  // The scenarios a pull request weakens; ci-pr-scenarios.mjs alone asks it, no MCP tool offers it (#662).
+  'ci-pr-scenarios': (args, deps) => createWeakenedScenarios(deps).check(args),
   'ci-keep': (args, deps) => createCiKeep(deps).keep(),
   'ci-restore': (args, deps) => createCiRestore(deps).restore(args),
   // How a CI job starts the host; ci-run.mjs alone asks it, no MCP tool offers it (#662).

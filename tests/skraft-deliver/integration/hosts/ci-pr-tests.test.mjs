@@ -96,3 +96,21 @@ test('the install command puts the workflow in a project: on every pull request,
   assert.match(shipped, /node "\$PLUGIN\/engine\/drivers\/cli\/ci-pr-tests\.mjs" --base "\$BASE" --summary "\$GITHUB_STEP_SUMMARY"\n/)
   assert.equal(run(copy, 'ci-pr-tests-install', '--check').status, 0)
 })
+
+test('the scenarios a pull request weakens are read from git on both sides and listed in the summary, without failing the job', async (t) => {
+  const FEATURE = 'Feature: Price\n  Scenario: Two items\n    When two items are priced\n    Then the price is 2\n    And the price is shown\n'
+  const copy = await pullRequest(t, { 'test/price.test.mjs': TEST(4) })
+  write(copy.work, { 'features/price.feature': FEATURE })
+  git(copy.work, 'add', '.')
+  git(copy.work, 'commit', '--quiet', '--message=scenario')
+  git(copy.work, 'push', '--quiet', 'origin', 'HEAD:main')
+  git(copy.work, 'fetch', '--quiet', 'origin')
+  write(copy.work, { 'features/price.feature': FEATURE.replace('    And the price is shown\n', '') })
+  git(copy.work, 'commit', '--quiet', '--all', '--message=weaker')
+  const summary = join(copy.root, 'summary.md')
+  const { status, stderr, outcome } = run(copy, 'ci-pr-scenarios', '--base', 'main', '--summary', summary)
+  assert.equal(status, 0, stderr)
+  assert.deepEqual([outcome.files, outcome.findings], [['features/price.feature'], [{ file: 'features/price.feature', scenario: 'Two items', change: 'then-removed', detail: 'the price is shown' }]])
+  assert.equal(readFileSync(summary, 'utf8'), outcome.summary)
+  assert.match(shipped, /node "\$PLUGIN\/engine\/drivers\/cli\/ci-pr-scenarios\.mjs" --base "\$BASE" --summary "\$GITHUB_STEP_SUMMARY"\n/)
+})

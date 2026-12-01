@@ -254,6 +254,15 @@ of a pull request could not be told from the others there. A test that does not 
 base therefore counts as a failing one, which the summary says. Measured in tests on a real
 repository and real processes; not measured yet on a runner.
 
+The same workflow runs `ci-pr-scenarios.mjs --base "$GITHUB_BASE_REF"` first. It reads, with
+`git diff --name-status --no-renames -z <fork> HEAD -- '*.feature'` and `git show`, each side of
+the `.feature` files the pull request adds, changes or deletes, and lists for each scenario of
+the base (known by its feature and its title, wherever its file goes) a scenario removed, a
+`Then` removed or changed (the `And`, `But` and `*` after a `Then`, its table rows and doc string
+included), a row of `Examples` removed or changed. It fails nothing: a person judges. A `Given` or
+a `When` changed, or anything added, is not listed. Only English Gherkin is read; a file whose
+`# language:` is another is named and not compared.
+
 ## Merged-base reads
 
 Delivery resolves the configured base branch on the configured remote, obtains its commit,
