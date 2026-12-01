@@ -5,10 +5,12 @@ import { readJson, succeeded } from '../code-host/az-cli.mjs'
  * the column of each (`Status`) and its Design field (`Design`), in pages of 100 issues that
  * `gh api graphql --paginate --slurp` prints as one array of answers. A card on a board the token
  * does not see is not listed, and an archived card is no card. An issue's Design field is the one
- * of its first card in Ready that has one.
+ * of its first card in Ready that has one. Each issue comes with the issues it is blocked by
+ * (`blockedBy`, 20 at most), of which the open ones are kept.
  * Measured with gh 2.102.0 on github.com (#662): the pages, as one array; a token without the
  * `read:project` scope fails with exit code 1 and an `INSUFFICIENT_SCOPES` error. Not measured
- * yet: the answer of a token that reads projects, and the two fields read under aliases.
+ * yet: the answer of a token that reads projects, and the two fields read under aliases. Measured
+ * too: `blockedBy { nodes { number state } }` on an issue that has none; one that has some is not.
  * Azure DevOps has no such read here: what conducts a board runs on GitHub alone.
  *
  * @typedef {import('../../application/ports/board.mjs').Board} Board
@@ -28,7 +30,7 @@ const QUERY = [
   '  repository(owner: $owner, name: $name) {',
   '    issues(first: 100, states: OPEN, after: $endCursor) {',
   '      pageInfo { hasNextPage endCursor }',
-  '      nodes { number projectItems(first: 20) { nodes { isArchived',
+  '      nodes { number blockedBy(first: 20) { nodes { number state } } projectItems(first: 20) { nodes { isArchived',
   '        status: fieldValueByName(name: "Status") { ... on ProjectV2ItemFieldSingleSelectValue { name } }',
   '        design: fieldValueByName(name: "Design") { ... on ProjectV2ItemFieldSingleSelectValue { name } } } } }',
   '    }',
@@ -71,5 +73,6 @@ const issuesOf = (pages) => {
 const cardOf = (issue) => {
   const items = (issue.projectItems?.nodes ?? []).filter((/** @type {any} */ item) => item.isArchived !== true)
   const ready = items.find((/** @type {any} */ item) => item.status?.name === 'Ready' && item.design?.name)
-  return { issue: issue.number, statuses: items.map((/** @type {any} */ item) => item.status?.name ?? ''), design: ready?.design.name ?? '' }
+  const blockedBy = (issue.blockedBy?.nodes ?? []).filter((/** @type {any} */ blocker) => blocker.state === 'OPEN').map((/** @type {any} */ blocker) => blocker.number)
+  return { issue: issue.number, statuses: items.map((/** @type {any} */ item) => item.status?.name ?? ''), design: ready?.design.name ?? '', blockedBy }
 }

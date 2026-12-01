@@ -179,6 +179,10 @@ left on the remote); `light` designs no issue with stories (`nothing`); empty or
 table; any other value blocks the card. Not measured yet: the aliased field read with a token
 that reads projects.
 
+A card that would launch waits while an issue it is blocked by (GitHub's issue dependency, read
+with the boards: `blockedBy(first: 20) { nodes { number state } }`) is still open. Measured with
+gh 2.102.0 on the fork: the field on issues that have no dependency; one that has some is not.
+
 In shadow, the conductor launches nothing, moves no card and writes nothing on the forge: the
 table above goes to the run's summary, with what was examined (open issues, how many on a board,
 how many in Ready), and a person launches by hand. A board, a branch or a card that cannot be

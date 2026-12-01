@@ -14,6 +14,7 @@ import { latestRunBranch } from './reply-route.mjs'
  * - a card's Design field changes that: `full` designs a story before it is delivered, when it has
  *   no design or a stale one; `light` designs no issue with stories, each of them delivered with a
  *   light design; `auto`, or none, keeps the rules above; any other value blocks the card;
+ * - a card that would launch waits while an issue it is blocked by is still open;
  * - a launch is held while the conductor is paused, once the day's launches of a design or a
  *   delivery reach their ceiling, or while as many runs as allowed are going; the cards in Ready
  *   take the launches left in the order of their numbers.
@@ -247,6 +248,15 @@ export const goingOf = (runs) => new Map(runs
 export const waitingOn = (cards, going) => cards.map((card) => (card.launch !== null && going.has(card.issue)
   ? { ...card, ...would('wait', `a run of #${card.issue} is queued or going: ${going.get(card.issue)}`) }
   : card))
+
+/**
+ * A card that would launch waits while an issue it is blocked by is still open.
+ * @param {Card[]} cards @param {Map<number, number[]>} blockers the issues still open each card is blocked by @returns {Card[]}
+ */
+export const unblocked = (cards, blockers) => cards.map((card) => {
+  const open = [...(blockers.get(card.issue) ?? [])].sort((one, other) => one - other)
+  return card.launch === null || open.length === 0 ? card : { ...card, ...would('wait', `it is blocked by ${open.map((issue) => `#${issue}`).join(', ')}, still open`) }
+})
 
 /** @param {Card} card @returns {Card} */
 export const launchedCard = (card) => ({ ...card, decision: 'launched' })

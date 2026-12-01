@@ -35,3 +35,14 @@ test('a Design field the conductor does not know blocks the card until a person 
   assert.deepEqual(decisions(surveyed), ['#42 blocked: its Design field is none of auto, full or light', '#43 blocked: its Design field is none of auto, full or light'])
   assert.match(surveyed.summary, /\| #42 \| designed: [^|]* \| blocked \| its Design field is none of auto, full or light \|/)
 })
+
+test('a card blocked by an issue still open waits until it is closed: only a card that would launch says so', async () => {
+  const blocked = (issue, blockedBy, design = '') => ({ issue, statuses: ['Ready'], design, blockedBy })
+  const surveyed = await conductor({ board: [blocked(42, [5, 3]), blocked(43, []), blocked(44, [5], ''), blocked(45, [5])], issues: { 42: {}, 43: {}, 44: { state: 'closed' }, 45: {} }, remote: ['deliver/issue-45'] }).survey()
+  assert.deepEqual(decisions(surveyed), [
+    '#42 wait: it is blocked by #3, #5, still open',
+    '#43 deliver: it has no design: the delivery designs it lightly -> skraft-deliver.yml issue=43',
+    '#44 nothing: nothing is left to do',
+    '#45 wait: a delivery run of #45 is on deliver/issue-45',
+  ])
+})

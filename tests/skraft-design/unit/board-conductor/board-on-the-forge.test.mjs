@@ -5,7 +5,9 @@ import { createConductor } from '../../../../plugins/skraft-design/engine/applic
 import { createBoard } from '../../../../plugins/skraft-design/engine/infrastructure/architecture/board.mjs'
 
 const card = (status, isArchived = false, design = null) => ({ isArchived, status: status === null ? null : { name: status }, design: design === null ? null : { name: design } })
-const page = (...issues) => ({ data: { repository: { issues: { pageInfo: { hasNextPage: false, endCursor: 'c' }, nodes: issues.map(([number, ...items]) => ({ number, projectItems: { nodes: items } })) } } } })
+const page = (...issues) => ({ data: { repository: { issues: { pageInfo: { hasNextPage: false, endCursor: 'c' }, nodes: issues.map(([number, ...items]) => ({ number, projectItems: { nodes: items }, blockedBy: { nodes: BLOCKERS[number] ?? [] } })) } } } })
+/** The issues each one is blocked by, as GitHub gives them. */
+const BLOCKERS = { 43: [{ number: 9, state: 'OPEN' }, { number: 8, state: 'CLOSED' }] }
 const refusedFor = (reason) => ({ ok: false, code: 'board-unreadable', reason, summary: `## skraft conductor (shadow)\n\nNothing was surveyed: ${reason}\n` })
 const UNREAD = refusedFor('GitHub did not return the boards of the open issues: the token gh uses must read projects (scope read:project).')
 
@@ -36,7 +38,7 @@ test('the boards are read from the open issues of the remote, page after page: a
   assert.deepEqual([program, ...args.slice(0, 5)], ['gh', 'api', 'graphql', '--hostname=git.acme.test', '--paginate', '--slurp'])
   assert.deepEqual([args.includes('owner=acme'), args.includes('name=shop')], [true, true])
   const query = args.find((arg) => arg.startsWith('query='))
-  for (const asked of ['states: OPEN', 'after: $endCursor', 'pageInfo { hasNextPage endCursor }', 'isArchived', 'status: fieldValueByName(name: "Status")', 'design: fieldValueByName(name: "Design")']) assert.ok(query.includes(asked), asked)
+  for (const asked of ['states: OPEN', 'after: $endCursor', 'pageInfo { hasNextPage endCursor }', 'isArchived', 'status: fieldValueByName(name: "Status")', 'design: fieldValueByName(name: "Design")', 'blockedBy(first: 20) { nodes { number state } }']) assert.ok(query.includes(asked), asked)
 })
 
 test('a card\'s Design field is read on the board where it is in Ready', async () => {
@@ -45,7 +47,7 @@ test('a card\'s Design field is read on the board where it is in Ready', async (
   const surveyed = await survey()
   assert.deepEqual(surveyed.cards.map(({ issue, decision, reason }) => `#${issue} ${decision}: ${reason}`), [
     '#42 design: its Design field is full and it has no design',
-    '#43 deliver: it has no design: the delivery designs it lightly',
+    '#43 wait: it is blocked by #9, still open',
     '#44 nothing: its Design field is light: each open story is delivered from Ready, designed lightly',
   ])
 })

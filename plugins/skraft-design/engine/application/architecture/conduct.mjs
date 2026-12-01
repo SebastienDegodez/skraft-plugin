@@ -1,4 +1,4 @@
-import { CONDUCTOR, DELIVERY_BRANCHES, LAUNCHED_WORKFLOWS, askedOf, daysOf, decided, examinedOf, failedLaunch, failedLaunches, goingOf, launchedCard, launchedOf, railed, readyCards, refusalSummary, summaryOf, unread, unreadAmong, waitingOn } from '../../domain/architecture/conduct.mjs'
+import { CONDUCTOR, DELIVERY_BRANCHES, LAUNCHED_WORKFLOWS, askedOf, daysOf, decided, examinedOf, failedLaunch, failedLaunches, goingOf, launchedCard, unblocked, launchedOf, railed, readyCards, refusalSummary, summaryOf, unread, unreadAmong, waitingOn } from '../../domain/architecture/conduct.mjs'
 import { RUN_BRANCHES } from '../../domain/architecture/reply-route.mjs'
 import { ciForge } from './ci-forge.mjs'
 import { installWorkflow } from './ci-install.mjs'
@@ -37,7 +37,8 @@ const survey = async (deps, request) => {
   if (!asked.ok) return refused('invalid-request', asked.reason)
   const read = await forgeRead(deps)
   if (!read.ok) return refused(read.code, read.reason, asked.mode)
-  const cards = railed(waitingOn(await cardsOf(deps, read.cards, read.branches), read.going), asked.rails, read.launched)
+  const blockers = new Map(read.cards.map(({ issue, blockedBy }) => [issue, blockedBy]))
+  const cards = railed(unblocked(waitingOn(await cardsOf(deps, read.cards, read.branches), read.going), blockers), asked.rails, read.launched)
   return surveyed(read.cards, asked.mode === 'act' ? await launchAll(deps, cards) : cards, asked, read.launched)
 }
 

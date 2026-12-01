@@ -279,6 +279,7 @@ chaque carte en `Ready` :
 | Une issue avec des stories, dont une sans design ou au design perime | `gh workflow run skraft-design.yml -f epic=<n>` |
 | Une issue avec des stories, toutes designees | Rien : mettez chaque story en `Ready`. |
 | Une carte dont le design ou la livraison est en cours | Attend. |
+| Une carte bloquee par une issue encore ouverte (dependance « blocked by » de GitHub) | Attend que cette issue soit fermee. |
 | Une issue avec des stories dont le run fusionne a laisse sa branche sur le depot distant | Bloque : supprimez d'abord cette branche. |
 
 Un board peut donner a ses cartes un champ a choix unique nomme `Design`, qui change ces regles :
