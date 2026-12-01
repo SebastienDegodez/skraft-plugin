@@ -10,6 +10,7 @@ import { createCiKeep } from '../../application/architecture/ci-keep.mjs'
 import { createCiRestore } from '../../application/architecture/ci-restore.mjs'
 import { createCiRun } from '../../application/architecture/ci-run.mjs'
 import { createCiScope } from '../../application/architecture/ci-scope.mjs'
+import { createPullRequestTests } from '../../application/review/pull-request-tests.mjs'
 import { createCommentAnswer } from '../../application/decisions/comment-answer-usecase.mjs'
 import { createDraftPublication } from '../../application/publish/draft-publication-usecase.mjs'
 import { createAgentLoop } from './agent-loop.mjs'
@@ -69,7 +70,7 @@ const adaptersFor = async (services) => {
   if (!config.ok) return config
   const { forge } = await chosenForge(adapters, config.config.forge)
   const { codeHost } = await forgeAdapters(adapters, config.config.forge)
-  return { ok: true, adapters: { ...adapters, agentHost: services.host, codeHost, architectureForge: createArchitectureForge({ ...adapters, codeHost, forge }),
+  return { ok: true, adapters: { ...adapters, agentHost: services.host, testLog: services.testLog, launcher: adapters.repl.launcher, codeHost, architectureForge: createArchitectureForge({ ...adapters, codeHost, forge }),
     architectureRepository: createMergedRepository({ ...adapters, base: config.config.baseBranch ?? 'main' }) } }
 }
 
@@ -87,6 +88,10 @@ const SIMPLE = Object.freeze({
   'ci-scope': (args, deps) => createCiScope(deps).scope(args),
   // The plugin's CI workflow, put in a project; ci-install.mjs alone asks it, no MCP tool offers it (#662).
   'ci-install': (args, deps) => createCiInstall(deps).install(args),
+  // A pull request's tests, run on it then on its base; ci-pr-tests.mjs alone asks it, no MCP tool offers it (#662).
+  'ci-pr-tests': (args, deps) => createPullRequestTests(deps).check(args),
+  // Its workflow, put in a project; ci-pr-tests-install.mjs alone asks it, no MCP tool offers it (#662).
+  'ci-pr-tests-install': (args, deps) => createPullRequestTests(deps).install(args),
   'ci-keep': (args, deps) => createCiKeep(deps).keep(),
   'ci-restore': (args, deps) => createCiRestore(deps).restore(args),
   // How a CI job starts the host; ci-run.mjs alone asks it, no MCP tool offers it (#662).

@@ -293,6 +293,36 @@ Les cartes en `Ready` prennent les lancements restants dans l'ordre de leurs num
 une branche, une carte ou des runs illisibles font echouer le job, et le resume dit pourquoi ;
 une variable hors limites aussi, en la nommant.
 
+### Verifier que les tests d'une pull request echouent sur sa base {/* #ci-pr-tests */}
+
+`skraft-deliver` fournit un workflow de plus, pour chaque pull request, ecrite par skraft ou non.
+Il n'appelle aucun modele et n'ecrit rien sur la forge : il lance la commande de test de chaque
+composant sur la pull request, puis sur la base d'ou part la pull request, avec les fichiers
+qu'elle ajoute ou modifie dans les dossiers de tests du composant (`paths.tests`). Les tests
+doivent passer sur la pull request et echouer sur la base.
+
+```console
+$ node "<chemin du clone>/plugins/skraft-deliver/engine/drivers/cli/ci-pr-tests-install.mjs"
+```
+
+La commande ecrit `.github/workflows/skraft-pr-tests.yml`, avec les memes `--check` et `--force`
+que `ci-install`. Elle ne demande aucun secret. Le resume du run donne un verdict par composant :
+
+| Verdict | Le job |
+| --- | --- |
+| Echoue sur la base, passe ici | Passe. |
+| Passe aussi sur la base | Echoue : aucun des tests ne montre le changement. |
+| Echoue ici | Echoue : la sortie de la commande de test est dans le journal du job. |
+| Non lance | Echoue : la commande n'a pas demarre, a ete arretee, ou a depasse 60 minutes. |
+| Aucun test modifie, non examine | Passe : la pull request ne modifie aucun fichier sous `paths.tests`, ou le composant ne nomme aucune commande de test, ou ses tests partagent un dossier avec ses sources. |
+
+:::caution[Seul le code de sortie est lu]
+La verification lit le code de sortie de la commande de test, pas ses tests un par un. Un test
+qui ne compile pas sur la base y echoue comme un test qui echoue, et une pull request dont de
+nouveaux tests echouent sur la base cache ceux qui y passent aussi. La commande de test tourne
+deux fois par push : sur un depot prive, ce sont des minutes de runner facturees.
+:::
+
 ## Depannage {/* #troubleshooting */}
 
 ### Deliver attend un design {/* #freshness */}

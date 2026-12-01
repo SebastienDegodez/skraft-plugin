@@ -27,7 +27,11 @@
   ],
   "ownedByCopy": [
     "application/architecture/delivery-run.mjs",
-    "application/delivery-start.mjs"
+    "application/delivery-start.mjs",
+    "application/review/pull-request-tests.mjs",
+    "domain/review/pull-request-tests.mjs",
+    "drivers/cli/ci-pr-tests-install.mjs",
+    "drivers/cli/ci-pr-tests.mjs"
   ],
   "ownedByBoth": [
     "application/architecture/checkpoint.mjs",

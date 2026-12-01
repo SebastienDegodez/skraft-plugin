@@ -1,0 +1,86 @@
+# skraft: the tests of a pull request, red on its base and green on it (#662). The plugin's
+# ci-pr-tests-install command, run in a project, writes this file as
+# .github/workflows/skraft-pr-tests.yml and lists the variables below:
+#   node "<plugin>/engine/drivers/cli/ci-pr-tests-install.mjs"
+#
+# - On every pull request, skraft or not. No model is called and nothing is written on the forge.
+# - For each component of skraft-config.json whose tests folders (paths.tests) the pull request
+#   changes, its test command (commands.test) runs on the pull request, then on the base, where
+#   the pull request forks from it, with the pull request's files of those folders. The tests
+#   should pass here and fail there. Only the command's exit code is read: a test that does not
+#   compile on the base fails it as a failing test does, and the summary says so.
+# - The job fails when the tests pass on the base too, fail on the pull request, or do not run;
+#   the run's summary says which component and why. A component that names no test command, or
+#   whose tests share a folder with its sources, is not examined.
+# - The test command runs twice, each time for 60 minutes at most: on a private repository, that
+#   is billed runner time on every push to a pull request.
+# - The project installs its toolchain in a local action, .github/actions/skraft-toolchain/action.yml,
+#   when it has one; the pull request's own version of it runs.
+#
+# Nothing in this file is a project's own. Do not edit it: ci-pr-tests-install --check fails on a
+# file that is not the plugin's. Take a new one with a new version of the plugin
+# (ci-pr-tests-install --force).
+#
+# Variables:
+# - SKRAFT_PLUGIN_REF: the tag, branch or commit the plugin is taken at; main by default. Pin a tag.
+# - SKRAFT_PLUGIN_REPOSITORY: the github.com repository the plugin is taken from, when it is a
+#   fork; SebastienDegodez/skraft-plugin by default.
+
+name: skraft-pr-tests
+
+on:
+  pull_request:
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash
+
+# One check per pull request: a new push cancels the one still running.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    permissions:
+      contents: read
+    steps:
+      # The whole history: the base is read where the pull request forks from it.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # Outside the workspace, so that the project's working copy holds nothing of the plugin.
+      - name: Take the plugin
+        env:
+          REPOSITORY: ${{ vars.SKRAFT_PLUGIN_REPOSITORY || 'SebastienDegodez/skraft-plugin' }}
+          REF: ${{ vars.SKRAFT_PLUGIN_REF || 'main' }}
+        run: |
+          source="$RUNNER_TEMP/skraft-plugin"
+          git init --quiet "$source"
+          git -C "$source" fetch --quiet --depth 1 "https://github.com/$REPOSITORY" "$REF"
+          git -C "$source" -c advice.detachedHead=false checkout --quiet FETCH_HEAD
+          if [ ! -f "$source/plugins/skraft-deliver/engine/drivers/cli/ci-pr-tests.mjs" ]; then
+            echo "::error::$REPOSITORY holds no skraft-deliver check of pull requests at $REF: set the variable SKRAFT_PLUGIN_REF"
+            exit 1
+          fi
+          echo "PLUGIN=$source/plugins/skraft-deliver" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '22'
+
+      # The project's own toolchain, when the pull request holds its local action.
+      - name: Install the project's toolchain
+        if: hashFiles('.github/actions/skraft-toolchain/action.yml') != ''
+        uses: ./.github/actions/skraft-toolchain
+
+      - name: Run the tests here, then on the base
+        env:
+          BASE: ${{ github.base_ref }}
+        run: node "$PLUGIN/engine/drivers/cli/ci-pr-tests.mjs" --base "$BASE" --summary "$GITHUB_STEP_SUMMARY"

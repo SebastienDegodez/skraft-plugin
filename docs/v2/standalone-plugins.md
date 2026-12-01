@@ -225,6 +225,35 @@ what each changes since it left the merged base. One that changes a context fold
 changes asks a person (`architecture-concurrent`: CONTINUE or STOP); two pull requests could
 otherwise each merge without a conflict and still change what the other designed.
 
+### The tests of a pull request
+
+The review's first stage calls no model and reads the repository alone, so it holds for every
+pull request, written by skraft or not: nothing proves that a pull request comes from skraft,
+and `.copilot-tracking` is never committed, so no journal is read. skraft-deliver ships
+`ci/skraft-pr-tests.yml`, which `ci-pr-tests-install.mjs` writes in a project, on
+`pull_request` with one run per pull request. `ci-pr-tests.mjs --base "$GITHUB_BASE_REF"`:
+
+1. reads where the pull request forks from `refs/remotes/origin/<base>` (`git merge-base`; the
+   checkout fetches the whole history) and the files it adds or changes (`git diff --name-only
+   --no-renames --diff-filter=d -z`);
+2. for each component of `skraft-config.json`, keeps the files under its `paths.tests`; a
+   component whose root is outside the repository, that names no `commands.test`, or whose tests
+   folders hold one of its sources folders (`paths.tests` absent reads as the whole root) is not
+   examined;
+3. runs each test command on the pull request, through the machine's shell, its output to the
+   job's log; the components that pass are run again on the base, checked out in a worktree under
+   `.copilot-tracking/skraft-pr-tests/base` with their changed tests (`git checkout <head> --
+   <files>`); the worktree is removed;
+4. gives each component a verdict: `proved` (fails on the base, passes here), `passes-on-base`,
+   `fails-here`, `not-run` (refused, not started, stopped, past 60 minutes), `no-tests`,
+   `not-examined`. The job fails on `passes-on-base`, `fails-here` and `not-run`.
+
+Only the exit code is read (decided 2026-12-01): a per-test verdict would need each tool's
+report, and the JUnit XML of Node's test runner (22.22.2) names no file for a test, so the tests
+of a pull request could not be told from the others there. A test that does not compile on the
+base therefore counts as a failing one, which the summary says. Measured in tests on a real
+repository and real processes; not measured yet on a runner.
+
 ## Merged-base reads
 
 Delivery resolves the configured base branch on the configured remote, obtains its commit,

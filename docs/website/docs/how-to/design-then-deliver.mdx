@@ -288,6 +288,36 @@ The cards in `Ready` take the launches left in the order of their numbers. A boa
 card or the runs that cannot be read fail the job, and the summary says why; so does a variable
 out of range, by its name.
 
+### Check that a pull request's tests fail on its base {/* #ci-pr-tests */}
+
+`skraft-deliver` ships one more workflow, for every pull request, written by skraft or not. It
+calls no model and writes nothing on the forge: it runs each component's test command on the pull
+request, then on the base the pull request forks from, with the files it adds or changes under
+the component's tests folders (`paths.tests`). The tests should pass on the pull request and fail
+on the base.
+
+```console
+$ node "<clone path>/plugins/skraft-deliver/engine/drivers/cli/ci-pr-tests-install.mjs"
+```
+
+The command writes `.github/workflows/skraft-pr-tests.yml`, with the same `--check` and `--force`
+as `ci-install`. It needs no secret. The run's summary gives a verdict per component:
+
+| Verdict | The job |
+| --- | --- |
+| Fails on the base, passes here | Passes. |
+| Passes on the base too | Fails: none of the tests shows the change. |
+| Fails here | Fails: the test command's output is in the job's log. |
+| Not run | Fails: the command did not start, was stopped, or ran past 60 minutes. |
+| No test changed, not examined | Passes: the pull request changes no file under `paths.tests`, or the component names no test command, or its tests share a folder with its sources. |
+
+:::caution[Read the exit code only]
+The check reads the test command's exit code, not its tests one by one. A test that does not
+compile on the base fails there as a failing test does, and a pull request whose new tests fail
+on the base hides those that pass there too. The test command runs twice per push: on a private
+repository, that is billed runner time.
+:::
+
 ## Troubleshooting {/* #troubleshooting */}
 
 ### Delivery waits for a design {/* #freshness */}
