@@ -91,6 +91,11 @@ test('the install command puts the conductor\'s workflow in a project, and lists
   assert.match(shipped, /\n      actions: write\n/)
   // The workflows it launches title their runs as it reads them, by the issue they were launched with.
   const launched = (plugin, file) => readFileSync(fileURLToPath(new URL(`../../../../plugins/${plugin}/ci/${file}`, import.meta.url)), 'utf8')
-  assert.match(launched('skraft-design', 'skraft-design.yml'), /\nrun-name: \$\{\{ github\.event_name == 'workflow_dispatch' && \(inputs\.epic && format\('skraft-design epic #\{0\}', inputs\.epic\) \|\| format\('skraft-design issue #\{0\}', inputs\.issue\)\) \|\| 'skraft-design' \}\}\n/)
-  assert.match(launched('skraft-deliver', 'skraft-deliver.yml'), /\nrun-name: \$\{\{ github\.event_name == 'workflow_dispatch' && format\('skraft-deliver issue #\{0\}', inputs\.issue\) \|\| 'skraft-deliver' \}\}\n/)
+  // Double-quoted: in a plain YAML value, the ` #` of `issue #{0}` would open a comment and cut the expression.
+  assert.match(launched('skraft-design', 'skraft-design.yml'), /\nrun-name: "\$\{\{ github\.event_name == 'workflow_dispatch' && \(inputs\.epic && format\('skraft-design epic #\{0\}', inputs\.epic\) \|\| format\('skraft-design issue #\{0\}', inputs\.issue\)\) \|\| 'skraft-design' \}\}"\n/)
+  assert.match(launched('skraft-deliver', 'skraft-deliver.yml'), /\nrun-name: "\$\{\{ github\.event_name == 'workflow_dispatch' && format\('skraft-deliver issue #\{0\}', inputs\.issue\) \|\| 'skraft-deliver' \}\}"\n/)
+  // No workflow the plugins ship has a plain value whose expression a ` #` would cut.
+  for (const [plugin, file] of [['skraft-design', 'skraft-design.yml'], ['skraft-design', 'skraft-conductor.yml'], ['skraft-deliver', 'skraft-deliver.yml'], ['skraft-deliver', 'skraft-pr-tests.yml'], ['skraft-deliver', 'skraft-pr-messages.yml']]) {
+    assert.deepEqual(launched(plugin, file).split('\n').filter((line) => /^\s*[\w-]+: \$\{\{.* #/.test(line)), [], file)
+  }
 })

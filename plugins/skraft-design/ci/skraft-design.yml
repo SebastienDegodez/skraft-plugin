@@ -45,7 +45,7 @@
 
 name: skraft-design
 # A run launched by hand is titled by its issue, as the conductor reads it to know a run is going.
-run-name: ${{ github.event_name == 'workflow_dispatch' && (inputs.epic && format('skraft-design epic #{0}', inputs.epic) || format('skraft-design issue #{0}', inputs.issue)) || 'skraft-design' }}
+run-name: "${{ github.event_name == 'workflow_dispatch' && (inputs.epic && format('skraft-design epic #{0}', inputs.epic) || format('skraft-design issue #{0}', inputs.issue)) || 'skraft-design' }}"
 
 on:
   workflow_dispatch:

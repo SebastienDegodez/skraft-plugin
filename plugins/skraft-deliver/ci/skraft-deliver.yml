@@ -46,7 +46,7 @@
 
 name: skraft-deliver
 # A run launched by hand is titled by its issue, as the conductor reads it to know a run is going.
-run-name: ${{ github.event_name == 'workflow_dispatch' && format('skraft-deliver issue #{0}', inputs.issue) || 'skraft-deliver' }}
+run-name: "${{ github.event_name == 'workflow_dispatch' && format('skraft-deliver issue #{0}', inputs.issue) || 'skraft-deliver' }}"
 
 on:
   workflow_dispatch:
