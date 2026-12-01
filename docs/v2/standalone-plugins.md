@@ -263,6 +263,21 @@ included), a row of `Examples` removed or changed. It fails nothing: a person ju
 a `When` changed, or anything added, is not listed. Only English Gherkin is read; a file whose
 `# language:` is another is named and not compared.
 
+The messages a merge keeps have a workflow of their own, `ci/skraft-pr-messages.yml`
+(`ci-pr-messages-install.mjs`), on `pull_request` with `edited`: an edited title must not run the
+tests' workflow, whose skipped job a required check would read as passed. `ci-pr-messages.mjs
+--pull-request <n>` reads in one paginated GraphQL call the pull request, its commits (`message`,
+`parents { totalCount }`) and the repository's merge settings. Measured with gh 2.102.0 on
+microcks-foundry: all three ways allowed, `squashMergeCommitTitle` `COMMIT_OR_PR_TITLE`,
+`squashMergeCommitMessage` `COMMIT_MESSAGES`, `mergeCommitTitle` `MERGE_MESSAGE`; so a squash
+there keeps the commit's title when the pull request has one commit, which a check of the title
+alone would miss (decided 2026-12-01: judge what the merge keeps). Kept: a squash's one message
+(title by the setting, body `PR_BODY`, `COMMIT_MESSAGES` or none); a merge commit's title when
+`PR_TITLE`; every commit but the branch's merges for a rebase or a merge commit. Each follows
+`type(scope)!: subject` with the engine's types, and a `feat` or a `fix` cites an issue in its
+title or body. Not measured yet: the workflow's own token reading the merge settings on a runner.
+The design's own pull requests, titled `[EP-001] …` on the fork, would fail it.
+
 ## Merged-base reads
 
 Delivery resolves the configured base branch on the configured remote, obtains its commit,

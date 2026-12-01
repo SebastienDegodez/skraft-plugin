@@ -1,0 +1,81 @@
+# skraft: the messages a merge keeps (#662). The plugin's ci-pr-messages-install command, run in a
+# project, writes this file as .github/workflows/skraft-pr-messages.yml and lists the variables
+# below:
+#   node "<plugin>/engine/drivers/cli/ci-pr-messages-install.mjs"
+#
+# - On every pull request, skraft or not, and again when its title or its description is edited.
+#   No model is called and nothing is written on the forge.
+# - It reads the pull request, its commits and the repository's merge settings, and judges each
+#   message the merge keeps, by every way the repository allows: a squash keeps one message,
+#   titled by the pull request, or by its commit when the repository says so and the pull request
+#   has one; a rebase or a merge commit keeps every commit. Each follows `type(scope): subject`,
+#   and a feat or a fix cites its issue (#12, GH-12 or its URL). The run's summary lists them.
+# - A message that breaks the convention fails the job.
+# - A workflow of its own: an edited title runs this check alone, never the tests, whose run a
+#   skipped job would mark passed.
+#
+# Nothing in this file is a project's own. Do not edit it: ci-pr-messages-install --check fails on
+# a file that is not the plugin's. Take a new one with a new version of the plugin
+# (ci-pr-messages-install --force).
+#
+# Variables:
+# - SKRAFT_PLUGIN_REF: the tag, branch or commit the plugin is taken at; main by default. Pin a tag.
+# - SKRAFT_PLUGIN_REPOSITORY: the github.com repository the plugin is taken from, when it is a
+#   fork; SebastienDegodez/skraft-plugin by default.
+
+name: skraft-pr-messages
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+permissions: {}
+
+defaults:
+  run:
+    shell: bash
+
+# One check per pull request: a new push or edit cancels the one still running.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  messages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      # The remote names the repository the pull request is read from.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Outside the workspace, so that the project's working copy holds nothing of the plugin.
+      - name: Take the plugin
+        env:
+          REPOSITORY: ${{ vars.SKRAFT_PLUGIN_REPOSITORY || 'SebastienDegodez/skraft-plugin' }}
+          REF: ${{ vars.SKRAFT_PLUGIN_REF || 'main' }}
+        run: |
+          source="$RUNNER_TEMP/skraft-plugin"
+          git init --quiet "$source"
+          git -C "$source" fetch --quiet --depth 1 "https://github.com/$REPOSITORY" "$REF"
+          git -C "$source" -c advice.detachedHead=false checkout --quiet FETCH_HEAD
+          if [ ! -f "$source/plugins/skraft-deliver/engine/drivers/cli/ci-pr-messages.mjs" ]; then
+            echo "::error::$REPOSITORY holds no skraft-deliver check of merge messages at $REF: set the variable SKRAFT_PLUGIN_REF"
+            exit 1
+          fi
+          echo "PLUGIN=$source/plugins/skraft-deliver" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '22'
+
+      - name: Judge the messages the merge keeps
+        env:
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: node "$PLUGIN/engine/drivers/cli/ci-pr-messages.mjs" --pull-request "$NUMBER" --summary "$GITHUB_STEP_SUMMARY"

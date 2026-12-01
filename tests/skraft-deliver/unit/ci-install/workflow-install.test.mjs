@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { inMemoryDeps } from '../support/in-memory-host.mjs'
 import { createCiInstall } from '../../../../plugins/skraft-deliver/engine/application/architecture/ci-install.mjs'
 import { createPullRequestTests } from '../../../../plugins/skraft-deliver/engine/application/review/pull-request-tests.mjs'
+import { createKeptMessages } from '../../../../plugins/skraft-deliver/engine/application/review/kept-messages.mjs'
 
 const FILE = '.github/workflows/skraft-deliver.yml'
 const SHIPPED = '# skraft-deliver in CI\nname: skraft-deliver\n'
@@ -27,4 +28,14 @@ test('the workflow that runs a pull request\'s tests on its base is installed un
   assert.deepEqual([installed.secrets, installed.variables.map(({ name }) => name)], [[], ['SKRAFT_PLUGIN_REF', 'SKRAFT_PLUGIN_REPOSITORY']])
   deps.workspace.files.set('.github/workflows/skraft-pr-tests.yml', 'changed\n')
   assert.deepEqual((({ code, reason }) => ({ code, reason }))(await pullRequestTests.install({ check: true })), { code: 'workflow-changed', reason: '.github/workflows/skraft-pr-tests.yml differs from the plugin\'s: ci-pr-tests-install --force replaces it' })
+})
+
+test('the workflow that judges the messages a merge keeps is installed under its own name, and reads no secret', async () => {
+  const shipped = { 'skraft-pr-messages.yml': '# skraft: the messages a merge keeps\nname: skraft-pr-messages\n' }
+  const deps = { ...inMemoryDeps(), ciWorkflows: { read: async (name) => shipped[name] ?? null } }
+  const installed = await createKeptMessages(deps).install()
+  assert.deepEqual({ ok: installed.ok, file: installed.file, written: installed.written }, { ok: true, file: '.github/workflows/skraft-pr-messages.yml', written: true })
+  assert.deepEqual([deps.workspace.files.get('.github/workflows/skraft-pr-messages.yml'), installed.secrets, installed.variables.map(({ name }) => name)], [shipped['skraft-pr-messages.yml'], [], ['SKRAFT_PLUGIN_REF', 'SKRAFT_PLUGIN_REPOSITORY']])
+  deps.workspace.files.set('.github/workflows/skraft-pr-messages.yml', 'changed\n')
+  assert.equal((await createKeptMessages(deps).install({ check: true })).reason, '.github/workflows/skraft-pr-messages.yml differs from the plugin\'s: ci-pr-messages-install --force replaces it')
 })

@@ -325,6 +325,21 @@ removed, a `Then` (with the `And` and `But` after it) removed or changed, and a 
 whether they were meant. What the pull request adds is not listed, nor a `Given` or a `When` it
 changes. Only English Gherkin is read: a file with another `# language:` is named, not compared.
 
+A third workflow judges the messages the merge will keep in your history, on every pull request
+and on every edit of its title or description:
+
+```console
+$ node "<clone path>/plugins/skraft-deliver/engine/drivers/cli/ci-pr-messages-install.mjs"
+```
+
+It writes `.github/workflows/skraft-pr-messages.yml` and needs no secret. It reads the pull
+request, its commits and your repository's merge settings, then judges what each allowed way of
+merging keeps: a squash keeps the pull request's title, or the commit's when the repository says
+so and the pull request has one commit; a rebase or a merge commit keeps every commit. Each kept
+message follows `type(scope): subject` (`feat`, `fix`, `test`, `refactor`, `style`, `perf`,
+`docs`, `chore`, `build`, `ci`, `revert`), and a `feat` or a `fix` cites its issue (`#12`, `GH-12`
+or its URL), in its title or its body. A message that breaks this fails the job.
+
 ## Troubleshooting {/* #troubleshooting */}
 
 ### Delivery waits for a design {/* #freshness */}

@@ -331,6 +331,22 @@ ne fait echouer le job ; a vous de juger si c'etait voulu. Ce que la pull reques
 pas liste, ni un `Given` ou un `When` qu'elle modifie. Seul le Gherkin en anglais est lu : un
 fichier avec un autre `# language:` est nomme, pas compare.
 
+Un troisieme workflow juge les messages que la fusion gardera dans votre historique, a chaque pull
+request et a chaque modification de son titre ou de sa description :
+
+```console
+$ node "<chemin du clone>/plugins/skraft-deliver/engine/drivers/cli/ci-pr-messages-install.mjs"
+```
+
+Il ecrit `.github/workflows/skraft-pr-messages.yml` et ne demande aucun secret. Il lit la pull
+request, ses commits et les reglages de fusion du depot, puis juge ce que garde chaque facon de
+fusionner autorisee : un squash garde le titre de la pull request, ou celui du commit quand le
+depot le dit et que la pull request n'a qu'un commit ; un rebase ou un commit de fusion garde
+chaque commit. Chaque message garde suit `type(portee): sujet` (`feat`, `fix`, `test`,
+`refactor`, `style`, `perf`, `docs`, `chore`, `build`, `ci`, `revert`), et un `feat` ou un `fix`
+cite son issue (`#12`, `GH-12` ou son URL), dans son titre ou son corps. Un message qui ne le
+respecte pas fait echouer le job.
+
 ## Depannage {/* #troubleshooting */}
 
 ### Deliver attend un design {/* #freshness */}

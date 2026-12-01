@@ -3,6 +3,7 @@ import { appendFile, mkdir } from 'node:fs/promises'
 import { createNodeAdapters } from '../../infrastructure/node-adapters.mjs'
 import { createArchitectureForge } from '../../infrastructure/architecture/forge.mjs'
 import { createMergedRepository } from '../../infrastructure/architecture/merged-repository.mjs'
+import { createMergeMessages } from '../../infrastructure/review/merge-messages.mjs'
 import { createDeliveryRun } from '../../application/architecture/delivery-run.mjs'
 import { checkInCi, draftInCi } from '../../application/architecture/ci-mode.mjs'
 import { createCiInstall } from '../../application/architecture/ci-install.mjs'
@@ -12,6 +13,7 @@ import { createCiRun } from '../../application/architecture/ci-run.mjs'
 import { createCiScope } from '../../application/architecture/ci-scope.mjs'
 import { createPullRequestTests } from '../../application/review/pull-request-tests.mjs'
 import { createWeakenedScenarios } from '../../application/review/weakened-scenarios.mjs'
+import { createKeptMessages } from '../../application/review/kept-messages.mjs'
 import { createCommentAnswer } from '../../application/decisions/comment-answer-usecase.mjs'
 import { createDraftPublication } from '../../application/publish/draft-publication-usecase.mjs'
 import { createAgentLoop } from './agent-loop.mjs'
@@ -72,6 +74,7 @@ const adaptersFor = async (services) => {
   const { forge } = await chosenForge(adapters, config.config.forge)
   const { codeHost } = await forgeAdapters(adapters, config.config.forge)
   return { ok: true, adapters: { ...adapters, agentHost: services.host, testLog: services.testLog, launcher: adapters.repl.launcher, codeHost, architectureForge: createArchitectureForge({ ...adapters, codeHost, forge }),
+    mergeMessages: createMergeMessages({ ...adapters, codeHost, forge }),
     architectureRepository: createMergedRepository({ ...adapters, base: config.config.baseBranch ?? 'main' }) } }
 }
 
@@ -95,6 +98,10 @@ const SIMPLE = Object.freeze({
   'ci-pr-tests-install': (args, deps) => createPullRequestTests(deps).install(args),
   // The scenarios a pull request weakens; ci-pr-scenarios.mjs alone asks it, no MCP tool offers it (#662).
   'ci-pr-scenarios': (args, deps) => createWeakenedScenarios(deps).check(args),
+  // The messages a merge keeps; ci-pr-messages.mjs alone asks it, no MCP tool offers it (#662).
+  'ci-pr-messages': (args, deps) => createKeptMessages(deps).check(args),
+  // Its workflow, put in a project; ci-pr-messages-install.mjs alone asks it, no MCP tool offers it (#662).
+  'ci-pr-messages-install': (args, deps) => createKeptMessages(deps).install(args),
   'ci-keep': (args, deps) => createCiKeep(deps).keep(),
   'ci-restore': (args, deps) => createCiRestore(deps).restore(args),
   // How a CI job starts the host; ci-run.mjs alone asks it, no MCP tool offers it (#662).

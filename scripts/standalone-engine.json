@@ -28,14 +28,19 @@
   "ownedByCopy": [
     "application/architecture/delivery-run.mjs",
     "application/delivery-start.mjs",
+    "application/review/kept-messages.mjs",
     "application/review/pull-request-base.mjs",
     "application/review/pull-request-tests.mjs",
     "application/review/weakened-scenarios.mjs",
+    "domain/review/kept-messages.mjs",
     "domain/review/pull-request-tests.mjs",
     "domain/review/weakened-scenarios.mjs",
+    "drivers/cli/ci-pr-messages-install.mjs",
+    "drivers/cli/ci-pr-messages.mjs",
     "drivers/cli/ci-pr-scenarios.mjs",
     "drivers/cli/ci-pr-tests-install.mjs",
-    "drivers/cli/ci-pr-tests.mjs"
+    "drivers/cli/ci-pr-tests.mjs",
+    "infrastructure/review/merge-messages.mjs"
   ],
   "ownedByBoth": [
     "application/architecture/checkpoint.mjs",
