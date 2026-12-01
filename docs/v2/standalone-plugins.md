@@ -172,6 +172,13 @@ branches on the remote:
 | An issue with stories | `absent` or `stale`, a merged run's branch left on the remote | Blocked: a launch is refused while that branch exists (`run-exists`); a person deletes it. |
 | An issue with stories | `absent` or `stale` | `gh workflow run skraft-design.yml -f epic=N`. |
 
+A card's single-select field `Design`, read with its column (both under GraphQL aliases, the first
+card of the issue in Ready that has one), changes them: `full` designs a story with no design or a
+stale one first (`skraft-design.yml -f issue=N`, blocked like an epic by a merged run's branch
+left on the remote); `light` designs no issue with stories (`nothing`); empty or `auto` keeps the
+table; any other value blocks the card. Not measured yet: the aliased field read with a token
+that reads projects.
+
 In shadow, the conductor launches nothing, moves no card and writes nothing on the forge: the
 table above goes to the run's summary, with what was examined (open issues, how many on a board,
 how many in Ready), and a person launches by hand. A board, a branch or a card that cannot be

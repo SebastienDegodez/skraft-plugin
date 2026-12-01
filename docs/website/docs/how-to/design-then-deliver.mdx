@@ -275,6 +275,15 @@ else starts it, neither a schedule nor a card's move. The summary of the run lis
 | A card whose design or delivery is on the way | Wait. |
 | An issue with stories whose merged run left its branch on the remote | Blocked: delete that branch first. |
 
+A board may give its cards a single-select field named `Design`, which changes those rules:
+
+| Design | A story | An issue with stories |
+| --- | --- | --- |
+| empty or `auto` | As above. | As above. |
+| `full` | Designed first (`skraft-design.yml -f issue=<n>`) when it has no design or a stale one, then delivered. | As above. |
+| `light` | As above. | Not designed: move each story to `Ready`, delivered with a light design. |
+| anything else | Blocked until a person sets one of these. | Blocked. |
+
 A launch past a guard rail is held: the card says `held` and which rail holds it. Each rail is a
 repository variable, empty for its default:
 

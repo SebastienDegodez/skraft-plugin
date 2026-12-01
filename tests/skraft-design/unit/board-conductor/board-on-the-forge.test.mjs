@@ -4,7 +4,7 @@ import { repository } from '../support/designed-repository.mjs'
 import { createConductor } from '../../../../plugins/skraft-design/engine/application/architecture/conduct.mjs'
 import { createBoard } from '../../../../plugins/skraft-design/engine/infrastructure/architecture/board.mjs'
 
-const card = (status, isArchived = false) => ({ isArchived, fieldValueByName: status === null ? null : { name: status } })
+const card = (status, isArchived = false, design = null) => ({ isArchived, status: status === null ? null : { name: status }, design: design === null ? null : { name: design } })
 const page = (...issues) => ({ data: { repository: { issues: { pageInfo: { hasNextPage: false, endCursor: 'c' }, nodes: issues.map(([number, ...items]) => ({ number, projectItems: { nodes: items } })) } } } })
 const refusedFor = (reason) => ({ ok: false, code: 'board-unreadable', reason, summary: `## skraft conductor (shadow)\n\nNothing was surveyed: ${reason}\n` })
 const UNREAD = refusedFor('GitHub did not return the boards of the open issues: the token gh uses must read projects (scope read:project).')
@@ -36,7 +36,18 @@ test('the boards are read from the open issues of the remote, page after page: a
   assert.deepEqual([program, ...args.slice(0, 5)], ['gh', 'api', 'graphql', '--hostname=git.acme.test', '--paginate', '--slurp'])
   assert.deepEqual([args.includes('owner=acme'), args.includes('name=shop')], [true, true])
   const query = args.find((arg) => arg.startsWith('query='))
-  for (const asked of ['states: OPEN', 'after: $endCursor', 'pageInfo { hasNextPage endCursor }', 'isArchived', 'fieldValueByName(name: "Status")']) assert.ok(query.includes(asked), asked)
+  for (const asked of ['states: OPEN', 'after: $endCursor', 'pageInfo { hasNextPage endCursor }', 'isArchived', 'status: fieldValueByName(name: "Status")', 'design: fieldValueByName(name: "Design")']) assert.ok(query.includes(asked), asked)
+})
+
+test('a card\'s Design field is read on the board where it is in Ready', async () => {
+  const pages = [page([42, card('Backlog', false, 'light'), card('Ready', false, 'full')], [43, card('Ready', true, 'light'), card('Ready')], [44, card('Ready', false, 'light')])]
+  const { survey } = conductor({ answer: pages, issues: { 42: {}, 43: {}, 44: { stories: [42] } } })
+  const surveyed = await survey()
+  assert.deepEqual(surveyed.cards.map(({ issue, decision, reason }) => `#${issue} ${decision}: ${reason}`), [
+    '#42 design: its Design field is full and it has no design',
+    '#43 deliver: it has no design: the delivery designs it lightly',
+    '#44 nothing: its Design field is light: each open story is delivered from Ready, designed lightly',
+  ])
 })
 
 test('boards the forge does not give are no board read: the survey is refused, with none of what gh printed', async () => {

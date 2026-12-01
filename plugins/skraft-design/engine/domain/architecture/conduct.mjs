@@ -11,6 +11,9 @@ import { latestRunBranch } from './reply-route.mjs'
  *   parent, or a delivery of it, is on the way;
  * - an issue with stories below it is designed while one of its open stories has no design or a
  *   stale one; its stories are delivered one by one, each from Ready;
+ * - a card's Design field changes that: `full` designs a story before it is delivered, when it has
+ *   no design or a stale one; `light` designs no issue with stories, each of them delivered with a
+ *   light design; `auto`, or none, keeps the rules above; any other value blocks the card;
  * - a launch is held while the conductor is paused, once the day's launches of a design or a
  *   delivery reach their ceiling, or while as many runs as allowed are going; the cards in Ready
  *   take the launches left in the order of their numbers.
@@ -103,11 +106,25 @@ const deliveryRun = (branches, issue) => branches
   .sort((one, other) => Number(one?.[2] ?? 1) - Number(other?.[2] ?? 1))
   .at(-1)?.[0] ?? null
 
-/** @param {DesignState} design @param {string[]} branches the remote's delivery branches */
-const ofStory = ({ issue, state }, branches) => {
-  const delivery = deliveryRun(branches, issue)
+/** What a card's Design field may say; empty when the card has none. */
+const CHOICES = Object.freeze(['', 'auto', 'full', 'light'])
+
+/** @param {string} left @param {number} issue */
+const leftBehind = (left, issue) => would('blocked', `a merged design run left ${left} on the remote: delete that branch to design #${issue} again`)
+
+/** A story designed before it is delivered. @param {number} issue @param {string} state absent or stale @param {string[]} branches the remote's design branches */
+const designedFirst = (issue, state, branches) => {
+  const left = latestRunBranch(branches, issue)
+  if (left !== null) return leftBehind(left, issue)
+  return would('design', `its Design field is full and ${state === 'stale' ? 'its design is stale' : 'it has no design'}`, { workflow: DESIGN_WORKFLOW, input: `issue=${issue}` })
+}
+
+/** @param {DesignState} design @param {{ design: string[], delivery: string[] }} branches @param {string} choice */
+const ofStory = ({ issue, state }, branches, choice) => {
+  const delivery = deliveryRun(branches.delivery, issue)
   if (delivery !== null) return would('wait', `a delivery run of #${issue} is on ${delivery}`)
   if (state === 'in-progress') return would('wait', ON_THE_WAY)
+  if (choice === 'full' && state !== 'designed') return designedFirst(issue, state, branches.design)
   return would('deliver', DELIVERED_ON[state], { workflow: DELIVERY_WORKFLOW, input: `issue=${issue}` })
 }
 
@@ -117,28 +134,31 @@ const toDesign = (issue, state) => (state === 'stale' ? `the design of open stor
 /**
  * A launch is refused while a run branch of the issue is on the remote, the one a merged run left
  * behind too: a person deletes it first.
- * @param {DesignState} design @param {string[]} branches the remote's design run branches
+ * @param {DesignState} design @param {string[]} branches the remote's design run branches @param {string} choice
  */
-const ofStories = ({ issue, state }, branches) => {
+const ofStories = ({ issue, state }, branches, choice) => {
   if (state === 'in-progress') return would('wait', ON_THE_WAY)
+  if (choice === 'light') return would('nothing', 'its Design field is light: each open story is delivered from Ready, designed lightly')
   if (state === 'designed') return would('nothing', 'its open stories are designed: each one is delivered from Ready')
   const left = latestRunBranch(branches, issue)
-  if (left !== null) return would('blocked', `a merged design run left ${left} on the remote: delete that branch to design #${issue} again`)
+  if (left !== null) return leftBehind(left, issue)
   return would('design', toDesign(issue, state), { workflow: DESIGN_WORKFLOW, input: `epic=${issue}` })
 }
 
-/** @param {DesignState} design @param {{ design: string[], delivery: string[] }} branches */
-const decisionOf = (design, branches) => {
+/** @param {DesignState} design @param {{ design: string[], delivery: string[] }} branches @param {string} choice */
+const decisionOf = (design, branches, choice) => {
   if (design.state === 'delivered') return would('nothing', 'nothing is left to do')
-  return design.stories.length === 0 ? ofStory(design, branches.delivery) : ofStories(design, branches.design)
+  if (!CHOICES.includes(choice)) return would('blocked', 'its Design field is none of auto, full or light')
+  return design.stories.length === 0 ? ofStory(design, branches, choice) : ofStories(design, branches.design, choice)
 }
 
 /**
  * What the conductor would do of a card in Ready.
  * @param {DesignState} design where its design stands @param {{ design: string[], delivery: string[] }} branches the remote's run branches
+ * @param {string} [choice] what the card's Design field says, empty for none
  * @returns {Card}
  */
-export const decided = (design, branches) => ({ issue: design.issue, state: design.state, design: design.reason, ...decisionOf(design, branches) })
+export const decided = (design, branches, choice = '') => ({ issue: design.issue, state: design.state, design: design.reason, ...decisionOf(design, branches, choice) })
 
 /** A card whose state could not be read. @param {number} issue @param {string} reason @returns {Card} */
 export const unread = (issue, reason) => ({ issue, state: null, design: null, ...would('unread', reason) })

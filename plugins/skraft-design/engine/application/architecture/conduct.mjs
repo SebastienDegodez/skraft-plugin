@@ -37,7 +37,7 @@ const survey = async (deps, request) => {
   if (!asked.ok) return refused('invalid-request', asked.reason)
   const read = await forgeRead(deps)
   if (!read.ok) return refused(read.code, read.reason, asked.mode)
-  const cards = railed(waitingOn(await cardsOf(deps, readyCards(read.cards), read.branches), read.going), asked.rails, read.launched)
+  const cards = railed(waitingOn(await cardsOf(deps, read.cards, read.branches), read.going), asked.rails, read.launched)
   return surveyed(read.cards, asked.mode === 'act' ? await launchAll(deps, cards) : cards, asked, read.launched)
 }
 
@@ -91,12 +91,17 @@ const runBranchesOf = async (codeHost) => {
   return delivery.ok ? { ok: true, design: design.branches, delivery: delivery.branches } : delivery
 }
 
-/** @param {any} deps @param {number[]} issues @param {{ design: string[], delivery: string[] }} branches */
-const cardsOf = async (deps, issues, branches) => {
+/**
+ * Each card in Ready, decided from where its design stands and what its Design field says.
+ * @param {any} deps @param {Array<{ issue: number, statuses: string[], design?: string }>} open the open issues on the boards
+ * @param {{ design: string[], delivery: string[] }} branches
+ */
+const cardsOf = async (deps, open, branches) => {
+  const fields = new Map(open.map(({ issue, design }) => [issue, design]))
   const cards = []
-  for (const issue of issues) {
+  for (const issue of readyCards(open)) {
     const design = await createDesignState(deps).of({ issue })
-    cards.push(design.ok ? decided(design, branches) : unread(issue, design.reason))
+    cards.push(design.ok ? decided(design, branches, fields.get(issue)) : unread(issue, design.reason))
   }
   return cards
 }
