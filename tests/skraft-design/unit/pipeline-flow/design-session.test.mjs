@@ -152,6 +152,36 @@ test('research and reviewed story architecture publish a single research comment
   assert.equal(host.codeHost.pullRequests.length, 1)
   // A design run ends on a pull request ready for review: its merge ratifies the architecture.
   assert.equal(host.codeHost.pullRequests[0].draft, false)
+  // Its title follows the commit convention, as the architecture it holds is documentation: a merge may keep it.
+  assert.equal(host.codeHost.pullRequests[0].title, 'docs: Pay by card at checkout')
+})
+
+/** The design of story 42 published, its pull-request writer's summary given. */
+const publishedTitle = async (summary) => {
+  const { host, deps, run } = session([story(42)], 'issue-42', {
+    config: { publish: { ...SETTLED_PUBLISH, pullRequest: true } },
+    files: { 'docs/adr/adr-001-example.md': '<!-- markdownlint-disable-file -->\n---\nstatus: Accepted\n---\n' },
+  })
+  await run.start({ issue: 42 })
+  host.agentRunner.behaviours.push(agent()(host), agent({ work: async ({ workspace, git, tracking }) => {
+    const [current] = JSON.parse(await tracking.read('issue-42', 'plans/architecture-pass.json')).stories
+    const brief = { version: 1, issue: current.number, forge: current.forge, repository: current.repository,
+      bodySha256: current.bodySha256, components: ['api'], criteria: [{ id: 'AC-1', components: ['api'], adrs: ['docs/adr/adr-001-example.md'] }],
+      adrs: ['docs/adr/adr-001-example.md'], documents: ['docs/architecture/context-map.md'] }
+    const path = 'docs/architecture/runs/issue-42/42-card-checkout.md'
+    await workspace.write(path, `<!-- skraft-architecture-brief:v1\n${JSON.stringify(brief)}\n-->\n\n# Checkout\n`)
+    git.change(path)
+  } })(host))
+  host.prWriters.push(prWriter({ summary }))
+  const outcome = await createRunPipeline(deps).run()
+  assert.equal(outcome.status, 'done', outcome.reason)
+  return host.codeHost.pullRequests[0].title
+}
+
+test('a summary the pull-request writer already typed is the title as it is; one its type makes too long is cut so that the whole title holds 72 characters', async () => {
+  assert.equal(await publishedTitle('docs(checkout): pay by card'), 'docs(checkout): pay by card')
+  const summary = 'Pay by card at checkout, keep the receipt and mail it to the customer'
+  assert.equal(await publishedTitle(summary), `docs: ${summary.slice(0, 65)}…`)
 })
 
 test('an epic runs separate reviewed passes of twenty stories and one remaining story', async () => {

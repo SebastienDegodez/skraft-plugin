@@ -13,12 +13,12 @@ const ADR = 'docs/adr/adr-001-mail-receipts.md'
 const adrText = '---\nstatus: Proposed\nratified_by: null\ndecision: Receipts leave the shop through the notification gateway.\n---\n\n# ADR-001: Mail receipts\n\n**Status:** Proposed\n'
 
 /** A delivery of story #42 in CI, consented to publish, whose brief waits on an unmerged design. */
-const ciSession = () => {
+const ciSession = ({ title = 'Checkout receipt' } = {}) => {
   const host = pipelineHost({ slug: 'issue-42', config: { publish: { ...SETTLED_PUBLISH, pullRequest: true } }, scenarioReviews: [null] })
   // The brief's fingerprint is a SHA-256, and the traces the agents leave are signed with the same hasher.
   host.deps.hasher = { sha256: async (text) => createHash('sha256').update(text).digest('hex'), hmacSha256: async (key, text) => createHmac('sha256', key).update(text).digest('hex') }
   const deps = { ...host.deps,
-    architectureForge: { read: async () => ({ ok: true, issue: { number: 42, title: 'Checkout receipt', body: BODY, story: true, forge: 'github', repository: 'shop/checkout' } }) },
+    architectureForge: { read: async () => ({ ok: true, issue: { number: 42, title, body: BODY, story: true, forge: 'github', repository: 'shop/checkout' } }) },
     architectureRepository: { branch: async () => ({ ok: true }), snapshot: async () => ({ ok: true, sha: 'merged-sha', paths: [], read: async () => null }),
       unmerged: async () => ({ ok: true, found: true }), concurrent: async () => ({ ok: true, branches: [] }) },
   }
@@ -61,6 +61,8 @@ test('in CI a delivery asks each question in a comment of its own: on the story 
   assert.equal(review.code, 'light-design-review', review.reason)
   assert.equal(review.draft?.on, 'pull-request', JSON.stringify(review.draft))
   assert.equal(host.codeHost.pullRequests[0].draft, true)
+  // Its title follows the commit convention, a feature citing its story: a merge may keep it.
+  assert.equal(host.codeHost.pullRequests[0].title, 'feat: Checkout receipt (#42)')
   const [onDraft] = questionComments(host.codeHost.pullRequestComments)
   assert.ok(onDraft.body.startsWith('<!-- skraft-deliver:question:v1 key=light_design_review-1 -->'), onDraft.body)
   assert.match(onIssue.body, /^\*\*Recorded answer, from maintainer:\*\* `CONTINUE`/m)
@@ -68,6 +70,17 @@ test('in CI a delivery asks each question in a comment of its own: on the story 
   assert.match(onIssue.body, /^\| `CONTINUE` \| /m)
   assert.doesNotMatch(onIssue.body, /\/skraft-answer|Reply in one comment/)
   assert.equal(host.events().find(({ type, key }) => type === 'question.answered' && key === 'design_wait-1').author, 'maintainer')
+})
+
+test('in CI the draft of a delivery is titled as a feature citing its story, the whole cut to 72 characters', async () => {
+  const title = 'Mail the receipt of a card payment to the customer once it is captured'
+  const { host, deps, run } = ciSession({ title })
+  await draftInCi(deps, await run.start({ issue: 42, mode: 'ci' }))
+  await draftInCi(deps, await createRunPipeline(deps).run())
+  await createCommentAnswer(deps).answer({ author: 'maintainer', body: '/skraft-answer continue' })
+  host.agentRunner.behaviours.push(lightDesigner({ brief: { criteria: [{ id: 'AC-1', components: ['.'], adrs: [ADR] }], adrs: [ADR] }, adrs: { [ADR]: adrText } })(host))
+  assert.equal((await draftInCi(deps, await createRunPipeline(deps).run())).code, 'light-design-review')
+  assert.equal(host.codeHost.pullRequests[0].title, `feat: ${title.slice(0, 59)}… (#42)`)
 })
 
 test('in CI each question of a delivery reads as a person reads it: the wait for a design, the light design to ratify, the scenarios and their red', async () => {

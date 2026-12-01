@@ -1,5 +1,6 @@
 import { durationText, reportTable } from './run-report.mjs'
 import { SUMMARY_LENGTH } from './pull-request-prose.mjs'
+import { PULL_REQUEST_TYPE } from './pull-request-type.mjs'
 import { cell, code, embedded, inert, oneLine, openFence } from './markdown-safety.mjs'
 import { screenshotLines } from './visuals.mjs'
 import { qaCount, qaLines, qaTable } from './qa-evidence.mjs'
@@ -140,10 +141,25 @@ const closed = (text) => {
 /** Where the tag a text ends inside starts, the text's end when it ends inside none. @param {string} text */
 const tagCutAt = (text) => /<[a-z]+$/.exec(text)?.index ?? text.length
 
-/** The summary line: the deliver-pr-writer's, else the story's title, else the slug, cut to 72 characters. @param {PullRequestFacts} facts */
+/** A summary already written as the commit convention asks: `type(scope)!: subject`. */
+const CONVENTIONAL = /^[a-z]+(?:\([^()\r\n]+\))?!?: \S/
+
+/** A line cut to a length, a mark at its end. @param {string} line @param {number} length */
+const within = (line, length) => (line.length > length ? `${line.slice(0, length - 1)}…` : line)
+
+/**
+ * The title, which a merge may keep in the project's history: the deliver-pr-writer's summary,
+ * else the story's title, else the slug, as the commit convention asks: typed by this plugin's
+ * pull requests unless the summary already is, a feature citing its story's issue, the whole cut
+ * to 72 characters.
+ * @param {PullRequestFacts} facts
+ */
 const titleOf = ({ prose, story, slug }) => {
   const line = prose === null ? story?.title || slug : inert(prose.summary)
-  return line.length > SUMMARY_LENGTH ? `${line.slice(0, SUMMARY_LENGTH - 1)}…` : line
+  if (CONVENTIONAL.test(line)) return within(line, SUMMARY_LENGTH)
+  const type = `${PULL_REQUEST_TYPE.type}: `
+  const cited = PULL_REQUEST_TYPE.citesIssue && story?.issue ? ` (#${story.issue})` : ''
+  return `${type}${within(line, SUMMARY_LENGTH - type.length - cited.length)}${cited}`
 }
 
 /** The line that links the pull request to its story, as its forge writes it; none without one. @param {PullRequestFacts} facts */

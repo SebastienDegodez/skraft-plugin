@@ -47,6 +47,7 @@
     "application/architecture/publish-research.mjs",
     "application/pipeline/design-records.mjs",
     "domain/architecture/ci-task.mjs",
+    "domain/reporting/pull-request-type.mjs",
     "drivers/cli/mcp-server.mjs",
     "drivers/cli/standalone-run.mjs",
     "drivers/cli/standalone-tools.mjs"

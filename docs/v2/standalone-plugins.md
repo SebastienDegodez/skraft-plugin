@@ -276,7 +276,12 @@ alone would miss (decided 2026-12-01: judge what the merge keeps). Kept: a squas
 `PR_TITLE`; every commit but the branch's merges for a rebase or a merge commit. Each follows
 `type(scope)!: subject` with the engine's types, and a `feat` or a `fix` cites an issue in its
 title or body. Not measured yet: the workflow's own token reading the merge settings on a runner.
-The design's own pull requests, titled `[EP-001] …` on the fork, would fail it.
+
+The engine titles its own pull requests so: the pull-request writer's summary, else the story's
+title, typed by the plugin (`docs: …` for a design, `feat: … (#<issue>)` for a delivery,
+`domain/reporting/pull-request-type.mjs`, which each plugin holds in its own version), the whole
+cut to 72 characters; a summary already typed is kept as it is. A design's pull request titled
+`[EP-001] …`, seen on the fork, broke the convention before.
 
 ## Merged-base reads
 
