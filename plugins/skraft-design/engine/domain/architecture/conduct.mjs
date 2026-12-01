@@ -15,6 +15,9 @@ import { latestRunBranch } from './reply-route.mjs'
  *   no design or a stale one; `light` designs no issue with stories, each of them delivered with a
  *   light design; `auto`, or none, keeps the rules above; any other value blocks the card;
  * - a card that would launch waits while an issue it is blocked by is still open;
+ * - one delivery at a time in a bounded context, by the contexts of a story's merged brief: a
+ *   story waits while a delivery in one of its contexts is on the way, or comes first among the
+ *   cards; a story whose brief names no context waits for none;
  * - a launch is held while the conductor is paused, once the day's launches of a design or a
  *   delivery reach their ceiling, or while as many runs as allowed are going; the cards in Ready
  *   take the launches left in the order of their numbers.
@@ -24,7 +27,7 @@ import { latestRunBranch } from './reply-route.mjs'
  * @typedef {'deliver' | 'design' | 'wait' | 'nothing' | 'blocked' | 'held' | 'unread' | 'launched' | 'launch-failed'} Decision
  * @typedef {{
  *   issue: number, state: DesignState['state'] | null, design: string | null,
- *   decision: Decision, reason: string, launch: Launch | null,
+ *   decision: Decision, reason: string, launch: Launch | null, contexts: string[],
  * }} Card design: what the design state examined; blocked: a person has to act before a launch
  *   would be accepted; held: a guard rail keeps its launch for later; unread: the card's state
  *   could not be read; launched, launch-failed: what acting on its launch did
@@ -159,10 +162,10 @@ const decisionOf = (design, branches, choice) => {
  * @param {string} [choice] what the card's Design field says, empty for none
  * @returns {Card}
  */
-export const decided = (design, branches, choice = '') => ({ issue: design.issue, state: design.state, design: design.reason, ...decisionOf(design, branches, choice) })
+export const decided = (design, branches, choice = '') => ({ issue: design.issue, state: design.state, design: design.reason, contexts: design.contexts, ...decisionOf(design, branches, choice) })
 
 /** A card whose state could not be read. @param {number} issue @param {string} reason @returns {Card} */
-export const unread = (issue, reason) => ({ issue, state: null, design: null, ...would('unread', reason) })
+export const unread = (issue, reason) => ({ issue, state: null, design: null, contexts: [], ...would('unread', reason) })
 
 /** @param {Card[]} cards */
 export const unreadAmong = (cards) => cards.filter(({ decision }) => decision === 'unread')
@@ -257,6 +260,41 @@ export const unblocked = (cards, blockers) => cards.map((card) => {
   const open = [...(blockers.get(card.issue) ?? [])].sort((one, other) => one - other)
   return card.launch === null || open.length === 0 ? card : { ...card, ...would('wait', `it is blocked by ${open.map((issue) => `#${issue}`).join(', ')}, still open`) }
 })
+
+/** The issues a delivery run is on the way for, by its branches on the remote. @param {string[]} branches the remote's delivery branches */
+export const deliveriesOn = (branches) => branches.map((branch) => DELIVERY_RUN.exec(branch)).filter((run) => run !== null).map((run) => Number(/** @type {RegExpExecArray} */ (run)[1]))
+
+/** The issues a delivery still queued or going was launched for, by its title. @param {Map<number, string>} going */
+export const deliveriesGoing = (going) => [...going].filter(([, title]) => title.startsWith(`${DELIVERY_WORKFLOW.replace('.yml', '')} `)).map(([issue]) => issue)
+
+/**
+ * The delivery a card is held by, among those on the way and the cards before it; null when its
+ * contexts are free.
+ * @param {Card} card @param {Map<string, { issue: number, first: boolean }>} taken
+ */
+const heldIn = (card, taken) => {
+  const context = card.contexts.find((name) => taken.has(name))
+  if (context === undefined) return null
+  const { issue, first } = /** @type {{ issue: number, first: boolean }} */ (taken.get(context))
+  return `a delivery of #${issue} ${first ? 'comes first' : 'is on the way'} in ${context}`
+}
+
+/**
+ * One delivery at a time in a bounded context: a card that would deliver a story waits while one
+ * of its contexts is taken, by a delivery on the way or by a card before it, which takes its own.
+ * @param {Card[]} cards in the order of their numbers @param {Map<string, number>} busy each context a delivery on the way holds, and its issue
+ * @returns {Card[]}
+ */
+export const oneByContext = (cards, busy) => {
+  const taken = new Map([...busy].map(([context, issue]) => [context, { issue, first: false }]))
+  return cards.map((card) => {
+    if (card.launch?.workflow !== DELIVERY_WORKFLOW) return card
+    const held = heldIn(card, taken)
+    if (held !== null) return { ...card, ...would('wait', held) }
+    for (const context of card.contexts) taken.set(context, { issue: card.issue, first: true })
+    return card
+  })
+}
 
 /** @param {Card} card @returns {Card} */
 export const launchedCard = (card) => ({ ...card, decision: 'launched' })

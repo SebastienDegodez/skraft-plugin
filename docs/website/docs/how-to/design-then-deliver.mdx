@@ -274,6 +274,7 @@ else starts it, neither a schedule nor a card's move. The summary of the run lis
 | An issue with stories, all designed | Nothing: move each story to `Ready`. |
 | A card whose design or delivery is on the way | Wait. |
 | A card blocked by an issue still open (GitHub's "blocked by" dependency) | Wait until that issue is closed. |
+| A story in a bounded context another delivery is on the way in, or a card with a lower number goes first in | Wait: one delivery at a time per context, by the contexts its merged brief cites (`docs/architecture/contexts/<context>/`). |
 | An issue with stories whose merged run left its branch on the remote | Blocked: delete that branch first. |
 
 A board may give its cards a single-select field named `Design`, which changes those rules:

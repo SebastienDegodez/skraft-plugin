@@ -10,7 +10,7 @@ const DEFAULT_RAILS = { paused: false, dailyLaunches: 5, runningRuns: 2 }
 test('only the cards in Ready are surveyed: a designed story would be delivered, and the summary says what was examined', async () => {
   const { survey, read } = conductor({ board: { 42: ['Ready'], 43: [''], 44: [], 45: ['In review', 'Done'] }, issues: { 42: {}, 43: {}, 44: {}, 45: {} }, merged: DESIGNED_42 })
   const surveyed = await survey()
-  assert.deepEqual({ ...surveyed, summary: null }, { ok: true, mode: 'shadow', examined: { issues: 4, onBoard: 3, ready: 1 }, rails: DEFAULT_RAILS, launched: { today: 0, running: 0 }, summary: null, cards: [{ issue: 42, state: 'designed', design: `${BRIEF_42} is merged and reads #42 as it is now`,
+  assert.deepEqual({ ...surveyed, summary: null }, { ok: true, mode: 'shadow', examined: { issues: 4, onBoard: 3, ready: 1 }, rails: DEFAULT_RAILS, launched: { today: 0, running: 0 }, summary: null, cards: [{ issue: 42, state: 'designed', design: `${BRIEF_42} is merged and reads #42 as it is now`, contexts: [],
     decision: 'deliver', reason: 'its design is merged', launch: { workflow: 'skraft-deliver.yml', input: 'issue=42' } }] })
   assert.deepEqual(read.issues, [42])
   assert.equal(surveyed.summary, [

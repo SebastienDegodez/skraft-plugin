@@ -183,6 +183,14 @@ A card that would launch waits while an issue it is blocked by (GitHub's issue d
 with the boards: `blockedBy(first: 20) { nodes { number state } }`) is still open. Measured with
 gh 2.102.0 on the fork: the field on issues that have no dependency; one that has some is not.
 
+One delivery at a time per bounded context. A story's contexts are those of the documents its
+merged brief cites (`docs/architecture/contexts/<context>/…`), which `ci-design-state` now gives
+as `contexts`. A delivery on the way (a `deliver/issue-N` branch on the remote, or a run titled
+`skraft-deliver issue #N` still going) holds the contexts of its issue's brief, the lowest issue
+named; then the cards, in the order of their numbers, each delivery taking its contexts. A story
+that would be delivered in a held context waits. A design launch holds none, nor a story whose
+brief names no context (a light design, none merged), nor a delivery whose design cannot be read.
+
 In shadow, the conductor launches nothing, moves no card and writes nothing on the forge: the
 table above goes to the run's summary, with what was examined (open issues, how many on a board,
 how many in Ready), and a person launches by hand. A board, a branch or a card that cannot be

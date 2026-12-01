@@ -1,3 +1,4 @@
+import { contextsOf } from './layout.mjs'
 import { latestRunBranch } from './reply-route.mjs'
 
 /**
@@ -11,12 +12,16 @@ import { latestRunBranch } from './reply-route.mjs'
  * - `absent`: nothing of the above.
  * An issue with stories below it is as designed as the least designed of its open stories.
  * @typedef {'delivered' | 'in-progress' | 'designed' | 'stale' | 'absent'} State
- * @typedef {{ issue: number, state: State, reason: string, branch: string | null, stories: Array<{ issue: number, state: State }> }} DesignState
- *   reason: what was examined; branch: the run branch a design in progress is on, when it has one
+ * @typedef {{ issue: number, state: State, reason: string, branch: string | null, stories: Array<{ issue: number, state: State }>, contexts: string[] }} DesignState
+ *   reason: what was examined; branch: the run branch a design in progress is on, when it has one;
+ *   contexts: the bounded contexts of a story's merged brief, by the documents it cites
  */
 
 /** @param {number} issue @param {State} state @param {string} reason @param {string | null} [branch] @returns {DesignState} */
-const told = (issue, state, reason, branch = null) => ({ issue, state, reason, branch, stories: [] })
+const told = (issue, state, reason, branch = null) => ({ issue, state, reason, branch, stories: [], contexts: [] })
+
+/** @param {any} found @param {DesignState} state @returns {DesignState} */
+const inContexts = (found, state) => ({ ...state, contexts: contextsOf(found.brief?.documents ?? []) })
 
 /** @param {number} issue */
 export const delivered = (issue) => told(issue, 'delivered', `#${issue} is closed`)
@@ -58,8 +63,8 @@ const orParents = (parents) => (parents.length === 0 ? '' : ` or of its parents 
 export const ofBrief = (issue, found, parents) => {
   if (found === null) return told(issue, 'absent', `no brief of #${issue} is merged, and no design of #${issue}${orParents(parents)} is on the way`)
   if (found.status === 'unmerged') return told(issue, 'in-progress', `a brief of #${issue} is on an architecture branch that is not merged`)
-  if (found.status === 'current') return told(issue, 'designed', `${found.path} is merged and reads #${issue} as it is now`)
-  return told(issue, 'stale', found.status === 'changed' ? `${found.path} is merged, and #${issue} was edited since` : found.reason)
+  if (found.status === 'current') return inContexts(found, told(issue, 'designed', `${found.path} is merged and reads #${issue} as it is now`))
+  return inContexts(found, told(issue, 'stale', found.status === 'changed' ? `${found.path} is merged, and #${issue} was edited since` : found.reason))
 }
 
 /** The least designed first: what one story is in, the issue above it is in. */

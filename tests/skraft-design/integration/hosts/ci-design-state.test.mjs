@@ -18,19 +18,19 @@ test('a story is being designed while the run of a parent two levels above is on
   const copy = await repository(t, { parents: { 42: 7, 7: 3 }, branches: ['design/epic-3', 'design/issue-421', 'deliver/issue-42'], pulls: { 'design/epic-3': [OPEN] } })
   const { status, stderr, outcome } = stateOf(copy, 42)
   assert.equal(status, 0, stderr)
-  assert.deepEqual(outcome, { ok: true, issue: 42, state: 'in-progress', branch: 'design/epic-3', stories: [], reason: 'the design run on design/epic-3 is on the way: its pull request #60 is open' })
+  assert.deepEqual(outcome, { ok: true, issue: 42, state: 'in-progress', branch: 'design/epic-3', contexts: [], stories: [], reason: 'the design run on design/epic-3 is on the way: its pull request #60 is open' })
 })
 
 test('an epic answers for its open stories, each one read on the forge: its own run on the remote holds them both', async (t) => {
   const copy = await repository(t, { issues: { 7: {}, 42: {}, 43: {}, 44: { state: 'closed' } }, stories: { 7: [42, 43, 44] }, parents: { 42: 7, 43: 7, 44: 7 }, branches: ['design/epic-7'] })
   const { status, stderr, outcome } = stateOf(copy, 7)
   assert.equal(status, 0, stderr)
-  assert.deepEqual(outcome, { ok: true, issue: 7, state: 'in-progress', branch: 'design/epic-7', stories: [{ issue: 42, state: 'in-progress' }, { issue: 43, state: 'in-progress' }], reason: 'open stories of #7: #42 in-progress, #43 in-progress' })
+  assert.deepEqual(outcome, { ok: true, issue: 7, state: 'in-progress', branch: 'design/epic-7', contexts: [], stories: [{ issue: 42, state: 'in-progress' }, { issue: 43, state: 'in-progress' }], reason: 'open stories of #7: #42 in-progress, #43 in-progress' })
 })
 
 test('a closed issue is delivered', async (t) => {
   const copy = await repository(t, { issues: { 42: { state: 'closed' } } })
-  assert.deepEqual(stateOf(copy, 42).outcome, { ok: true, issue: 42, state: 'delivered', branch: null, stories: [], reason: '#42 is closed' })
+  assert.deepEqual(stateOf(copy, 42).outcome, { ok: true, issue: 42, state: 'delivered', branch: null, contexts: [], stories: [], reason: '#42 is closed' })
 })
 
 test('parents the forge does not give fail the job with a fixed reason, and none of what gh printed', async (t) => {

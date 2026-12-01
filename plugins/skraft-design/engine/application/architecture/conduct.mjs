@@ -1,4 +1,4 @@
-import { CONDUCTOR, DELIVERY_BRANCHES, LAUNCHED_WORKFLOWS, askedOf, daysOf, decided, examinedOf, failedLaunch, failedLaunches, goingOf, launchedCard, unblocked, launchedOf, railed, readyCards, refusalSummary, summaryOf, unread, unreadAmong, waitingOn } from '../../domain/architecture/conduct.mjs'
+import { CONDUCTOR, DELIVERY_BRANCHES, LAUNCHED_WORKFLOWS, askedOf, daysOf, decided, examinedOf, failedLaunch, failedLaunches, goingOf, launchedCard, unblocked, oneByContext, deliveriesOn, deliveriesGoing, launchedOf, railed, readyCards, refusalSummary, summaryOf, unread, unreadAmong, waitingOn } from '../../domain/architecture/conduct.mjs'
 import { RUN_BRANCHES } from '../../domain/architecture/reply-route.mjs'
 import { ciForge } from './ci-forge.mjs'
 import { installWorkflow } from './ci-install.mjs'
@@ -38,7 +38,8 @@ const survey = async (deps, request) => {
   const read = await forgeRead(deps)
   if (!read.ok) return refused(read.code, read.reason, asked.mode)
   const blockers = new Map(read.cards.map(({ issue, blockedBy }) => [issue, blockedBy]))
-  const cards = railed(unblocked(waitingOn(await cardsOf(deps, read.cards, read.branches), read.going), blockers), asked.rails, read.launched)
+  const waiting = unblocked(waitingOn(await cardsOf(deps, read.cards, read.branches), read.going), blockers)
+  const cards = railed(oneByContext(waiting, await busyOf(deps, read)), asked.rails, read.launched)
   return surveyed(read.cards, asked.mode === 'act' ? await launchAll(deps, cards) : cards, asked, read.launched)
 }
 
@@ -90,6 +91,22 @@ const runBranchesOf = async (codeHost) => {
   if (!design.ok) return design
   const delivery = await codeHost.remoteBranches(DELIVERY_BRANCHES)
   return delivery.ok ? { ok: true, design: design.branches, delivery: delivery.branches } : delivery
+}
+
+/**
+ * The bounded contexts the deliveries on the way hold, on their branches or as runs still going,
+ * each by the lowest issue: those of its merged brief. A delivery whose design cannot be read
+ * holds none.
+ * @param {any} deps @param {{ branches: { delivery: string[] }, going: Map<number, string> }} read
+ */
+const busyOf = async (deps, { branches, going }) => {
+  const issues = [...new Set([...deliveriesOn(branches.delivery), ...deliveriesGoing(going)])].sort((one, other) => one - other)
+  const busy = new Map()
+  for (const issue of issues) {
+    const design = await createDesignState(deps).of({ issue })
+    for (const context of design.ok ? design.contexts : []) if (!busy.has(context)) busy.set(context, issue)
+  }
+  return busy
 }
 
 /**
