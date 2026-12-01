@@ -5,6 +5,7 @@ import { createArchitectureForge } from '../../infrastructure/architecture/forge
 import { createMergedRepository } from '../../infrastructure/architecture/merged-repository.mjs'
 import { createIssueHierarchy } from '../../infrastructure/architecture/issue-hierarchy.mjs'
 import { createBoard } from '../../infrastructure/architecture/board.mjs'
+import { createWorkflowRuns } from '../../infrastructure/architecture/workflow-runs.mjs'
 import { createDesignRun } from '../../application/architecture/design-run.mjs'
 import { createAgentLoop } from './agent-loop.mjs'
 import { createObserve } from '../../application/pipeline/observe-usecase.mjs'
@@ -74,6 +75,7 @@ const adaptersFor = async (services) => {
   return { ok: true, adapters: { ...adapters, agentHost: services.host, codeHost, architectureForge: createArchitectureForge({ ...adapters, codeHost, forge }),
     issueHierarchy: createIssueHierarchy({ ...adapters, codeHost, forge }),
     board: createBoard({ ...adapters, codeHost, forge }),
+    workflowRuns: createWorkflowRuns({ ...adapters, codeHost }),
     architectureRepository: createMergedRepository({ ...adapters, base: mergedBase(codeHost, config.config) }) } }
 }
 
@@ -109,7 +111,7 @@ const SIMPLE = Object.freeze({
   // Where the design of an issue stands; ci-design-state.mjs alone asks it, no MCP tool offers it (#662).
   'ci-design-state': (args, deps) => createDesignState(deps).of(args),
   // What the conductor would do of each card in Ready; ci-conduct.mjs alone asks it, no MCP tool offers it (#662).
-  'ci-conduct': (args, deps) => createConductor(deps).survey(),
+  'ci-conduct': (args, deps) => createConductor(deps).survey(args),
   // The conductor's workflow, put in a project; ci-conduct-install.mjs alone asks it, no MCP tool offers it (#662).
   'ci-conduct-install': (args, deps) => createConductor(deps).install(args),
   precheck: (args, deps) => createPrecheck(deps).precheck(),

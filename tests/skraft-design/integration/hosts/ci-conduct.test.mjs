@@ -17,22 +17,27 @@ const run = ({ work, env }, command, ...args) => {
 }
 
 const OPEN = { number: 60, url: 'https://github.com/acme/shop/pull/60', state: 'OPEN', body: '' }
+/** Now, as GitHub writes when a run was created. */
+const today = () => new Date().toISOString().replace(/\.\d+Z$/, 'Z')
+/** The options the workflow passes, each repository variable empty when the project sets none. */
+const RAILS = ['--paused', '', '--daily-launches', '', '--running-runs', '']
 
 test('the survey reads the boards, the remote and the forge, and appends what it would do to the job\'s summary: here it waits for the design on the way', async (t) => {
   const copy = await repository(t, {
     issues: { 7: {}, 42: {}, 43: {} }, stories: { 7: [42, 43] }, parents: { 42: 7, 43: 7 },
     board: { 7: ['Ready'], 42: ['Backlog', 'Ready'], 43: ['Backlog'] }, branches: ['design/epic-7'], pulls: { 'design/epic-7': [OPEN] },
+    runs: { 'skraft-design.yml': [{ created_at: today(), status: 'in_progress' }] },
   })
   const summary = join(copy.root, 'summary.md')
-  const { status, stderr, outcome } = run(copy, 'ci-conduct', '--summary', summary)
+  const { status, stderr, outcome } = run(copy, 'ci-conduct', '--summary', summary, ...RAILS.with(3, '3'))
   assert.equal(status, 0, stderr)
-  assert.deepEqual([outcome.ok, outcome.examined], [true, { issues: 3, onBoard: 3, ready: 2 }])
+  assert.deepEqual([outcome.ok, outcome.examined, outcome.rails, outcome.launched], [true, { issues: 3, onBoard: 3, ready: 2 }, { paused: false, dailyLaunches: 3, runningRuns: 2 }, { today: 1, running: 1 }])
   assert.deepEqual(outcome.cards.map(({ issue, state, decision, reason, launch }) => ({ issue, state, decision, reason, launch })), [
     { issue: 7, state: 'in-progress', decision: 'wait', reason: 'its design is on the way', launch: null },
     { issue: 42, state: 'in-progress', decision: 'wait', reason: 'its design is on the way', launch: null },
   ])
   assert.equal(readFileSync(summary, 'utf8'), outcome.summary)
-  assert.match(outcome.summary, /^## skraft conductor \(shadow\)\n\nNothing was launched or moved: this is what the conductor would do\.\n\nExamined: 3 open issues, 3 on a board, 2 in Ready\.\n/)
+  assert.match(outcome.summary, /^## skraft conductor \(shadow\)\n\nNothing was launched or moved: this is what the conductor would do\.\n\nExamined: 3 open issues, 3 on a board, 2 in Ready\.\nLaunches: 1 today, 3 at most a day; 1 running, 2 at most at once\.\n/)
   assert.match(outcome.summary, /\n\| #42 \| in-progress: the design run on design\/epic-7 is on the way: its pull request #60 is open \| wait \| its design is on the way \|\n$/)
 })
 
@@ -44,6 +49,14 @@ test('boards the forge does not give fail the job; the summary says why, with no
   assert.deepEqual([outcome.ok, outcome.code, outcome.reason], [false, 'board-unreadable', 'GitHub did not return the boards of the open issues: the token gh uses must read projects (scope read:project).'])
   assert.equal(readFileSync(summary, 'utf8'), `## skraft conductor (shadow)\n\nNothing was surveyed: ${outcome.reason}\n`)
   assert.doesNotMatch(`${stdout}${stderr}`, /SECRET-STDERR/)
+})
+
+test('a guard rail the repository sets wrong fails the job before the forge is asked, and the summary names the variable', async (t) => {
+  const copy = await repository(t, { board: null })
+  const summary = join(copy.root, 'summary.md')
+  const { status, outcome } = run(copy, 'ci-conduct', '--summary', summary, ...RAILS.with(1, 'yes'))
+  assert.deepEqual([status, outcome.code, outcome.reason], [1, 'invalid-request', 'SKRAFT_CONDUCTOR_PAUSED is true, false or empty.'])
+  assert.equal(readFileSync(summary, 'utf8'), '## skraft conductor (shadow)\n\nNothing was surveyed: SKRAFT_CONDUCTOR_PAUSED is true, false or empty.\n')
 })
 
 const names = (settings) => settings.map(({ name }) => name).sort()
@@ -64,5 +77,8 @@ test('the install command puts the conductor\'s workflow in a project, and lists
   // Only a person starts it: no schedule, no other trigger.
   assert.match(shipped, /\non:\n  workflow_dispatch:\n\n/)
   assert.doesNotMatch(shipped, /^\s*(schedule|cron):/m)
-  assert.match(shipped, /node "\$PLUGIN\/engine\/drivers\/cli\/ci-conduct\.mjs" --summary "\$GITHUB_STEP_SUMMARY"/)
+  assert.match(shipped, /node "\$PLUGIN\/engine\/drivers\/cli\/ci-conduct\.mjs" --summary "\$GITHUB_STEP_SUMMARY" --paused "\$PAUSED" --daily-launches "\$DAILY_LAUNCHES" --running-runs "\$RUNNING_RUNS"\n/)
+  for (const [option, variable] of [['PAUSED', 'SKRAFT_CONDUCTOR_PAUSED'], ['DAILY_LAUNCHES', 'SKRAFT_CONDUCTOR_DAILY_LAUNCHES'], ['RUNNING_RUNS', 'SKRAFT_CONDUCTOR_RUNNING_RUNS']]) assert.match(shipped, new RegExp(`\\n          ${option}: \\$\\{\\{ vars\\.${variable} \\}\\}\\n`))
+  // The runs of the workflows it would launch are read with the workflow's own token too.
+  assert.match(shipped, /\n      actions: read\n/)
 })

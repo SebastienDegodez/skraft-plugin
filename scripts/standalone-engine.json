@@ -13,6 +13,7 @@
     "application/architecture/story-briefs.mjs",
     "application/ports/board.mjs",
     "application/ports/issue-hierarchy.mjs",
+    "application/ports/workflow-runs.mjs",
     "domain/architecture/conduct.mjs",
     "domain/architecture/design-state.mjs",
     "domain/architecture/glossary.mjs",
@@ -21,7 +22,8 @@
     "drivers/cli/ci-conduct.mjs",
     "drivers/cli/ci-design-state.mjs",
     "infrastructure/architecture/board.mjs",
-    "infrastructure/architecture/issue-hierarchy.mjs"
+    "infrastructure/architecture/issue-hierarchy.mjs",
+    "infrastructure/architecture/workflow-runs.mjs"
   ],
   "ownedByCopy": [
     "application/architecture/delivery-run.mjs",

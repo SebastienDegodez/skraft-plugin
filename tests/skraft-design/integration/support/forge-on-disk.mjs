@@ -6,7 +6,8 @@ import { delimiter, dirname, join } from 'node:path'
 import { tmpdir } from 'node:os'
 
 // gh stands for the forge, which no test reaches: a script that answers from gh-state.json, and
-// refuses a parents or a boards query that is not asked for the repository of the remote.
+// refuses a parents, a boards or a runs query that is not asked for the repository of the remote.
+// A workflow with no runs given is one the repository does not hold: GitHub answers 404.
 // git is real, its remote a bare repository on disk.
 const FAKE_GH = [
   "import { readFileSync } from 'node:fs'",
@@ -24,6 +25,8 @@ const FAKE_GH = [
   "if (args[0] === 'pr' && args[1] === 'list') said(JSON.stringify(state.pulls[given('--head')] ?? []))",
   "if (args[1] === 'graphql' && state.parents !== null && args.includes('--hostname=github.com') && given('query').includes('parent { number') && given('owner') === 'acme' && given('name') === 'shop') said(JSON.stringify({ data: { repository: { issue: { number: Number(given('number')), parent: parentsOf(given('number')) } } } }))",
   "if (args[1] === 'graphql' && state.board !== null && args.includes('--hostname=github.com') && args.includes('--paginate') && args.includes('--slurp') && given('query').includes('projectItems') && given('owner') === 'acme' && given('name') === 'shop') said(JSON.stringify([{ data: { repository: { issues: { nodes: Object.entries(state.board).map(([number, statuses]) => ({ number: Number(number), projectItems: { nodes: statuses.map((name) => ({ isArchived: false, fieldValueByName: { name } })) } })) } } } }]))",
+  "const runs = /^repos\\/acme\\/shop\\/actions\\/workflows\\/([a-z-]+\\.yml)\\/runs\\?per_page=100&created=>=\\d{4}-\\d{2}-\\d{2}$/.exec(route)",
+  "if (runs !== null && args.includes('--hostname=github.com') && args.includes('--paginate') && args.includes('--slurp')) { if (state.runs[runs[1]] === undefined) { process.stdout.write(JSON.stringify([{ message: 'Not Found', status: '404' }])); process.exit(1) } said(JSON.stringify([{ total_count: state.runs[runs[1]].length, workflow_runs: state.runs[runs[1]] }])) }",
   "if (route.endsWith('/sub_issues?per_page=100')) said(JSON.stringify([(state.stories[route.split('/').at(-2)] ?? []).map((number) => ({ number }))]))",
   "if (state.issues[route.split('/').at(-1)] !== undefined) said(JSON.stringify({ number: Number(route.split('/').at(-1)), title: 'A story', state: 'open', html_url: 'https://github.com/acme/shop/issues/1', labels: [], ...state.issues[route.split('/').at(-1)] }))",
   "process.stderr.write('SECRET-STDERR\\n')",
@@ -42,10 +45,10 @@ const where = (program) => dirname(spawnSync(process.platform === 'win32' ? 'whe
  * A working copy whose origin names github.com/acme/shop and pushes to a bare repository on disk
  * holding those branches; a gh that answers for the forge (issues by number, stories and parents
  * by issue, pull requests by head, the columns of each open issue on the boards; null for parents
- * or boards the forge does not give). The merged base is not read here: its fetch would leave
+ * or boards the forge does not give; the runs of each workflow the repository holds). The merged base is not read here: its fetch would leave
  * the disk, and a design on the way is seen before it.
  */
-export const repository = async (t, { branches = [], issues = { 42: {} }, stories = {}, parents = {}, pulls = {}, board = {} } = {}) => {
+export const repository = async (t, { branches = [], issues = { 42: {} }, stories = {}, parents = {}, pulls = {}, board = {}, runs = {} } = {}) => {
   const root = await realpath(await mkdtemp(join(tmpdir(), 'skraft design state ')))
   t.after(() => rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }))
   const [work, bare, bin] = ['work', 'remote.git', 'bin'].map((name) => join(root, name))
@@ -57,7 +60,7 @@ export const repository = async (t, { branches = [], issues = { 42: {} }, storie
   git(work, 'commit', '--quiet', '--allow-empty', '--message=start')
   for (const branch of branches) git(work, 'push', '--quiet', 'origin', `HEAD:refs/heads/${branch}`)
   writeFileSync(join(bin, 'gh.mjs'), FAKE_GH)
-  writeFileSync(join(bin, 'gh-state.json'), JSON.stringify({ issues: Object.fromEntries(Object.entries(issues).map(([number, issue]) => [number, { body: 'Acceptance criteria.', ...issue }])), stories, parents, pulls, board }))
+  writeFileSync(join(bin, 'gh-state.json'), JSON.stringify({ issues: Object.fromEntries(Object.entries(issues).map(([number, issue]) => [number, { body: 'Acceptance criteria.', ...issue }])), stories, parents, pulls, board, runs }))
   writeFileSync(join(bin, 'gh.cmd'), `@"${process.execPath}" "%~dp0gh.mjs" %*\r\n`)
   writeFileSync(join(bin, 'gh'), `#!/bin/sh\nexec "${process.execPath}" "${join(bin, 'gh.mjs')}" "$@"\n`)
   chmodSync(join(bin, 'gh'), 0o755)

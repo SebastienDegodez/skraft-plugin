@@ -280,7 +280,18 @@ chaque carte en `Ready` :
 | Une carte dont le design ou la livraison est en cours | Attend. |
 | Une issue avec des stories dont le run fusionne a laisse sa branche sur le depot distant | Bloque : supprimez d'abord cette branche. |
 
-Un board, une branche ou une carte illisible fait echouer le job, et le resume dit pourquoi.
+Un lancement au-dela d'un garde-fou est retenu : la carte indique `held` et le garde-fou qui la
+retient. Chaque garde-fou est une variable du depot, vide pour sa valeur par defaut :
+
+| Variable du depot | Defaut | Ce qu'elle choisit |
+| --- | --- | --- |
+| `SKRAFT_CONDUCTOR_PAUSED` | `false` | `true` : rien ne serait lance ; le resume dit quand meme ce que ferait chaque carte. |
+| `SKRAFT_CONDUCTOR_DAILY_LAUNCHES` | `5` | Les designs et livraisons demarres dans la journee (UTC), quel que soit qui les demarre, de 1 a 100. |
+| `SKRAFT_CONDUCTOR_RUNNING_RUNS` | `2` | Les designs et livraisons en cours en meme temps, de 1 a 100. |
+
+Les cartes en `Ready` prennent les lancements restants dans l'ordre de leurs numeros. Un board,
+une branche, une carte ou des runs illisibles font echouer le job, et le resume dit pourquoi ;
+une variable hors limites aussi, en la nommant.
 
 ## Depannage {/* #troubleshooting */}
 

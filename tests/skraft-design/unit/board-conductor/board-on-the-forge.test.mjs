@@ -22,7 +22,8 @@ const conductor = ({ answer, failing = false, forge = 'github', where = { host: 
     return { started: true, exitCode: failing ? 1 : 0, stdout: typeof answer === 'string' ? answer : JSON.stringify(answer), stderr: failing ? 'gh: SECRET' : '' }
   } }
   const board = createBoard({ commandRunner, codeHost: { repository: async () => where }, forge })
-  return { calls, survey: () => createConductor({ ...deps, board }).survey() }
+  const workflowRuns = { since: async () => ({ ok: true, runs: [] }) }
+  return { calls, survey: () => createConductor({ ...deps, board, workflowRuns, clock: { now: () => new Date('2026-12-01T09:00:00Z') } }).survey() }
 }
 
 test('the boards are read from the open issues of the remote, page after page: an archived card is no card, a card in no column is on a board', async () => {

@@ -10,7 +10,10 @@
 #   -f issue=<n>` for a story, nothing while a design or a delivery of it is on the way.
 # - Shadow: nothing is launched, no card is moved, nothing is written on the forge. No model is
 #   called. Read the summaries, then launch by hand what you agree with.
-# - A board, a branch or a card that cannot be read fails the job, and the summary says why.
+# - Guard rails, in repository variables: a pause, a ceiling of designs and deliveries started in
+#   a day, and of runs going at once, whoever started them. A launch past them is held, and the
+#   summary says which rail holds it.
+# - A board, a branch, a card or the runs that cannot be read fail the job, and the summary says why.
 # - Nothing else starts it: no schedule, no event. Each run takes about a minute of a runner.
 #
 # Nothing in this file is a project's own. Do not edit it: ci-conduct-install --check fails on a
@@ -22,6 +25,10 @@
 #   repository's issues and pull requests (a classic token: read:project, and repo for a private
 #   repository). The workflow's own token reads no board.
 # Variables:
+# - SKRAFT_CONDUCTOR_PAUSED: true for the conductor to launch nothing; it still says what it would.
+# - SKRAFT_CONDUCTOR_DAILY_LAUNCHES: designs and deliveries started in a day (UTC), from 1 to 100; 5
+#   by default.
+# - SKRAFT_CONDUCTOR_RUNNING_RUNS: designs and deliveries going at once, from 1 to 100; 2 by default.
 # - SKRAFT_PLUGIN_REF: the tag, branch or commit the plugin is taken at; main by default. Pin a tag.
 # - SKRAFT_PLUGIN_REPOSITORY: the github.com repository the plugin is taken from, when it is a
 #   fork; SebastienDegodez/skraft-plugin by default.
@@ -47,6 +54,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
+      actions: read
       contents: read
       issues: read
       pull-requests: read
@@ -78,4 +86,8 @@ jobs:
           node-version: '22'
 
       - name: Survey the cards in Ready
-        run: node "$PLUGIN/engine/drivers/cli/ci-conduct.mjs" --summary "$GITHUB_STEP_SUMMARY"
+        env:
+          PAUSED: ${{ vars.SKRAFT_CONDUCTOR_PAUSED }}
+          DAILY_LAUNCHES: ${{ vars.SKRAFT_CONDUCTOR_DAILY_LAUNCHES }}
+          RUNNING_RUNS: ${{ vars.SKRAFT_CONDUCTOR_RUNNING_RUNS }}
+        run: node "$PLUGIN/engine/drivers/cli/ci-conduct.mjs" --summary "$GITHUB_STEP_SUMMARY" --paused "$PAUSED" --daily-launches "$DAILY_LAUNCHES" --running-runs "$RUNNING_RUNS"

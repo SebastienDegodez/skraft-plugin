@@ -1,42 +1,16 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { brief, markdown, repository } from '../support/designed-repository.mjs'
-import { createConductor } from '../../../../plugins/skraft-design/engine/application/architecture/conduct.mjs'
+import { brief, markdown } from '../support/designed-repository.mjs'
+import { BRIEF_42, DESIGNED_42, conductor, refusedFor, would } from '../support/board-conductor.mjs'
 
-const BRIEF_42 = 'docs/architecture/runs/epic-7/42-check-out.md'
-const DESIGNED_42 = { [BRIEF_42]: markdown(brief(42)) }
 const OPEN_PULL = { number: 51, head: 'design/epic-7', state: 'open' }
 const MERGED_PULL = { number: 51, head: 'design/epic-7', state: 'merged' }
-
-/**
- * A board over a repository (see designed-repository.mjs). board: each open issue's columns, by
- * number, an issue on no board having none and a card in no column an empty one; or the cards as the forge lists them; or a text, the
- * reason it cannot be read.
- */
-const conductor = ({ board = { 42: ['Ready'] }, ...given } = {}) => {
-  const { deps, codeHost, read } = repository(given)
-  const asked = { board: 0 }
-  const cards = async () => {
-    asked.board += 1
-    if (typeof board === 'string') return { ok: false, reason: board }
-    return { ok: true, cards: Array.isArray(board) ? board : Object.entries(board).map(([issue, statuses]) => ({ issue: Number(issue), statuses })) }
-  }
-  return { codeHost, read, asked, survey: () => createConductor({ ...deps, board: { cards } }).survey() }
-}
-
-/** What the conductor would do of one card. @param {any} surveyed @param {number} issue */
-/** A survey that could not be made: the job's summary says why. */
-const refusedFor = (code, reason) => ({ ok: false, code, reason, summary: `## skraft conductor (shadow)\n\nNothing was surveyed: ${reason}\n` })
-
-const would = (surveyed, issue) => {
-  const { state, decision, reason, launch } = surveyed.cards.find((card) => card.issue === issue)
-  return { state, decision, reason, launch }
-}
+const DEFAULT_RAILS = { paused: false, dailyLaunches: 5, runningRuns: 2 }
 
 test('only the cards in Ready are surveyed: a designed story would be delivered, and the summary says what was examined', async () => {
   const { survey, read } = conductor({ board: { 42: ['Ready'], 43: [''], 44: [], 45: ['In review', 'Done'] }, issues: { 42: {}, 43: {}, 44: {}, 45: {} }, merged: DESIGNED_42 })
   const surveyed = await survey()
-  assert.deepEqual({ ...surveyed, summary: null }, { ok: true, examined: { issues: 4, onBoard: 3, ready: 1 }, summary: null, cards: [{ issue: 42, state: 'designed', design: `${BRIEF_42} is merged and reads #42 as it is now`,
+  assert.deepEqual({ ...surveyed, summary: null }, { ok: true, examined: { issues: 4, onBoard: 3, ready: 1 }, rails: DEFAULT_RAILS, launched: { today: 0, running: 0 }, summary: null, cards: [{ issue: 42, state: 'designed', design: `${BRIEF_42} is merged and reads #42 as it is now`,
     decision: 'deliver', reason: 'its design is merged', launch: { workflow: 'skraft-deliver.yml', input: 'issue=42' } }] })
   assert.deepEqual(read.issues, [42])
   assert.equal(surveyed.summary, [
@@ -45,6 +19,7 @@ test('only the cards in Ready are surveyed: a designed story would be delivered,
     'Nothing was launched or moved: this is what the conductor would do.',
     '',
     'Examined: 4 open issues, 3 on a board, 1 in Ready.',
+    'Launches: 0 today, 5 at most a day; 0 running, 2 at most at once.',
     '',
     '| Card | Design | Would | Why |',
     '| --- | --- | --- | --- |',
@@ -76,7 +51,7 @@ test('nothing is left to do of a closed card', async () => {
   const { survey } = conductor({ issues: { 42: { state: 'closed' } }, remote: ['deliver/issue-42'] })
   const surveyed = await survey()
   assert.deepEqual(would(surveyed, 42), { state: 'delivered', decision: 'nothing', reason: 'nothing is left to do', launch: null })
-  assert.match(surveyed.summary, /Examined: 1 open issue, 1 on a board, 1 in Ready\.\n\n[^]*\| #42 \| delivered: #42 is closed \| nothing \| nothing is left to do \|\n$/)
+  assert.match(surveyed.summary, /Examined: 1 open issue, 1 on a board, 1 in Ready\.\nLaunches: 0 today, 5 at most a day; 0 running, 2 at most at once\.\n\n[^]*\| #42 \| delivered: #42 is closed \| nothing \| nothing is left to do \|\n$/)
 })
 
 const EPIC = { 7: { stories: [42, 43] }, 42: {}, 43: {} }
@@ -105,8 +80,8 @@ test('an epic to design again is blocked by the branch its merged run left on th
 test('a board with no card in Ready is surveyed, and the summary says so', async () => {
   const { survey, read } = conductor({ board: { 42: ['Backlog'], 43: [] } })
   const surveyed = await survey()
-  assert.deepEqual({ ...surveyed, summary: null }, { ok: true, examined: { issues: 2, onBoard: 1, ready: 0 }, cards: [], summary: null })
-  assert.equal(surveyed.summary, '## skraft conductor (shadow)\n\nNothing was launched or moved: this is what the conductor would do.\n\nExamined: 2 open issues, 1 on a board, 0 in Ready.\n')
+  assert.deepEqual({ ...surveyed, summary: null }, { ok: true, examined: { issues: 2, onBoard: 1, ready: 0 }, rails: DEFAULT_RAILS, launched: { today: 0, running: 0 }, cards: [], summary: null })
+  assert.equal(surveyed.summary, '## skraft conductor (shadow)\n\nNothing was launched or moved: this is what the conductor would do.\n\nExamined: 2 open issues, 1 on a board, 0 in Ready.\nLaunches: 0 today, 5 at most a day; 0 running, 2 at most at once.\n')
   assert.deepEqual(read.issues, [])
 })
 

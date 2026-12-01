@@ -275,7 +275,18 @@ else starts it, neither a schedule nor a card's move. The summary of the run lis
 | A card whose design or delivery is on the way | Wait. |
 | An issue with stories whose merged run left its branch on the remote | Blocked: delete that branch first. |
 
-A board, a branch or a card that cannot be read fails the job, and the summary says why.
+A launch past a guard rail is held: the card says `held` and which rail holds it. Each rail is a
+repository variable, empty for its default:
+
+| Repository variable | Default | What it chooses |
+| --- | --- | --- |
+| `SKRAFT_CONDUCTOR_PAUSED` | `false` | `true`: nothing would be launched; the summary still says what each card would do. |
+| `SKRAFT_CONDUCTOR_DAILY_LAUNCHES` | `5` | The designs and deliveries started in a day (UTC), whoever starts them, from 1 to 100. |
+| `SKRAFT_CONDUCTOR_RUNNING_RUNS` | `2` | The designs and deliveries going at once, from 1 to 100. |
+
+The cards in `Ready` take the launches left in the order of their numbers. A board, a branch, a
+card or the runs that cannot be read fail the job, and the summary says why; so does a variable
+out of range, by its name.
 
 ## Troubleshooting {/* #troubleshooting */}
 

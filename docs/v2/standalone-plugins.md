@@ -176,7 +176,24 @@ In shadow, the conductor launches nothing, moves no card and writes nothing on t
 table above goes to the run's summary, with what was examined (open issues, how many on a board,
 how many in Ready), and a person launches by hand. A board, a branch or a card that cannot be
 read fails the job, and the summary says why; the cards that were read are still listed. Acting
-on a decision, the kill switch and the daily ceiling are not built yet.
+on a decision is not built yet.
+
+Guard rails hold a launch past them; the card says `held` and which rail holds it. Each one is a
+repository variable the workflow passes to `ci-conduct.mjs`, empty for its default; a value out
+of range fails the job, the summary naming the variable and not repeating the value.
+
+| Variable | Default | Holds a launch |
+| --- | --- | --- |
+| `SKRAFT_CONDUCTOR_PAUSED` | `false` | Every one, while `true`: the summary still says what each card would do. |
+| `SKRAFT_CONDUCTOR_DAILY_LAUNCHES` | `5` | Past that many runs of `skraft-design.yml` and `skraft-deliver.yml` created today (UTC), whoever started them; from 1 to 100. |
+| `SKRAFT_CONDUCTOR_RUNNING_RUNS` | `2` | Past that many runs of those two workflows not completed, whenever they started; from 1 to 100. |
+
+The cards in Ready take the launches left in the order of their numbers; a card that would launch
+nothing takes none. The runs are read since the day before, so that a run still going is among
+them: `gh api --paginate --slurp repos/<owner>/<name>/actions/workflows/<file>/runs?created=>=<day>`.
+Measured with gh 2.102.0 on github.com: a finished run's `status` is `completed` and its
+`created_at` in UTC; a workflow file the repository does not hold answers 404, read as no run.
+Not measured yet: a run still going, and the count on a runner.
 
 The boards are read from the issues' side, in one paginated GraphQL call
 (`repository.issues(states: OPEN) { projectItems { fieldValueByName(name: "Status") } }`, an
