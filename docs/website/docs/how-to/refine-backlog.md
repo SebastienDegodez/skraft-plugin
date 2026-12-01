@@ -67,9 +67,9 @@ When `.copilot-tracking/skraft-plans/backlog/` exists, `/skraft backlog …` res
    $ gh aw add SebastienDegodez/skraft-plugin/plugins/skraft-backlog@v2.0.0-alpha.19
    ```
 
-   The command installs `skraft-refine.md`, its import `shared/apm.md` and
+   The command installs `skraft-refine.md` and
    `.github/workflows/shared/skraft-refine-marker.mjs`, creates the `skraft-refine` label and
-   compiles the workflow.
+   compiles the workflow. The run copies its skills from the pinned skraft checkout, without APM.
 2. Add the engine secret, `COPILOT_GITHUB_TOKEN`, to the repository or the organization.
 3. Commit and push what the command wrote under `.github/workflows/`.
 

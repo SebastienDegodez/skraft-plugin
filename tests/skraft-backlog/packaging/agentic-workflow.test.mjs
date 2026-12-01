@@ -18,16 +18,14 @@ test('the workflow runs the same marker check the skill ships, byte for byte', (
   assert.deepEqual(check(), [])
 })
 
-test('every skill the workflow installs is a skill of this plugin, pinned to this release', () => {
-  const packages = [...frontmatter.matchAll(/^\s+- SebastienDegodez\/skraft-plugin\/plugins\/skraft-backlog\/skills\/([\w-]+)#v(\S+)$/gm)]
-  assert.ok(packages.length >= 5, 'the workflow installs its skills through shared/apm.md')
-  for (const [, skill, pin] of packages) {
-    assert.ok(existsSync(join(root, 'skills', skill, 'SKILL.md')), `the workflow installs ${skill}, which the plugin does not ship`)
-    assert.equal(pin, version, `${skill} is pinned to v${pin}, not to the plugin version`)
-  }
+test('the workflow installs its skills from the checkout of this release, without APM', () => {
+  assert.doesNotMatch(frontmatter, /apm\.md|apm-action/)
+  assert.match(frontmatter, new RegExp(`ref: v${version.replaceAll('.', '\\.')}`))
+  assert.match(frontmatter, /cp -R \.skraft\/skraft-plugin\/plugins\/skraft-backlog\/skills\/\. \.github\/skills\//)
   for (const needed of ['refinement-proposal', 'issue-refinement', 'issue-triage', 'github-issue-search', 'planning-review-criteria', 'backlog-review-lenses']) {
-    assert.ok(packages.some(([, skill]) => skill === needed), `the workflow does not install ${needed}`)
+    assert.ok(existsSync(join(root, 'skills', needed, 'SKILL.md')), needed)
   }
+  assert.ok(existsSync(join(root, 'skills/refinement-proposal/scripts/check-proposal.mjs')))
 })
 
 test('the pre-activation check compares the marker with this release', () => {
@@ -68,6 +66,5 @@ test('the gh-aw package installs the workflow and the marker check it runs befor
   assert.match(manifest, /^includes:\n\s+- workflows\/skraft-refine\.md$/m)
   assert.match(manifest, /source: workflows\/shared\/skraft-refine-marker\.mjs\n\s+destination: \.github\/workflows\/shared\/skraft-refine-marker\.mjs/)
   assert.match(workflow, /sparse-checkout: \.github\/workflows\/shared\/skraft-refine-marker\.mjs/)
-  assert.ok(existsSync(join(root, 'workflows/shared/apm.md')), 'the vendored shared/apm.md travels with the workflow')
   assert.ok(existsSync(join(root, 'README.md')), 'a gh-aw package needs a README')
 })
