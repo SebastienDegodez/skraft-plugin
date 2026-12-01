@@ -66,7 +66,7 @@ test('a variable that sets no ceiling, or is no whole number, is no survey: noth
     [{ dailyLaunches: '0' }, DAILY], [{ dailyLaunches: '101' }, DAILY], [{ dailyLaunches: '1.5' }, DAILY], [{ dailyLaunches: 'ten' }, DAILY], [{ dailyLaunches: ' 3' }, DAILY], [{ dailyLaunches: 3 }, DAILY],
     [{ runningRuns: '-1' }, RUNNING], [{ runningRuns: '02' }, RUNNING],
     [{ paused: 'yes' }, PAUSED], [{ paused: 'TRUE' }, PAUSED],
-    [{ dailyLaunches: '5', budget: '9' }, 'the conductor reads paused, dailyLaunches and runningRuns, nothing else.'],
+    [{ dailyLaunches: '5', budget: '9' }, 'the conductor reads mode, paused, dailyLaunches and runningRuns, nothing else.'],
   ]
   for (const [request, reason] of asked) {
     const { survey, asked: read } = conductor()

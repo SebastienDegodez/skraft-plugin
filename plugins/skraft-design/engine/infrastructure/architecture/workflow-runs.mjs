@@ -2,12 +2,14 @@ import { readJson } from '../code-host/az-cli.mjs'
 
 /**
  * The runs of a workflow of a GitHub repository, created on a day or after, in pages of 100 that
- * `gh api --paginate --slurp` prints as one array of answers.
+ * `gh api --paginate --slurp` prints as one array of answers, each with the title its workflow
+ * gives it (`display_title`); and a run started with one input (`gh workflow run`).
  * Measured with gh 2.102.0 on github.com (#662): the pages, as one array, each
  * `{ total_count, workflow_runs }`, a run's `created_at` in UTC (`2026-11-26T22:04:57Z`) and a
  * finished run's `status` `completed`; a workflow file the repository does not hold fails with
  * exit code 1 and one page `{ message: 'Not Found', status: '404' }`. Not measured yet: a run
- * still going, and a run counted on a runner.
+ * still going, a run counted on a runner, the title a `run-name` gives, and a workflow started
+ * from another with the workflow's own token.
  *
  * @typedef {import('../../application/ports/workflow-runs.mjs').WorkflowRuns} WorkflowRuns
  * @typedef {{
@@ -22,7 +24,16 @@ const NOT_FOUND = '404'
 /** @param {Deps} deps @returns {WorkflowRuns} */
 export const createWorkflowRuns = (deps) => Object.freeze({
   since: (workflow, day) => since(deps, workflow, day),
+  start: (workflow, input) => start(deps, workflow, input),
 })
+
+/** @param {Deps} deps @param {string} workflow @param {string} input `name=value` */
+const start = async (deps, workflow, input) => {
+  const repository = await deps.codeHost.repository()
+  const argv = repository === null ? null : ['gh', 'workflow', 'run', workflow, `--repo=${repository.host}/${repository.repository}`, '-f', input]
+  const answer = argv === null ? null : await deps.commandRunner.run({ argv, cwd: '.', timeoutMs: CALL_TIMEOUT_MS })
+  return answer !== null && answer.started && answer.exitCode === 0 ? { ok: true } : { ok: false, reason: `GitHub did not start ${workflow} with ${input}.` }
+}
 
 /** @param {Deps} deps @param {string} workflow @param {string} day */
 const since = async (deps, workflow, day) => {
@@ -52,4 +63,4 @@ const runsOf = (answer) => {
 const notHeld = (pages) => pages.length === 1 && pages[0]?.status === NOT_FOUND
 
 /** @param {any} run @returns {import('../../application/ports/workflow-runs.mjs').WorkflowRun} */
-const runOf = (run) => ({ created: String(run?.created_at), running: run?.status !== FINISHED })
+const runOf = (run) => ({ created: String(run?.created_at), running: run?.status !== FINISHED, title: String(run?.display_title ?? '') })

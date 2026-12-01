@@ -17,21 +17,23 @@ import { latestRunBranch } from './reply-route.mjs'
  *
  * @typedef {import('./design-state.mjs').DesignState} DesignState
  * @typedef {{ workflow: string, input: string }} Launch the workflow a decision would start, and its one input
- * @typedef {'deliver' | 'design' | 'wait' | 'nothing' | 'blocked' | 'held' | 'unread'} Decision
+ * @typedef {'deliver' | 'design' | 'wait' | 'nothing' | 'blocked' | 'held' | 'unread' | 'launched' | 'launch-failed'} Decision
  * @typedef {{
  *   issue: number, state: DesignState['state'] | null, design: string | null,
  *   decision: Decision, reason: string, launch: Launch | null,
  * }} Card design: what the design state examined; blocked: a person has to act before a launch
  *   would be accepted; held: a guard rail keeps its launch for later; unread: the card's state
- *   could not be read
+ *   could not be read; launched, launch-failed: what acting on its launch did
  * @typedef {{ paused: boolean, dailyLaunches: number, runningRuns: number }} Rails what a project
  *   lets the conductor launch, in its repository variables
  * @typedef {{ today: number, running: number }} Launched the designs and deliveries started today,
  *   and those still going, whoever started them
+ * @typedef {'shadow' | 'act'} Mode shadow: say what would be launched; act: launch it
  */
 
 const CONDUCTOR_WORKFLOW = 'skraft-conductor.yml'
 
+const MODE = 'SKRAFT_CONDUCTOR_MODE'
 const PAUSED = 'SKRAFT_CONDUCTOR_PAUSED'
 /** The ceilings a project sets in its variables, and each one's default. */
 const CEILINGS = Object.freeze({
@@ -48,6 +50,7 @@ export const CONDUCTOR = Object.freeze({
     setting('SKRAFT_BOARD_TOKEN', true, 'a token that reads the boards (projects) the issues are cards of, and the repository\'s issues and pull requests: the workflow\'s own token reads no board'),
   ]),
   variables: Object.freeze([
+    setting(MODE, false, 'act: the conductor launches what the cards in Ready ask; shadow, the default: it only says what it would'),
     setting(PAUSED, false, 'true: the conductor launches nothing, and still says what it would'),
     setting(CEILINGS.dailyLaunches.variable, false, `the designs and deliveries started in a day (UTC), whoever starts them, from 1 to 100; ${CEILINGS.dailyLaunches.byDefault} by default`),
     setting(CEILINGS.runningRuns.variable, false, `the designs and deliveries going at once, from 1 to 100; ${CEILINGS.runningRuns.byDefault} by default`),
@@ -143,8 +146,9 @@ export const unread = (issue, reason) => ({ issue, state: null, design: null, ..
 /** @param {Card[]} cards */
 export const unreadAmong = (cards) => cards.filter(({ decision }) => decision === 'unread')
 
-const ASKED = Object.freeze(['paused', 'dailyLaunches', 'runningRuns'])
-const UNKNOWN_KEYS = 'the conductor reads paused, dailyLaunches and runningRuns, nothing else.'
+const ASKED = Object.freeze(['mode', 'paused', 'dailyLaunches', 'runningRuns'])
+const UNKNOWN_KEYS = 'the conductor reads mode, paused, dailyLaunches and runningRuns, nothing else.'
+const MODES = new Map([['', 'shadow'], ['shadow', 'shadow'], ['act', 'act']])
 const PAUSED_VALUES = new Map([['', false], ['false', false], ['true', true]])
 const WHOLE = /^[1-9][0-9]{0,2}$/
 const MOST = 100
@@ -179,6 +183,18 @@ export const railsOf = (request) => {
   return ceilingsOf(request, paused)
 }
 
+/**
+ * What a project asks of the conductor in its repository variables: its mode, shadow by default,
+ * and its guard rails.
+ * @param {Record<string, unknown>} request @returns {{ ok: true, mode: Mode, rails: Rails } | { ok: false, reason: string }}
+ */
+export const askedOf = (request) => {
+  const mode = request.mode === undefined ? 'shadow' : MODES.get(/** @type {string} */ (request.mode))
+  if (mode === undefined) return { ok: false, reason: `${MODE} is shadow, act or empty.` }
+  const rails = railsOf(request)
+  return rails.ok ? { ...rails, mode: /** @type {Mode} */ (mode) } : rails
+}
+
 const DAY_MS = 86_400_000
 
 /**
@@ -190,6 +206,36 @@ export const daysOf = (now) => ({ today: now.toISOString().slice(0, 10), since: 
 
 /** @param {Array<{ created: string, running: boolean }>} runs since the day before @param {string} today @returns {Launched} */
 export const launchedOf = (runs, today) => ({ today: runs.filter(({ created }) => created.startsWith(today)).length, running: runs.filter(({ running }) => running).length })
+
+/** The title the design's and the delivery's workflows give a run they were launched with: `skraft-deliver issue #42`. */
+const RUN_TITLE = /^skraft-(?:design|deliver) (?:epic|issue) #([1-9][0-9]*)$/
+
+/**
+ * The title of the run still going of each issue, as the workflows title them; a title they do
+ * not give names no issue (NaN, which no card has).
+ * @param {Array<{ running: boolean, title: string }>} runs @returns {Map<number, string>}
+ */
+export const goingOf = (runs) => new Map(runs
+  .filter(({ running }) => running)
+  .map(({ title }) => /** @type {[number, string]} */ ([Number(RUN_TITLE.exec(title)?.[1]), title])))
+
+/**
+ * A card that would launch waits while a run of its issue is queued or going: the run's branch is
+ * not on the remote yet.
+ * @param {Card[]} cards @param {Map<number, string>} going @returns {Card[]}
+ */
+export const waitingOn = (cards, going) => cards.map((card) => (card.launch !== null && going.has(card.issue)
+  ? { ...card, ...would('wait', `a run of #${card.issue} is queued or going: ${going.get(card.issue)}`) }
+  : card))
+
+/** @param {Card} card @returns {Card} */
+export const launchedCard = (card) => ({ ...card, decision: 'launched' })
+
+/** @param {Card} card @param {string} reason @returns {Card} */
+export const failedLaunch = (card, reason) => ({ ...card, decision: 'launch-failed', reason })
+
+/** @param {Card[]} cards */
+export const failedLaunches = (cards) => cards.filter(({ decision }) => decision === 'launch-failed')
 
 /** How many launches are left. @param {Rails} rails @param {Launched} launched */
 const roomOf = ({ paused, dailyLaunches, runningRuns }, launched) => (paused ? 0 : Math.max(0, Math.min(dailyLaunches - launched.today, runningRuns - launched.running)))
@@ -215,22 +261,28 @@ export const railed = (cards, rails, launched) => {
   return cards.map((card) => (card.launch === null || launching.includes(card) ? card : held(card, why)))
 }
 
+const CELLS = Object.freeze({ 'unread': 'nothing', 'launch-failed': 'launch failed' })
+
 /** @param {Card} card */
 const wouldCell = ({ decision, launch }) => {
-  if (launch !== null) return `\`gh workflow run ${launch.workflow} -f ${launch.input}\``
-  return decision === 'unread' ? 'nothing' : decision
+  if (launch !== null && decision !== 'launch-failed') return `\`gh workflow run ${launch.workflow} -f ${launch.input}\``
+  return CELLS[/** @type {keyof typeof CELLS} */ (decision)] ?? decision
 }
 
 /** @param {Card} card */
 const rowOf = (card) => `| #${card.issue} | ${card.state === null ? 'not read' : `${card.state}: ${card.design}`} | ${wouldCell(card)} | ${card.reason} |`
 
-/** @param {Card[]} cards */
-const tableOf = (cards) => (cards.length === 0 ? [] : ['', '| Card | Design | Would | Why |', '| --- | --- | --- | --- |', ...cards.map(rowOf)])
+/** How a summary opens, by mode. */
+const HEADS = Object.freeze({
+  shadow: Object.freeze({ title: '## skraft conductor (shadow)', said: 'Nothing was launched or moved: this is what the conductor would do.', column: 'Would' }),
+  act: Object.freeze({ title: '## skraft conductor', said: 'What the cards in Ready asked was launched; nothing was moved.', column: 'Did' }),
+})
 
-const TITLE = '## skraft conductor (shadow)'
+/** @param {Card[]} cards @param {Mode} mode */
+const tableOf = (cards, mode) => (cards.length === 0 ? [] : ['', `| Card | Design | ${HEADS[mode].column} | Why |`, '| --- | --- | --- | --- |', ...cards.map(rowOf)])
 
-/** What a person reads of a survey that could not be made. @param {string} reason */
-export const refusalSummary = (reason) => [TITLE, '', `Nothing was surveyed: ${reason}`, ''].join('\n')
+/** What a person reads of a survey that could not be made. @param {string} reason @param {Mode} [mode] */
+export const refusalSummary = (reason, mode = 'shadow') => [HEADS[mode].title, '', `Nothing was surveyed: ${reason}`, ''].join('\n')
 
 /** @param {number} count */
 const openIssues = (count) => `${count} open issue${count === 1 ? '' : 's'}`
@@ -242,18 +294,18 @@ const railsLines = (rails, launched) => [
 ]
 
 /**
- * What a person reads of a shadow run, in Markdown: what was examined and the guard rails, then
- * each card in Ready.
+ * What a person reads of a survey, in Markdown: what was examined and the guard rails, then each
+ * card in Ready and what was, or would be, launched of it.
  * @param {{ issues: number, onBoard: number, ready: number }} examined @param {Card[]} cards
- * @param {Rails} rails @param {Launched} launched
+ * @param {{ mode: Mode, rails: Rails }} asked @param {Launched} launched
  */
-export const summaryOf = (examined, cards, rails, launched) => [
-  TITLE,
+export const summaryOf = (examined, cards, { mode, rails }, launched) => [
+  HEADS[mode].title,
   '',
-  'Nothing was launched or moved: this is what the conductor would do.',
+  HEADS[mode].said,
   '',
   `Examined: ${openIssues(examined.issues)}, ${examined.onBoard} on a board, ${examined.ready} in Ready.`,
   ...railsLines(rails, launched),
-  ...tableOf(cards),
+  ...tableOf(cards, mode),
   '',
 ].join('\n')

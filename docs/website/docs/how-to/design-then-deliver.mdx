@@ -246,10 +246,10 @@ later finds nothing to resume, and the job says so.
 the cards a person moved to the `Ready` column of a board (project) of the repository, and where
 the design of each one stands.
 
-:::caution[Shadow only, and not measured on a runner yet]
-The conductor launches nothing and moves no card yet: it writes in the run's summary what it
-would launch, and you launch it by hand. Its board read has not been measured with a token that
-reads projects.
+:::caution[Shadow by default, and not measured on a runner yet]
+By default the conductor launches nothing: it writes in the run's summary what it would launch,
+and you launch it by hand. Acting, it starts the workflows itself, and it moves no card yet. Its
+board read, its launches and the runs' titles it reads have not been measured on a runner.
 :::
 
 ```console
@@ -280,13 +280,16 @@ repository variable, empty for its default:
 
 | Repository variable | Default | What it chooses |
 | --- | --- | --- |
+| `SKRAFT_CONDUCTOR_MODE` | `shadow` | `act`: the conductor starts each workflow a card asks (`gh workflow run`), within the rails below; the token must start workflows (a classic token: `repo`). |
 | `SKRAFT_CONDUCTOR_PAUSED` | `false` | `true`: nothing would be launched; the summary still says what each card would do. |
 | `SKRAFT_CONDUCTOR_DAILY_LAUNCHES` | `5` | The designs and deliveries started in a day (UTC), whoever starts them, from 1 to 100. |
 | `SKRAFT_CONDUCTOR_RUNNING_RUNS` | `2` | The designs and deliveries going at once, from 1 to 100. |
 
-The cards in `Ready` take the launches left in the order of their numbers. A board, a branch, a
-card or the runs that cannot be read fail the job, and the summary says why; so does a variable
-out of range, by its name.
+The cards in `Ready` take the launches left in the order of their numbers. A card waits while a
+design or a delivery launched for its issue is still queued or going: the workflows title each run
+launched by hand by its issue (`skraft-deliver issue #42`), so reinstall them with `--force` once.
+A board, a branch, a card or the runs that cannot be read fail the job, and the summary says why;
+so does a launch GitHub refuses, or a variable out of range, by its name.
 
 ### Check that a pull request's tests fail on its base {/* #ci-pr-tests */}
 

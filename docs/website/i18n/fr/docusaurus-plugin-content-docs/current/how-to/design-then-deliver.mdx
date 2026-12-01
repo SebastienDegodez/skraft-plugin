@@ -251,10 +251,11 @@ depot. Entre deux jobs, le dossier de suivi du run est garde comme artefact du w
 vous le lancez, il lit les cartes qu'une personne a mises dans la colonne `Ready` d'un board
 (projet) du depot, et ou en est le design de chacune.
 
-:::caution[Mode fantome seulement, et pas encore mesure sur un runner]
-Le conducteur ne lance rien et ne deplace aucune carte pour l'instant : il ecrit dans le resume
-du run ce qu'il lancerait, et vous le lancez a la main. Sa lecture des boards n'a pas ete mesuree
-avec un jeton qui lit les projets.
+:::caution[Mode fantome par defaut, et pas encore mesure sur un runner]
+Par defaut le conducteur ne lance rien : il ecrit dans le resume du run ce qu'il lancerait, et
+vous le lancez a la main. En mode `act`, il lance lui-meme les workflows, et ne deplace encore
+aucune carte. Sa lecture des boards, ses lancements et les titres de runs qu'il lit n'ont pas ete
+mesures sur un runner.
 :::
 
 ```console
@@ -285,13 +286,17 @@ retient. Chaque garde-fou est une variable du depot, vide pour sa valeur par def
 
 | Variable du depot | Defaut | Ce qu'elle choisit |
 | --- | --- | --- |
+| `SKRAFT_CONDUCTOR_MODE` | `shadow` | `act` : le conducteur lance lui-meme chaque workflow qu'une carte demande (`gh workflow run`), dans les garde-fous ci-dessous ; le jeton doit pouvoir lancer des workflows (un jeton classique : `repo`). |
 | `SKRAFT_CONDUCTOR_PAUSED` | `false` | `true` : rien ne serait lance ; le resume dit quand meme ce que ferait chaque carte. |
 | `SKRAFT_CONDUCTOR_DAILY_LAUNCHES` | `5` | Les designs et livraisons demarres dans la journee (UTC), quel que soit qui les demarre, de 1 a 100. |
 | `SKRAFT_CONDUCTOR_RUNNING_RUNS` | `2` | Les designs et livraisons en cours en meme temps, de 1 a 100. |
 
-Les cartes en `Ready` prennent les lancements restants dans l'ordre de leurs numeros. Un board,
-une branche, une carte ou des runs illisibles font echouer le job, et le resume dit pourquoi ;
-une variable hors limites aussi, en la nommant.
+Les cartes en `Ready` prennent les lancements restants dans l'ordre de leurs numeros. Une carte
+attend tant qu'un design ou une livraison lance pour son issue est en file ou en cours : les
+workflows titrent chaque run lance a la main par son issue (`skraft-deliver issue #42`), donc
+reinstallez-les une fois avec `--force`. Un board, une branche, une carte ou des runs illisibles
+font echouer le job, et le resume dit pourquoi ; un lancement refuse par GitHub ou une variable
+hors limites aussi, en la nommant.
 
 ### Verifier que les tests d'une pull request echouent sur sa base {/* #ci-pr-tests */}
 

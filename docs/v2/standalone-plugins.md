@@ -176,7 +176,18 @@ In shadow, the conductor launches nothing, moves no card and writes nothing on t
 table above goes to the run's summary, with what was examined (open issues, how many on a board,
 how many in Ready), and a person launches by hand. A board, a branch or a card that cannot be
 read fails the job, and the summary says why; the cards that were read are still listed. Acting
-on a decision is not built yet.
+on a decision is the `act` mode below; moving a card is not built yet.
+
+Acting (`SKRAFT_CONDUCTOR_MODE` `act`; `shadow`, the default, or empty, only says), the conductor
+starts each launch a card keeps after the rails with `gh workflow run <file> --repo=<host>/<owner>/<repo>
+-f <input>`, in the order of the cards; a launch GitHub refuses is `launch-failed` with a fixed
+reason, stops none of the others and fails the job (`launches-failed`). The job holds `actions:
+write`. A card whose issue a run still queued or going names waits, in both modes: its branch is
+not on the remote yet. The design's and the delivery's workflows give a run launched by hand the
+title `skraft-design epic #N`, `skraft-design issue #N` or `skraft-deliver issue #N` (`run-name`),
+which the runs list gives as `display_title`. Not measured yet: that title on a runner, a launch
+from a workflow with its own token (GitHub documents `workflow_dispatch` as the event such a
+token may still trigger), and the board read.
 
 Guard rails hold a launch past them; the card says `held` and which rail holds it. Each one is a
 repository variable the workflow passes to `ci-conduct.mjs`, empty for its default; a value out

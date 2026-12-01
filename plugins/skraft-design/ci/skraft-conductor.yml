@@ -1,4 +1,4 @@
-# skraft conductor, in shadow (#662). The plugin's ci-conduct-install command, run in a project,
+# skraft conductor (#662). The plugin's ci-conduct-install command, run in a project,
 # writes this file as .github/workflows/skraft-conductor.yml and lists the secret and variables below:
 #   node "<plugin>/engine/drivers/cli/ci-conduct-install.mjs"
 #
@@ -8,8 +8,12 @@
 #   run's summary what it would launch: `gh workflow run skraft-design.yml -f epic=<n>` for an
 #   issue whose open stories have no design or a stale one, `gh workflow run skraft-deliver.yml
 #   -f issue=<n>` for a story, nothing while a design or a delivery of it is on the way.
-# - Shadow: nothing is launched, no card is moved, nothing is written on the forge. No model is
-#   called. Read the summaries, then launch by hand what you agree with.
+# - Shadow, the default: nothing is launched, no card is moved, nothing is written on the forge.
+#   Read the summaries, then launch by hand what you agree with. Set the variable
+#   SKRAFT_CONDUCTOR_MODE to `act` for the conductor to start each workflow itself
+#   (gh workflow run), within its guard rails; it still moves no card. No model is called.
+# - A card whose issue a design or a delivery still queued or going names (by its run's title)
+#   waits: the run's branch is not on the remote yet.
 # - Guard rails, in repository variables: a pause, a ceiling of designs and deliveries started in
 #   a day, and of runs going at once, whoever started them. A launch past them is held, and the
 #   summary says which rail holds it.
@@ -25,6 +29,7 @@
 #   repository's issues and pull requests (a classic token: read:project, and repo for a private
 #   repository). The workflow's own token reads no board.
 # Variables:
+# - SKRAFT_CONDUCTOR_MODE: `act` for the conductor to launch; `shadow`, or empty, and it only says.
 # - SKRAFT_CONDUCTOR_PAUSED: true for the conductor to launch nothing; it still says what it would.
 # - SKRAFT_CONDUCTOR_DAILY_LAUNCHES: designs and deliveries started in a day (UTC), from 1 to 100; 5
 #   by default.
@@ -54,7 +59,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
-      actions: read
+      actions: write
       contents: read
       issues: read
       pull-requests: read
@@ -87,7 +92,8 @@ jobs:
 
       - name: Survey the cards in Ready
         env:
+          MODE: ${{ vars.SKRAFT_CONDUCTOR_MODE }}
           PAUSED: ${{ vars.SKRAFT_CONDUCTOR_PAUSED }}
           DAILY_LAUNCHES: ${{ vars.SKRAFT_CONDUCTOR_DAILY_LAUNCHES }}
           RUNNING_RUNS: ${{ vars.SKRAFT_CONDUCTOR_RUNNING_RUNS }}
-        run: node "$PLUGIN/engine/drivers/cli/ci-conduct.mjs" --summary "$GITHUB_STEP_SUMMARY" --paused "$PAUSED" --daily-launches "$DAILY_LAUNCHES" --running-runs "$RUNNING_RUNS"
+        run: node "$PLUGIN/engine/drivers/cli/ci-conduct.mjs" --summary "$GITHUB_STEP_SUMMARY" --mode "$MODE" --paused "$PAUSED" --daily-launches "$DAILY_LAUNCHES" --running-runs "$RUNNING_RUNS"
