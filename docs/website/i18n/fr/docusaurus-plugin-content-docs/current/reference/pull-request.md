@@ -34,7 +34,7 @@ La description est écrite dans la langue de la story. Ce qui décide s'affiche 
 
 ### Titre et première ligne <!-- #title-and-link -->
 
-- **Contient** : le titre est le résumé du pr-writer, sinon le titre de la story, sinon le slug, coupé à 72 caractères avec `…` ; la première ligne est `Refs #<issue>`, `Closes #<issue>` quand la pull request vise la branche par défaut. Sur Azure DevOps, la ligne est `#<issue>`, `Fixes #<issue>` sur la branche par défaut.
+- **Contient** : le titre suit la convention de commit, car un merge peut le garder dans l'historique : le résumé du pr-writer, sinon le titre de la story, sinon le slug, typé `feat: … (#<issue>)` sauf si le résumé est déjà un sujet conventionnel (`fix(checkout): …`), le tout coupé à 72 caractères avec `…` ; la première ligne est `Refs #<issue>`, `Closes #<issue>` quand la pull request vise la branche par défaut. Sur Azure DevOps, la ligne est `#<issue>`, `Fixes #<issue>` sur la branche par défaut.
 - **Affichée** : première ligne du corps, au-dessus de toute section.
 - **Rédigée par** : l'agent pr-writer pour le résumé ; le moteur pour la ligne.
 - **À lire pour** : savoir à quelle story répond la pull request et si sa fusion la ferme.
