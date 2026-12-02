@@ -251,7 +251,26 @@ const missingLines = ({ missing, attempt, maxAttempts, visit }) => (missing.leng
 const feedbackLines = (brief) => {
   if (brief.instruction !== null) return reopenedLines(brief, brief.instruction)
   if (brief.feedback.length === 0) return []
-  return ['', feedbackTitle(brief), ...brief.feedback.map((line) => `- ${line}`)]
+  return ['', feedbackTitle(brief), ...brief.feedback.map((line) => `- ${line}`), ...citedFilesLines(brief)]
+}
+
+/**
+ * Where a review finding holds, as the engine writes it after the lenses that report it:
+ * `… at <path>:<line>[-<line>]: …`. A path outside the working copy, written from its root, is none.
+ */
+const FINDING_AT = / at ([^/:][^:]*):\d+(?:-\d+)?: /
+
+/** The files the findings cite, once each in the order they come. @param {string[]} feedback */
+const citedFiles = (feedback) => [...new Set(feedback.flatMap((line) => FINDING_AT.exec(line)?.[1] ?? []))]
+
+/**
+ * A pass the review sends back reads again and changes the files its findings cite, and no other
+ * unless a fix needs it: it does not reread the whole corpus (#662). What a person refused cites none.
+ * @param {Pick<Brief, 'feedback' | 'sentBy'>} brief
+ */
+const citedFilesLines = ({ feedback, sentBy }) => {
+  const files = sentBy === 'review' ? citedFiles(feedback) : []
+  return files.length > 0 ? ['', `Files the findings cite, the only ones this pass reads again and changes unless a fix needs another: ${files.join(', ')}`] : []
 }
 
 /**

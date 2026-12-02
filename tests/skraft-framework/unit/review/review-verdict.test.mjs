@@ -18,6 +18,7 @@ const RESEARCH = 'research/2026-10-11/checkout-research.md'
 const ISSUE = 'plans/2026-10-11/issue-42.md'
 const TEST_PLAN = 'details/2026-10-11/test-plan-checkout.md'
 const CHANGE_LOG = 'changes/2026-10-11/change-log.md'
+const CITED = 'Files the findings cite, the only ones this pass reads again and changes unless a fix needs another:'
 
 /** The lens and refuter dispatches, as `agent label`. @param {ReturnType<typeof scripted>} host */
 const lensLabels = (host) => host.agentRunner.reviewed().map(({ agent: id, source, label }) => `${id} ${source} ${label}`)
@@ -291,7 +292,7 @@ test('a review whose every lens waits for a trigger that nothing matches approve
   assert.equal(host.agentRunner.batches.length, 2)
 })
 
-test('a confirmed blocker sends the work back to the phase agent with the findings in its brief', async () => {
+test('a confirmed blocker sends the work back to the phase agent with the findings in its brief, then the files of the working copy they cite, the only ones the pass reads again', async () => {
   const host = scripted({}, (it) => [...nominal(it).slice(0, 2), agent()(it), ...nominal(it).slice(2)])
   host.agentRunner.review = lenses({
     consistency: [says('consistency', 'fail', [
@@ -336,6 +337,8 @@ test('a confirmed blocker sends the work back to the phase agent with the findin
     '- consistency F4 G1 high at docs/adr/adr-001-card-payment.md:3: the ADR has no status',
     '- consistency F2 G1 low: a typo in the title',
     '- consistency F5 G1 low at /plugin/skills/architecture-review-criteria/SKILL.md:55: the criterion is worded twice',
+    '',
+    `${CITED} src/Checkout.cs, .copilot-tracking/skraft-plans/${SLUG}/${CONTEXT_MAP}, docs/adr/adr-001-card-payment.md`,
   ].join('\n')), second.prompt)
   const started = host.events().filter((event) => event.type === 'step.started' && event.step === 'design')
   assert.deepEqual(started.map(({ visit, sentBy, feedback }) => [visit, sentBy, feedback.length]), [[1, undefined, 0], [2, 'review', 5]])
@@ -529,7 +532,7 @@ test('findings of different lenses at the same line with the same severity are c
     'fitness F3 G1 medium: no owner either',
   ]
   assert.deepEqual(recorded.failures, failures)
-  assert.ok(host.agentRunner.dispatches[2].prompt.endsWith(['', 'The review sent the work back on pass 1, with these findings:', ...failures.map((line) => `- ${line}`)].join('\n')), host.agentRunner.dispatches[2].prompt)
+  assert.ok(host.agentRunner.dispatches[2].prompt.endsWith(['', 'The review sent the work back on pass 1, with these findings:', ...failures.map((line) => `- ${line}`), '', `${CITED} src/Checkout.cs`].join('\n')), host.agentRunner.dispatches[2].prompt)
 })
 
 test('a check of several findings that does not give each its own verdict is refused, then the findings stay unverifiable', async () => {
@@ -569,7 +572,7 @@ test('a low finding sends the work back whatever its lens answered, once the ref
   assert.deepEqual(checks.map(({ label, model }) => `${label.split(' · ')[2]} ${model}`), ['refute consistency F1 standard', 'refute consistency F2 standard', 'refute fitness F1 standard'])
   assert.deepEqual(host.events().filter((event) => event.type === 'review.refuted').map(({ lens, finding: id, verdict }) => `${lens} ${id} ${verdict}`), ['consistency F1 confirmed', 'consistency F2 refuted', 'fitness F1 unverifiable'])
   const second = host.agentRunner.dispatches.find((dispatch) => dispatch.label === `skraft ${SLUG} · design · pass 2 · attempt 1`)
-  assert.ok(second.prompt.endsWith('The review sent the work back on pass 1, with these findings:\n- consistency F1 G1 low at src/Checkout.cs:12: the caller has two names\n- fitness F1 G1 low at docs/adr/adr-001.md:4: name the latency budget (not verified)'), second.prompt)
+  assert.ok(second.prompt.endsWith('The review sent the work back on pass 1, with these findings:\n- consistency F1 G1 low at src/Checkout.cs:12: the caller has two names\n- fitness F1 G1 low at docs/adr/adr-001.md:4: name the latency budget (not verified)\n\n' + `${CITED} src/Checkout.cs, docs/adr/adr-001.md`), second.prompt)
   assert.deepEqual(reviews(host).slice(0, 2), [['design_review', 1, 'needs-rework', 'design'], ['design_review', 2, 'approved', 'adr']])
   const approved = host.events().filter((event) => event.type === 'step.recorded' && event.step === 'design_review')[1]
   assert.equal(approved.reason, 'APPROVED: every lens passed')
