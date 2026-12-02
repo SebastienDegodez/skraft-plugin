@@ -373,10 +373,10 @@ skraft checkout: done in PUBLISH — PUBLISH closed
 Without the Copilot SDK, the `skraft-orchestrator` agent conducts the command line's loop:
 
 1. `skraft next` runs the active pipeline until it needs agents or a human; for each agent it
-   writes a brief and an empty reply file under `<tracking folder>/results/loop/` and lists them
-   in `pending.json`.
+   writes a brief under `<tracking folder>/results/loop/`, names the reply file to create and
+   lists them in `pending.json`.
 2. The orchestrator starts each agent named, on the model given, and saves its final reply in
-   its reply file.
+   its reply file, which it creates.
 3. `skraft record` hands the replies to the run and goes on as `next` does.
 4. A question stops the loop: the orchestrator reads `skraft_status`, asks the exact text and
    options through the offered native question tool, relays the human reply with MCP

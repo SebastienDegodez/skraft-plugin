@@ -25,8 +25,8 @@ A malformed command line prints the usage and exits 2.
 ## Agent loop (VS Code without the Copilot SDK)
 
 `agent-loop.mjs` and `loop-agent-runner.mjs`: the fallback driver an agent conducts. `next` runs
-RunPipeline with an AgentRunner that, for dispatches it has no reply for, writes each brief and
-an empty reply file under `<slug>/results/loop/`, lists them in `pending.json`, and stops the run
+RunPipeline with an AgentRunner that, for dispatches it has no reply for, writes each brief
+under `<slug>/results/loop/`, names the reply file the host creates (`dispatch-<n>.<token>.reply.md`), lists them in `pending.json`, and stops the run
 (`HandedOver`); the step it prints names each agent, its Copilot model, the prompt to start it
 with, its reply file and the `record` command, with the absolute path of `skraft.mjs`. `record`
 reads the reply files into `replies.json` and runs on (each brief ends with a one-time token the
