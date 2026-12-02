@@ -430,9 +430,9 @@ pull request would merge into`, a base that names no branch, and so on.
 
 **Effect.** The agent loop, the VS Code driver when the Copilot SDK is missing: the
 `skraft-orchestrator` agent conducts it ([Hosts](./hosts.md#agent-loop)). `next` runs the active pipeline until it needs agents
-or a human. For each agent it needs, it writes a brief and an empty reply file under
-`.copilot-tracking/skraft-plans/<slug>/results/loop/` (`dispatch-<n>.brief.md`,
-`dispatch-<n>.reply.md`), lists them in `pending.json`, leaves the run's lease for the time the
+or a human. For each agent it needs, it writes a brief under
+`.copilot-tracking/skraft-plans/<slug>/results/loop/` (`dispatch-<n>.brief.md`) and names the
+reply file the host creates (`dispatch-<n>.<token>.reply.md`, a name no earlier reply holds), lists them in `pending.json`, leaves the run's lease for the time the
 agents take, and stops. `record` reads the reply files, hands them to the run, takes the lease
 back and goes on as `next` does. Lenses run one after the other. The journal is the one the
 Copilot workflow writes, without the models and costs the loop cannot know.

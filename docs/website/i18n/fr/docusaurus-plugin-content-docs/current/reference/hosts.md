@@ -379,10 +379,11 @@ skraft checkout: done in PUBLISH — PUBLISH closed
 Sans SDK Copilot, l'agent `skraft-orchestrator` conduit la boucle de la ligne de commande :
 
 1. `skraft next` fait tourner le pipeline actif jusqu'à ce qu'il ait besoin d'agents ou d'un
-   humain ; pour chaque agent, il écrit un brief et un fichier de réponse vide sous
-   `<dossier de suivi>/results/loop/` et les liste dans `pending.json`.
+   humain ; pour chaque agent, il écrit un brief sous
+   `<dossier de suivi>/results/loop/`, nomme le fichier de réponse à créer et les liste dans
+   `pending.json`.
 2. L'orchestrateur lance chaque agent nommé, sur le modèle indiqué, et garde sa réponse finale
-   dans son fichier de réponse.
+   dans son fichier de réponse, qu'il crée.
 3. `skraft record` remet les réponses au run et continue comme `next`.
 4. Une question arrête la boucle : l'orchestrateur lit `skraft_status`, pose le texte exact et
    les options via l'outil natif de question, relaie la réponse humaine par MCP

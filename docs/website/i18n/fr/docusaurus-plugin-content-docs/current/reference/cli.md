@@ -435,9 +435,10 @@ would merge into`, une base qui ne nomme aucune branche, etc.
 
 **Effet.** La boucle d'agent, le pilote VS Code quand le SDK Copilot manque : l'agent
 `skraft-orchestrator` la conduit ([Hôtes](./hosts.md#agent-loop)). `next` fait tourner le pipeline actif jusqu'à ce qu'il ait
-besoin d'agents ou d'un humain. Pour chaque agent nécessaire, il écrit un brief et un fichier
-de réponse vide sous `.copilot-tracking/skraft-plans/<slug>/results/loop/`
-(`dispatch-<n>.brief.md`, `dispatch-<n>.reply.md`), les liste dans `pending.json`, laisse le
+besoin d'agents ou d'un humain. Pour chaque agent nécessaire, il écrit un brief sous
+`.copilot-tracking/skraft-plans/<slug>/results/loop/` (`dispatch-<n>.brief.md`) et nomme le
+fichier de réponse que l'hôte crée (`dispatch-<n>.<token>.reply.md`, un nom qu'aucune réponse
+antérieure ne porte), les liste dans `pending.json`, laisse le
 bail du run le temps du travail des agents, et s'arrête. `record` lit les fichiers de réponse,
 les remet au run, reprend le bail et continue comme `next`. Les lentilles passent l'une après
 l'autre. Le journal est celui qu'écrit le workflow Copilot, sans les modèles ni les coûts que la
