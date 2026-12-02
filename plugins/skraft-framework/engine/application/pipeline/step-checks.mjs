@@ -1,5 +1,5 @@
 import { readOrName } from '../shared/workspace-reading.mjs'
-import { CONFIG_FILE } from '../../domain/config/skraft-config.mjs'
+import { CONFIG_FILE, REPL_ORPHANS } from '../../domain/config/skraft-config.mjs'
 import { joinRelative, pathUnder } from '../../domain/config/relative-path.mjs'
 import { readResult } from '../../domain/pipeline/agent-result.mjs'
 import { breaksConvention, commitFailure, issueOf, judgeCommits } from '../../domain/pipeline/commits.mjs'
@@ -88,15 +88,16 @@ export const engineHashes = async (deps) => Promise.all(ENGINE_FILES.map(async (
 const ENGINE_FILES = Object.freeze([CONFIG_FILE])
 
 /**
- * The changed files without the engine files still as they were when the attempt started: a person
- * who changed one between attempts, or before a run resumed, does not make the agent answer for it.
+ * The changed files without the engine files still as they were when the attempt started, a person
+ * who changed one between attempts, or before a run resumed, does not make the agent answer for it;
+ * and without the journal the REPL keeps of its live programs, which no agent writes.
  * @param {Pick<CheckDeps, 'workspace' | 'hasher'>} deps @param {string[]} touched
  * @param {Array<{ path: string, hash: string | null }> | undefined} before
  */
 const withoutKeptEngineFiles = async (deps, touched, before) => {
   const kept = []
   for (const entry of before ?? []) if (entry.hash === (await contentHash(deps, entry.path))) kept.push(entry.path)
-  return touched.filter((path) => !kept.includes(path))
+  return touched.filter((path) => !kept.includes(path) && !path.startsWith(`${REPL_ORPHANS}/`))
 }
 
 /** @param {Pick<CheckDeps, 'workspace' | 'hasher'>} deps @param {string} path relative to the working copy */
@@ -288,7 +289,8 @@ const resultFailures = (reading) => (reading.ok ? [] : [{ code: 'invalid-result'
 /**
  * The files the attempt changed out of its write scope, then those in its scope it left
  * uncommitted outside the tracking folder: an agent with a shell commits its changes, refused
- * otherwise; the engine commits those of an agent with none, once its step is done.
+ * otherwise; the engine commits those of an agent with none, once its step is done, whichever
+ * attempt of the step wrote them: a pass that resumes a blocked one leaves its work as it was.
  * @param {Pick<CheckDeps, 'sourceControl' | 'files'>} deps
  * @param {{ role: import('../../domain/pipeline/roles.mjs').Role, visitHeads: Head[] }} step
  * @param {{ slug: string, config: import('../../domain/config/skraft-config.mjs').SkraftConfig, touched: string[] }} attempt
@@ -298,8 +300,10 @@ const scopeFailures = async (deps, { role, visitHeads }, { slug, config, touched
   const left = await uncommittedPaths(deps, visitHeads)
   if (typeof left === 'string') return left
   const folder = deps.files.folder
-  const refused = outOfScope(touched, writeScopeOf(role, { slug, folder, config }))
-  const kept = left.filter(({ path }) => touched.includes(path) && !refused.includes(path) && pathUnder(path, trackingFolder(slug, folder)) === null)
+  const scope = writeScopeOf(role, { slug, folder, config })
+  const refused = outOfScope(touched, scope)
+  const inScope = left.filter(({ path }) => !isRefused(scope, path) && pathUnder(path, trackingFolder(slug, folder)) === null)
+  const kept = makesCommits(role) ? inScope.filter(({ path }) => touched.includes(path)) : inScope
   const failures = [...refused.map((path) => failure('write-scope', `out of write scope: ${path}`)), ...(makesCommits(role) ? kept.map(uncommittedLine) : [])]
   return { failures, uncommitted: kept }
 }
