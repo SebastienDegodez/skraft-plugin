@@ -270,6 +270,33 @@ test('a review that hands its agents over leaves its lease for them; taken back,
   assert.deepEqual([again.status, again.code, again.reason], ['stopped', 'pipeline-locked', 'another session is reviewing pull request #12; wait for it to end or for its lease to expire, then review again'])
 })
 
+const MINUTE = 60_000
+
+/** The lenses handed over work that long, then the command that takes the review back records them. */
+const handedOverFor = async (host, ms) => {
+  host.agentRunner.runMany = async () => { throw new Handed('handed over') }
+  host.agentRunner.handedOver = (error) => (error instanceof Handed ? 3 : null)
+  await assert.rejects(host.review(), Handed)
+  host.deps.clock.sleep(ms)
+  delete host.agentRunner.runMany
+  return createReviewPullRequest(host.deps).review({ number: 12, publish: false, workingCopyName: 'shop', handedBack: true })
+}
+
+test('a pass of a review lasts as long as its lenses worked, though another command records them, the time between two passes left out', async () => {
+  const host = reviewHost()
+  host.git.commit('feat: discount', ['src/Discount.cs'])
+  const first = await handedOverFor(host, 8 * MINUTE)
+  // The author pushes a commit half an hour later; the second pass takes three minutes.
+  host.deps.clock.sleep(30 * MINUTE)
+  host.git.commit('docs: record the discount decision', ['docs/adr/adr-002-discount.md'])
+  pushed(host, 'root-2')
+
+  const second = await handedOverFor(host, 3 * MINUTE)
+
+  assert.deepEqual([first.status, second.status, second.pass], ['APPROVED', 'APPROVED', 2])
+  assert.deepEqual(host.events().filter(({ type }) => type === 'step.recorded').map(({ visit, durationMs }) => [visit, durationMs / MINUTE]), [[1, 8], [2, 3]])
+})
+
 test('an error that is no hand-over releases the lease', async () => {
   const host = reviewHost()
   host.git.commit('feat: discount', ['src/Discount.cs'])
