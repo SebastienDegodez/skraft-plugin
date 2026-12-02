@@ -29,12 +29,20 @@ const fenced = (lines) => ['```text', ...lines, '```']
 /**
  * @param {any} question the waiting question, with its `block` or its `questions` when it has them
  * @param {import('../reporting/language.mjs').Language} language @param {'issue' | 'pull-request'} [on]
+ * @param {string} [notify] who to mention so they are told, as `notifyLine` renders it; '' to mention no one
  */
-export const questionComment = (question, language, on = 'issue') => {
+export const questionComment = (question, language, on = 'issue', notify = '') => {
   const words = wordsOf(language)
   const body = bodyOf(question, words)
-  return [questionMarker(question.key), '', ...body.title, '', words.intro[on], '', ...body.lines, ...body.reply, '', `<sub>${words.key(code(question.key))}</sub>`, ''].join('\n')
+  return [questionMarker(question.key), '', ...(notify ? [notify, ''] : []), ...body.title, '', words.intro[on], '', ...body.lines, ...body.reply, '', `<sub>${words.key(code(question.key))}</sub>`, ''].join('\n')
 }
+
+/**
+ * The line that tells a mention a decision waits on them, localised; '' without one to mention.
+ * @param {string} mention e.g. `@alice` or `@acme/platform`, already made of the mentions to tell
+ * @param {import('../reporting/language.mjs').Language} language
+ */
+export const notifyLine = (mention, language) => (mention ? wordsOf(language).notify(mention) : '')
 
 /**
  * What a question's comment says, by what the question holds: its title, what it asks (`lines`),

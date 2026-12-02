@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash, createHmac } from 'node:crypto'
 import { agent, pipelineHost, SETTLED_PUBLISH } from '../support/pipeline-host.mjs'
+import { InMemoryCodeHost } from '../support/in-memory-host.mjs'
 import { lightDesigner } from '../support/light-designer.mjs'
 import { createDeliveryRun } from '../../../../plugins/skraft-deliver/engine/application/architecture/delivery-run.mjs'
 import { createRunPipeline } from '../../../../plugins/skraft-deliver/engine/application/pipeline/run-pipeline-usecase.mjs'
@@ -13,8 +14,8 @@ const ADR = 'docs/adr/adr-001-mail-receipts.md'
 const adrText = '---\nstatus: Proposed\nratified_by: null\ndecision: Receipts leave the shop through the notification gateway.\n---\n\n# ADR-001: Mail receipts\n\n**Status:** Proposed\n'
 
 /** A delivery of story #42 in CI, consented to publish, whose brief waits on an unmerged design. */
-const ciSession = ({ title = 'Checkout receipt' } = {}) => {
-  const host = pipelineHost({ slug: 'issue-42', config: { publish: { ...SETTLED_PUBLISH, pullRequest: true } }, scenarioReviews: [null] })
+const ciSession = ({ title = 'Checkout receipt', codeHost } = {}) => {
+  const host = pipelineHost({ slug: 'issue-42', config: { publish: { ...SETTLED_PUBLISH, pullRequest: true } }, scenarioReviews: [null], ...(codeHost ? { codeHost } : {}) })
   // The brief's fingerprint is a SHA-256, and the traces the agents leave are signed with the same hasher.
   host.deps.hasher = { sha256: async (text) => createHash('sha256').update(text).digest('hex'), hmacSha256: async (key, text) => createHmac('sha256', key).update(text).digest('hex') }
   const deps = { ...host.deps,
@@ -36,6 +37,26 @@ test('CI fails when the delivery is refused before it can dispatch or publish a 
   assert.equal((await run.start({ issue: 42, mode: 'ci' })).status, 'ready')
   assert.equal((await createRunPipeline(deps).run()).code, 'configuration-incomplete')
   assert.equal((await checkInCi(deps)).ok, false)
+})
+
+test('a question posted on the story mentions its assignees, else the repository CODEOWNERS catch-all owners, else no one', async () => {
+  const assigned = ciSession({ codeHost: new InMemoryCodeHost({ assigned: { 42: ['alice'] } }) })
+  await assigned.run.start({ issue: 42, mode: 'ci' })
+  await draftInCi(assigned.deps, await createRunPipeline(assigned.deps).run())
+  const [onIssue] = questionComments(assigned.host.codeHost.comments)
+  assert.match(onIssue.body, /^@alice a decision awaits your answer below\.$/m)
+
+  const owned = ciSession({ codeHost: new InMemoryCodeHost({ files: { '.github/CODEOWNERS': '* @acme/platform\n' } }) })
+  await owned.run.start({ issue: 42, mode: 'ci' })
+  await draftInCi(owned.deps, await createRunPipeline(owned.deps).run())
+  const [onIssueOwned] = questionComments(owned.host.codeHost.comments)
+  assert.match(onIssueOwned.body, /^@acme\/platform a decision awaits your answer below\.$/m)
+
+  const unmentioned = ciSession()
+  await unmentioned.run.start({ issue: 42, mode: 'ci' })
+  await draftInCi(unmentioned.deps, await createRunPipeline(unmentioned.deps).run())
+  const [onIssueUnmentioned] = questionComments(unmentioned.host.codeHost.comments)
+  assert.doesNotMatch(onIssueUnmentioned.body, /awaits your answer below/)
 })
 
 test('in CI a delivery asks each question in a comment of its own: on the story before it commits anything, then on its draft, each answer marked with who gave it', async () => {

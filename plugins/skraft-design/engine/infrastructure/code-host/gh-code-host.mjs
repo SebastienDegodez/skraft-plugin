@@ -26,6 +26,8 @@ export const createGhCodeHost = ({ commandRunner }) => Object.freeze({
   ...comments(commandRunner),
   ...keptByJobs(commandRunner),
   issue: (number) => findIssue(commandRunner, number),
+  assignees: (number) => assigneesOf(commandRunner, number),
+  repositoryFile: (path) => repositoryFileOf(commandRunner, path),
   storyLink: (issue, closes) => `${closes ? 'Closes' : 'Refs'} #${issue}`,
   ...LIMITS,
 })
@@ -345,6 +347,33 @@ const findIssue = async (commandRunner, number) => {
 
 /** @param {string} reason @returns {{ read: 'failed', reason: string }} */
 const unread = (reason) => ({ read: 'failed', reason })
+
+/**
+ * The logins assigned to the issue or pull request of that number, as GitHub lists them; failed
+ * when gh cannot be asked. @param {CommandRunner} commandRunner @param {number} number
+ */
+const assigneesOf = async (commandRunner, number) => {
+  const unreachable = await unavailable(commandRunner, reviewedRemote)
+  if (unreachable !== null) return { ok: false, reason: unreachable }
+  const remote = /** @type {Remote} */ (await reviewedRemote(commandRunner))
+  const result = await run(commandRunner, ['gh', 'api', `--hostname=${remote.host}`, `repos/${remote.repository}/issues/${number}`, '--jq', '[.assignees[].login]'])
+  if (!succeeded(result)) return { ok: false, reason: result.stderr.trim() || `gh could not read the assignees of #${number}` }
+  return { ok: true, logins: JSON.parse(result.stdout.trim() || '[]') }
+}
+
+/** gh's own line for a path `git show` has none of, at HEAD (git 2.43), read only to tell a missing file apart from a failed read; never passed on. */
+const NO_SUCH_FILE = /does not exist|exists on disk, but not in/
+
+/**
+ * The content of a file of the repository at HEAD, as `git show` reads it; null when the
+ * repository has none there. @param {CommandRunner} commandRunner @param {string} path
+ */
+const repositoryFileOf = async (commandRunner, path) => {
+  const result = await run(commandRunner, ['git', 'show', `HEAD:${path}`])
+  if (succeeded(result)) return { ok: true, content: result.stdout }
+  if (NO_SUCH_FILE.test(result.stderr)) return { ok: true, content: null }
+  return { ok: false, reason: result.stderr.trim() || `git could not read ${path}` }
+}
 
 /** An issue's page; gh views the number of a pull request too, whose page is `/pull/<number>`. */
 const ISSUE_PAGE = /\/issues\/\d+$/

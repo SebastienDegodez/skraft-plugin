@@ -75,6 +75,8 @@
  *   keptRuns: (name: string) => Promise<{ ok: true, kept: KeptRun[] } | { ok: false, reason: string }>,
  *   fetchKept: (request: { job: number, name: string, folder: string }) => Promise<{ ok: true } | { ok: false, reason: string }>,
  *   issue: (number: number) => Promise<IssueReading>,
+ *   assignees?: (number: number) => Promise<{ ok: true, logins: string[] } | { ok: false, reason: string }>,
+ *   repositoryFile?: (path: string) => Promise<{ ok: true, content: string | null } | { ok: false, reason: string }>,
  *   storyLink: (issue: number, closes: boolean) => string | null,
  *   bodyLimit: number,
  *   commentLimit: number,
@@ -119,6 +121,9 @@
  *   repository. screenshotsBlocked: why this machine's forge client cannot show screenshots in a
  *   pull request (gh without --attach, az without its azure-devops extension), null when it can.
  *   attachLimit: the most screenshots the forge's client attaches in one command (gh: 50); none when it attaches none.
+ *   assignees: the logins assigned to the issue or pull request of that number (GitHub only; absent on a forge that does not read them). repositoryFile: the file's content at the
+ *   repository's default branch tip (`git show`), null when the repository has none; absent on a
+ *   forge that does not read one.
  *   storyLink: the line of a pull request's body that links it to the story's issue, as the
  *   forge reads it: one that closes the issue when the pull request merges, when closes is true;
  *   null when the forge links none.

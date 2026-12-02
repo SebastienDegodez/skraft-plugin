@@ -531,6 +531,35 @@ test('a researcher blocked in CI, nothing designed yet, asks on the epic with th
   assert.ok(host.events().some(({ type, write, outcome }) => type === 'forge.write' && write === 'push' && outcome === 'applied'))
 })
 
+test('a question posted on an issue mentions its assignees, so they are told', async () => {
+  const codeHost = new InMemoryCodeHost({ assigned: { 42: ['alice', 'bob'] } })
+  const { host, deps, run } = session([story(42), story(43)], 'epic-42', { codeHost, config: { publish: { ...SETTLED_PUBLISH, pullRequest: true } } })
+  await run.start({ epic: 42, mode: 'ci' })
+  host.agentRunner.behaviours.push(agent({ result: { status: 'blocked', summary: 'Two questions need the product owner.' } })(host))
+  await draftInCi(deps, await createRunPipeline(deps).run())
+  const [asked] = host.codeHost.comments.filter(({ body }) => body.startsWith('<!-- skraft-design:question:v1 key='))
+  assert.match(asked.body, /^@alice @bob a decision awaits your answer below\.$/m)
+})
+
+test('a question posted on an issue with no assignee mentions the repository CODEOWNERS catch-all owners', async () => {
+  const codeHost = new InMemoryCodeHost({ files: { '.github/CODEOWNERS': '# default owners\n* @acme/platform\n' } })
+  const { host, deps, run } = session([story(42), story(43)], 'epic-42', { codeHost, config: { publish: { ...SETTLED_PUBLISH, pullRequest: true } } })
+  await run.start({ epic: 42, mode: 'ci' })
+  host.agentRunner.behaviours.push(agent({ result: { status: 'blocked', summary: 'Two questions need the product owner.' } })(host))
+  await draftInCi(deps, await createRunPipeline(deps).run())
+  const [asked] = host.codeHost.comments.filter(({ body }) => body.startsWith('<!-- skraft-design:question:v1 key='))
+  assert.match(asked.body, /^@acme\/platform a decision awaits your answer below\.$/m)
+})
+
+test('a question posted with neither an assignee nor a CODEOWNERS catch-all mentions no one', async () => {
+  const { host, deps, run } = session([story(42), story(43)], 'epic-42', { config: { publish: { ...SETTLED_PUBLISH, pullRequest: true } } })
+  await run.start({ epic: 42, mode: 'ci' })
+  host.agentRunner.behaviours.push(agent({ result: { status: 'blocked', summary: 'Two questions need the product owner.' } })(host))
+  await draftInCi(deps, await createRunPipeline(deps).run())
+  const [asked] = host.codeHost.comments.filter(({ body }) => body.startsWith('<!-- skraft-design:question:v1 key='))
+  assert.doesNotMatch(asked.body, /awaits your answer below/)
+})
+
 test('an interactive run publishes no draft while it waits, and a mode the engine does not know is refused', async () => {
   const { host, deps, run } = session([story(42), story(43)], 'epic-42', { config: { publish: { ...SETTLED_PUBLISH, pullRequest: true } } })
   await run.start({ epic: 42 })

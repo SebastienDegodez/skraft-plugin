@@ -709,7 +709,7 @@ export class InMemoryCodeHost {
    *   bodyLimit: the longest body the forge takes, GitHub's unless given; takesRequestFile: whether
    *   its client sends a JSON request file (az), false unless given.
    */
-  constructor({ unavailable = null, branch = 'checkout', defaultBranch = 'main', remotes = ['origin'], open = [], fails = {}, repository = { host: 'github.com', repository: 'acme/shop' }, issues, link = (issue, closes) => `${closes ? 'Closes' : 'Refs'} #${issue}`, bodyLimit = 60_000, commentLimit = 60_000, takesRequestFile = false, pages = 'https://github.example.com/acme/shop', cut = {}, unseen = [], listBodyLimit = Number.POSITIVE_INFINITY, attachesFiles = true, fileUrl, screenshotsBlocked = null, unattached = [] } = {}) {
+  constructor({ unavailable = null, branch = 'checkout', defaultBranch = 'main', remotes = ['origin'], open = [], fails = {}, repository = { host: 'github.com', repository: 'acme/shop' }, issues, link = (issue, closes) => `${closes ? 'Closes' : 'Refs'} #${issue}`, bodyLimit = 60_000, commentLimit = 60_000, takesRequestFile = false, pages = 'https://github.example.com/acme/shop', cut = {}, unseen = [], listBodyLimit = Number.POSITIVE_INFINITY, attachesFiles = true, fileUrl, screenshotsBlocked = null, unattached = [], assigned = {}, files = {} } = {}) {
     /** whether the forge's client uploads the body's images (gh --attach); the files it fails to upload, by path */
     this.attachesFiles = attachesFiles
     this.unattached = new Set(unattached)
@@ -746,6 +746,8 @@ export class InMemoryCodeHost {
     this.branch = branch
     this.default = defaultBranch
     this.remoteNames = remotes
+    this.assigned = assigned
+    this.files = files
     /** @type {Array<{ number: number, url: string, head: string, state: string, body: string, base?: string, title?: string, bodyFile?: string, draft?: boolean, issue?: number | null }>} issue: the story's, linked at creation */
     this.pullRequests = open.map(({ number, head, state = 'open', body = '' }) => ({ number, head, state, body, url: `${pages}/pull/${number}` }))
     this.fails = fails
@@ -780,6 +782,18 @@ export class InMemoryCodeHost {
     if (found === 'pull-request' || found === 'not-a-story') return { read: found }
     if (found?.project !== undefined) return { read: 'other-project', project: found.project }
     return found ? { read: 'issue', issue: { number, title: found.title, url: `${this.pages}/issues/${number}`, body: found.body } } : { read: 'missing' }
+  }
+  /** The logins assigned to an issue or pull request, as `assigned` gives them; [] without any. `fails.assignees` makes the forge refuse to read them. */
+  async assignees(number) {
+    this.calls.push(`assignees #${number}`)
+    if (this.fails.assignees) return { ok: false, reason: this.fails.assignees }
+    return { ok: true, logins: this.assigned[number] ?? [] }
+  }
+  /** A file of the repository at HEAD, as `files` gives it; null without one. `fails.repositoryFile` makes the forge refuse to read it. */
+  async repositoryFile(path) {
+    this.calls.push(`show HEAD:${path}`)
+    if (this.fails.repositoryFile) return { ok: false, reason: this.fails.repositoryFile }
+    return { ok: true, content: Object.hasOwn(this.files, path) ? this.files[path] : null }
   }
   async remotes() { return this.remoteNames }
   async repository() { return this.named }

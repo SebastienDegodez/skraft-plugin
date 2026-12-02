@@ -1,5 +1,5 @@
 import { deriveRun } from '../../domain/journal/run-state.mjs'
-import { answeredComment, questionComment, questionMarker } from '../../domain/architecture/question-comment.mjs'
+import { answeredComment, notifyLine, questionComment, questionMarker } from '../../domain/architecture/question-comment.mjs'
 import { openActiveRun } from '../pipeline/active-run.mjs'
 import { loadConfig } from '../config/bases.mjs'
 import { forgeAdapters } from '../config/forge.mjs'
@@ -69,11 +69,43 @@ const forgeOf = async (deps, slug) => {
 const postQuestion = async (deps, { slug, journal, codeHost }, { question, on, number }) => {
   const previous = journal.events.find((event) => event.type === 'architecture.question-posted' && event.key === question.key)
   if (previous) return { ok: true, slug, on: previous.on ?? 'issue', url: previous.url, code: null, reason: `already asked: ${previous.url}` }
-  const body = questionComment(question, await storyLanguage(deps, slug, deriveRun(journal.events)), on)
+  const language = await storyLanguage(deps, slug, deriveRun(journal.events))
+  const notify = notifyLine(await mentionFor(codeHost, number), language)
+  const body = questionComment(question, language, on, notify)
   const kept = await keep({ ...deps, codeHost }, slug, { on, number, key: question.key, url: null, body })
   if (!kept.ok) return { ok: false, slug, code: 'not-asked', reason: kept.reason }
   await journal.append('architecture.question-posted', { key: question.key, url: kept.url, on, number })
   return { ok: true, slug, on, url: kept.url, code: null, reason: `asked on #${number}: ${kept.url}` }
+}
+
+/**
+ * Who a new question mentions so a notification reaches them: the issue or pull request's
+ * assignees, else the repository's CODEOWNERS catch-all ("*") owners; '' when the code host reads
+ * neither (`assignees`, `repositoryFile`: GitHub only today) or names none.
+ * @param {any} codeHost @param {number} number
+ */
+const mentionFor = async (codeHost, number) => {
+  if (typeof codeHost.assignees === 'function') {
+    const assigned = await codeHost.assignees(number)
+    if (assigned.ok && assigned.logins.length > 0) return assigned.logins.map((login) => `@${login}`).join(' ')
+  }
+  if (typeof codeHost.repositoryFile === 'function') {
+    const file = await codeHost.repositoryFile('.github/CODEOWNERS')
+    const owners = file.ok ? catchAllOwners(file.content) : []
+    if (owners.length > 0) return owners.join(' ')
+  }
+  return ''
+}
+
+/**
+ * The owners of a CODEOWNERS catch-all rule: its last line starting with `*`, as GitHub reads the
+ * last matching pattern; [] without one, or without a file.
+ * @param {string | null} content
+ */
+const catchAllOwners = (content) => {
+  if (!content) return []
+  const line = content.split('\n').map((each) => each.trim()).filter((each) => each !== '' && !each.startsWith('#')).findLast((each) => each.split(/\s+/)[0] === '*')
+  return line ? line.split(/\s+/).slice(1) : []
 }
 
 /** The questions posted, answered since and not marked yet. @param {any[]} events */

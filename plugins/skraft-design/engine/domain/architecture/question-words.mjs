@@ -71,6 +71,7 @@ export const QUESTION_WORDS = Object.freeze({
     recorded: 'Recorded answer:',
     recordedFrom: (author) => `Recorded answer, from ${author}:`,
     key: (key) => `Key: ${key}`,
+    notify: (mention) => `${mention} a decision awaits your answer below.`,
     causes: {
       'agent-blocked': ({ agent }) => `${agent} cannot go on.`,
       breaker: ({ agent, attempt }) => twiceEn(agent, attempt),
@@ -136,6 +137,7 @@ export const QUESTION_WORDS = Object.freeze({
     recorded: 'Réponse enregistrée :',
     recordedFrom: (author) => `Réponse enregistrée, de ${author} :`,
     key: (key) => `Clé : ${key}`,
+    notify: (mention) => `${mention} une décision attend votre réponse ci-dessous.`,
     causes: {
       'agent-blocked': ({ agent }) => `${agent} ne peut pas continuer.`,
       breaker: ({ agent, attempt }) => twiceFr(agent, attempt),
