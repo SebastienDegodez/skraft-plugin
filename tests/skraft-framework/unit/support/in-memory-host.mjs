@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { answerYaml } from './answer-yaml.mjs'
+import { answerYaml, citedBy, refuterAnswer } from './answer-yaml.mjs'
 
 // Hand-written doubles for the engine ports. No mock library: each double is a small
 // working implementation over plain JavaScript values.
@@ -220,7 +220,7 @@ export class ScriptedAgentRunner {
     /** @type {Array<Array<{agent: string, label: string, prompt: string}>>} */
     this.batches = []
     /** @type {(dispatch: {agent: string, label: string, prompt: string}) => Promise<object|string>|object|string} */
-    this.review = (dispatch) => (dispatch.agent === 'finding-refuter' ? answerYaml({ verdict: 'confirmed', reason: 'the patch shows it' }) : passing(dispatch))
+    this.review = (dispatch) => (dispatch.agent === 'finding-refuter' ? refuterAnswer([], citedBy(dispatch), answerYaml({ verdict: 'confirmed', reason: 'the patch shows it' })) : passing(dispatch))
     /** @type {number | undefined} what each batch costs, beside what each answer says */
     this.batchCostUsd = undefined
     /** @type {((dispatch: {agent: string, label: string, prompt: string}) => Promise<object|void>) | null} what answers a pr-writer, apart from the queue */

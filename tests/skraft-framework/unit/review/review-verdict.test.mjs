@@ -4,7 +4,7 @@ import { agent, API, finding, green, lenses, nominal, REFS_42, refutes, reviews,
 import { opening, section } from '../support/description.mjs'
 import { answerYaml } from '../support/answer-yaml.mjs'
 
-/** The refuter's answer on several findings at one line. @param {Array<[string, string, string?]>} each `<lens> <id>`, verdict, reason */
+/** The refuter's answer on several findings. @param {Array<[string, string, string?]>} each `<lens> <id>`, verdict, reason */
 const checksAnswer = (each) => answerYaml({ checks: each.map(([finding, verdict, reason = `${verdict} by the patch`]) => ({ finding, verdict, reason })) })
 import { BUILT_IN_REVIEW, BUILT_IN_WORKFLOW, InMemoryAgentCatalog, InMemoryGit } from '../support/in-memory-host.mjs'
 import { ejectedPipeline, edit, withLenses } from '../workflow/support.mjs'
@@ -444,7 +444,7 @@ test('a refuted blocker or medium does not count; an unverifiable one does; the 
   assert.match(await kept.tracking.read(SLUG, 'reviews/design_review-2/verdict.yaml'), /^status: "APPROVED"\ncode: null\nsummary: "APPROVED: every lens passed"\nfindings: \[\]\nnotes: \[\]\nrefutations: \[\]\n/)
 })
 
-test('findings of different lenses at the same line with the same severity are checked in one call, each on its own verdict, with the skills and the descriptor of each lens, and the next brief lists those that count once', async () => {
+test('the findings of the same lenses are checked in one call, each on its own verdict: those of one lens, and those different lenses give at the same line with the same severity, at one line or several, with the skills and the descriptor of each lens; the next brief lists those that count once', async () => {
   const catalog = new InMemoryAgentCatalog({
     skills: { 'consistency-lens': ['architecture-review-criteria'], 'architecture-compliance-lens': ['architecture-review-criteria', 'clean-architecture'] },
     skillFiles: { 'architecture-review-criteria': '# Criteria\n', 'clean-architecture': '# Clean Architecture\n' },
@@ -456,11 +456,13 @@ test('findings of different lenses at the same line with the same severity are c
       finding('F2', 'high', 'two contexts own payments'),
       finding('F3', 'medium', 'the refund path is undocumented'),
       finding('F4', 'medium', 'the refund owner is unnamed'),
+      finding('F5', 'high', 'the invoice context is unnamed', { location: 'src/Invoice.cs:4' }),
     ])],
     'architecture-compliance': [says('architecture-compliance', 'fail', [
       finding('F2', 'blocker', 'the domain imports the database driver', { location: './src/Checkout.cs:12', gate: 'A3' }),
       finding('F3', 'medium', 'the use case returns an entity', { location: 'src\\Checkout.cs:12', suggestion: 'return a DTO' }),
       finding('F4', 'medium', 'no owner', { location: '' }),
+      finding('F5', 'high', 'the invoice use case reads the database', { location: 'src/Invoice.cs:4' }),
     ])],
     fitness: [says('fitness', 'fail', [
       finding('F1', 'blocker', 'no latency budget', { location: 'src/Checkout.cs:13' }),
@@ -468,10 +470,10 @@ test('findings of different lenses at the same line with the same severity are c
       finding('F3', 'medium', 'no owner either', { location: '' }),
     ])],
     refuter: [
-      checksAnswer([['consistency F1', 'confirmed'], ['architecture-compliance F2', 'refuted', 'src/Checkout.cs:12 imports the domain only']]),
+      checksAnswer([['consistency F1', 'confirmed'], ['architecture-compliance F2', 'refuted', 'src/Checkout.cs:12 imports the domain only'], ['consistency F5', 'refuted'], ['architecture-compliance F5', 'refuted']]),
       { ok: false, text: '', unavailable: true, error: 'finding-refuter is not installed' },
       checksAnswer([['consistency F3', 'confirmed'], ['architecture-compliance F3', 'confirmed'], ['fitness F2', 'confirmed']]),
-      ...Array.from({ length: 4 }, () => refutes('confirmed')), refutes('refuted'),
+      ...Array.from({ length: 3 }, () => refutes('confirmed')), refutes('refuted'), refutes('confirmed'),
     ],
   })
   const scriptedAnswer = host.agentRunner.review
@@ -485,13 +487,15 @@ test('findings of different lenses at the same line with the same severity are c
 
   const checks = host.agentRunner.reviewed().filter((dispatch) => dispatch.agent === 'finding-refuter')
   assert.deepEqual(checks.map((dispatch) => dispatch.label.split(' · ')[2]), [
-    'refute consistency F1, architecture-compliance F2', 'refute consistency F2', 'refute consistency F3, architecture-compliance F3, fitness F2',
-    'refute consistency F4', 'refute architecture-compliance F4', 'refute fitness F1', 'refute fitness F3', 'refute consistency F2',
+    'refute consistency F1, architecture-compliance F2, consistency F5, architecture-compliance F5', 'refute consistency F2, consistency F4', 'refute consistency F3, architecture-compliance F3, fitness F2',
+    'refute architecture-compliance F4', 'refute fitness F1, fitness F3', 'refute consistency F2, consistency F4',
   ])
   assert.ok(checks[0].prompt.startsWith([
-    '## Skraft finding check: consistency F1, architecture-compliance F2',
+    '## Skraft finding check: consistency F1, architecture-compliance F2, consistency F5, architecture-compliance F5',
     '- Finding (consistency F1): G1 blocker at src/Checkout.cs:12: the ADR contradicts the context map',
     '- Finding (architecture-compliance F2): A3 blocker at src/Checkout.cs:12: the domain imports the database driver',
+    '- Finding (consistency F5): G1 high at src/Invoice.cs:4: the invoice context is unnamed',
+    '- Finding (architecture-compliance F5): G1 high at src/Invoice.cs:4: the invoice use case reads the database',
     '- Skill (read it before any other input and judge with its criteria): /plugin/skills/architecture-review-criteria/SKILL.md',
     '- Skill (read it before any other input and judge with its criteria): /plugin/skills/clean-architecture/SKILL.md',
     '- Lens (read it with the skills: its gate table states the rule of each gate a finding cites): /plugin/agents/consistency-lens.md',
@@ -503,7 +507,7 @@ test('findings of different lenses at the same line with the same severity are c
     `  - Documents of the story and of the other phases: ${TRACKING}/${RESEARCH}`,
     `  - Changes since the base of the run (open a whole file only when the patch lacks the context a finding needs): ${TRACKING}/reviews/design_review-1/changes.patch`,
     `  - Paths those changes touch (a path with no section in the patch is a new file: open it): ${TRACKING}/reviews/design_review-1/changed-files.txt`,
-    '- Check each finding on its own, though they share a line: confirm it only when these inputs show it; refute it when they show it is wrong, citing the path:line; say unverifiable when they cannot tell.',
+    '- Check each finding on its own, never one from another: confirm it only when these inputs show it; refute it when they show it is wrong, citing the path:line; say unverifiable when they cannot tell.',
     '- Judge by the rule of the gate a finding cites, as the lens, the skills and the inputs above state it, with the references a skill names for that gate; a rule no input states is no reason to refute: say unverifiable.',
     '- Write no file, change nothing, start no agent.',
     '- End your answer with this YAML document in a ```yaml block:',
@@ -514,15 +518,16 @@ test('findings of different lenses at the same line with the same severity are c
     '    reason: "<the path:line you read and what it shows>"',
     '  - finding: "architecture-compliance F2"',
   ].join('\n')), checks[0].prompt)
-  assert.ok(checks[1].prompt.startsWith('## Skraft finding check: consistency F2\n- Finding: G1 high at src/Checkout.cs:12: two contexts own payments\n'), checks[1].prompt)
+  assert.ok(checks[1].prompt.startsWith('## Skraft finding check: consistency F2, consistency F4\n- Finding (consistency F2): G1 high at src/Checkout.cs:12: two contexts own payments\n- Finding (consistency F4): G1 medium at src/Checkout.cs:12: the refund owner is unnamed\n'), checks[1].prompt)
+  assert.ok(checks[3].prompt.startsWith('## Skraft finding check: architecture-compliance F4\n- Finding: G1 medium: no owner\n'), checks[3].prompt)
   assert.deepEqual(host.events().filter((event) => event.type === 'review.refuted').map(({ lens, finding: id, verdict, cost }) => `${lens} ${id} ${verdict} ${cost}`), [
-    'consistency F1 confirmed 0.25', 'architecture-compliance F2 refuted undefined',
+    'consistency F1 confirmed 0.25', 'architecture-compliance F2 refuted undefined', 'consistency F5 refuted undefined', 'architecture-compliance F5 refuted undefined',
     'consistency F3 confirmed 0.25', 'architecture-compliance F3 confirmed undefined', 'fitness F2 confirmed undefined',
-    'consistency F4 confirmed 0.25', 'architecture-compliance F4 confirmed 0.25', 'fitness F1 confirmed 0.25', 'fitness F3 confirmed 0.25',
-    'consistency F2 refuted 0.25',
+    'architecture-compliance F4 confirmed 0.25', 'fitness F1 confirmed 0.25', 'fitness F3 confirmed undefined',
+    'consistency F2 refuted 0.25', 'consistency F4 confirmed undefined',
   ])
   const recorded = host.events().find((event) => event.type === 'step.recorded' && event.step === 'design_review')
-  assert.equal(recorded.cost, 0.25 * 3 + 0.25 * 7)
+  assert.equal(recorded.cost, 0.25 * 3 + 0.25 * 5)
   const failures = [
     'consistency F1 G1 blocker at src/Checkout.cs:12: the ADR contradicts the context map (suggestion: align the payment context)',
     'consistency F3 G1, architecture-compliance F3 G1, fitness F2 G1 medium at src/Checkout.cs:12: the refund path is undocumented; the use case returns an entity; no error budget (suggestion: return a DTO; set an error budget)',
@@ -540,7 +545,7 @@ test('a check of several findings that does not give each its own verdict is ref
   host.agentRunner.review = lenses({
     consistency: [says('consistency', 'fail', [finding('F1', 'high', 'two contexts own payments')])],
     fitness: [says('fitness', 'fail', [finding('F1', 'high', 'no latency budget')])],
-    refuter: [refutes('refuted'), checksAnswer([['consistency F1', 'refuted']])],
+    refuter: [{ ok: true, text: refutes('refuted') }, checksAnswer([['consistency F1', 'refuted']])],
   })
 
   await host.start()
@@ -569,7 +574,7 @@ test('a low finding sends the work back whatever its lens answered, once the ref
   assert.deepEqual(recorded.failures, ['consistency F1 G1 low at src/Checkout.cs:12: the caller has two names', 'fitness F1 G1 low at docs/adr/adr-001.md:4: name the latency budget (not verified)'])
   assert.deepEqual(recorded.findings.map(({ lens, id, severity }) => `${lens} ${id} ${severity}`), ['consistency F1 low', 'fitness F1 low'])
   const checks = host.agentRunner.reviewed().filter((dispatch) => dispatch.agent === 'finding-refuter')
-  assert.deepEqual(checks.map(({ label, model }) => `${label.split(' · ')[2]} ${model}`), ['refute consistency F1 standard', 'refute consistency F2 standard', 'refute fitness F1 standard'])
+  assert.deepEqual(checks.map(({ label, model }) => `${label.split(' · ')[2]} ${model}`), ['refute consistency F1, consistency F2 standard', 'refute fitness F1 standard'])
   assert.deepEqual(host.events().filter((event) => event.type === 'review.refuted').map(({ lens, finding: id, verdict }) => `${lens} ${id} ${verdict}`), ['consistency F1 confirmed', 'consistency F2 refuted', 'fitness F1 unverifiable'])
   const second = host.agentRunner.dispatches.find((dispatch) => dispatch.label === `skraft ${SLUG} · design · pass 2 · attempt 1`)
   assert.ok(second.prompt.endsWith('The review sent the work back on pass 1, with these findings:\n- consistency F1 G1 low at src/Checkout.cs:12: the caller has two names\n- fitness F1 G1 low at docs/adr/adr-001.md:4: name the latency budget (not verified)\n\n' + `${CITED} src/Checkout.cs, docs/adr/adr-001.md`), second.prompt)
@@ -938,7 +943,7 @@ test('the engine reads in the patch the skips added to tests, the test files del
     } })(it),
   ])
   const unavailable = { ok: false, text: '', unavailable: true, error: 'finding-refuter is not installed' }
-  host.agentRunner.review = lenses({ refuter: [refutes('confirmed'), unavailable, refutes('confirmed'), refutes('refuted', 'tests/Refunds/RefundTests.cs:1 holds the moved tests')] })
+  host.agentRunner.review = lenses({ refuter: [unavailable, ...Array.from({ length: 3 }, () => refutes('confirmed')), refutes('refuted', 'tests/Refunds/RefundTests.cs:1 holds the moved tests')] })
   host.agentRunner.behaviours.push(() => ({ ok: false, unavailable: true, text: '', error: 'stop here' }))
 
   assert.equal((await host.start()).code, 'agent-unavailable')
@@ -962,8 +967,8 @@ test('the engine reads in the patch the skips added to tests, the test files del
   assert.ok(!host.agentRunner.reviewed().find((dispatch) => dispatch.agent === 'cold-reader-lens').prompt.includes('The engine reports'))
   const checks = host.agentRunner.reviewed().filter((dispatch) => dispatch.agent === 'finding-refuter')
   assert.deepEqual(checks.map(({ label, model }) => [label.split(' · ')[2], model]), [
-    ['refute test-integrity#patch F1', 'standard'], ['refute test-integrity#patch F2', 'standard'], ['refute test-integrity#patch F3', 'standard'], ['refute test-integrity#patch F4', 'standard'],
-    ['refute test-integrity#patch F5', 'standard'], ['refute test-integrity#patch F6', 'standard'], ['refute test-integrity#patch F2', 'standard'],
+    [`refute ${[1, 2, 3, 4, 5, 6].map((id) => `test-integrity#patch F${id}`).join(', ')}`, 'standard'],
+    [`refute ${[1, 2, 3, 4, 5, 6].map((id) => `test-integrity#patch F${id}`).join(', ')}`, 'standard'],
   ])
   assert.ok(checks[0].prompt.includes(`  - Changes since the base of the run (open a whole file only when the patch lacks the context a finding needs): ${TRACKING}/reviews/deliver_review-1/changes.patch`), checks[0].prompt)
   const recorded = host.events().find((event) => event.type === 'step.recorded' && event.step === 'deliver_review')
