@@ -329,15 +329,19 @@ les signale pas une seconde fois ; ils partent au réfuteur comme ceux d'une len
 
 Les findings de lentilles différentes au même `chemin:ligne` (le chemin normalisé
 comme ceux du patch : `./src\Checkout.cs:12` est `src/Checkout.cs:12`) et de même sévérité
-forment un groupe. Chaque groupe de findings, de toute sévérité, part une fois chez
-`finding-refuter`, son libellé et son brief nommant chaque lentille du groupe, avec les entrées, les
-skills et le descripteur de ces lentilles (pour un contrôle du moteur, les skills et le descripteur
-de la lentille à laquelle il se rattache). Il juge selon la règle du gate que cite le finding, telle
-que la table des gates du descripteur, ces skills et leurs références l'énoncent ; une règle qu'aucune entrée n'énonce n'est pas une raison de réfuter, et
-rend le finding `unverifiable`. Il répond `confirmed`, `refuted` (sa `reason` cite le `chemin:ligne`
-lu) ou `unverifiable`, et la réponse vaut pour chaque finding du groupe. Un finding réfuté ne
-compte pas ; un finding invérifiable compte, comme celui dont la vérification a été illisible
-deux fois.
+forment un groupe, que le verdict et les rapports comptent une fois. Les groupes dont les lentilles
+sont les mêmes partent chez `finding-refuter` en un seul appel : tous les findings d'une lentille
+ensemble, et ceux que plusieurs lentilles donnent à une même ligne ensemble, sous ces lentilles. Le
+libellé et le brief d'un appel citent chaque finding qu'il vérifie, avec les entrées, les skills et
+le descripteur de ses lentilles (pour un contrôle du moteur, les skills et le descripteur de la
+lentille à laquelle il se rattache), lus une fois et non une fois par finding. Le réfuteur juge
+chaque finding pour lui-même, selon la règle du gate que cite le finding, telle que la table des
+gates du descripteur, ces skills et leurs références l'énoncent ; une règle qu'aucune entrée
+n'énonce n'est pas une raison de réfuter, et rend le finding `unverifiable`. Il répond
+`confirmed`, `refuted` (sa `reason` cite le `chemin:ligne` lu) ou `unverifiable` : une réponse
+pour un finding, une par finding sous `checks` pour plusieurs. Un finding réfuté ne compte pas ;
+un finding invérifiable compte, comme celui dont la vérification a été illisible deux fois. Une
+réponse qui ne nomme pas chaque finding de son appel exactement une fois est illisible pour tous.
 
 Comment chaque réponse se voit dans une pull request : [Du constat au statut](./pull-request.md#finding-to-status).
 

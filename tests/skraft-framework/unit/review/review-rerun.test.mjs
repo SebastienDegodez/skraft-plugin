@@ -120,21 +120,22 @@ test('a lens the host cannot start stops the run; the next run asks only the len
   assert.equal(host.events().filter((event) => event.type === 'step.started' && event.step === 'design_review').length, 1)
 })
 
-test('a resumed review does not check again a finding the refuter already answered', async () => {
+test('a resumed review does not check again the findings of a lens the refuter already answered', async () => {
   const host = scripted({}, (it) => [...nominal(it).slice(0, 2), agent()(it), ...nominal(it).slice(2)])
   host.agentRunner.review = lenses({
     consistency: [says('consistency', 'fail', [finding('F1', 'blocker', 'the ADR is missing'), finding('F2', 'high', 'two contexts own payments')])],
-    refuter: [refutes('refuted'), { ok: false, text: '', unavailable: true, error: 'finding-refuter is not installed' }],
+    fitness: [says('fitness', 'fail', [finding('F1', 'high', 'no latency budget', { location: 'src/Checkout.cs:13' })])],
+    refuter: [refutes('refuted'), refutes('confirmed'), { ok: false, text: '', unavailable: true, error: 'finding-refuter is not installed' }],
   })
 
   assert.equal((await host.start()).code, 'agent-unavailable')
   await host.run()
 
   assert.deepEqual(host.agentRunner.reviewed().filter((dispatch) => dispatch.agent === 'finding-refuter').map((dispatch) => dispatch.label.split(' · ')[2]), [
-    'refute consistency F1', 'refute consistency F2', 'refute consistency F2',
+    'refute consistency F1, consistency F2', 'refute fitness F1', 'refute fitness F1',
   ])
   const recorded = host.events().find((event) => event.type === 'step.recorded' && event.step === 'design_review')
-  assert.deepEqual(recorded.failures, ['consistency F2 G1 high at src/Checkout.cs:12: two contexts own payments'])
+  assert.deepEqual(recorded.failures, ['consistency F2 G1 high at src/Checkout.cs:12: two contexts own payments', 'fitness F1 G1 high at src/Checkout.cs:13: no latency budget'])
 })
 
 test('each lens journals its own cost, and the review records what its lenses and checks cost together', async () => {
