@@ -34,7 +34,7 @@ The description is written in the story's language. What decides shows under a h
 
 ### Title and first line <!-- #title-and-link -->
 
-- **Holds**: the title is the pr-writer's summary, else the story's title, else the slug, cut to 72 characters with `…`; the first line is `Refs #<issue>`, `Closes #<issue>` when the pull request targets the default branch. On Azure DevOps the line is `#<issue>`, `Fixes #<issue>` on the default branch.
+- **Holds**: the title follows the commit convention, as a merge may keep it in the history: the pr-writer's summary, else the story's title, else the slug, typed `feat: … (#<issue>)` unless the summary already is a conventional subject (`fix(checkout): …`), the whole cut to 72 characters with `…`; the first line is `Refs #<issue>`, `Closes #<issue>` when the pull request targets the default branch. On Azure DevOps the line is `#<issue>`, `Fixes #<issue>` on the default branch.
 - **Shown**: first line of the body, above every section.
 - **Written by**: the pr-writer agent for the summary; the engine for the line.
 - **Read it to**: know which story the pull request answers and whether merging closes it.

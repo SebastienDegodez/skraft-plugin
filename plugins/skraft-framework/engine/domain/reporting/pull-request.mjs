@@ -1,5 +1,6 @@
 import { durationText, reportTable } from './run-report.mjs'
 import { SUMMARY_LENGTH } from './pull-request-prose.mjs'
+import { isConventional } from '../pipeline/commits.mjs'
 import { cell, code, embedded, inert, oneLine, openFence } from './markdown-safety.mjs'
 import { screenshotLines } from './visuals.mjs'
 import { qaCount, qaLines, qaTable } from './qa-evidence.mjs'
@@ -138,10 +139,23 @@ const closed = (text) => {
 /** Where the tag a text ends inside starts, the text's end when it ends inside none. @param {string} text */
 const tagCutAt = (text) => /<[a-z]+$/.exec(text)?.index ?? text.length
 
-/** The summary line: the pr-writer's, else the story's title, else the slug, cut to 72 characters. @param {PullRequestFacts} facts */
+/** A line cut to a length, a mark at its end. @param {string} line @param {number} length */
+const within = (line, length) => (line.length > length ? `${line.slice(0, length - 1)}…` : line)
+
+/** What types the title of a run's pull request, which delivers its story. */
+const TITLE_TYPE = 'feat: '
+
+/**
+ * The title, which a merge may keep in the project's history: the pr-writer's summary, else the
+ * story's title, else the slug, as the commit convention asks: a feature citing its story's
+ * issue unless the summary already is a conventional subject, the whole cut to 72 characters.
+ * @param {PullRequestFacts} facts
+ */
 const titleOf = ({ prose, story, slug }) => {
   const line = prose === null ? story?.title || slug : inert(prose.summary)
-  return line.length > SUMMARY_LENGTH ? `${line.slice(0, SUMMARY_LENGTH - 1)}…` : line
+  if (isConventional(line)) return within(line, SUMMARY_LENGTH)
+  const cited = story?.issue ? ` (#${story.issue})` : ''
+  return `${TITLE_TYPE}${within(line, SUMMARY_LENGTH - TITLE_TYPE.length - cited.length)}${cited}`
 }
 
 /** The line that links the pull request to its story, as its forge writes it; none without one. @param {PullRequestFacts} facts */

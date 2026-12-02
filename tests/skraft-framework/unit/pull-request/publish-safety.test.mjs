@@ -24,7 +24,7 @@ test('a base written with one of the repository\'s remotes before it names that 
 
     await host.start({ base: ref })
 
-    assert.equal(host.codeHost.calls.find((call) => call.startsWith('create ')), `create ${base} <- checkout (draft): Pay by card at checkout`, ref)
+    assert.equal(host.codeHost.calls.find((call) => call.startsWith('create ')), `create ${base} <- checkout (draft): feat: Pay by card at checkout`, ref)
   }
 })
 
@@ -77,7 +77,7 @@ test('closing keywords, mentions and HTML an agent writes are made inert, a tag 
   assert.equal(section(body, 'Review').split('\n').at(-3), '| Refuted | low | cold-reader · G1 (F1) | `` src/`odd`.cs:3 `` | ping `@bob`, this `fixes #8` | odd.cs:3 reads plainly, cc `@carol` x |')
   assert.equal(opening(body, 'Review'), '<details><summary>Review: 1 refuted</summary>')
   assert.deepEqual([body.split('<details').length, body.split('</details>').length], [11, 11])
-  assert.equal(host.codeHost.calls.find((call) => call.startsWith('create ')), 'create main <- checkout (draft): Pay by card, `closes #9`')
+  assert.equal(host.codeHost.calls.find((call) => call.startsWith('create ')), 'create main <- checkout (draft): feat: Pay by card, `closes #9` (#42)')
 })
 
 test('a test plan and a consistency matrix an agent wrote are shown inert: no comment, tag, heading or code block of theirs breaks the description', async () => {
@@ -147,7 +147,7 @@ test('skraft publish finds the prose by the journal, even once the workflow no l
   host.codeHost.missing = null
 
   assert.equal((await host.publish()).ok, true)
-  assert.ok((await host.tracking.read(SLUG, 'pull-request.md')).startsWith('Pay by card at checkout\n'))
+  assert.ok((await host.tracking.read(SLUG, 'pull-request.md')).startsWith('feat: Pay by card at checkout\n'))
 })
 
 const PLAN = 'details/2026-10-11/test-plan-checkout.md'

@@ -19,7 +19,7 @@ test('skraft publish opens the pull request a run left local once the consent is
   const opened = await host.publish()
 
   assert.deepEqual(opened, { ok: true, slug: SLUG, code: null, reason: 'pull request #42 opened as a draft: https://github.example.com/acme/shop/pull/42' })
-  assert.deepEqual(host.codeHost.calls, ['push checkout', 'find checkout', 'create main <- checkout (draft): Pay by card at checkout', 'find checkout'])
+  assert.deepEqual(host.codeHost.calls, ['push checkout', 'find checkout', 'create main <- checkout (draft): feat: Pay by card at checkout', 'find checkout'])
   assert.deepEqual(eventsOf(host, 'pull-request.opened').map(({ number, head, base }) => [number, head, base]), [[42, 'checkout', 'main']])
   assert.ok(section(await host.tracking.read(SLUG, 'pull-request-body.md'), 'Run summary').startsWith('done: PUBLISH closed\n'))
 
