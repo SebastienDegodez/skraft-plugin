@@ -25,11 +25,19 @@ export const createGhCodeHost = ({ commandRunner }) => Object.freeze({
   ...screenshotsOf(commandRunner),
   ...comments(commandRunner),
   ...keptByJobs(commandRunner),
+  ...whoAnswers(commandRunner),
   issue: (number) => findIssue(commandRunner, number),
-  assignees: (number) => assigneesOf(commandRunner, number),
-  repositoryFile: (path) => repositoryFileOf(commandRunner, path),
   storyLink: (issue, closes) => `${closes ? 'Closes' : 'Refs'} #${issue}`,
   ...LIMITS,
+})
+
+/**
+ * Who a posted question names: the issue's assignees, else the owners the repository's CODEOWNERS file gives.
+ * @param {CommandRunner} commandRunner
+ */
+const whoAnswers = (commandRunner) => ({
+  assignees: (/** @type {number} */ number) => assigneesOf(commandRunner, number),
+  repositoryFile: (/** @type {string} */ path) => repositoryFileOf(commandRunner, path),
 })
 
 /**
