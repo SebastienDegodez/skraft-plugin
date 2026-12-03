@@ -2,6 +2,8 @@ import { deriveRun, openNode } from '../../domain/journal/run-state.mjs'
 import { runsFolder } from '../../domain/evidence/run-trace.mjs'
 import { roleOf } from '../../domain/pipeline/roles.mjs'
 import { loadWorkflow } from '../workflow/load-workflow.mjs'
+import { following } from '../workflow/run-workflow.mjs'
+import { kindOf } from '../../domain/pipeline/run-kind.mjs'
 import { openActiveRun } from '../pipeline/active-run.mjs'
 import { RENEW_MARGIN_MS } from '../../domain/pipeline/run-lease.mjs'
 
@@ -24,7 +26,7 @@ export const bindAttempt = async (deps) => {
   if (!opened.ok) return UNAVAILABLE
   const found = openNode(deriveRun(opened.journal.events))
   if (found === null) return UNAVAILABLE
-  const loaded = await loadWorkflow(deps, { agents: false })
+  const loaded = await loadWorkflow(following(deps, kindOf(opened.journal.events[0])), { agents: false })
   const node = loaded.ok ? loaded.workflow.nodes[found.step] : undefined
   if (node?.kind !== 'agent' || roleOf(node).tdd === null) return UNAVAILABLE
   const folder = runsFolder(found.step, found.open.visit, found.open.attempt)
