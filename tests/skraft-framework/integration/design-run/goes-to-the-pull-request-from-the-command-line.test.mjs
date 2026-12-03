@@ -5,60 +5,13 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { conduct } from '../agent-loop/simulated-conductor.mjs'
-import { designForge, HOST, LOGIN, REPOSITORY } from '../support/design-forge.mjs'
-import { fillOutputs, scriptedLlm, SETTLED_PUBLISH, writeResult } from '../support/pipeline-repository.mjs'
-import { SKRAFT_MJS, commitAll, git, journal, readJson, skraft } from '../support/workspace.mjs'
-
-const SLUG = 'issue-42'
-const ADR = 'docs/adr/adr-001-card-provider.md'
-const CONTEXT_MAP = 'docs/architecture/context-map.md'
-const BRIEF = `docs/architecture/runs/${SLUG}/42-card-checkout.md`
-const STORY = Object.freeze({ title: 'Card checkout', body: 'AC-1: the receipt is visible.' })
-
-/** @param {string} cwd @param {string} path @param {string} text */
-const write = (cwd, path, text) => {
-  mkdirSync(dirname(join(cwd, ...path.split('/'))), { recursive: true })
-  writeFileSync(join(cwd, ...path.split('/')), text)
-}
-
-/**
- * The working copy of a developer who consented to publish, on the branch of a design run, that
- * of story 42 unless `slug` names another, with one Accepted ADR; its origin names the forge and
- * pushes to a bare repository beside it.
- * @param {import('node:test').TestContext} t @param {Parameters<typeof designForge>[1] & { slug?: string }} [options]
- */
-const repository = (t, { slug = SLUG, ...options } = {}) => {
-  const forge = designForge(t, { first: true, issues: { 42: STORY }, ...options })
-  const { cwd, root } = forge
-  git(root, 'init', '-q', '--bare', 'remote.git')
-  git(cwd, 'config', 'remote.origin.pushurl', join(root, 'remote.git'))
-  const config = { publish: { ...SETTLED_PUBLISH, pullRequest: true }, components: [{ name: 'api', root: '.', stack: 'javascript', mocking: { strategy: 'inprocess' }, paths: { src: ['src'], tests: ['tests'] }, commands: { test: 'node --test' } }] }
-  write(cwd, 'skraft-config.json', `${JSON.stringify(config, null, 2)}\n`)
-  write(cwd, 'skraft-config.local.json', `${JSON.stringify({ configurationConfirmed: true })}\n`)
-  write(cwd, '.gitignore', '.copilot-tracking/\nreports/\nskraft-config.local.json\n')
-  write(cwd, ADR, '<!-- markdownlint-disable-file -->\n---\nstatus: Accepted\n---\n')
-  commitAll(cwd)
-  git(cwd, 'switch', '-q', '-c', `design/${slug}`)
-  return forge
-}
-
-const GLOSSARY = '# Context map\n\n## Glossary\n\n| Term | Context | Meaning |\n| --- | --- | --- |\n| Receipt | Checkout | What the customer keeps of a payment |\n'
-
-/** The solution architect of a design run: its consistency matrix, one brief per story of its pass, and the context map they rely on. @type {import('../support/pipeline-repository.mjs').Act} */
-const architect = (brief, { cwd, slug }) => {
-  fillOutputs(brief, 'The card checkout lives in the api.\n')
-  const { stories } = readJson(join(cwd, '.copilot-tracking', 'skraft-plans', slug, 'plans', 'architecture-pass.json'))
-  for (const story of stories) {
-    const header = { version: 1, issue: story.number, forge: story.forge, repository: story.repository, bodySha256: story.bodySha256, components: ['api'], criteria: [{ id: 'AC-1', components: ['api'], adrs: [ADR] }], adrs: [ADR], documents: [CONTEXT_MAP] }
-    write(cwd, `docs/architecture/runs/${slug}/${story.number}-card-checkout.md`, `<!-- skraft-architecture-brief:v1\n${JSON.stringify(header)}\n-->\n\n# Checkout\n`)
-  }
-  write(cwd, CONTEXT_MAP, GLOSSARY)
-  writeFileSync(join(dirname(brief.outputs[0]), `consistency-matrix-${slug}.md`), `| ADR | Verdict |\n- docs-relied-on: ${CONTEXT_MAP}\n- consistency-gate: PASS\n`)
-  writeResult(brief, { status: 'done', summary: 'brief written' })
-}
+import { HOST, LOGIN, REPOSITORY } from '../support/design-forge.mjs'
+import { architect, BRIEF, CONTEXT_MAP, designRepository as repository, SLUG, STORY } from '../support/design-repository.mjs'
+import { scriptedLlm } from '../support/pipeline-repository.mjs'
+import { SKRAFT_MJS, git, journal, readJson, skraft } from '../support/workspace.mjs'
 
 test('skraft design starts the design of a story, which the loop then takes to its architecture pull request', async (t) => {
   const forge = repository(t)

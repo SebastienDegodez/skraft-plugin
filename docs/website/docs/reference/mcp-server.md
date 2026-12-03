@@ -43,6 +43,7 @@ answer, so a failing doctor still answers its JSON.
 | `skraft_doctor` | — | `doctor --json` | every host |
 | `skraft_init` | `add?` (folders) | `init [--add <folder>]...` | every host |
 | `skraft_start` | `slug`, `issue?`, `title?`, `base?`, `fromArtifacts?` | `init <slug> [--issue <n>] [--title <t>] [--base <ref>] [--from-artifacts]` | VS Code |
+| `skraft_design` | `issue` or `epic`, exactly one | [`design (--issue <n> \| --epic <n>) --json`](./cli.md) | VS Code |
 | `skraft_next` | — | `next --json` | VS Code |
 | `skraft_record` | — | `record --json` | VS Code |
 | `skraft_status` | — | `status --json` | every host |
@@ -62,21 +63,24 @@ answer, so a failing doctor still answers its JSON.
 except `skraft_repl` and `skraft_repl_reset`, which wait in no queue. When the host sends a `progressToken`, each line of the command's log reaches it as a
 `notifications/progress` while the call runs.
 
+`skraft_design` answers the outcome of the start (`status`, `slug`, `code`, `reason`), as the
+command prints it; `skraft_next` then runs the design.
+
 A step of `skraft_start`, `skraft_next`, `skraft_record` or `skraft_review` names in `then` the
 tool to call next, with the same `workspace`, for example
 `call the skraft_record tool with {}`.
 
 ## Which host gets the agent loop <!-- #agent-loop -->
 
-`skraft_start`, `skraft_next`, `skraft_record`, `skraft_review` and the `run` and `review` prompts
-conduct the agent loop. The server offers them only to a host that names itself
+`skraft_start`, `skraft_design`, `skraft_next`, `skraft_record`, `skraft_review` and the `run` and
+`review` prompts conduct the agent loop. The server offers them only to a host that names itself
 `Visual Studio Code` or `Visual Studio Code - Insiders` at the handshake (`clientInfo.name`).
 
 | Host at the handshake | Agent loop offered | How a story runs |
 | --- | --- | --- |
-| `Visual Studio Code`, `Visual Studio Code - Insiders` | yes | the Skraft - Orchestrator agent calls `skraft_start`, then `skraft_next` and `skraft_record` |
-| GitHub Copilot CLI | no | the `skraft-pipeline` and `skraft-review` workflows |
-| Claude Code | no | `/skraft` and the `run_pipeline` tool of the mod |
+| `Visual Studio Code`, `Visual Studio Code - Insiders` | yes | the Skraft - Orchestrator agent calls `skraft_start`, or `skraft_design` for an architecture design, then `skraft_next` and `skraft_record` |
+| GitHub Copilot CLI | no | the `skraft-pipeline` and `skraft-review` workflows; an architecture design through [`skraft design`](./cli.md) and the `node` loop |
+| Claude Code | no | `/skraft` and the `run_pipeline` tool of the mod; an architecture design through [`skraft design`](./cli.md) and the `node` loop |
 | any other name, or none | no | the agent loop through `node "<plugin folder>/engine/drivers/cli/skraft.mjs"` |
 
 A tool or prompt not offered is refused as unknown (`-32602`), and nothing runs. The
@@ -108,7 +112,8 @@ Each refusal is a tool error whose text starts with its code; nothing runs.
 Each tool declares a closed input schema. A text argument is non-empty and never starts with
 `-`; a number is a positive whole number; `add` is a list of such texts. An argument the tool
 does not take, of the wrong kind or missing is refused before anything runs, and the refusal
-names the argument, never the value written.
+names the argument, never the value written. `skraft_design` is refused the same way unless the
+call gives exactly one of `issue` and `epic`.
 
 ## Prompts <!-- #prompts -->
 

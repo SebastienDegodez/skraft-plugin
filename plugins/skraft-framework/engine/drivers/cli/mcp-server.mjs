@@ -62,7 +62,7 @@ const LOOP_HOSTS = new Set(['Visual Studio Code', 'Visual Studio Code - Insiders
 
 /** How a story starts, for a host that conducts the agent loop and for one that does not. */
 const STARTS = Object.freeze({
-  loop: "Only the Skraft - Orchestrator agent conducts a pipeline: hand it the story. It alone calls skraft_start, then skraft_next and skraft_record as each answer's then names.",
+  loop: "Only the Skraft - Orchestrator agent conducts a pipeline: hand it the story. It alone calls skraft_start, then skraft_next and skraft_record as each answer's then names. An architecture design starts with skraft_design in place of skraft_start, then runs through the same loop.",
   host: "A story or a review runs through the host's own skraft pipeline (the skraft-pipeline and skraft-review workflows on GitHub Copilot CLI, /skraft on Claude Code), which the Skraft orchestrator agent starts; this server starts none.",
 })
 

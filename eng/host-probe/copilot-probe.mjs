@@ -665,9 +665,9 @@ const skraftChecks = async (context) => {
 }
 
 /** The tools the skraft MCP server offers only to VS Code: the agent loop the orchestrator conducts there. */
-const MCP_LOOP_TOOLS = ['skraft_next', 'skraft_record', 'skraft_review', 'skraft_start']
+const MCP_LOOP_TOOLS = ['skraft_design', 'skraft_next', 'skraft_record', 'skraft_review', 'skraft_start']
 const MCP_SERVER_EXPECTED = "Le serveur MCP `skraft` que déclare `mcp.json` à la racine du plugin est démarré (`${PLUGIN_ROOT}` remplacé) : `rpc.mcp.listTools` y liste `skraft_status`."
-const MCP_LOOP_EXPECTED = "Le serveur MCP `skraft` ne propose pas la boucle d'agent (`skraft_start`, `skraft_next`, `skraft_record`, `skraft_review`) sous Copilot CLI : l'hôte ne se nomme pas `Visual Studio Code` à la poignée de main."
+const MCP_LOOP_EXPECTED = "Le serveur MCP `skraft` ne propose pas la boucle d'agent (`skraft_start`, `skraft_design`, `skraft_next`, `skraft_record`, `skraft_review`) sous Copilot CLI : l'hôte ne se nomme pas `Visual Studio Code` à la poignée de main."
 
 /** The skraft MCP server's name and tools, as the host started it from the plugin's mcp.json. */
 const skraftMcpServer = async (session) => {

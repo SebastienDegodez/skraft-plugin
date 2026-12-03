@@ -15,10 +15,10 @@ import { UNFORESEEN_GUIDANCE } from '../../domain/decisions/unforeseen.mjs'
  * @typedef {{
  *   name: string, title: string, description: string, parameters: Record<string, Parameter>,
  *   required: string[], annotations: Record<string, boolean>, argv: (args: Record<string, any>) => string[],
- *   loop?: boolean,
+ *   loop?: boolean, oneOf?: string[],
  * }} SkraftTool
  *   loop: the tool conducts the agent loop, which only a host without a skraft pipeline of its
- *   own is offered (see `offeredTools`).
+ *   own is offered (see `offeredTools`). oneOf: the arguments of which a call gives exactly one.
  */
 
 /** Every tool takes it: the root folder to work in when the host shares several. */
@@ -77,6 +77,16 @@ export const TOOLS = Object.freeze([
     },
     required: ['slug'], annotations: LOCAL, loop: true,
     argv: (args) => ['init', args.slug, ...value('--issue', args.issue), ...value('--title', args.title), ...value('--base', args.base), ...flag('--from-artifacts', args.fromArtifacts)],
+  }),
+  tool({
+    name: 'skraft_design', title: 'Start or resume an architecture design',
+    description: 'For the Skraft - Orchestrator agent only. Starts the architecture design of one story, or of the open stories of an epic, or resumes it; then call skraft_next. It delivers no story and runs no project command.',
+    parameters: {
+      issue: { kind: 'count', description: 'the issue of the story to design; never invent one' },
+      epic: { kind: 'count', description: 'the epic whose open stories to design; never invent one' },
+    },
+    oneOf: ['issue', 'epic'], annotations: { ...LOCAL, openWorldHint: true }, loop: true,
+    argv: (args) => ['design', ...value('--issue', args.issue), ...value('--epic', args.epic), '--json'],
   }),
   tool({
     name: 'skraft_next', title: 'Run the pipeline',
@@ -217,5 +227,9 @@ export const refusalOf = (tool, args) => {
   const wrong = Object.entries(args).find(([key, given]) => !CHECKS[tool.parameters[key].kind](given))
   if (wrong !== undefined) return `the argument ${wrong[0]} of ${tool.name} must be ${KIND_TEXT[tool.parameters[wrong[0]].kind]}`
   const missing = tool.required.find((key) => !(key in args))
-  return missing === undefined ? null : `${tool.name} needs the argument ${missing}`
+  return missing === undefined ? choiceRefusal(tool, args) : `${tool.name} needs the argument ${missing}`
 }
+
+/** Why the call does not give exactly one of the arguments the tool chooses between; null when it does, or when the tool has no such choice. @param {SkraftTool} tool @param {object} args */
+const choiceRefusal = ({ name, oneOf = [] }, args) =>
+  (oneOf.length === 0 || oneOf.filter((key) => key in args).length === 1 ? null : `${name} needs exactly one of the arguments ${oneOf.join(', ')}`)
