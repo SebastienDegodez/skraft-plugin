@@ -615,7 +615,7 @@ export const PLUGIN_AGENTS = Object.freeze([
   'consistency-lens', 'architecture-compliance-lens', 'fitness-lens',
   'coverage-lens', 'business-alignment-lens', 'testability-lens', 'boundary-enforcement-lens',
   'test-integrity-lens', 'architecture-boundaries-lens', 'cold-reader-lens', 'quality-gates-lens', 'mock-fidelity-lens', 'contract-fidelity-lens',
-  'finding-refuter', 'pr-writer',
+  'finding-refuter', 'pr-writer', 'light-designer',
 ])
 
 /** The mocking and contract testing skills the plugin ships, the skills a component asks for. */

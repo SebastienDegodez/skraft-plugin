@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { BUILT_IN_DESIGN } from '../support/in-memory-host.mjs'
 import { agent } from '../support/pipeline-host.mjs'
-import { ACCEPTED_ADR, ADR_TEXT, bound, BRIEF, briefText, CONTEXT, contextOf, delivered, deliveryHost, dispatched, headerOf, InMemoryArchitectureForge, InMemoryArchitectureRepository, ISSUE_FILE, MAP, merged, MERGED_MAP, pinnedHeader, readFirst, settled, snapshots, STORY, story } from './support.mjs'
+import { ACCEPTED_ADR, ADR_TEXT, bound, BRIEF, briefText, CONTEXT, contextOf, LIGHT_PLAN, delivered, deliveryHost, dispatched, headerOf, InMemoryArchitectureForge, InMemoryArchitectureRepository, ISSUE_FILE, MAP, merged, MERGED_MAP, pinnedHeader, readFirst, settled, snapshots, STORY, story } from './support.mjs'
 
 const BOUND = 'The engine bound the architecture brief merged for this story.'
 const NONE = 'No architecture brief is merged for this story.'
@@ -66,15 +66,15 @@ test('a story no brief of the base branch names is delivered without one, which 
   const { host, repository } = await delivered(others, { config: { baseBranch: 'develop' }, tracked: elsewhere, pending: elsewhere })
 
   assert.deepEqual([repository.snapshots, repository.unmergedAsked], [[{ base: 'develop' }], [{ sha: 'main-2' }]])
-  assert.deepEqual(settled(host, 'architecture_mode'), [['skipped', 'ABSENT', NONE, 'distill']])
-  assert.deepEqual(bound(host), [[CONTEXT]])
+  assert.deepEqual(settled(host, 'architecture_mode'), [['skipped', 'ABSENT', NONE, 'light_design']])
+  assert.deepEqual(bound(host), [[CONTEXT, LIGHT_PLAN]])
   assert.equal(await host.tracking.read('issue-42', CONTEXT), `${JSON.stringify({ version: 1, mode: 'absent', sha: null, brief: null, documents: [] }, null, 2)}\n`)
-  assert.deepEqual(dispatched(host), ['acceptance-designer'])
-  assert.deepEqual(readFirst(host.agentRunner.dispatches[0].prompt), [ISSUE_FILE, CONTEXT])
+  assert.deepEqual(dispatched(host), ['light-designer'])
+  assert.deepEqual(readFirst(host.agentRunner.dispatches[0].prompt), [ISSUE_FILE, CONTEXT, LIGHT_PLAN])
 })
 
 test('a base branch Git cannot read binds nothing: a person fixes the machine, and the delivery reads it again, with a brief or without one', async () => {
-  for (const [base, answer, reason, mode] of [[merged(), 'BRIEF', BOUND, 'merged'], [{ [MAP]: MERGED_MAP }, 'ABSENT', NONE, 'absent']]) {
+  for (const [base, answer, reason, mode, next] of [[merged(), 'BRIEF', BOUND, 'merged', ['distill', 'acceptance-designer']], [{ [MAP]: MERGED_MAP }, 'ABSENT', NONE, 'absent', ['light_design', 'light-designer']]]) {
     const delivery = await delivered(base, { unread: { code: 'architecture-repository-unavailable', reason: 'The base branch could not be fetched from origin.' } })
     const { host, repository } = delivery
 
@@ -87,8 +87,8 @@ test('a base branch Git cannot read binds nothing: a person fixes the machine, a
     assert.equal((await delivery.decide({ key: question.key, answer: 'RETRY' })).ok, true)
     await delivery.run()
 
-    assert.deepEqual(settled(host, 'architecture_mode'), [['skipped', answer, reason, 'distill']])
-    assert.deepEqual([repository.snapshots.length, (await contextOf(delivery)).mode, dispatched(host)], [2, mode, ['acceptance-designer']])
+    assert.deepEqual(settled(host, 'architecture_mode'), [['skipped', answer, reason, next[0]]])
+    assert.deepEqual([repository.snapshots.length, (await contextOf(delivery)).mode, dispatched(host)], [2, mode, [next[1]]])
   }
 })
 

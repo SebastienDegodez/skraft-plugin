@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { BUILT_IN_DELIVERY } from '../support/in-memory-host.mjs'
-import { ACCEPTED_ADR, ADR_TEXT, bound, BRIEF, briefText, CONTEXT, contextOf, delivered, dispatched, headerOf, ISSUE_FILE, MAP, merged, MERGED_MAP, pinnedHeader, readFirst, settled, snapshots, waitQuestion as questionOf } from './support.mjs'
+import { ACCEPTED_ADR, ADR_TEXT, bound, BRIEF, briefText, CONTEXT, contextOf, LIGHT_PLAN, delivered, dispatched, headerOf, ISSUE_FILE, MAP, merged, MERGED_MAP, pinnedHeader, readFirst, settled, snapshots, waitQuestion as questionOf } from './support.mjs'
 
 const INVALID = 'The merged architecture brief has an invalid v1 header.'
 const FOREIGN = 'The architecture brief belongs to another issue, repository or forge.'
@@ -130,16 +130,16 @@ test('an ejected delivery that waits before it read the base branch says so, and
   assert.deepEqual([settled(host, 'architecture_mode').map(([, answer]) => answer), bound(host)], [['BRIEF'], [snapshots()]])
 })
 
-test('CONTINUE delivers the story without a design, which the run tells its agents', async () => {
+test('CONTINUE delivers the story without a design, which the run tells its agents, a light designer writing its brief first', async () => {
   const delivery = await delivered(merged({ [BRIEF]: briefText('{') }))
   const { host, repository } = delivery
 
   await answered(delivery, 'CONTINUE')
 
-  assert.deepEqual(settled(host, 'design_wait'), [['answered', 'CONTINUE', null, 'distill']])
-  assert.deepEqual([bound(host), repository.snapshots.length], [[[CONTEXT]], 1])
+  assert.deepEqual(settled(host, 'design_wait'), [['answered', 'CONTINUE', null, 'light_design']])
+  assert.deepEqual([bound(host), repository.snapshots.length], [[[CONTEXT, LIGHT_PLAN]], 1])
   assert.deepEqual(await contextOf(delivery), { version: 1, mode: 'absent', sha: null, brief: null, documents: [] })
-  assert.deepEqual(readFirst(host.agentRunner.dispatches[0].prompt), [ISSUE_FILE, CONTEXT])
+  assert.deepEqual([dispatched(host), readFirst(host.agentRunner.dispatches[0].prompt)], [['light-designer'], [ISSUE_FILE, CONTEXT, LIGHT_PLAN]])
 })
 
 test('STOP ends the delivery while it waits for a design', async () => {

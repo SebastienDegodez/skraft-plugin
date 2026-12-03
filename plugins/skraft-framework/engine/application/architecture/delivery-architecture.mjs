@@ -1,5 +1,6 @@
 import { citedPaths, designsStory, isBriefPath, normalBody, readBrief } from '../../domain/architecture/brief.mjs'
 import { ABSENT, BOUND, BRIEF, boundFiles, CHANGED, citedProblem, CONTINUE, issueChanged, KEEP, REDESIGN, REDESIGNED, refreshText, FOREIGN, INVALID, NO_BRIEF, NO_DELIVERY, NOT_READ, NOT_SEARCHED, SEVERAL, STOPPED_WAITING, UNMERGED, WAIT, WAIT_QUESTION, waitText, WITHOUT_BRIEF } from '../../domain/architecture/merged-architecture.mjs'
+import { DESIGN, DESIGN_ASKED, LIGHT_DESIGN_FILE, lightPlan } from '../../domain/architecture/light-design.mjs'
 import { STOP } from '../../domain/decisions/questions.mjs'
 import { deriveRun } from '../../domain/journal/run-state.mjs'
 import { DELIVERY, kindOf } from '../../domain/pipeline/run-kind.mjs'
@@ -48,7 +49,11 @@ const deliveredStory = (journal) => (kindOf(journal.events[0]) === DELIVERY ? ke
 const answered = (answer, reason) => ({ answered: { answer, reason } })
 
 /** A delivery that waited for a design is not delivered without one unasked. @param {Context} context @returns {Promise<Plan>} */
-const withoutBrief = async (context) => (waited(context.journal) ? answered(WAIT, NO_BRIEF) : bound(context, WITHOUT_BRIEF, ABSENT, NO_BRIEF))
+const withoutBrief = async (context) => {
+  if (waited(context.journal)) return answered(WAIT, NO_BRIEF)
+  await withoutDesign(context)
+  return answered(ABSENT, NO_BRIEF)
+}
 
 /**
  * A brief designed before its issue changed is bound once a person kept it, by the reading of the
@@ -67,15 +72,24 @@ const waited = (journal) => journal.events.some((event) => event.type === 'quest
 
 /** @param {Context} context @param {Architecture} architecture @param {string} answer @param {string} reason @returns {Promise<Plan>} */
 const bound = async (context, architecture, answer, reason) => {
-  await bind(context, architecture)
+  await keepArchitecture(context, architecture)
   return answered(answer, reason)
 }
 
-/** Keeps the architecture in the run's tracking folder, and hands it to the run's agents. @param {Context} context @param {Architecture} architecture */
-const bind = async ({ deps, slug, journal }, architecture) => {
-  const files = boundFiles(architecture)
+/**
+ * Keeps the architecture in the run's tracking folder, and hands it to the run's agents, with the other files given.
+ * @param {Pick<Context, 'deps' | 'slug' | 'journal'>} context @param {Architecture} architecture @param {Array<[path: string, text: string]>} [also]
+ */
+export const keepArchitecture = async ({ deps, slug, journal }, architecture, also = []) => {
+  const files = [...boundFiles(architecture), ...also]
   for (const [path, text] of files) await deps.files.write(slug, path, text)
   await journal.append('architecture.bound', { artifacts: files.map(([path]) => path) })
+}
+
+/** A delivery without a design: no brief to hand its agents, and the plan of the light design that writes one. @param {Context} context */
+const withoutDesign = async (context) => {
+  const plan = lightPlan(context.slug, /** @type {Story} */ (deliveredStory(context.journal)), context.config.components)
+  await keepArchitecture(context, WITHOUT_BRIEF, [[LIGHT_DESIGN_FILE, `${JSON.stringify(plan, null, 2)}\n`]])
 }
 
 /** @param {Context['deps']} deps @param {string} base @param {Story} story @returns {Promise<Held>} */
@@ -140,11 +154,13 @@ const citedAt = async ({ deps, snapshot }, cited) => {
 export const askForDesign = async ({ journal, slug }) =>
   ({ text: waitText({ issue: /** @type {number} */ (deriveRun(journal.events).story.issue), slug, why: whyWaiting(journal.events) }), subjects: [] })
 
-/** Why the delivery waits: what the mode node last read, or a person's REDESIGN. @param {Context['journal']['events']} events */
+/** Why a delivery waits for a design a person asked for. @type {Record<string, string>} */
+const ASKED_BY_A_PERSON = { [REDESIGN]: REDESIGNED, [DESIGN]: DESIGN_ASKED }
+
+/** Why the delivery waits: what the mode node last read, or a person's REDESIGN or DESIGN. @param {Context['journal']['events']} events */
 const whyWaiting = (events) => {
-  const last = events.findLast((event) => event.type === 'step.recorded' && (event.answer === WAIT || event.answer === REDESIGN))
-  if (last?.answer === REDESIGN) return REDESIGNED
-  return last?.reason ?? NOT_READ
+  const last = events.findLast((event) => event.type === 'step.recorded' && [WAIT, REDESIGN, DESIGN].includes(event.answer))
+  return ASKED_BY_A_PERSON[last?.answer] ?? last?.reason ?? NOT_READ
 }
 
 /**
@@ -163,6 +179,6 @@ export const askToKeep = async ({ journal }) => {
  */
 export const resumeOrDeliver = async (context, asked) => {
   if (asked.answer === STOP) return { stop: STOPPED_WAITING }
-  if (asked.answer === CONTINUE) await bind(context, WITHOUT_BRIEF)
+  if (asked.answer === CONTINUE) await withoutDesign(context)
   return { failures: [] }
 }
