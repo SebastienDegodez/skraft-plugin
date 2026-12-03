@@ -1,4 +1,5 @@
 import { normalBody } from '../../domain/architecture/brief.mjs'
+import { PASS_FILE, PASS_SIZE, passFile } from '../../domain/architecture/passes.mjs'
 import { DESIGN } from '../../domain/pipeline/run-kind.mjs'
 import { openActiveRun } from '../pipeline/active-run.mjs'
 import { createInit } from '../pipeline/init-usecase.mjs'
@@ -19,12 +20,8 @@ import { runIdentity } from './run-identity.mjs'
  * }} DesignDeps
  */
 
-/** The stories one pass of the architect designs, at most. */
-export const PASS_SIZE = 20
-
-/** What the run hands its agents, relative to its tracking folder: its scope, the stories of the pass, the research an earlier run left. */
+/** What the run hands its agents beside the stories of the pass, relative to its tracking folder: its scope, the research an earlier run left. */
 const SCOPE_FILE = 'plans/architecture-scope.json'
-export const PASS_FILE = 'plans/architecture-pass.json'
 const PRIOR_RESEARCH_FILE = 'plans/prior-research.md'
 
 /**
@@ -100,7 +97,7 @@ const bindScope = async (deps, { slug, journal }, scope) => {
 /** @param {DesignDeps} deps @param {KeptScope} scope @param {string | null} research @returns {Promise<Array<[string, string]>>} */
 const handedFiles = async (deps, scope, research) => [
   [SCOPE_FILE, JSON.stringify(scope, null, 2)],
-  [PASS_FILE, JSON.stringify({ stories: scope.stories.slice(0, PASS_SIZE) }, null, 2)],
+  [PASS_FILE, passFile(scope.stories.slice(0, PASS_SIZE))],
   [PRIOR_RESEARCH_FILE, research ?? 'No previous research comment.'],
   [COMPONENTS_FILE, JSON.stringify(await designComponents(deps), null, 2)],
 ]

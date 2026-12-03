@@ -20,6 +20,7 @@ import { mayAnswerQuestion } from '../../domain/decisions/questions.mjs'
 import { mayJudgeIncident, unforeseenStop, unforeseenText } from '../../domain/decisions/unforeseen.mjs'
 import { recordJudgment } from '../decisions/decide-usecase.mjs'
 import { knownRecovery } from '../../domain/decisions/known-recoveries.mjs'
+import { completePass } from '../architecture/complete-pass.mjs'
 
 /**
  * The questions a run puts to a human: an ask node's, and the one the engine asks when the
@@ -93,8 +94,11 @@ const scenarioReviewPlan = async (context, { scenarios, nodes }) => {
   return { text: scenarioReviewText({ scenarios: list, features, skeleton, exemption, oracle, groups, log }), subjects: oracle.files }
 }
 
+/** The engine ends a pass of a design run itself: no human answers, so no answer is acted on. @type {Questionnaire} */
+const ARCHITECTURE_PASS = { plan: completePass, act: async () => ({ failures: [] }) }
+
 /** @type {Readonly<Record<NodeQuestion, Questionnaire>>} */
-const QUESTIONNAIRES = Object.freeze({ 'adr-ratification': RATIFICATION, 'scenario-review': SCENARIO_REVIEW })
+const QUESTIONNAIRES = Object.freeze({ 'adr-ratification': RATIFICATION, 'scenario-review': SCENARIO_REVIEW, 'architecture-pass': ARCHITECTURE_PASS })
 
 /** @param {string[] | string} adrs a string: why they cannot be listed @returns {Plan} */
 const adrPlan = (adrs) => {

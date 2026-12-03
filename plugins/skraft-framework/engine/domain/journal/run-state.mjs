@@ -285,6 +285,15 @@ const bound = (run, event) => {
   run.artifacts = [...new Set([...run.artifacts, ...event.artifacts])]
 }
 
+/**
+ * A pass of a design run accounted for: the next one has its own ceilings, so every edge is as never
+ * taken but those leaving the node that ends the passes, whose ceiling bounds the passes themselves.
+ * @param {RunState} run @param {RunEvent} event
+ */
+const passCompleted = (run, event) => {
+  for (const key of Object.keys(run.traversals)) if (!key.startsWith(edgeKey(event.step, ''))) delete run.traversals[key]
+}
+
 /** @type {Readonly<Record<string, (run: RunState, event: RunEvent) => void>>} */
 const ON_EVENT = Object.freeze({
   __proto__: null,
@@ -295,4 +304,5 @@ const ON_EVENT = Object.freeze({
   'question.answered': answered,
   'run.finished': finished,
   'architecture.bound': bound,
+  'architecture.pass-completed': passCompleted,
 })

@@ -9,9 +9,11 @@ import { causeLines } from '../pipeline/incidents.mjs'
  * when a block a human can lift stops the run: an instruction runs the blocked node again with
  * it, STOP ends the run. The scenario-review question shows the
  * story's scenarios, its walking skeleton and the acceptance test of S1 before DELIVER builds them: APPROVED goes on, REVISE
- * sends DISTILL back with the human's corrections.
+ * sends DISTILL back with the human's corrections. The architecture-pass question ends a pass of a
+ * design run: the engine answers it itself, NEXT while stories of the scope are left to design,
+ * COMPLETE once none is, and no human is asked.
  *
- * @typedef {'adr-ratification' | 'scenario-review'} NodeQuestion
+ * @typedef {'adr-ratification' | 'scenario-review' | 'architecture-pass'} NodeQuestion
  * @typedef {NodeQuestion | 'environment' | 'unforeseen' | 'review-consent' | 'blocked' | 'review-ceiling' | 'configuration'} QuestionKind
  * @typedef {{ options: readonly string[], refusals: readonly string[], header: string, instruction: boolean }} QuestionSpec
  *   options: the answers, the one that lets the run go on first; refusals: the answers that send
@@ -43,6 +45,7 @@ export const ACCEPT = 'ACCEPT'
 const QUESTIONS = Object.freeze({
   'adr-ratification': Object.freeze({ options: Object.freeze(['RATIFIED', 'REJECTED']), refusals: Object.freeze(['REJECTED']), header: 'ADR', instruction: false }),
   'scenario-review': Object.freeze({ options: Object.freeze(['APPROVED', 'REVISE']), refusals: Object.freeze(['REVISE']), header: 'Scenarios', instruction: false }),
+  'architecture-pass': Object.freeze({ options: Object.freeze(['NEXT', 'COMPLETE']), refusals: Object.freeze([]), header: 'Passes', instruction: false }),
   environment: Object.freeze({ options: Object.freeze(['RETRY', 'ABORT']), refusals: Object.freeze([]), header: 'Environment', instruction: false }),
   unforeseen: Object.freeze({ options: Object.freeze(['RETRY', 'RETRY_WITH_NOTE', 'STOP']), refusals: Object.freeze([]), header: 'Incident', instruction: false }),
   'review-consent': Object.freeze({ options: Object.freeze(['ACCEPTED', 'DECLINED']), refusals: Object.freeze([]), header: 'PR comment', instruction: false }),
@@ -52,7 +55,7 @@ const QUESTIONS = Object.freeze({
 })
 
 /** The questions a workflow node may ask. */
-export const NODE_QUESTIONS = Object.freeze(/** @type {NodeQuestion[]} */ (['adr-ratification', 'scenario-review']))
+export const NODE_QUESTIONS = Object.freeze(/** @type {NodeQuestion[]} */ (['adr-ratification', 'scenario-review', 'architecture-pass']))
 
 /** A reason is kept on one line, at most this long. */
 const REASON_LENGTH = 500

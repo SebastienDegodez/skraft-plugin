@@ -17,6 +17,8 @@ test('research and a reviewed story design publish one research comment and one 
   assert.equal(comments.length, 1)
   assert.equal(comments[0].edits, 0)
   assert.match(comments[0].body, /Findings for research\./)
+  // The engine accounts for the stories of the pass before the pull request.
+  assert.deepEqual(host.events().filter(({ type }) => type === 'architecture.pass-completed').map(({ step, visit, stories, next }) => [step, visit, stories, next]), [['architecture_pass', 1, [42], 'COMPLETE']])
   const [pullRequest, ...others] = host.codeHost.pullRequests
   assert.deepEqual(others, [])
   // Its title follows the commit convention, as the architecture it holds is documentation, and cites no issue.
