@@ -1,10 +1,15 @@
 // The skraft delivery run: one story delivered as one pull request, from its acceptance tests to its review.
 // A delivery run follows this workflow instead of the pipeline; `skraft workflow eject delivery` copies it into
 // .skraft/delivery.skraft.dot, to add agents, lenses or questions. Its nodes read as the pipeline's do.
+// architecture_mode reads what the base branch holds for the story, and the engine answers it itself:
+// BRIEF with the brief a design run merged, ABSENT without one, WAIT with one the delivery cannot rely on.
+// design_wait then asks a person: RESUME reads the base branch again, CONTINUE delivers without a design.
 digraph delivery {
   graph [version="2", goal="Deliver the story"]
 
   start    [shape=Mdiamond]
+  architecture_mode [shape=hexagon, question="architecture-mode", phase="DESIGN"]
+  design_wait [shape=hexagon, question="architecture-wait"]
   distill  [shape=box, agent="acceptance-designer", phase="DISTILL"]
   subgraph cluster_distill_review {
     label="DISTILL review"
@@ -24,7 +29,13 @@ digraph delivery {
   publish  [shape=parallelogram, publish="pull-request"]
   exit     [shape=Msquare]
 
-  start -> distill -> distill_review_lenses
+  start -> architecture_mode
+  architecture_mode -> distill [label="BRIEF"]
+  architecture_mode -> distill [label="ABSENT"]
+  architecture_mode -> design_wait [label="WAIT"]
+  design_wait -> architecture_mode [label="RESUME", max_visits=50]
+  design_wait -> distill [label="CONTINUE"]
+  distill -> distill_review_lenses
   distill_review_lenses -> distill_review_coverage -> distill_review_refuter
   distill_review_lenses -> distill_review_business_alignment -> distill_review_refuter
   distill_review_lenses -> distill_review_testability -> distill_review_refuter

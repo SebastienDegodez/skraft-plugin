@@ -1,4 +1,3 @@
-import { normalBody } from '../../domain/architecture/brief.mjs'
 import { designBranch } from '../../domain/architecture/concurrent-designs.mjs'
 import { PASS_FILE, PASS_SIZE, passFile } from '../../domain/architecture/passes.mjs'
 import { DESIGN } from '../../domain/pipeline/run-kind.mjs'
@@ -6,6 +5,7 @@ import { openActiveRun } from '../pipeline/active-run.mjs'
 import { createInit } from '../pipeline/init-usecase.mjs'
 import { COMPONENTS_FILE, designComponents } from './design-components.mjs'
 import { designReach } from './design-reach.mjs'
+import { keepScope, keptScope } from './kept-scope.mjs'
 import { checkScope } from './readiness.mjs'
 import { runIdentity } from './run-identity.mjs'
 
@@ -68,25 +68,7 @@ const startScope = async (deps, slug, scope) => {
   return bindScope(deps, opened, keptScope(opened.journal) ?? await keepScope(deps, opened.journal, scope))
 }
 
-/**
- * @typedef {Pick<Scope, 'root' | 'excluded'> & { stories: Array<Scope['stories'][number] & { bodySha256: string }> }} KeptScope
- *   bodySha256: the story's body as it was when the run started, by which a document names what it designed.
- */
-
-/** The scope the run journaled when it started. @param {OpenJournal} journal @returns {KeptScope | null} */
-const keptScope = (journal) => {
-  const kept = journal.events.find((event) => event.type === 'architecture.scope')
-  return kept === undefined ? null : { root: kept.root, stories: kept.stories, excluded: kept.excluded }
-}
-
-/** @param {DesignDeps} deps @param {OpenJournal} journal @param {Scope} scope @returns {Promise<KeptScope>} */
-const keepScope = async (deps, journal, { root, stories, excluded }) => {
-  const hashed = []
-  for (const story of stories) hashed.push({ ...story, bodySha256: await deps.hasher.sha256(normalBody(story.body)) })
-  const kept = { root, stories: hashed, excluded }
-  await journal.append('architecture.scope', kept)
-  return kept
-}
+/** @typedef {import('./kept-scope.mjs').KeptScope} KeptScope */
 
 /**
  * Hands the run's agents its scope, once: the research an earlier run left on the issue is read

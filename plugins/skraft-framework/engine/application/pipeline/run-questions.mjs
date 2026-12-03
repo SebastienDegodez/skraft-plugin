@@ -23,6 +23,7 @@ import { knownRecovery } from '../../domain/decisions/known-recoveries.mjs'
 import { completePass } from '../architecture/complete-pass.mjs'
 import { askBlockedStories, leaveOut } from '../architecture/blocked-stories.mjs'
 import { askConcurrentDesigns, publishBeside } from '../architecture/concurrent-designs.mjs'
+import { askForDesign, bindArchitecture, resumeOrDeliver } from '../architecture/delivery-architecture.mjs'
 import { CONFLICT_CAUSE, conflictText, offeringRefresh, refreshOffer } from '../../domain/architecture/refresh.mjs'
 import { refreshRun } from '../architecture/refresh-run.mjs'
 import { DESIGN, kindOf } from '../../domain/pipeline/run-kind.mjs'
@@ -109,10 +110,17 @@ const ARCHITECTURE_BLOCKED = { plan: askBlockedStories, act: leaveOut }
 /** The other open designs that change a bounded context of this one: a person publishes beside them, or stops the run. @type {Questionnaire} */
 const ARCHITECTURE_CONCURRENT = { plan: askConcurrentDesigns, act: publishBeside }
 
+/** What the base branch holds for the story a delivery run delivers: the engine binds it itself, so no answer is acted on. @type {Questionnaire} */
+const ARCHITECTURE_MODE = { plan: bindArchitecture, act: async () => ({ failures: [] }) }
+
+/** A delivery that cannot rely on what the base branch holds: a person has it read again, delivers without a design, or stops the run. @type {Questionnaire} */
+const ARCHITECTURE_WAIT = { plan: askForDesign, act: resumeOrDeliver }
+
 /** @type {Readonly<Record<NodeQuestion, Questionnaire>>} */
 const QUESTIONNAIRES = Object.freeze({
   'adr-ratification': RATIFICATION, 'scenario-review': SCENARIO_REVIEW, 'architecture-pass': ARCHITECTURE_PASS,
   'architecture-blocked': ARCHITECTURE_BLOCKED, 'architecture-concurrent': ARCHITECTURE_CONCURRENT,
+  'architecture-mode': ARCHITECTURE_MODE, 'architecture-wait': ARCHITECTURE_WAIT,
 })
 
 /** @param {string[] | string} adrs a string: why they cannot be listed @returns {Plan} */

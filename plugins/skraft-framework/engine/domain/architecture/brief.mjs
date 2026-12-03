@@ -32,6 +32,13 @@ export const briefFolder = (run) => `docs/architecture/runs/${run}`
 /** Whether a file of a run's folder is named as the brief of that story. @param {string} name @param {number} issue */
 export const isBriefOf = (name, issue) => new RegExp(`^${issue}-${KEBAB}\\.md$`).test(name)
 
+/**
+ * Whether a file of the repository is the brief of that story: in the folder of a design run, or
+ * in `docs/architecture/stories`, where a design kept its briefs before runs had a folder each.
+ * @param {string} path relative to the repository @param {number} issue
+ */
+export const isBriefPath = (path, issue) => new RegExp(`^docs/architecture/(?:stories|runs/${KEBAB})/${issue}-${KEBAB}\\.md$`).test(path)
+
 /** How the brief of a story is named, for the agent that writes it. @param {number | string} issue its number, or what stands for it */
 export const briefName = (issue) => `${issue}-<title in kebab-case>.md`
 
@@ -106,6 +113,9 @@ const identityOf = ({ number, forge, repository, bodySha256 }) => ({ issue: numb
 export const identityGaps = (brief, story) => Object.entries(identityOf(story))
   .filter(([field, expected]) => /** @type {any} */ (brief)[field] !== expected)
   .map(([field, expected]) => `${field}=${JSON.stringify(expected)}`)
+
+/** Whether a brief designs that story: its issue, on that forge, in that repository. @param {Brief} brief @param {Pick<Story, 'number' | 'forge' | 'repository'>} story */
+export const designsStory = (brief, { number, forge, repository }) => brief.issue === number && brief.forge === forge && brief.repository === repository
 
 /** Every document and ADR a brief cites, once. @param {Brief} brief */
 export const citedPaths = (brief) => [...new Set([...brief.documents, ...brief.adrs])]

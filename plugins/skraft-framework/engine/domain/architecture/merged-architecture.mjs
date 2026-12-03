@@ -1,0 +1,80 @@
+/**
+ * The architecture a delivery run delivers its story on: the brief a design run merged on the
+ * base branch for that story and what it cites, as the base branch holds them, never as the
+ * working copy does. The run keeps a snapshot of each in its tracking folder, and a context file
+ * that tells its agents what it bound: a merged brief, or none.
+ *
+ * @typedef {import('./brief.mjs').Brief} Brief
+ * @typedef {Array<[path: string, text: string]>} Documents the brief first, then what it cites
+ * @typedef {{ mode: 'merged', sha: string, brief: string, documents: Documents } | { mode: 'absent', sha: null, brief: null, documents: Documents }} Architecture
+ *   sha: the commit of the base branch the documents were read at; brief: where it holds the brief.
+ */
+import { adrStatus } from '../decisions/adr.mjs'
+
+/** The question that opens a delivery run, which the engine answers itself, and its answers. */
+export const MODE_QUESTION = 'architecture-mode'
+export const BRIEF = 'BRIEF'
+export const ABSENT = 'ABSENT'
+export const WAIT = 'WAIT'
+
+/** The question a delivery asks while it waits for a design, and its answers that go on. */
+export const WAIT_QUESTION = 'architecture-wait'
+export const RESUME = 'RESUME'
+export const CONTINUE = 'CONTINUE'
+
+/** Why the engine answered. */
+export const BOUND = 'The engine bound the architecture brief merged for this story.'
+export const NO_BRIEF = 'No architecture brief is merged for this story.'
+
+/** Why a delivery cannot rely on what the base branch holds for its story. */
+export const SEVERAL = 'Several merged architecture briefs name this story.'
+export const INVALID = 'The merged architecture brief has an invalid v1 header.'
+export const FOREIGN = 'The architecture brief belongs to another issue, repository or forge.'
+const MISSING = 'An architecture document cited by the brief is missing from the merged base.'
+
+/** What a delivery that waits says of a base branch no node of its workflow read. */
+export const NOT_READ = 'The delivery read nothing of the base branch yet.'
+/** Why a run of another kind reads no merged architecture, whatever its workflow asks. */
+export const NO_DELIVERY = 'this run delivers no story; only a delivery run reads the architecture merged for its story'
+export const STOPPED_WAITING = 'A person stopped the delivery while it waited for a design.'
+
+/** The branch a delivery run works on. @param {string} slug the run's slug */
+export const deliveryBranch = (slug) => `deliver/${slug}`
+
+/**
+ * Why a delivery cannot rely on a document its brief cites, null when it can: the base branch
+ * holds it and, for an ADR, a person accepted it.
+ * @param {Brief} brief @param {string} cited @param {string | null} held its text on the base branch @returns {string | null}
+ */
+export const citedProblem = (brief, cited, held) => {
+  if (held === null) return MISSING
+  if (!brief.adrs.includes(cited) || adrStatus(held) === 'Accepted') return null
+  return `ADR ${cited} is not Accepted on the merged base; refresh and merge the architecture before delivery.`
+}
+
+/** What a delivery without a brief tells its agents. @type {Architecture} */
+export const WITHOUT_BRIEF = Object.freeze({ mode: 'absent', sha: null, brief: null, documents: [] })
+
+/** Where the run tells its agents what it bound, relative to its tracking folder. */
+const CONTEXT_FILE = 'architecture/context.json'
+
+/** Where the run keeps a document of the base branch. @param {string} source its path in the repository */
+const snapshotOf = (source) => `architecture/${source}`
+
+/**
+ * The files the run keeps of its architecture, relative to its tracking folder: a snapshot of each
+ * document, then the context that names them.
+ * @param {Architecture} architecture @returns {Array<[path: string, text: string]>}
+ */
+export const boundFiles = ({ mode, sha, brief, documents }) => {
+  const context = { version: 1, mode, sha, brief, documents: documents.map(([source]) => ({ source, snapshot: snapshotOf(source) })) }
+  return [...documents.map(([source, text]) => /** @type {[string, string]} */ ([snapshotOf(source), text])), [CONTEXT_FILE, `${JSON.stringify(context, null, 2)}\n`]]
+}
+
+/**
+ * What a delivery asks while it waits for a design.
+ * @param {{ issue: number, slug: string, why: string }} waiting why: what the base branch holds that the delivery cannot rely on
+ */
+export const waitText = ({ issue, slug, why }) =>
+  `Delivery of #${issue} waits for a design: ${why} Design the story and merge its pull request, start the delivery again on its branch ${deliveryBranch(slug)}, then answer ${RESUME}: ` +
+  `the delivery reads the base branch again. ${CONTINUE} delivers without a design; STOP ends the delivery.`

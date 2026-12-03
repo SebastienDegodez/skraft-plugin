@@ -15,18 +15,20 @@ const NOT_A_BRANCH = 'The configured base is not a branch name.'
 const NOT_FETCHED = 'The base branch could not be fetched from origin.'
 const NO_COMMIT = 'The base branch fetched from origin has no readable commit.'
 const NOT_LISTED = 'The open design branches of origin could not be listed.'
+const NO_FILES = 'The files of the base branch fetched from origin could not be listed.'
 const NOT_MERGED = "Git could not merge the base branch into the run's branch and stopped on no conflict: commit or set aside the changes the merge would overwrite, check that Git can commit here, then run again."
 const NOT_CREATED = 'Git refused to create the run branch from the base branch; a branch of that name may exist already.'
 
 /**
- * The branches of the working copy a design run works on, through Git alone. No Node API here.
- * @param {{ commandRunner: CommandRunner, sourceControl: Pick<import('../../application/ports/source-control.mjs').SourceControl, 'branch'> }} deps
+ * The branches of the working copy a design run works on and the base branch a delivery run reads, through Git alone. No Node API here.
+ * @param {{ commandRunner: CommandRunner, sourceControl: Pick<import('../../application/ports/source-control.mjs').SourceControl, 'branch' | 'filesAt' | 'show'> }} deps
  * @returns {import('../../application/ports/architecture-repository.mjs').ArchitectureRepository}
  */
 export const createGitArchitectureRepository = (deps) => Object.freeze({
   branch: (request) => branch(deps, request),
   concurrent: (request) => concurrent(deps.commandRunner, request),
   take: (request) => take(deps, request),
+  snapshot: (request) => snapshot(deps, request),
 })
 
 /** @param {string} reason @returns {Refused} */
@@ -54,6 +56,18 @@ const branch = async ({ commandRunner, sourceControl }, { name, existing, base }
   if (!tip.ok) return tip
   const created = await git(commandRunner, ['switch', '--quiet', '-c', name, tip.sha])
   return created === null ? failed(NOT_CREATED) : { ok: /** @type {const} */ (true) }
+}
+
+/**
+ * The base branch as origin has it now: its commit, the files that commit holds and the text of each.
+ * @param {Parameters<typeof createGitArchitectureRepository>[0]} deps @param {{ base: string }} request
+ */
+const snapshot = async ({ commandRunner, sourceControl }, { base }) => {
+  const tip = await baseTip(commandRunner, base)
+  if (!tip.ok) return tip
+  const paths = await sourceControl.filesAt('.', tip.sha)
+  if (paths === null) return failed(NO_FILES)
+  return { ok: /** @type {const} */ (true), sha: tip.sha, paths, read: (/** @type {string} */ path) => sourceControl.show('.', tip.sha, path) }
 }
 
 /**
