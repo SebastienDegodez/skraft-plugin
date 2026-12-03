@@ -10,7 +10,7 @@ const started = (host) => host.events().filter(({ type }) => type === 'step.star
 
 const STOPS = { result: { status: 'blocked', summary: 'stop here' } }
 
-test('a story starts a delivery run of its own, on its branch, which keeps the story as the forge gave it once, and whose first agent is the acceptance designer of the delivery workflow', async () => {
+test('a story starts a delivery run of its own, on its branch, which keeps the story as the forge gave it once, and whose first agent is the light designer of the delivery workflow when the base branch holds no brief', async () => {
   const delivery = deliveryHost({ forge: new InMemoryArchitectureForge({ issues: [story(42, { body: 'AC-1: the receipt is visible.\r\nAC-2: the card is charged once.' })] }) })
 
   const begun = await delivery.start({ issue: 42 })
@@ -30,9 +30,9 @@ test('a story starts a delivery run of its own, on its branch, which keeps the s
   const outcome = await delivery.run()
 
   assert.deepEqual([outcome.status, outcome.code], ['waiting', 'blocked'], outcome.reason)
-  assert.deepEqual(delivery.host.agentRunner.dispatches.map(({ agent: name }) => name), ['acceptance-designer'])
-  assert.deepEqual(readFirst(delivery.host.agentRunner.dispatches[0].prompt), ['plans/2026-10-11/issue-42.md', 'architecture/context.json'])
-  assert.deepEqual([started(delivery.host), delivery.forge.reads, delivery.host.codeHost.issuesRead], [['architecture_mode', 'distill'], [42], []])
+  assert.deepEqual(delivery.host.agentRunner.dispatches.map(({ agent: name }) => name), ['light-designer'])
+  assert.deepEqual(readFirst(delivery.host.agentRunner.dispatches[0].prompt), ['plans/2026-10-11/issue-42.md', 'architecture/context.json', 'plans/light-design.json'])
+  assert.deepEqual([started(delivery.host), delivery.forge.reads, delivery.host.codeHost.issuesRead], [['architecture_mode', 'light_design'], [42], []])
 })
 
 test('a working copy that ejected the delivery workflow follows its copy, whatever pipeline it ejected', async () => {
@@ -44,7 +44,7 @@ test('a working copy that ejected the delivery workflow follows its copy, whatev
   assert.deepEqual([outcome.status, delivery.host.events()[0].workflow], ['ready', '.skraft/delivery.skraft.dot'], outcome.reason)
   delivery.host.agentRunner.behaviours.push(agent(STOPS)(delivery.host))
   await delivery.run()
-  assert.deepEqual(started(delivery.host), ['architecture', 'specify'])
+  assert.deepEqual(started(delivery.host), ['architecture', 'light_design'])
 })
 
 test('a delivery run started again goes on with the same run, and a finished one opens the next run of the story', async () => {

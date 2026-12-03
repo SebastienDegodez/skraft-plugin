@@ -7,8 +7,9 @@
  *
  * @typedef {import('./brief.mjs').Brief} Brief
  * @typedef {Array<[path: string, text: string]>} Documents the brief first, then what it cites
- * @typedef {{ mode: 'merged', sha: string, brief: string, documents: Documents } | { mode: 'absent', sha: null, brief: null, documents: Documents }} Architecture
- *   sha: the commit of the base branch the documents were read at; brief: where it holds the brief.
+ * @typedef {{ mode: 'merged', sha: string, brief: string, documents: Documents } | { mode: 'light', sha: null, brief: string, documents: Documents } | { mode: 'absent', sha: null, brief: null, documents: Documents }} Architecture
+ *   sha: the commit of the base branch the documents were read at; brief: where it holds the brief;
+ *   light: a brief a light design of the delivery wrote, read in the working copy.
  */
 import { adrStatus } from '../decisions/adr.mjs'
 

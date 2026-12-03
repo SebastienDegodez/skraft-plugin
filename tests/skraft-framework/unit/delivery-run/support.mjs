@@ -60,13 +60,15 @@ const STOPS = { result: { status: 'blocked', summary: 'stop here' } }
  * The delivery of story 42 started on that base branch and run until it stops, on its first agent at the latest.
  * @param {Record<string, string>} base
  * @param {{ unread?: { code: string, reason: string } | null, pending?: string[] | { code: string, reason: string }, tracked?: string[] | null } & Parameters<typeof deliveryHost>[0]} [options]
- *   pending: what the design branches change that the base branch does not hold yet; tracked: the files of the working copy, null when Git cannot list them
+ *   pending: what the design branches change that the base branch does not hold yet; tracked: the files of the working copy, null when Git cannot list them;
+ *   agents: the agents that work before the first one that stops; others: the other open design branches, each with what it changes;
+ *   issue: story 42 as the forge gives it
  */
-export const delivered = async (base, { unread = null, pending = [], tracked = [], ...options } = {}) => {
+export const delivered = async (base, { unread = null, pending = [], tracked = [], agents = [], others = [], issue = STORY, ...options } = {}) => {
   const git = new InMemoryGit({ repositories: { '.': { mergeBases: { main: 'root-0', develop: 'root-0' }, tracked } } })
-  const delivery = deliveryHost({ forge: new InMemoryArchitectureForge({ issues: [STORY] }), repository: new InMemoryArchitectureRepository({ merged: base, unread, pending }), git, ...options })
+  const delivery = deliveryHost({ forge: new InMemoryArchitectureForge({ issues: [issue] }), repository: new InMemoryArchitectureRepository({ merged: base, unread, pending, others }), git, ...options })
   await delivery.start({ issue: 42 })
-  delivery.host.agentRunner.behaviours.push(agent(STOPS)(delivery.host))
+  delivery.host.agentRunner.behaviours.push(...agents.map((behaviour) => behaviour(delivery.host)), agent(STOPS)(delivery.host))
   return { ...delivery, outcome: await delivery.run() }
 }
 
@@ -80,7 +82,10 @@ export const settled = (host, step) => host.events().filter((event) => event.typ
 export const dispatched = (host) => host.agentRunner.dispatches.map(({ agent: name }) => name)
 
 /** The files of the run's tracking folder a brief tells its agent to read first. @param {string} prompt */
-export const readFirst = (prompt) => prompt.split('- Read first:\n')[1].split('\n- Fill each output')[0].split('\n').map((line) => line.split('/skraft-plans/issue-42/')[1])
+export const readFirst = (prompt) => {
+  const lines = prompt.split('- Read first:\n')[1].split('\n')
+  return lines.slice(0, lines.findIndex((line) => !line.startsWith('- /'))).map((line) => line.split('/skraft-plans/issue-42/')[1])
+}
 
 /** The architecture context the run tells its agents, read as JSON. @param {any} delivery */
 export const contextOf = async (delivery) => JSON.parse(await delivery.host.tracking.read('issue-42', CONTEXT))
@@ -88,3 +93,27 @@ export const contextOf = async (delivery) => JSON.parse(await delivery.host.trac
 /** What the delivery of story 42 asks while it waits for a design. @param {string} why */
 export const waitQuestion = (why) => `Delivery of #42 waits for a design: ${why} Design the story and merge its pull request, start the delivery again on its branch deliver/issue-42, then answer RESUME: `
   + 'the delivery reads the base branch again. CONTINUE delivers without a design; STOP ends the delivery.'
+
+/** Where a delivery of story 42 asks its light designer for a brief, and the plan it gives it. */
+export const LIGHT_BRIEF = 'docs/architecture/runs/issue-42/42-card-checkout.md'
+export const LIGHT_PLAN = 'plans/light-design.json'
+
+/**
+ * A light designer that writes, at the path its plan names (nothing without a plan), a brief of the plan's story citing the
+ * context map, then the design under its header; and the other files it is given.
+ * @param {{ header?: (header: object) => object | string, design?: string, files?: Record<string, string | null> }} [work]
+ *   header: what it writes in place of the header the plan asks for; files: a null one is removed
+ */
+export const lightDesigner = ({ header = (written) => written, design = '', files = {} } = {}) => agent({ work: async ({ workspace, git, tracking, slug }) => {
+  const written = await tracking.read(slug, LIGHT_PLAN)
+  if (written === null) return
+  const plan = JSON.parse(written)
+  const identity = { issue: plan.issue, forge: plan.forge, repository: plan.repository, bodySha256: plan.bodySha256 }
+  await workspace.write(plan.brief, `${briefText(header({ version: 1, ...identity, components: ['api'], criteria: [{ id: 'AC-1', components: ['api'], adrs: [] }], adrs: [], documents: [MAP] }))}${design}`)
+  git.change(plan.brief)
+  for (const [path, text] of Object.entries(files)) {
+    if (text === null) workspace.files.delete(path)
+    else await workspace.write(path, text)
+    git.change(path)
+  }
+} })

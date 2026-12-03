@@ -24,6 +24,7 @@ import { completePass } from '../architecture/complete-pass.mjs'
 import { askBlockedStories, leaveOut } from '../architecture/blocked-stories.mjs'
 import { askConcurrentDesigns, publishBeside } from '../architecture/concurrent-designs.mjs'
 import { askForDesign, askToKeep, bindArchitecture, resumeOrDeliver } from '../architecture/delivery-architecture.mjs'
+import { actOnLightReview, askLightReview } from '../architecture/light-design.mjs'
 import { CONFLICT_CAUSE, conflictText, offeringRefresh, refreshOffer } from '../../domain/architecture/refresh.mjs'
 import { refreshRun } from '../architecture/refresh-run.mjs'
 import { DESIGN, kindOf } from '../../domain/pipeline/run-kind.mjs'
@@ -119,11 +120,15 @@ const ARCHITECTURE_REFRESH = { plan: askToKeep, act: async () => ({ failures: []
 /** A delivery that cannot rely on what the base branch holds: a person has it read again, delivers without a design, or stops the run. @type {Questionnaire} */
 const ARCHITECTURE_WAIT = { plan: askForDesign, act: resumeOrDeliver }
 
+/** The light design of a delivery, read by a person when it holds something to read, else settled by the engine. @type {Questionnaire} */
+const LIGHT_DESIGN_REVIEW = { plan: askLightReview, act: actOnLightReview }
+
 /** @type {Readonly<Record<NodeQuestion, Questionnaire>>} */
 const QUESTIONNAIRES = Object.freeze({
   'adr-ratification': RATIFICATION, 'scenario-review': SCENARIO_REVIEW, 'architecture-pass': ARCHITECTURE_PASS,
   'architecture-blocked': ARCHITECTURE_BLOCKED, 'architecture-concurrent': ARCHITECTURE_CONCURRENT,
   'architecture-mode': ARCHITECTURE_MODE, 'architecture-refresh': ARCHITECTURE_REFRESH, 'architecture-wait': ARCHITECTURE_WAIT,
+  'light-design-review': LIGHT_DESIGN_REVIEW,
 })
 
 /** @param {string[] | string} adrs a string: why they cannot be listed @returns {Plan} */

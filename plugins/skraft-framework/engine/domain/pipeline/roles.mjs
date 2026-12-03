@@ -12,13 +12,14 @@ import { joinRelative } from '../config/relative-path.mjs'
  * @typedef {'cycle' | 'red' | null} TddMode
  *   cycle: each failing test commit, then the code that passes it; red: failing acceptance tests
  *   only, with the skeleton they call; null: no test commit.
- * @typedef {{ outputs: readonly OutputSpec[], writes: readonly string[], components: readonly ComponentPaths[], records: boolean, scan: boolean, tdd: TddMode, prose: boolean, files?: readonly string[], shell?: boolean, citations?: boolean, scenarios?: boolean }} Role
+ * @typedef {{ outputs: readonly OutputSpec[], writes: readonly string[], components: readonly ComponentPaths[], records: boolean, scan: boolean, tdd: TddMode, prose: boolean, files?: readonly string[], shell?: boolean, citations?: boolean, brief?: boolean, scenarios?: boolean }} Role
  *   writes: folders relative to the working copy; files: files at the working copy's root the role
  *   may change, never created as folders; components: which paths of every component of
  *   skraft-config.json the agent may write; records: the engine checks the DESIGN records
  *   (consistency matrix, ADR names and supersessions) its attempts leave;
  *   scan: the engine scans the code for its structural commitments before each attempt;
  *   citations: the engine checks the citations of the research document its attempts leave;
+ *   brief: the engine checks the light brief of a delivery its attempts leave;
  *   scenarios: the agent writes the story's scenarios, beside their acceptance tests in the components' tests paths;
  *   tdd: how its commits drive the tests; prose: the engine checks the pull request prose its
  *   output holds (a summary line of at most 72 characters, no section left empty);
@@ -55,6 +56,19 @@ const ROLES = Object.freeze({
   }),
   // The architect keeps the repository's durable design documents under docs/ and the project's
   // ARCHITECTURE.md, CONTRIBUTING.md and AGENTS.md; the consistency matrix of the story stays in the tracking folder.
+  // A delivery's light designer writes the story's brief under docs/architecture/runs/ and the ADRs
+  // it needs, nothing else: the shared documents of docs/architecture/ are a design run's.
+  'light-designer': Object.freeze({
+    outputs: Object.freeze([]),
+    writes: Object.freeze(['docs/adr', 'docs/architecture/runs']),
+    components: Object.freeze([]),
+    records: false,
+    brief: true,
+    scan: false,
+    tdd: null,
+    prose: false,
+    shell: false,
+  }),
   'solution-architect': Object.freeze({
     outputs: Object.freeze([Object.freeze({ path: 'details/{date}/consistency-matrix-{slug}.md', template: null })]),
     writes: Object.freeze(['docs/adr', 'docs/architecture', 'docs/domain/event-model']),
