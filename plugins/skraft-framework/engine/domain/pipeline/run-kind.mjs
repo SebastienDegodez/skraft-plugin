@@ -16,4 +16,4 @@ export const DELIVERY = 'delivery'
 export const kindOf = (started) => started?.kind ?? PIPELINE
 
 /** Whether merging the run's pull request delivers its story, which then closes the story's issue. @param {RunKind} kind */
-export const deliversStory = (kind) => kind === PIPELINE
+export const deliversStory = (kind) => kind !== DESIGN

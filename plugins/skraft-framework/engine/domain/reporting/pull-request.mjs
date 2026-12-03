@@ -150,7 +150,7 @@ const within = (line, length) => (line.length > length ? `${line.slice(0, length
  * story, a feature that cites its issue; a design holds architecture, documentation that cites none.
  * @type {Readonly<Record<import('../pipeline/run-kind.mjs').RunKind, { type: string, cites: boolean }>>}
  */
-const TITLES = Object.freeze({ pipeline: { type: 'feat: ', cites: true }, design: { type: 'docs: ', cites: false } })
+const TITLES = Object.freeze({ pipeline: { type: 'feat: ', cites: true }, design: { type: 'docs: ', cites: false }, delivery: { type: 'feat: ', cites: true } })
 
 /**
  * The title, which a merge may keep in the project's history: the pr-writer's summary, else the
