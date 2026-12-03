@@ -1,0 +1,69 @@
+import { createHash } from 'node:crypto'
+import { pipelineHost } from '../support/pipeline-host.mjs'
+import { createDesignRun } from '../../../../plugins/skraft-framework/engine/application/architecture/design-run-usecase.mjs'
+import { openJournal } from '../../../../plugins/skraft-framework/engine/application/journal/run-journal.mjs'
+import { createRunPipeline } from '../../../../plugins/skraft-framework/engine/application/pipeline/run-pipeline-usecase.mjs'
+
+/** A story issue as the forge gives it to a design run. @param {number} number @param {{ state?: string, labels?: string[], story?: boolean, body?: string }} [issue] */
+export const story = (number, { state = 'open', labels = [], story: isStory = true, body = 'AC-1: the receipt is visible.' } = {}) =>
+  ({ number, title: 'Card checkout', url: `https://github.com/shop/checkout/issues/${number}`, body, state, labels, story: isStory, forge: 'github', repository: 'shop/checkout' })
+
+/** SHA-256 as the real hasher computes it: a brief names an issue's body by its 64 hexadecimal digits. */
+const sha256 = { sha256: async (/** @type {string} */ text) => createHash('sha256').update(text).digest('hex') }
+
+/**
+ * The forge a design run reads its scope from: the issues it has by number, the stories under an
+ * epic, and the research comment an earlier run left.
+ */
+export class InMemoryArchitectureForge {
+  /** @param {{ issues?: object[], children?: object[], research?: string | null, unreadable?: boolean }} [options] */
+  constructor({ issues = [story(42)], children = issues, research = null, unreadable = false } = {}) {
+    Object.assign(this, { issues, children, previous: research, unreadable })
+    /** whether the forge fails to give the comments of an issue */
+    this.unread = false
+    /** @type {number[]} */
+    this.reads = []
+  }
+  async read(number) {
+    this.reads.push(number)
+    const issue = this.issues.find((found) => found.number === number)
+    return issue && !this.unreadable ? { ok: true, issue } : { ok: false, code: 'forge-unreadable', reason: `Issue ${number} could not be read.` }
+  }
+  async descendants() { return { ok: true, stories: this.children } }
+  async research() { return this.unread ? { ok: false, code: 'forge-unreadable', reason: 'The comments could not be read.' } : { ok: true, body: this.previous } }
+}
+
+/** The repository a design run branches in: every branch it asked for, in order. */
+export class InMemoryArchitectureRepository {
+  /** @param {{ refuses?: { code: string, reason: string } | null }} [options] */
+  constructor({ refuses = null } = {}) {
+    this.refuses = refuses
+    /** @type {Array<{ name: string, existing: boolean }>} */
+    this.branches = []
+  }
+  async branch(request) {
+    this.branches.push(request)
+    return this.refuses === null ? { ok: true } : { ok: false, ...this.refuses }
+  }
+}
+
+/**
+ * A working copy whose forge holds the given issues, with the design run and the pipeline run that
+ * follows it.
+ * @param {{ forge?: InMemoryArchitectureForge, repository?: InMemoryArchitectureRepository, slug?: string } & Parameters<typeof pipelineHost>[0]} [options]
+ *   slug: the run the host's journal helpers read, issue-42 unless given
+ */
+export const designHost = ({ forge = new InMemoryArchitectureForge(), repository = new InMemoryArchitectureRepository(), slug = 'issue-42', ...options } = {}) => {
+  const host = pipelineHost({ slug, ...options })
+  const deps = { ...host.deps, hasher: { ...sha256, hmacSha256: (key, text) => host.deps.hasher.hmacSha256(key, text) }, architectureForge: forge, architectureRepository: repository }
+  return {
+    host, deps, forge, repository,
+    /** @param {object} request */
+    start: (request) => createDesignRun(deps).start(request),
+    run: () => createRunPipeline(deps).run({}),
+    /** The run ends, as one that published its pull request does. */
+    finish: async () => (await openJournal(deps, slug)).journal.append('run.finished', { status: 'done' }),
+    /** A file of the run's tracking folder, read as JSON. @param {string} path */
+    plan: async (path) => JSON.parse(await host.tracking.read(slug, path)),
+  }
+}
