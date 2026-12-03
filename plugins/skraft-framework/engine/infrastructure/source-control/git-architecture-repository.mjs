@@ -16,6 +16,10 @@ const NOT_FETCHED = 'The base branch could not be fetched from origin.'
 const NO_COMMIT = 'The base branch fetched from origin has no readable commit.'
 const NOT_LISTED = 'The open design branches of origin could not be listed.'
 const NO_FILES = 'The files of the base branch fetched from origin could not be listed.'
+const NO_LOCAL_DESIGNS = 'The design branches of the working copy could not be listed.'
+const TOO_MANY_DESIGNS = 'More than 100 designs are open on design branches; delete the merged branches, then retry.'
+/** The most designs, one per commit a design branch is on, a delivery compares with the base branch. */
+const MOST_DESIGNS = 100
 const NOT_MERGED = "Git could not merge the base branch into the run's branch and stopped on no conflict: commit or set aside the changes the merge would overwrite, check that Git can commit here, then run again."
 const NOT_CREATED = 'Git refused to create the run branch from the base branch; a branch of that name may exist already.'
 
@@ -29,6 +33,7 @@ export const createGitArchitectureRepository = (deps) => Object.freeze({
   concurrent: (request) => concurrent(deps.commandRunner, request),
   take: (request) => take(deps, request),
   snapshot: (request) => snapshot(deps, request),
+  unmerged: (request) => unmerged(deps.commandRunner, request),
 })
 
 /** @param {string} reason @returns {Refused} */
@@ -177,13 +182,66 @@ const otherDesigns = async (runner, own) => {
  */
 const compared = async (runner, baseSha, others) => {
   await fetch(runner, others.map(({ name }) => name))
+  return changesOf(runner, baseSha, others, 'origin')
+}
+
+/**
+ * @param {CommandRunner} runner @param {string} baseSha @param {Array<{ sha: string, name: string }>} designs
+ * @param {string} holder who holds those branches, for the reason a person reads
+ */
+const changesOf = async (runner, baseSha, designs, holder) => {
   const branches = []
-  for (const { sha, name } of others) {
+  for (const { sha, name } of designs) {
     const paths = await changes(runner, baseSha, sha)
-    if (paths === null) return failed(`The design branch ${code(name)} of origin could not be compared with the base branch.`)
+    if (paths === null) return failed(`The design branch ${code(name)} of ${holder} could not be compared with the base branch.`)
     branches.push({ branch: name, paths })
   }
   return { ok: /** @type {const} */ (true), branches }
+}
+
+/**
+ * The files the design branches change since each left the base branch at that commit, those of
+ * origin and those the working copy alone holds: none for a branch that commit holds already.
+ * @param {CommandRunner} runner @param {{ sha: string }} request
+ */
+const unmerged = async (runner, { sha }) => {
+  const designs = await everyDesign(runner)
+  if (!designs.ok) return designs
+  const remote = designs.remote.length === 0 ? { ok: /** @type {const} */ (true), branches: [] } : await compared(runner, sha, designs.remote)
+  if (!remote.ok) return remote
+  const local = await changesOf(runner, sha, designs.local, 'the working copy')
+  return local.ok ? { ok: /** @type {const} */ (true), paths: pathsOf([...remote.branches, ...local.branches]) } : local
+}
+
+/** @param {Array<{ paths: string[] }>} branches */
+const pathsOf = (branches) => [...new Set(branches.flatMap(({ paths }) => paths))]
+
+/**
+ * The designs open on the design branches of origin, and those only the working copy holds: a
+ * hundred at most between them. Branches on one commit are one design.
+ * @param {CommandRunner} runner
+ * @returns {Promise<{ ok: true, remote: Array<{ sha: string, name: string }>, local: Array<{ sha: string, name: string }> } | Refused>}
+ */
+const everyDesign = async (runner) => {
+  const here = await localDesigns(runner)
+  if (here === null) return failed(NO_LOCAL_DESIGNS)
+  const listed = await otherDesigns(runner, '')
+  if (listed === null) return failed(NOT_LISTED)
+  const remote = onePerCommit(listed)
+  const local = onePerCommit(here).filter(({ sha }) => !remote.some((design) => design.sha === sha))
+  return remote.length + local.length > MOST_DESIGNS ? failed(TOO_MANY_DESIGNS) : { ok: true, remote, local }
+}
+
+/** @param {Array<{ sha: string, name: string }>} designs */
+const onePerCommit = (designs) => [...new Map(designs.map((design) => [design.sha, design])).values()]
+
+// A line of `git for-each-ref`: the commit, a space, the reference.
+const LOCAL_BRANCH = /^([0-9a-f]{40,64}) refs\/heads\/(\S+)\r?$/gm
+
+/** The design branches of the working copy and the commit each is on. @param {CommandRunner} runner */
+const localDesigns = async (runner) => {
+  const heads = await git(runner, ['for-each-ref', '--format=%(objectname) %(refname)', 'refs/heads/design/'])
+  return heads === null ? null : [...heads.matchAll(LOCAL_BRANCH)].map(([, sha, name]) => ({ sha, name }))
 }
 
 /**

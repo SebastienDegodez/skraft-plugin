@@ -1,5 +1,5 @@
 import { citedPaths, designsStory, isBriefPath, readBrief } from '../../domain/architecture/brief.mjs'
-import { ABSENT, BOUND, BRIEF, boundFiles, citedProblem, CONTINUE, FOREIGN, INVALID, NO_BRIEF, NO_DELIVERY, NOT_READ, SEVERAL, STOPPED_WAITING, WAIT, WAIT_QUESTION, waitText, WITHOUT_BRIEF } from '../../domain/architecture/merged-architecture.mjs'
+import { ABSENT, BOUND, BRIEF, boundFiles, citedProblem, CONTINUE, FOREIGN, INVALID, NO_BRIEF, NO_DELIVERY, NOT_READ, NOT_SEARCHED, SEVERAL, STOPPED_WAITING, UNMERGED, WAIT, WAIT_QUESTION, waitText, WITHOUT_BRIEF } from '../../domain/architecture/merged-architecture.mjs'
 import { STOP } from '../../domain/decisions/questions.mjs'
 import { deriveRun } from '../../domain/journal/run-state.mjs'
 import { DELIVERY, kindOf } from '../../domain/pipeline/run-kind.mjs'
@@ -69,7 +69,22 @@ const heldFor = async (deps, base, story) => {
   if (!snapshot.ok) return { unreadable: snapshot.reason }
   const briefs = snapshot.paths.filter((path) => isBriefPath(path, story.number))
   if (briefs.length > 1) return { unreliable: SEVERAL }
-  return briefs.length === 0 ? { absent: true } : briefAt(snapshot, briefs[0], story)
+  return briefs.length === 0 ? notMerged(deps, snapshot.sha, story.number) : briefAt(snapshot, briefs[0], story)
+}
+
+/**
+ * A story the base branch holds no brief of: one the working copy or a design branch holds is a
+ * design no one merged yet, else the story has none.
+ * @param {Context['deps']} deps @param {string} sha the commit of the base branch @param {number} issue @returns {Promise<Held>}
+ */
+const notMerged = async (deps, sha, issue) => {
+  const names = (/** @type {string[]} */ paths) => paths.some((path) => isBriefPath(path, issue))
+  const local = await deps.sourceControl.files('.')
+  if (local === null) return { unreadable: NOT_SEARCHED }
+  if (names(local)) return { unreliable: UNMERGED }
+  const designs = await deps.architectureRepository.unmerged({ sha })
+  if (!designs.ok) return { unreadable: designs.reason }
+  return names(designs.paths) ? { unreliable: UNMERGED } : { absent: true }
 }
 
 /** @param {Snapshot} snapshot @param {string} path where the base branch holds the brief @param {Story} story @returns {Promise<Held>} */
