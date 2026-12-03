@@ -24,6 +24,7 @@ import { assignmentOf, modelOf, reviewAssignmentsOf, reworkAssignmentOf } from '
 import { loadWorkflow } from '../workflow/load-workflow.mjs'
 import { following } from '../workflow/run-workflow.mjs'
 import { kindOf } from '../../domain/pipeline/run-kind.mjs'
+import { designCheckpoint } from '../architecture/checkpoint.mjs'
 import { policyLines } from '../../domain/config/infrastructure-policy.mjs'
 import { JournalConflict } from '../journal/run-journal.mjs'
 import { runReview } from '../review/review-runs.mjs'
@@ -213,7 +214,7 @@ const runFrom = async (context) => {
   for (;;) {
     const run = deriveRun(context.journal.events)
     const next = nextStep(context.loaded.workflow, run)
-    const outcome = await take(context, shown, run, next)
+    const outcome = (await designCheckpoint(context, next)) ?? await take(context, shown, run, next)
     await writeReports(context)
     await tellIssue(context)
     if (outcome) return outcome
