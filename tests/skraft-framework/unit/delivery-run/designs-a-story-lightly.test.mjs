@@ -75,6 +75,10 @@ test('a light brief the delivery cannot rely on sends the light designer back, s
       [`${NEW_ADR}: the open design branch design/epic-7 numbers another ADR 002; number yours after the highest ADR of that branch too.`]],
     [lightDesigner({ header: citing, files: { [NEW_ADR]: PROPOSED } }), { others: [{ branch: 'design/epic-8', paths: [NEW_ADR] }] },
       [`${NEW_ADR}: the open design branch design/epic-8 numbers another ADR 002; number yours after the highest ADR of that branch too.`]],
+    [lightDesigner({ files: { 'docs/architecture/runs/issue-42/notes.md': '# Notes\n', 'docs/architecture/runs/issue-42/42-card-checkout-v2.md': '# Again\n' } }), {}, [
+      `docs/architecture/runs/issue-42/42-card-checkout-v2.md: a light design writes its brief at ${LIGHT_BRIEF} and nothing else under docs/architecture/; remove it.`,
+      `docs/architecture/runs/issue-42/notes.md: a light design writes its brief at ${LIGHT_BRIEF} and nothing else under docs/architecture/; remove it.`,
+    ]],
     // What the gate lets through: an ADR a person accepted earlier, and new ADRs beside open design branches Git cannot list.
     [lightDesigner({ header: (header) => ({ ...header, adrs: [EARLIER], criteria: [{ id: 'AC-1', components: ['api'], adrs: [EARLIER] }] }) }), { files: { [EARLIER]: PROPOSED.replaceAll('Proposed', 'Accepted') } }, []],
     [lightDesigner({ header: citing, files: { [NEW_ADR]: PROPOSED } }), { others: { code: 'architecture-repository-unavailable', reason: 'The open design branches of origin could not be listed.' } }, []],
