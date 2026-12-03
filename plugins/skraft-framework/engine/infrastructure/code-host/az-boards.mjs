@@ -29,7 +29,7 @@ export const workItem = async (commandRunner, number) => {
  * What az prints for a work item that does not exist, or that its user may not read. This text is
  * read only to tell the two cases apart and is never passed on. Not measured: docs/v2/host-verification.md.
  */
-const NO_SUCH_WORK_ITEM = /TF401232/
+export const NO_SUCH_WORK_ITEM = /TF401232/
 
 /** @param {string} reason @returns {IssueReading} */
 const failed = (reason) => ({ read: 'failed', reason })
@@ -79,7 +79,7 @@ const invoke = (commandRunner, remote, route, more = []) =>
  * read, or the conversation is longer than the pages it follows.
  * @param {CommandRunner} commandRunner @param {Remote} remote @param {number} number @returns {Promise<any[] | null>}
  */
-const commentsOf = async (commandRunner, remote, number) => {
+export const commentsOf = async (commandRunner, remote, number) => {
   const comments = []
   /** @type {string | undefined} */
   let token
