@@ -1,6 +1,7 @@
 import { durationText, reportTable } from './run-report.mjs'
 import { SUMMARY_LENGTH } from './pull-request-prose.mjs'
 import { isConventional } from '../pipeline/commits.mjs'
+import { SPLIT_AT_KB } from '../architecture/layout.mjs'
 import { cell, code, embedded, inert, oneLine, openFence } from './markdown-safety.mjs'
 import { screenshotLines } from './visuals.mjs'
 import { qaCount, qaLines, qaTable } from './qa-evidence.mjs'
@@ -23,6 +24,8 @@ import { asksAction, reviewCount, stepHeading, stepTable } from './review-table.
  * @typedef {{
  *   slug: string, kind: import('../pipeline/run-kind.mjs').RunKind, story: { issue?: number | null, title?: string | null } | null, link: string | null, prose: Prose | null,
  *   adrs: Array<{ path: string, number: number, title: string | null }>,
+ *   excluded: Array<{ issue: number, reason: string | null }>,
+ *   oversized: Array<{ path: string, kb: number }>,
  *   reds: RedCommit[], evidence: EvidenceFact[], review: ReviewFacts, status: string,
  *   report: import('./run-report.mjs').RunReport, models: { families: string[], models: string[] },
  *   visuals: import('./visuals.mjs').Visuals | null,
@@ -253,6 +256,8 @@ const decisionLines = (facts) => {
   const words = wordsOf(facts)
   const lines = [
     ...facts.adrs.map(({ path, number, title }) => `- ADR-${String(number).padStart(3, '0')}${title ? ` ${title}` : ''} (${code(path)}), ${words.ratified}`),
+    ...facts.excluded.map(({ issue, reason }) => `- ${words.leftOut(issue, reason === null ? null : inert(oneLine(reason)))}`),
+    ...facts.oversized.map(({ path, kb }) => `- ${words.oversized(code(path), kb, SPLIT_AT_KB)}`),
   ]
   return lines.length > 0 ? lines : [words.noDecision]
 }

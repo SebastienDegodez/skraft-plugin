@@ -5,9 +5,9 @@ import { createDecide } from '../../../../plugins/skraft-framework/engine/applic
 import { openJournal } from '../../../../plugins/skraft-framework/engine/application/journal/run-journal.mjs'
 import { createRunPipeline } from '../../../../plugins/skraft-framework/engine/application/pipeline/run-pipeline-usecase.mjs'
 
-/** A story issue as the forge gives it to a design run. @param {number} number @param {{ state?: string, labels?: string[], story?: boolean, body?: string }} [issue] */
-export const story = (number, { state = 'open', labels = [], story: isStory = true, body = 'AC-1: the receipt is visible.' } = {}) =>
-  ({ number, title: 'Card checkout', url: `https://github.com/shop/checkout/issues/${number}`, body, state, labels, story: isStory, forge: 'github', repository: 'shop/checkout' })
+/** A story issue as the forge gives it to a design run. @param {number} number @param {{ state?: string, labels?: string[], story?: boolean, body?: string, title?: string }} [issue] */
+export const story = (number, { state = 'open', labels = [], story: isStory = true, body = 'AC-1: the receipt is visible.', title = 'Card checkout' } = {}) =>
+  ({ number, title, url: `https://github.com/shop/checkout/issues/${number}`, body, state, labels, story: isStory, forge: 'github', repository: 'shop/checkout' })
 
 /** SHA-256 as the real hasher computes it: a brief names an issue's body by its 64 hexadecimal digits. */
 const sha256 = { sha256: async (/** @type {string} */ text) => createHash('sha256').update(text).digest('hex') }

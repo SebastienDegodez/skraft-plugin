@@ -59,6 +59,9 @@ The description is written in the story's language. What decides shows under a h
 ### Decisions applied <!-- #decisions -->
 
 - **Holds**: `- ADR-00N <title> (<path>), ratified in this run`; else `None recorded: no ADR was ratified in this run.`
+  An architecture design adds the stories it does not design, `- Story #<n> left out: the issue is closed` or
+  `- Story #<n> left out: <the architect's reason>`, then each shared architecture document it changed that
+  is longer than 15 KB: ``- `<path>` is <n> KB, past the 15 KB a shared document keeps: split it``.
 - **Shown**: under its heading.
 - **Written by**: the engine, from the run's journal.
 - **Read it to**: see the architecture decisions the code follows.

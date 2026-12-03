@@ -63,6 +63,10 @@ const EN = Object.freeze({
     heading: (passes, lenses, refuter) => `${passes} · lenses ${lenses} · refuter ${refuter}`,
   }),
   ratified: 'ratified in this run',
+  /** @param {number} issue @param {string | null} reason null: the issue was closed when the run started */
+  leftOut: (issue, reason) => `Story #${issue} left out: ${reason ?? 'the issue is closed'}`,
+  /** @param {string} path @param {number} kb @param {number} limit */
+  oversized: (path, kb, limit) => `${path} is ${kb} KB, past the ${limit} KB a shared document keeps: split it`,
   /** @param {string} node @param {string} reason */
   noDecision: 'None recorded: no ADR was ratified in this run.',
   noRed: 'None recorded: no red commit was accepted in this run.',
@@ -124,6 +128,10 @@ const FR = Object.freeze({
     heading: (passes, lenses, refuter) => `${passes} · lentilles ${lenses} · réfuteur ${refuter}`,
   }),
   ratified: 'ratifié dans ce run',
+  /** @param {number} issue @param {string | null} reason */
+  leftOut: (issue, reason) => `Story #${issue} écartée : ${reason ?? 'l’issue est fermée'}`,
+  /** @param {string} path @param {number} kb @param {number} limit */
+  oversized: (path, kb, limit) => `${path} fait ${kb} Ko, au-delà des ${limit} Ko d’un document partagé : découpez-le`,
   noDecision: 'Aucune consignée : aucun ADR n\'a été ratifié dans ce run.',
   noRed: 'Aucune consignée : aucun commit red n\'a été accepté dans ce run.',
   redHeader: '| Commit | Sujet |',

@@ -1,13 +1,20 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { agent, prWriter } from '../support/pipeline-host.mjs'
-import { architect, designHost, PUBLISHING } from './support.mjs'
+import { createPublish } from '../../../../plugins/skraft-framework/engine/application/publish/publish-usecase.mjs'
+import { section } from '../support/description.mjs'
+import { architect, briefText, designHost, PUBLISHING } from './support.mjs'
 
-test('research and a reviewed story design publish one research comment and one architecture pull request', async () => {
+const tactical = (/** @type {string} */ context) => `docs/architecture/contexts/${context}/tactical-design.md`
+const KB = 1024
+
+test('research and a reviewed story design publish one research comment and one architecture pull request, which names each shared document the run left past 15 KB', async () => {
   const design = designHost(PUBLISHING)
   const { host } = design
   await design.start({ issue: 42 })
-  host.agentRunner.behaviours.push(agent()(host), architect()(host))
+  // The architect leaves a long brief, a diagram, and three shared documents: one of exactly 15 KB, one a byte longer, one of 18,000 bytes in 9,000 characters.
+  const also = { [tactical('billing')]: 'x'.repeat(15 * KB), [tactical('checkout')]: 'x'.repeat(15 * KB + 1), [tactical('shipping')]: 'é'.repeat(9000), 'docs/architecture/checkout.png': 'P'.repeat(20 * KB) }
+  host.agentRunner.behaviours.push(agent()(host), architect({ text: (header) => `${briefText(header)}${'b'.repeat(20 * KB)}\n`, also })(host))
   const outcome = await design.run()
   assert.equal(outcome.status, 'done', outcome.reason)
   assert.deepEqual(host.agentRunner.dispatches.map(({ agent: name }) => name), ['solution-researcher', 'solution-architect', 'pr-writer'])
@@ -26,6 +33,15 @@ test('research and a reviewed story design publish one research comment and one 
   // Merging the architecture delivers no story: the pull request refers to its issue and never closes it.
   assert.match(pullRequest.body, /^Refs #42$/m)
   assert.doesNotMatch(pullRequest.body, /Closes #42/)
+  // Who reads it is told which shared documents to split: neither the one that holds in 15 KB, nor a brief, nor a diagram.
+  assert.equal(section(pullRequest.body, 'Decisions applied'), [
+    `- \`${tactical('checkout')}\` is 16 KB, past the 15 KB a shared document keeps: split it`,
+    `- \`${tactical('shipping')}\` is 18 KB, past the 15 KB a shared document keeps: split it`,
+  ].join('\n'))
+  // Published again once Git no longer tells what the run changed, the description names no document.
+  design.deps.sourceControl.changedFiles = async () => null
+  assert.equal((await createPublish(design.deps).publish()).ok, true)
+  assert.equal(section(host.codeHost.pullRequests[0].body, 'Decisions applied'), 'None recorded: no ADR was ratified in this run.')
 })
 
 /** The title of the pull request of story 42's design, its pr-writer's summary given. @param {string} summary */
