@@ -30,15 +30,21 @@ const planOf = async (files, slug) => {
 }
 
 /**
- * The ADRs the light design wrote: those of the working copy still Proposed that the run changed;
- * a string says why the machine cannot tell.
- * @param {any} deps @param {Base} base @returns {Promise<string[] | string>}
+ * What the light design wrote: the files the run changed, and among them the ADRs of the working
+ * copy still Proposed; a string says why the machine cannot tell.
+ * @param {any} deps @param {Base} base @returns {Promise<{ changed: string[], adrs: string[] } | string>}
  */
-const writtenAdrs = async (deps, base) => {
+const writtenBy = async (deps, base) => {
   const changed = await changedSinceBase(deps, base)
   if (typeof changed === 'string') return changed
   const proposed = await proposedAdrs(deps)
-  return typeof proposed === 'string' ? proposed : proposed.filter((path) => changed.includes(path))
+  return typeof proposed === 'string' ? proposed : { changed, adrs: proposed.filter((path) => changed.includes(path)) }
+}
+
+/** The ADRs the light design wrote; a string says why the machine cannot tell. @param {any} deps @param {Base} base */
+const writtenAdrs = async (deps, base) => {
+  const written = await writtenBy(deps, base)
+  return typeof written === 'string' ? written : written.adrs
 }
 
 /**
@@ -53,11 +59,22 @@ export const lightBriefFailures = async (deps, { slug, base, config }) => {
   if (plan === null) return [`${NO_PLAN}.`]
   const read = await briefOf(deps.workspace, plan)
   if ('failure' in read) return [read.failure]
-  const written = await writtenAdrs(deps, base)
+  const written = await writtenBy(deps, base)
   if (typeof written === 'string') return written
-  const cited = await citedFailures(deps.workspace, plan.brief, read.brief, written)
-  return [...componentFailures(plan.brief, read.brief, config.components), ...cited, ...uncited(read.brief, written), ...await takenNumbers(deps, config, written)]
+  const cited = await citedFailures(deps.workspace, plan.brief, read.brief, written.adrs)
+  return [...componentFailures(plan.brief, read.brief, config.components), ...cited, ...uncited(read.brief, written.adrs),
+    ...await takenNumbers(deps, config, written.adrs), ...strays(plan.brief, written.changed)]
 }
+
+/**
+ * Each file under docs/architecture/ the run changed but the light brief and the `.gitkeep` the
+ * engine leaves in a folder it creates: a light design writes no other.
+ * @param {string} brief @param {string[]} changed
+ */
+const strays = (brief, changed) => changed.filter((path) => path.startsWith(ARCHITECTURE_FOLDER) && path !== brief && !path.endsWith('/.gitkeep')).sort()
+  .map((path) => `${path}: a light design writes its brief at ${brief} and nothing else under ${ARCHITECTURE_FOLDER}; remove it.`)
+
+const ARCHITECTURE_FOLDER = 'docs/architecture/'
 
 /** @param {any} workspace @param {LightPlan} plan @returns {Promise<{ brief: Brief, text: string } | { failure: string }>} */
 const briefOf = async (workspace, plan) => {
