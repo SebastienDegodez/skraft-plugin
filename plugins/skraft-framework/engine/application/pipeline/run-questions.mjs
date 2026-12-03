@@ -21,6 +21,7 @@ import { mayJudgeIncident, unforeseenStop, unforeseenText } from '../../domain/d
 import { recordJudgment } from '../decisions/decide-usecase.mjs'
 import { knownRecovery } from '../../domain/decisions/known-recoveries.mjs'
 import { completePass } from '../architecture/complete-pass.mjs'
+import { askBlockedStories, leaveOut } from '../architecture/blocked-stories.mjs'
 
 /**
  * The questions a run puts to a human: an ask node's, and the one the engine asks when the
@@ -45,8 +46,8 @@ import { completePass } from '../architecture/complete-pass.mjs'
  * @typedef {{ answered: Answer } | { text: string, subjects: string[] } | { environment: string }} Plan
  *   answered: the question needs no human (nothing to ratify);
  *   environment: the machine cannot tell what to ask.
- * @typedef {{ failures: string[] } | { environment: string, incident?: import('../../domain/pipeline/incidents.mjs').Incident, incidents?: import('../../domain/pipeline/incidents.mjs').FailureIncident[] } | { stop: string }} Act
- *   failures: what goes on to the node an answer leads to; stop: why the answer ends the run.
+ * @typedef {{ failures: string[] } | { environment: string, incident?: import('../../domain/pipeline/incidents.mjs').Incident, incidents?: import('../../domain/pipeline/incidents.mjs').FailureIncident[] } | { stop: string, code?: string }} Act
+ *   failures: what goes on to the node an answer leads to; stop: why the answer ends the run, code: the code it ends with when the answer is no STOP.
  * @typedef {{ plan: (context: Context) => Promise<Plan>, act: (context: Context, asked: AskedQuestion, run: RunState) => Promise<Act> }} Questionnaire
  */
 
@@ -97,8 +98,11 @@ const scenarioReviewPlan = async (context, { scenarios, nodes }) => {
 /** The engine ends a pass of a design run itself: no human answers, so no answer is acted on. @type {Questionnaire} */
 const ARCHITECTURE_PASS = { plan: completePass, act: async () => ({ failures: [] }) }
 
+/** The stories of a pass its architect cannot design: a person leaves them out, or stops the run. @type {Questionnaire} */
+const ARCHITECTURE_BLOCKED = { plan: askBlockedStories, act: leaveOut }
+
 /** @type {Readonly<Record<NodeQuestion, Questionnaire>>} */
-const QUESTIONNAIRES = Object.freeze({ 'adr-ratification': RATIFICATION, 'scenario-review': SCENARIO_REVIEW, 'architecture-pass': ARCHITECTURE_PASS })
+const QUESTIONNAIRES = Object.freeze({ 'adr-ratification': RATIFICATION, 'scenario-review': SCENARIO_REVIEW, 'architecture-pass': ARCHITECTURE_PASS, 'architecture-blocked': ARCHITECTURE_BLOCKED })
 
 /** @param {string[] | string} adrs a string: why they cannot be listed @returns {Plan} */
 const adrPlan = (adrs) => {
@@ -218,7 +222,7 @@ const settleAsk = async (context, run, next, asked) => {
   const done = await QUESTIONNAIRES[/** @type {NodeQuestion} */ (next.node.question)].act(context, asked, run)
   if ('environment' in done) return escalate(context, next, done.environment, done.incident, done.incidents)
   const answered = { answer: /** @type {string} */ (asked.answer), reason: asked.reason, outcome: /** @type {const} */ ('answered') }
-  return recordAsk(context, run, next, 'stop' in done ? { ...answered, failures: [], stop: done.stop } : { ...answered, failures: done.failures })
+  return recordAsk(context, run, next, 'stop' in done ? { ...answered, failures: [], stop: done.stop, code: done.code } : { ...answered, failures: done.failures })
 }
 
 /** The code of a run a human's STOP to an ask node ended. */
@@ -228,21 +232,21 @@ const STOPPED = 'stopped'
  * Where an answer leads: by the edge of its option, an instruction by the edge of the option
  * that lets the run go on; nowhere when it stops the run.
  * @param {Context} context @param {RunState} run @param {WorkStep['node']} node
- * @param {{ answer: string, failures: string[], stop?: string }} answered
+ * @param {{ answer: string, failures: string[], stop?: string, code?: string }} answered
  * @returns {{ next: string | null, code?: string, reason?: string, ceiling?: string | null }}
  */
-const routeAnswer = (context, run, node, { answer, failures, stop }) => {
-  if (stop !== undefined) return { next: null, code: STOPPED, reason: stop }
+const routeAnswer = (context, run, node, { answer, failures, stop, code = STOPPED }) => {
+  if (stop !== undefined) return { next: null, code, reason: stop }
   return leave(context, run, node.id, edgeAnswerOf(/** @type {NodeQuestion} */ (node.question), answer), failures)
 }
 
 /**
  * @param {Context} context @param {RunState} run @param {WorkStep} next
- * @param {Answer & { outcome: 'answered' | 'skipped', failures: string[], stop?: string }} answered
+ * @param {Answer & { outcome: 'answered' | 'skipped', failures: string[], stop?: string, code?: string }} answered
  * @returns {Promise<null>}
  */
-const recordAsk = async (context, run, { node, visit }, { answer, reason, outcome, failures, stop }) => {
-  const routed = routeAnswer(context, run, node, { answer, failures, stop })
+const recordAsk = async (context, run, { node, visit }, { answer, reason, outcome, failures, stop, code }) => {
+  const routed = routeAnswer(context, run, node, { answer, failures, stop, code })
   await context.journal.append('step.recorded', {
     step: node.id, visit, attempt: 1, outcome, answer, code: routed.code ?? null,
     missing: [], failures, next: routed.next, ceiling: routed.ceiling, reason: routed.reason ?? reason, durationMs: 0,

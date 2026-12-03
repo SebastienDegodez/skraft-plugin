@@ -26,6 +26,7 @@ import { following } from '../workflow/run-workflow.mjs'
 import { kindOf } from '../../domain/pipeline/run-kind.mjs'
 import { designCheckpoint } from '../architecture/checkpoint.mjs'
 import { designPass, PASS_FILE } from '../../domain/architecture/passes.mjs'
+import { BLOCKED_FILE } from '../../domain/architecture/blocked-stories.mjs'
 import { passLines } from '../../domain/architecture/pass-brief.mjs'
 import { COMPONENTS_FILE } from '../architecture/design-components.mjs'
 import { policyLines } from '../../domain/config/infrastructure-policy.mjs'
@@ -694,7 +695,7 @@ const briefOf = (context, run, next, job) => ({
 /** What a design run adds for the agent that keeps the DESIGN records of its pass; nothing in any other brief. @param {Context} context @param {Job} job */
 const briefPass = ({ deps, slug, journal }, { role }) => {
   if (!role.records || designPass(journal.events) === null) return {}
-  return { pass: passLines({ slug, pass: deps.files.location(slug, PASS_FILE), components: deps.files.location(slug, COMPONENTS_FILE) }) }
+  return { pass: passLines({ slug, pass: deps.files.location(slug, PASS_FILE), components: deps.files.location(slug, COMPONENTS_FILE), blocked: deps.files.location(slug, BLOCKED_FILE) }) }
 }
 
 /**

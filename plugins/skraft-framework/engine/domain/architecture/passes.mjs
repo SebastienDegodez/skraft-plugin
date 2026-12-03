@@ -22,11 +22,23 @@ export const PASS_COMPLETED = 'architecture.pass-completed'
 /** @param {RunEvent[]} events @returns {Array<{ number: number }>} */
 const scopeStories = (events) => events.find((event) => event.type === 'architecture.scope')?.stories ?? []
 
+/** The event of the stories a person left out of the run: the question they answered, its node and visit, each story with the architect's reason. */
+export const EXCLUDED = 'architecture.excluded'
+
+/** The stories of the scope no one left out. @param {RunEvent[]} events @returns {Array<{ number: number }>} */
+export const includedStories = (events) => {
+  const left = events.filter((event) => event.type === EXCLUDED).flatMap((event) => event.stories.map((/** @type {{ issue: number }} */ { issue }) => issue))
+  return scopeStories(events).filter(({ number }) => !left.includes(number))
+}
+
 /** @param {RunEvent[]} events how many passes the engine accounted for */
 const completed = (events) => events.filter((event) => event.type === PASS_COMPLETED).length
 
-/** The stories of the pass the run is on; none once every pass is accounted for. @param {RunEvent[]} events */
-export const currentStories = (events) => scopeStories(events).slice(completed(events) * PASS_SIZE, (completed(events) + 1) * PASS_SIZE)
+/** The stories of the pass the run is on that no one left out; none once every pass is accounted for. @param {RunEvent[]} events */
+export const currentStories = (events) => {
+  const included = includedStories(events)
+  return scopeStories(events).slice(completed(events) * PASS_SIZE, (completed(events) + 1) * PASS_SIZE).filter((story) => included.includes(story))
+}
 
 /** The pass a design run is on, by which the engine checks what its architect leaves; null for a run of another kind. @param {RunEvent[]} events @returns {DesignPass | null} */
 export const designPass = (events) => (kindOf(events[0]) === DESIGN ? { stories: /** @type {any} */ (currentStories(events)) } : null)

@@ -1,9 +1,11 @@
+import { BLOCKED_FILE, BLOCKED_PROBLEM, blockedStories } from '../../domain/architecture/blocked-stories.mjs'
 import { isShared, laidOut, layoutProblem, sharedProblems } from '../../domain/architecture/layout.mjs'
 import { regularFile, textsOf } from '../shared/workspace-reading.mjs'
 import { briefFailures } from './story-briefs.mjs'
 
 /**
  * @typedef {{
+ *   files: import('../ports/tracking-files.mjs').TrackingFiles,
  *   workspace: import('../ports/workspace.mjs').ConfigSource,
  *   sourceControl: import('../ports/source-control.mjs').SourceControl,
  * }} PassDeps
@@ -12,8 +14,9 @@ import { briefFailures } from './story-briefs.mjs'
 
 /**
  * Why what a pass of a design run leaves sends its architect back: an architecture document the
- * run created out of its bounded context, a story of the pass without its brief, a shared document
- * that names a story or a context map without its glossary.
+ * run created out of its bounded context, a list of the stories it cannot design that does not
+ * read, a story of the pass it lists nowhere without its brief, a shared document that names a story
+ * or a context map without its glossary.
  * @param {PassDeps} deps
  * @param {{ slug: string, base: Bases, changed: string[], pass: import('../../domain/architecture/passes.mjs').DesignPass }} left
  *   changed: the working-copy paths the run changed since its base
@@ -21,9 +24,16 @@ import { briefFailures } from './story-briefs.mjs'
  */
 export const passFailures = async (deps, { slug, base, changed, pass }) => [
   ...await layoutFailures(deps, base, changed.filter((path) => !laidOut(path))),
-  ...await briefFailures(deps, { slug, stories: pass.stories }),
+  ...await storyFailures(deps, slug, pass.stories),
   ...await sharedFailures(deps, changed.filter(isShared)),
 ]
+
+/** What each story of the pass is owed: its brief, unless the architect lists it as one it cannot design. @param {PassDeps} deps @param {string} slug @param {import('../../domain/architecture/brief.mjs').Story[]} stories */
+const storyFailures = async (deps, slug, stories) => {
+  const blocked = blockedStories(await deps.files.read(slug, BLOCKED_FILE), stories.map(({ number }) => number))
+  if (blocked === null) return [BLOCKED_PROBLEM, ...await briefFailures(deps, { slug, stories })]
+  return briefFailures(deps, { slug, stories: stories.filter(({ number }) => !blocked.some(({ issue }) => issue === number)) })
+}
 
 /** The documents out of the layout that the run created: one its own repository held at its base keeps its path. @param {PassDeps} deps @param {Bases} base @param {string[]} paths */
 const layoutFailures = async ({ sourceControl }, base, paths) => {
