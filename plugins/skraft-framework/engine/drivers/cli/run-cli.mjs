@@ -1,4 +1,5 @@
 import { createInit } from '../../application/pipeline/init-usecase.mjs'
+import { createDesignRun } from '../../application/architecture/design-run-usecase.mjs'
 import { createObserve } from '../../application/pipeline/observe-usecase.mjs'
 import { createDecide } from '../../application/decisions/decide-usecase.mjs'
 import { createConfigureComponents } from '../../application/config/configure-components-usecase.mjs'
@@ -191,6 +192,30 @@ const init = async ([slug, ...rest], services, console) => {
   const request = { slug: slug ?? null, story: storyOf(options), base: options['--base'] ?? null, fromArtifacts: options['--from-artifacts'] === true }
   return answer(await createInit(services.adapters()).init(request), console)
 }
+
+/**
+ * `design`: starts the design run of one story, or of the open stories of an epic, or resumes it.
+ * @param {string[]} args @param {CliServices} services @param {Console} console
+ */
+const design = async (args, services, console) => {
+  const options = optionsOf(args, { values: ['--issue', '--epic'], flags: ['--json'] })
+  const scope = options === undefined ? null : designScopeOf(options)
+  if (options === undefined || scope === null) return usage(console)
+  const outcome = await createDesignRun(services.adapters()).start(scope)
+  print(options['--json'] === true, outcome, designLines, console)
+  return outcome.status === 'ready' ? 0 : 1
+}
+
+/** The one issue or epic the options name by a count; null with neither, both, or anything else than a count. @param {Record<string, string | string[] | true>} options */
+const designScopeOf = (options) => {
+  const named = ['issue', 'epic'].filter((key) => options[`--${key}`] !== undefined)
+  if (named.length !== 1) return null
+  const number = String(options[`--${named[0]}`])
+  return /^[1-9]\d*$/.test(number) ? { [named[0]]: Number(number) } : null
+}
+
+/** @param {import('../../application/architecture/design-run-usecase.mjs').DesignOutcome} outcome */
+const designLines = ({ status, slug, code, reason }) => [`${skraftOf(slug)}: ${status}${code ? ` (${code})` : ''} — ${reason}`]
 
 /** `--issue` or `--last`, when given, is a positive whole number with no leading zero. @param {string | string[] | true | undefined} value */
 const isOptionalCount = (value) => value === undefined || /^[1-9]\d*$/.test(String(value))
@@ -498,6 +523,7 @@ const TABLE = [
     { synopsis: '[--add <folder>]...', summary: 'detect the components into skraft-config.json' },
     { synopsis: '<slug> [--issue <number>] [--title <text>] [--base <ref>] [--from-artifacts]', summary: 'start or resume a pipeline' },
   ]],
+  ['design', design, [{ synopsis: '(--issue <number> | --epic <number>) [--json]', summary: 'start or resume the architecture design of one story, or of the open stories of an epic' }]],
   ['status', status, [{ synopsis: '[--json]' }]],
   ['report', report, [{ synopsis: '[--json]', summary: 'time, cost and retries of each step of the active pipeline' }]],
   ['decide', decide, [{ synopsis: '[<key>] <answer> [--reason <text>]', summary: 'answer the question the active pipeline waits on' }]],
