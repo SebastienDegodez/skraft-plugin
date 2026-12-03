@@ -8,9 +8,11 @@ const TOOL_NAMES = [
   'skraft_journal', 'skraft_precheck', 'skraft_repl', 'skraft_repl_reset', 'skraft_review', 'skraft_workflow_check', 'skraft_workflow_diff', 'skraft_workflow_eject', 'skraft_migrate',
 ]
 
-/** The tools and prompts that conduct the agent loop, which only VS Code has to. */
-const LOOP_TOOLS = ['skraft_start', 'skraft_design', 'skraft_next', 'skraft_record', 'skraft_review']
+/** The tools and prompts that conduct a story's pipeline or a review through the agent loop, which only VS Code has to. */
+const LOOP_TOOLS = ['skraft_start', 'skraft_review']
 const LOOP_PROMPTS = ['run', 'review']
+/** The tools that conduct an architecture design, which no host runs by itself. */
+const DESIGN_TOOLS = ['skraft_design', 'skraft_next', 'skraft_record']
 
 test('the handshake answers the protocol version the host asks for when the server speaks it, else the latest, with the tools and prompts capabilities, the plugin version and the instructions that set a repository up first', async () => {
   for (const [asked, answered] of [['2025-06-18', '2025-06-18'], ['2024-11-05', '2024-11-05'], ['2099-01-01', PROTOCOL_VERSIONS[0]]]) {
@@ -45,6 +47,7 @@ test('VS Code, which has no pipeline of its own, gets the agent loop, kept for t
     assert.match(instructions, /Only the Skraft - Orchestrator agent conducts a pipeline: hand it the story\. It alone calls skraft_start, then skraft_next and skraft_record as each answer's then names\. An architecture design starts with skraft_design in place of skraft_start, then runs through the same loop\./)
     const byName = Object.fromEntries(tools.map((tool) => [tool.name, tool]))
     for (const name of ['skraft_start', 'skraft_design', 'skraft_next', 'skraft_record']) assert.match(byName[name].description, /^For the Skraft - Orchestrator agent only\. /)
+    assert.equal(byName.skraft_next.title, 'Run the pipeline')
   assert.equal(byName.skraft_precheck.title, 'Pre-check what the open attempt has written')
   assert.match(byName.skraft_precheck.description, /^Runs, inside your own attempt, the mechanical checks the engine runs when you submit — /)
   assert.match(byName.skraft_precheck.description, /It starts no agent, changes nothing you wrote, and approves nothing/)
@@ -52,7 +55,7 @@ test('VS Code, which has no pipeline of its own, gets the agent loop, kept for t
   }
 })
 
-test('a host that runs the pipeline itself, an unknown one or one that gives no name is offered neither the agent loop tools nor their prompts, and calling one is refused before anything runs', async () => {
+test('a host that runs the pipeline itself, an unknown one or one that gives no name is offered neither the tools that start a pipeline or a review nor their prompts, and calling one is refused before anything runs; it is offered the tools that conduct an architecture design, kept for the session that follows the skraft-design skill', async () => {
   for (const client of ['GitHub Copilot CLI', 'claude-code', 'Visual Studio Code Extension', 'Cursor', null]) {
     const host = mcpHost({ client, workingDirectory: '/no/such/folder' })
 
@@ -64,8 +67,13 @@ test('a host that runs the pipeline itself, an unknown one or one that gives no 
 
     assert.deepEqual(tools.map(({ name }) => name), TOOL_NAMES.filter((name) => !LOOP_TOOLS.includes(name)), String(client))
     assert.deepEqual(prompts.map(({ name }) => name), ['init', 'status'])
-    assert.doesNotMatch(instructions, /calls skraft_start|then skraft_next and skraft_record|skraft_design/)
-    assert.match(instructions, /A story or a review runs through the host's own skraft pipeline \(the skraft-pipeline and skraft-review workflows on GitHub Copilot CLI, \/skraft on Claude Code\), which the Skraft orchestrator agent starts; this server starts none\./)
+    assert.doesNotMatch(instructions, /skraft_start|Only the Skraft - Orchestrator agent/)
+    assert.match(instructions, /A story or a review runs through the host's own skraft pipeline \(the skraft-pipeline and skraft-review workflows on GitHub Copilot CLI, \/skraft on Claude Code\), which the Skraft orchestrator agent starts; this server starts none\. An architecture design runs through this server, conducted by the session that follows the skraft-design skill: skraft_design, then skraft_next and skraft_record as each answer's then names\./)
+    const byName = Object.fromEntries(tools.map((tool) => [tool.name, tool]))
+    for (const name of DESIGN_TOOLS) assert.match(byName[name].description, /^For the session that follows the skraft-design skill only\. /, name)
+    assert.deepEqual(DESIGN_TOOLS.map((name) => byName[name].title), ['Start or resume an architecture design', 'Run the architecture design', 'Record the agent replies'])
+    assert.match(byName.skraft_next.description, /Runs the active architecture design until it needs agents or a person; a story's pipeline is refused: the host runs it itself\./)
+    assert.doesNotMatch(DESIGN_TOOLS.map((name) => byName[name].description).join(' '), /Orchestrator|pipeline until/)
     assert.deepEqual(calls.map(({ error }) => error), LOOP_TOOLS.map(() => ({ code: -32602, message: 'Unknown tool' })))
     assert.deepEqual(prompted.map(({ error }) => error), LOOP_PROMPTS.map(() => ({ code: -32602, message: 'Unknown prompt' })))
     assert.equal(host.received.some(({ method }) => method === 'roots/list'), false)

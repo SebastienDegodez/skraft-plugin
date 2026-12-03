@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import { createRunPipeline } from '../../application/pipeline/run-pipeline-usecase.mjs'
 import { createObserve } from '../../application/pipeline/observe-usecase.mjs'
+import { openActiveRun } from '../../application/pipeline/active-run.mjs'
+import { kindOf } from '../../domain/pipeline/run-kind.mjs'
 import { STOP, takesInstruction } from '../../domain/decisions/questions.mjs'
 import { HandedOver, OWNER_FILE, PENDING_FILE, REPLIES_FILE, createLoopAgentRunner, forgetPending, forgetReplies, markTaken, pendingDispatches, pendingTaken, takeReplies } from './loop-agent-runner.mjs'
 
@@ -26,8 +28,10 @@ import { HandedOver, OWNER_FILE, PENDING_FILE, REPLIES_FILE, createLoopAgentRunn
  *   (`node "<path>/skraft.mjs" next`), or the tool of the MCP server that runs it; decide: how
  *   the human reply to the question `key` is relayed to a run that is not the active pipeline,
  *   which skraft_answer and decide record.
- * @typedef {{ adapters: LoopAdapters, then: LoopThen, log: (line: string) => void }} LoopDeps
- *   log: where the run's progress goes.
+ * @typedef {{ adapters: LoopAdapters, then: LoopThen, log: (line: string) => void, host?: import('../../domain/config/model-assignment.mjs').Host, only?: string }} LoopDeps
+ *   log: where the run's progress goes. host: the host that conducts the loop, whose model each
+ *   agent is handed over with; Copilot when absent. only: the one kind of run the loop conducts
+ *   on that host (`design` where the host runs a story's pipeline itself); any when absent.
  */
 
 /** @param {LoopDeps} deps */
@@ -45,6 +49,26 @@ export const createAgentLoop = (deps) => Object.freeze({
 const next = async (deps) => {
   const slug = await deps.adapters.activePipeline.current()
   if (slug === null) return advance(deps, slug, new Map(), null)
+  return (await notConducted(deps, slug)) ?? nextOf(deps, slug)
+}
+
+/**
+ * The refusal of an active run of a kind the loop does not conduct on this host, decided on the
+ * kind its journal starts with and before anything of the run is read or told; null when the
+ * loop conducts it, and when its journal does not open: the run then says why itself.
+ * @param {LoopDeps} deps @param {string} slug @returns {Promise<LoopStep | null>}
+ */
+const notConducted = async ({ adapters, only }, slug) => {
+  if (only === undefined) return null
+  const opened = await openActiveRun(adapters, slug)
+  if (!opened.ok) return null
+  const kind = kindOf(opened.journal.events[0])
+  if (kind === only) return null
+  return ended({ status: 'refused', slug, phase: null, code: 'run-not-conducted', reason: `${slug} is a ${kind} run: the agent loop conducts only a ${only} run on this host; nothing ran` })
+}
+
+/** @param {LoopDeps} deps @param {string} slug @returns {Promise<LoopStep>} */
+const nextOf = async (deps, slug) => {
   const pending = await pendingDispatches(deps.adapters.files, slug)
   if (pending === null) return unreadable(deps, slug, PENDING_FILE)
   if (pending.length > 0) return notRecorded(deps, slug, pending)
@@ -65,6 +89,12 @@ const notRecorded = (deps, slug, pending) => ({
  */
 const record = async (deps) => {
   const slug = await deps.adapters.activePipeline.current()
+  const refusal = slug === null ? null : await notConducted(deps, slug)
+  return refusal ?? recordOf(deps, slug)
+}
+
+/** @param {LoopDeps} deps @param {string | null} slug @returns {Promise<LoopStep>} */
+const recordOf = async (deps, slug) => {
   const pending = slug === null ? [] : await pendingDispatches(deps.adapters.files, slug)
   if (pending === null) return unreadable(deps, /** @type {string} */ (slug), PENDING_FILE)
   if (pending.length === 0) return ended({ status: 'refused', slug, phase: null, code: 'nothing-to-record', reason: 'no agent was handed over; run next' })
@@ -132,10 +162,10 @@ const settlePending = async (deps, slug, { recorded, lease, outcome }) => {
  * @param {LoopDeps} deps
  * @param {{ slug: string | null, replies: ReadonlyMap<string, import('../../application/ports/agent-runner.mjs').AgentAnswer>, shown: { phase: string | null }, recorded: Parameters<typeof advance>[3], lease: { held: boolean } }} run
  */
-const runPipeline = async ({ adapters, log }, { slug, replies, shown, recorded, lease }) => createRunPipeline({
+const runPipeline = async ({ adapters, log, host }, { slug, replies, shown, recorded, lease }) => createRunPipeline({
   ...adapters,
   runLock: { ...adapters.runLock, owner: slug === null ? adapters.runLock.owner : await loopOwner(adapters.files, slug) },
-  agentRunner: createLoopAgentRunner({ files: adapters.files, slug, replies, token: randomUUID, held: () => heldBy(adapters.files, slug, { recorded, lease }) }),
+  agentRunner: createLoopAgentRunner({ files: adapters.files, slug, replies, token: randomUUID, host, held: () => heldBy(adapters.files, slug, { recorded, lease }) }),
   human: { ask: async () => null },
   progress: { phase: (phase) => showPhase(shown, phase, log), log },
 }).run({ handedBack: recorded !== null && !recorded.taken })

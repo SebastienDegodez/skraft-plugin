@@ -21,13 +21,15 @@ import { serveMcp } from './mcp-server.mjs'
  * @typedef {{ out: (line: string) => void, err: (line: string) => void }} Console
  * @typedef {Parameters<typeof createInit>[0] & Parameters<typeof createDoctor>[0] & Parameters<typeof createConfigureComponents>[0] & Parameters<typeof createWorkflowCommands>[0] & import('./agent-loop.mjs').LoopAdapters & Parameters<typeof createPublish>[0] & Parameters<typeof createAdoptJournal>[0]} CliAdapters
  * @typedef {{
- *   pluginVersion: () => string, workingCopyName: () => string, adapters: (agentHost?: 'copilot') => CliAdapters, command: () => string,
+ *   pluginVersion: () => string, workingCopyName: () => string, adapters: (agentHost?: import('../../domain/config/model-assignment.mjs').Host) => CliAdapters, command: () => string,
  *   confirm: (question: string) => Promise<boolean | null>, then?: import('./agent-loop.mjs').LoopThen,
+ *   loop?: Pick<import('./agent-loop.mjs').LoopDeps, 'host' | 'only'>,
  * } & Partial<import('./mcp-server.mjs').McpServices>} CliServices
  *   adapters: for the host whose agents the run starts, none to check for both; command: how an
  *   agent runs this command line, `node "<absolute path of skraft.mjs>"`; confirm: the person's
  *   yes to a question asked at the terminal, null when no one can type there; then: what a loop
- *   step names to run next, the command lines of `command` when absent.
+ *   step names to run next, the command lines of `command` when absent; loop: the host that
+ *   conducts the agent loop and the one kind of run it conducts there, Copilot and any run when absent.
  * @typedef {(args: string[], services: CliServices, console: Console) => Promise<number> | number} Command
  * @typedef {ReturnType<typeof createWorkflowCommands>} WorkflowCommands
  * @typedef {(commands: WorkflowCommands, request: { json: boolean, services: CliServices }, console: Console) => Promise<number>} WorkflowAction
@@ -352,13 +354,14 @@ const confirmedOf = (confirmed) => {
 }
 
 /**
- * `next` or `record` of the agent loop, the VS Code fallback, on the agents of Copilot.
+ * `next` or `record` of the agent loop, on the agents of the host that conducts it: Copilot's for
+ * the VS Code fallback and the command line, the host's own for a design run through the server.
  * @param {'next' | 'record'} step @returns {Command}
  */
 const loopStep = (step) => async (args, services, console) => {
   const options = optionsOf(args, { flags: ['--json'] })
   if (options === undefined) return usage(console)
-  const loop = createAgentLoop({ adapters: services.adapters('copilot'), then: thenOf(services), log: console.err })
+  const loop = createAgentLoop({ ...services.loop, adapters: services.adapters(services.loop?.host ?? 'copilot'), then: thenOf(services), log: console.err })
   const done = await loop[step]()
   print(options['--json'] === true, done, loopLines, console)
   return done.status === 'blocked' || done.status === 'refused' ? 1 : 0

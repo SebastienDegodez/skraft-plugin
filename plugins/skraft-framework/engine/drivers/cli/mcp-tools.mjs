@@ -15,12 +15,17 @@ import { UNFORESEEN_GUIDANCE } from '../../domain/decisions/unforeseen.mjs'
  * @typedef {{
  *   name: string, title: string, description: string, parameters: Record<string, Parameter>,
  *   required: string[], annotations: Record<string, boolean>, argv: (args: Record<string, any>) => string[],
- *   loop?: boolean, oneOf?: string[], oneFlagOf?: string[],
+ *   loop?: boolean, elsewhere?: { title: string, description: string }, oneOf?: string[], oneFlagOf?: string[],
  * }} SkraftTool
- *   loop: the tool conducts the agent loop, which only a host without a skraft pipeline of its
- *   own is offered (see `offeredTools`). oneOf: the arguments of which a call gives exactly one.
- *   oneFlagOf: the flags of which a call turns on at most one.
+ *   loop: the tool starts a story's pipeline or a review through the agent loop, which only a
+ *   host without a skraft pipeline of its own is offered (see `offeredTools`). elsewhere: how the
+ *   tool is told to every other host, where it conducts an architecture design alone. oneOf: the
+ *   arguments of which a call gives exactly one. oneFlagOf: the flags of which a call turns on
+ *   at most one.
  */
+
+/** Who conducts an architecture design on a host that runs the pipeline itself: no agent of its own does. */
+const DESIGN_ONLY = 'For the session that follows the skraft-design skill only.'
 
 /** Every tool takes it: the root folder to work in when the host shares several. */
 const WORKSPACE = Object.freeze({ kind: 'string', description: 'the working copy to work in: the absolute path of its root folder when the host shares no root folder; else a root folder of the host, by its path or its folder name, only needed when the host shares several' })
@@ -86,18 +91,30 @@ export const TOOLS = Object.freeze([
       issue: { kind: 'count', description: 'the issue of the story to design; never invent one' },
       epic: { kind: 'count', description: 'the epic whose open stories to design; never invent one' },
     },
-    oneOf: ['issue', 'epic'], annotations: { ...LOCAL, openWorldHint: true }, loop: true,
+    oneOf: ['issue', 'epic'], annotations: { ...LOCAL, openWorldHint: true },
+    elsewhere: {
+      title: 'Start or resume an architecture design',
+      description: `${DESIGN_ONLY} Starts the architecture design of one story, or of the open stories of an epic, or resumes it; then call skraft_next. It delivers no story and runs no project command.`,
+    },
     argv: (args) => ['design', ...value('--issue', args.issue), ...value('--epic', args.epic), '--json'],
   }),
   tool({
     name: 'skraft_next', title: 'Run the pipeline',
     description: 'For the Skraft - Orchestrator agent only. Runs the active pipeline until it needs agents or a person. On dispatch, start each listed agent with exactly its prompt, one after the other, write its final reply unchanged to its reply file, then do what then says.',
-    annotations: LOCAL, loop: true, argv: () => ['next', '--json'],
+    annotations: LOCAL, argv: () => ['next', '--json'],
+    elsewhere: {
+      title: 'Run the architecture design',
+      description: `${DESIGN_ONLY} Runs the active architecture design until it needs agents or a person; a story's pipeline is refused: the host runs it itself. On dispatch, start each listed agent with exactly its prompt, one after the other, write its final reply unchanged to its reply file, then do what then says.`,
+    },
   }),
   tool({
     name: 'skraft_record', title: 'Record the agent replies',
     description: 'For the Skraft - Orchestrator agent only. Hands the saved agent replies to the run, then goes on as skraft_next does.',
-    annotations: LOCAL, loop: true, argv: () => ['record', '--json'],
+    annotations: LOCAL, argv: () => ['record', '--json'],
+    elsewhere: {
+      title: 'Record the agent replies',
+      description: `${DESIGN_ONLY} Hands the saved agent replies to the architecture design, then goes on as skraft_next does.`,
+    },
   }),
   tool({
     name: 'skraft_draft', title: 'Publish a draft pull request',
@@ -180,10 +197,14 @@ export const TOOLS = Object.freeze([
 ])
 
 /**
- * The tools a host is offered: the agent loop only to one that conducts it.
+ * The tools a host is offered: a story's pipeline and a review through the agent loop only to one
+ * that conducts it; to every other, the tools that conduct an architecture design, told as such.
  * @param {boolean} loop @returns {readonly SkraftTool[]}
  */
-export const offeredTools = (loop) => TOOLS.filter((each) => loop || each.loop !== true)
+export const offeredTools = (loop) => (loop ? TOOLS : TOOLS.filter((each) => each.loop !== true).map(toldElsewhere))
+
+/** @param {SkraftTool} each @returns {SkraftTool} */
+const toldElsewhere = (each) => (each.elsewhere === undefined ? each : { ...each, ...each.elsewhere })
 
 /** The JSON Schema of each kind. @type {Record<Kind, object>} */
 const SCHEMAS = Object.freeze({

@@ -664,10 +664,13 @@ const skraftChecks = async (context) => {
   return checks
 }
 
-/** The tools the skraft MCP server offers only to VS Code: the agent loop the orchestrator conducts there. */
-const MCP_LOOP_TOOLS = ['skraft_design', 'skraft_next', 'skraft_record', 'skraft_review', 'skraft_start']
+/** The tools the skraft MCP server offers only to VS Code: those that start a story's pipeline or a review through the agent loop. */
+const MCP_LOOP_TOOLS = ['skraft_review', 'skraft_start']
+/** The tools that conduct an architecture design, which the server offers to every host: none runs a design by itself. */
+const MCP_DESIGN_TOOLS = Object.freeze(['skraft_design', 'skraft_next', 'skraft_record'])
 const MCP_SERVER_EXPECTED = "Le serveur MCP `skraft` que déclare `mcp.json` à la racine du plugin est démarré (`${PLUGIN_ROOT}` remplacé) : `rpc.mcp.listTools` y liste `skraft_status`."
-const MCP_LOOP_EXPECTED = "Le serveur MCP `skraft` ne propose pas la boucle d'agent (`skraft_start`, `skraft_design`, `skraft_next`, `skraft_record`, `skraft_review`) sous Copilot CLI : l'hôte ne se nomme pas `Visual Studio Code` à la poignée de main."
+const MCP_LOOP_EXPECTED = "Le serveur MCP `skraft` ne propose pas les outils qui démarrent le pipeline d'une story ou une revue par la boucle d'agent (`skraft_start`, `skraft_review`) sous Copilot CLI : l'hôte ne se nomme pas `Visual Studio Code` à la poignée de main."
+const MCP_DESIGN_EXPECTED = "Le serveur MCP `skraft` liste sous Copilot CLI les outils qui conduisent une conception d'architecture (`skraft_design`, `skraft_next`, `skraft_record`), qu'aucun hôte ne déroule lui-même."
 
 /** The skraft MCP server's name and tools, as the host started it from the plugin's mcp.json. */
 const skraftMcpServer = async (session) => {
@@ -685,7 +688,7 @@ const REPL_TOOLS = Object.freeze(['skraft_repl', 'skraft_repl_reset'])
 const skraftMcpChecks = async (session) => {
   let seen
   try { seen = await skraftMcpServer(session) } catch (error) {
-    return [check({ id: 'skraft-mcp-server-loaded', expected: MCP_SERVER_EXPECTED, observed: { error: messageOf(error) } }), check({ id: 'skraft-mcp-loop-hidden', expected: MCP_LOOP_EXPECTED, observed: { error: messageOf(error) } }), check({ id: 'skraft-repl-listed', expected: MCP_REPL_EXPECTED, observed: { error: messageOf(error) } })]
+    return [check({ id: 'skraft-mcp-server-loaded', expected: MCP_SERVER_EXPECTED, observed: { error: messageOf(error) } }), check({ id: 'skraft-mcp-loop-hidden', expected: MCP_LOOP_EXPECTED, observed: { error: messageOf(error) } }), check({ id: 'skraft-design-listed', expected: MCP_DESIGN_EXPECTED, observed: { error: messageOf(error) } }), check({ id: 'skraft-repl-listed', expected: MCP_REPL_EXPECTED, observed: { error: messageOf(error) } })]
   }
   const loaded = seen.tools.includes('skraft_status')
   const offered = seen.tools.filter((name) => MCP_LOOP_TOOLS.includes(name))
@@ -698,10 +701,21 @@ const skraftMcpChecks = async (session) => {
     check({
       id: 'skraft-mcp-loop-hidden', expected: MCP_LOOP_EXPECTED, verdict: loaded ? (offered.length === 0 ? 'pass' : 'fail') : 'inconclusive', observed: { offered },
       title: "V2 — le serveur MCP skraft propose la boucle d'agent sous Copilot CLI", labels: ['bug', 'gain:reliability'],
-      body: "Sous Copilot CLI, le serveur MCP `skraft` liste `skraft_start` : l'hôte se nomme `Visual Studio Code` à la poignée de main, et un agent peut démarrer un pipeline hors du workflow `skraft-pipeline`.",
+      body: "Sous Copilot CLI, le serveur MCP `skraft` liste `skraft_start` ou `skraft_review` : l'hôte se nomme `Visual Studio Code` à la poignée de main, et un agent peut démarrer un pipeline hors du workflow `skraft-pipeline`, ou une revue hors du workflow `skraft-review`.",
     }),
+    designListed(seen, loaded),
     replListed(seen, loaded),
   ]
+}
+
+/** Whether the server lists the three tools that conduct an architecture design. */
+const designListed = (seen, loaded) => {
+  const listed = MCP_DESIGN_TOOLS.filter((name) => seen.tools.includes(name))
+  return check({
+    id: 'skraft-design-listed', expected: MCP_DESIGN_EXPECTED, verdict: loaded ? (listed.length === MCP_DESIGN_TOOLS.length ? 'pass' : 'fail') : 'inconclusive', observed: { listed },
+    title: "V2 — le serveur MCP skraft ne liste pas les outils d'une conception d'architecture sous Copilot", labels: ['bug', 'gain:reliability'],
+    body: "Dans un hôte SDK headless, avec `pluginDirectories` sur `plugins/skraft-framework`, `rpc.mcp.listTools` ne liste pas `skraft_design`, `skraft_next` ou `skraft_record` : la session qui suit la skill `skraft-design` ne peut pas conduire une conception d'architecture par le serveur et retombe sur la ligne de commande.",
+  })
 }
 
 /** Whether the server lists both tools of the REPL. */

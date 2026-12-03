@@ -394,6 +394,11 @@ Les lentilles passent l'une après l'autre. Le journal est celui du workflow Cop
 modèles ni les coûts que la boucle ne peut pas connaître. Synopsis, sorties et codes :
 [`skraft next` et `skraft record`](./cli.md).
 
+Une conception d'architecture passe par la même boucle sur tout hôte : la session qui suit la
+skill `skraft-design` la conduit, avec les outils `skraft_design`, `skraft_next` et
+`skraft_record` là où l'hôte les liste
+([Quel hôte reçoit la boucle d'agent](./mcp-server.md#agent-loop)).
+
 ## Ce que chaque hôte peut faire <!-- #capabilities -->
 
 | Capacité | Claude Code | Copilot CLI | VS Code + SDK | VS Code, boucle `next` / `record` |

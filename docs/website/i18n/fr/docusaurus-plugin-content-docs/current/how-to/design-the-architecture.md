@@ -38,7 +38,8 @@ apporte ses questions. Donnez-lui un seul numéro ; pour un epic, dites que c'en
 | Hôte | Comment la skill démarre le run |
 | --- | --- |
 | VS Code | elle confie le numéro à l'agent **Skraft - Orchestrator**, qui appelle l'outil `skraft_design` du [serveur MCP skraft](../reference/mcp-server.md), puis `skraft_next` |
-| Claude Code, Copilot CLI | elle lance elle-même la ligne de commande : `design`, puis `next` et `record` |
+| Claude Code, Copilot CLI | elle appelle elle-même les mêmes outils : `skraft_design`, puis `skraft_next` et `skraft_record` |
+| un hôte qui ne liste pas l'outil `skraft_design` | elle lance elle-même la ligne de commande : `design`, puis `next` et `record` |
 
 Le démarrage, tapé dans un terminal, imprime une ligne :
 
