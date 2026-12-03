@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
 import { createNodeAdapters } from '../../../../plugins/skraft-framework/engine/infrastructure/node-adapters.mjs'
@@ -44,7 +44,17 @@ const cloned = (t) => {
   git(root, 'clone', '-q', origin, work)
   const tips = Object.fromEntries(['main', 'develop'].map((branch) => [branch, merge(seed, branch, { [BRIEF]: `brief merged on ${branch}\n`, [MAP]: `# Context map\n\nmerged on ${branch}\n` })]))
   const adapters = createNodeAdapters({ cwd: work, pluginRoot: PLUGIN_ROOT, home: join(root, 'home'), env: envWithPath(toolFolders()) })
-  return { root, work, tips, repository: adapters.architectureRepository }
+  return { root, seed, work, tips, repository: adapters.architectureRepository }
+}
+
+/** A design branch that leaves from that commit with one more file, pushed to origin when a remote name is given. */
+const designed = (folder, name, from, file, remote = null) => {
+  git(folder, 'switch', '-q', '-C', name, from)
+  write(folder, { [file]: `designed on ${name}\n` })
+  git(folder, 'add', '-A')
+  git(folder, 'commit', '-q', '-m', `docs: ${name}`)
+  if (remote !== null) git(folder, 'push', '-q', remote, `HEAD:refs/heads/${name}`)
+  return git(folder, 'rev-parse', 'HEAD')
 }
 
 test('a delivery reads the base branch as origin has it now: its commit, its files and their text, whatever the working copy holds, which it leaves as it is', async (t) => {
@@ -72,4 +82,66 @@ test('a base that names no branch of origin, or an origin out of reach, gives no
   assert.deepEqual(await repository.snapshot({ base: 'release' }), { ok: false, code: UNAVAILABLE, reason: 'The base branch could not be fetched from origin.' })
   git(work, 'remote', 'set-url', 'origin', join(root, 'gone.git'))
   assert.deepEqual(await repository.snapshot({ base: 'main' }), { ok: false, code: UNAVAILABLE, reason: 'The base branch could not be fetched from origin.' })
+})
+
+test('the files of a design no one merged yet are those its branch changes since it left the base branch, on origin or in the working copy alone; a merged design changes nothing', async (t) => {
+  const { seed, work, tips, repository } = cloned(t)
+  const start = git(work, 'rev-parse', 'HEAD')
+  designed(seed, 'design/issue-42', start, BRIEF.replace('42-card-checkout', '42-open'), 'origin')
+  designed(seed, 'design/epic-40', tips.main, 'docs/architecture/runs/epic-40/43-refund.md', 'origin')
+  designed(seed, 'feat/issue-44', tips.main, 'docs/architecture/runs/epic-40/44-elsewhere.md', 'origin')
+  designed(work, 'design/issue-45', start, 'docs/architecture/runs/issue-45/45-local.md')
+  designed(work, 'feat/issue-48', start, 'docs/architecture/runs/issue-48/48-local-feature.md')
+  git(work, 'switch', '-q', 'main')
+  const merged = designed(seed, 'design/issue-46', tips.main, 'docs/architecture/runs/issue-46/46-merged.md', 'origin')
+  git(seed, 'push', '-q', 'origin', `${merged}:refs/heads/main`)
+
+  const pending = await repository.unmerged({ sha: merged })
+
+  assert.deepEqual([pending.ok, [...pending.paths].sort()], [true, [
+    'docs/architecture/runs/epic-40/42-open.md', 'docs/architecture/runs/epic-40/43-refund.md', 'docs/architecture/runs/issue-45/45-local.md',
+  ]])
+  assert.deepEqual([git(work, 'symbolic-ref', '--short', 'HEAD'), git(work, 'status', '--porcelain')], ['main', ''])
+})
+
+test('design branches Git cannot list or compare, or more than a hundred of them, give nothing to rely on', async (t) => {
+  const { root, work, tips, repository } = cloned(t)
+  const refusal = async () => {
+    const { ok, code, reason } = await repository.unmerged({ sha: tips.main })
+    return [ok, code, reason]
+  }
+  git(work, 'fetch', '-q', 'origin', 'main')
+  git(work, 'switch', '-q', '--orphan', 'design/issue-47')
+  git(work, 'commit', '-q', '--allow-empty', '-m', 'docs: no history shared')
+  assert.deepEqual(await refusal(), [false, UNAVAILABLE, 'The design branch `design/issue-47` of the working copy could not be compared with the base branch.'])
+
+  git(work, 'switch', '-q', 'main')
+  git(work, 'branch', '-q', '-D', 'design/issue-47')
+  // A hundred designs, each on its own commit, in the working copy and on origin: a branch held twice is one design.
+  git(work, 'switch', '-q', '--detach')
+  for (let issue = 100; issue <= 200; issue += 1) {
+    git(work, 'commit', '-q', '--allow-empty', '-m', `docs: design ${issue}`)
+    git(work, 'branch', `design/issue-${issue}`)
+  }
+  git(work, 'switch', '-q', 'main')
+  git(work, 'branch', '-q', '-m', 'design/issue-200', 'kept-aside')
+  git(work, 'branch', '-q', '-m', 'design/issue-199', 'kept-here')
+  git(work, 'push', '-q', 'origin', 'refs/heads/design/*:refs/heads/design/*', 'design/issue-100:refs/heads/design/twin-of-100')
+  git(work, 'branch', '-q', '-m', 'kept-here', 'design/issue-199')
+  git(work, 'branch', '-q', 'design/twin-of-199', 'design/issue-199')
+  assert.deepEqual((await refusal()).slice(0, 2), [true, undefined], 'a hundred designs are compared')
+
+  git(work, 'branch', '-q', '-m', 'kept-aside', 'design/issue-200')
+  assert.deepEqual(await refusal(), [false, UNAVAILABLE, 'More than 100 designs are open on design branches; delete the merged branches, then retry.'])
+  git(work, 'branch', '-q', '-D', 'design/issue-200')
+
+  // Git lists no branch of a working copy whose HEAD it cannot read.
+  const head = join(work, '.git', 'HEAD')
+  const pointed = readFileSync(head, 'utf8')
+  writeFileSync(head, 'not a head\n')
+  assert.deepEqual(await refusal(), [false, UNAVAILABLE, 'The design branches of the working copy could not be listed.'])
+  writeFileSync(head, pointed)
+
+  git(work, 'remote', 'set-url', 'origin', join(root, 'gone.git'))
+  assert.deepEqual(await refusal(), [false, UNAVAILABLE, 'The open design branches of origin could not be listed.'])
 })

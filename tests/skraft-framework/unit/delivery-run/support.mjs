@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import { createDeliveryRun } from '../../../../plugins/skraft-framework/engine/application/architecture/delivery-run-usecase.mjs'
+import { InMemoryGit } from '../support/in-memory-host.mjs'
 import { agent } from '../support/pipeline-host.mjs'
 import { ACCEPTED_ADR, briefOf, briefText, designHost, InMemoryArchitectureForge, InMemoryArchitectureRepository, story } from '../design-run/support.mjs'
 
@@ -50,10 +51,13 @@ const STOPS = { result: { status: 'blocked', summary: 'stop here' } }
 
 /**
  * The delivery of story 42 started on that base branch and run until it stops, on its first agent at the latest.
- * @param {Record<string, string>} base @param {{ unread?: { code: string, reason: string } | null } & Parameters<typeof deliveryHost>[0]} [options]
+ * @param {Record<string, string>} base
+ * @param {{ unread?: { code: string, reason: string } | null, pending?: string[] | { code: string, reason: string }, tracked?: string[] | null } & Parameters<typeof deliveryHost>[0]} [options]
+ *   pending: what the design branches change that the base branch does not hold yet; tracked: the files of the working copy, null when Git cannot list them
  */
-export const delivered = async (base, { unread = null, ...options } = {}) => {
-  const delivery = deliveryHost({ forge: new InMemoryArchitectureForge({ issues: [STORY] }), repository: new InMemoryArchitectureRepository({ merged: base, unread }), ...options })
+export const delivered = async (base, { unread = null, pending = [], tracked = [], ...options } = {}) => {
+  const git = new InMemoryGit({ repositories: { '.': { mergeBases: { main: 'root-0', develop: 'root-0' }, tracked } } })
+  const delivery = deliveryHost({ forge: new InMemoryArchitectureForge({ issues: [STORY] }), repository: new InMemoryArchitectureRepository({ merged: base, unread, pending }), git, ...options })
   await delivery.start({ issue: 42 })
   delivery.host.agentRunner.behaviours.push(agent(STOPS)(delivery.host))
   return { ...delivery, outcome: await delivery.run() }

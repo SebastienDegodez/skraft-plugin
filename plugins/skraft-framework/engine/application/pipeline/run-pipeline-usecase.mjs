@@ -71,7 +71,7 @@ import { ownerOfCause } from '../../domain/pipeline/incidents.mjs'
  *   workspace: import('../ports/workspace.mjs').Workspace,
  *   userSettings: import('../ports/user-settings.mjs').UserSettings,
  *   sourceControl: import('../ports/source-control.mjs').SourceControl,
- *   architectureRepository: Pick<import('../ports/architecture-repository.mjs').ArchitectureRepository, 'concurrent' | 'snapshot'>,
+ *   architectureRepository: Pick<import('../ports/architecture-repository.mjs').ArchitectureRepository, 'concurrent' | 'snapshot' | 'unmerged'>,
  *   commandRunner: import('../ports/command-runner.mjs').CommandRunner,
  *   workflowSource: import('../ports/workflow-source.mjs').WorkflowSource,
  *   agentCatalog: import('../ports/agent-catalog.mjs').AgentCatalog,

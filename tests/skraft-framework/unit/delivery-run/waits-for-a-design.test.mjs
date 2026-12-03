@@ -1,12 +1,13 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { BUILT_IN_DELIVERY } from '../support/in-memory-host.mjs'
-import { ACCEPTED_ADR, ADR_TEXT, bound, BRIEF, briefText, CONTEXT, contextOf, delivered, dispatched, headerOf, ISSUE_FILE, MAP, merged, readFirst, settled, snapshots } from './support.mjs'
+import { ACCEPTED_ADR, ADR_TEXT, bound, BRIEF, briefText, CONTEXT, contextOf, delivered, dispatched, headerOf, ISSUE_FILE, MAP, merged, MERGED_MAP, readFirst, settled, snapshots } from './support.mjs'
 
 const INVALID = 'The merged architecture brief has an invalid v1 header.'
 const FOREIGN = 'The architecture brief belongs to another issue, repository or forge.'
 const MISSING = 'An architecture document cited by the brief is missing from the merged base.'
 const NOT_ACCEPTED = `ADR ${ACCEPTED_ADR} is not Accepted on the merged base; refresh and merge the architecture before delivery.`
+const UNMERGED = 'An architecture brief of this story is not merged in the base branch yet.'
 const NONE_YET = 'No architecture brief is merged for this story.'
 
 /** What the delivery asks while it waits. @param {string} why */
@@ -44,6 +45,48 @@ test('a brief of the base branch a delivery cannot rely on binds nothing: the de
     assert.deepEqual([question.text, question.options, question.step, question.visit], [questionOf(why), ['RESUME', 'CONTINUE', 'STOP'], 'design_wait', 1])
     assert.deepEqual([outcome.status, outcome.code, outcome.reason], ['waiting', 'architecture-wait', `${questionOf(why)} Answer with skraft decide ${question.key} RESUME|CONTINUE|STOP.`])
     assert.deepEqual([bound(host), dispatched(host), await host.tracking.read('issue-42', CONTEXT)], [[], [], null])
+  }
+})
+
+test('a brief of the story no one merged yet, in the working copy or on a design branch, binds nothing: the delivery waits for its pull request', async () => {
+  const older = 'docs/architecture/stories/42-checkout.md'
+  for (const [open, asked] of /** @type {Array<[object, object[]]>} */ ([[{ tracked: ['README.md', BRIEF] }, []], [{ pending: ['src/pay.mjs', older] }, [{ sha: 'main-2' }]]])) {
+    const delivery = await delivered({ [MAP]: MERGED_MAP }, open)
+    const { host, repository, outcome } = delivery
+
+    assert.deepEqual(settled(host, 'architecture_mode'), [['skipped', 'WAIT', UNMERGED, 'design_wait']])
+    assert.deepEqual([outcome.status, outcome.code, repository.unmergedAsked], ['waiting', 'architecture-wait', asked])
+    assert.deepEqual([bound(host), dispatched(host)], [[], []])
+
+    // Its pull request merged, the base branch holds the brief: the delivery asks nothing more of the design branches.
+    repository.merged = merged()
+    await answered(delivery, 'RESUME')
+
+    assert.deepEqual([settled(host, 'architecture_mode').map(([, answer]) => answer), bound(host), repository.unmergedAsked], [['WAIT', 'BRIEF'], [snapshots()], asked])
+  }
+})
+
+test('a working copy or design branches Git cannot list bind nothing: a person fixes the machine, and the delivery reads them again', async () => {
+  const unlisted = { code: 'architecture-repository-unavailable', reason: 'The open design branches of origin could not be listed.' }
+  const cases = /** @type {Array<[object, string]>} */ ([
+    [{ tracked: null }, 'The working copy could not be searched for an architecture brief no one merged.'],
+    [{ pending: unlisted }, unlisted.reason],
+  ])
+  for (const [broken, why] of cases) {
+    const delivery = await delivered({ [MAP]: MERGED_MAP }, broken)
+    const { host, repository, outcome } = delivery
+
+    const question = host.events().findLast(({ type }) => type === 'question.asked')
+    assert.deepEqual([outcome.status, outcome.code, question?.step], ['waiting', 'environment', 'architecture_mode'], outcome.reason)
+    assert.equal(question.text.split('\n')[0], `architecture_mode cannot run on this machine: ${why}`)
+    assert.deepEqual([bound(host), dispatched(host)], [[], []])
+
+    host.git.repositories.get('').tracked = []
+    repository.pending = []
+    assert.equal((await delivery.decide({ key: question.key, answer: 'RETRY' })).ok, true)
+    await delivery.run()
+
+    assert.deepEqual([settled(host, 'architecture_mode').map(([, answer]) => answer), (await contextOf(delivery)).mode], [['ABSENT'], 'absent'])
   }
 })
 

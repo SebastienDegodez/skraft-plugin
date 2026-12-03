@@ -1,7 +1,8 @@
 /**
  * The architecture a delivery run delivers its story on: the brief a design run merged on the
  * base branch for that story and what it cites, as the base branch holds them, never as the
- * working copy does. The run keeps a snapshot of each in its tracking folder, and a context file
+ * working copy does. A brief the working copy or a design branch holds and the base branch does
+ * not is a design no one merged yet: the delivery waits for it. The run keeps a snapshot of each in its tracking folder, and a context file
  * that tells its agents what it bound: a merged brief, or none.
  *
  * @typedef {import('./brief.mjs').Brief} Brief
@@ -30,10 +31,14 @@ export const NO_BRIEF = 'No architecture brief is merged for this story.'
 export const SEVERAL = 'Several merged architecture briefs name this story.'
 export const INVALID = 'The merged architecture brief has an invalid v1 header.'
 export const FOREIGN = 'The architecture brief belongs to another issue, repository or forge.'
+export const UNMERGED = 'An architecture brief of this story is not merged in the base branch yet.'
 const MISSING = 'An architecture document cited by the brief is missing from the merged base.'
 
 /** What a delivery that waits says of a base branch no node of its workflow read. */
 export const NOT_READ = 'The delivery read nothing of the base branch yet.'
+/** Why the working copy cannot tell whether it holds a brief no one merged. */
+export const NOT_SEARCHED = 'The working copy could not be searched for an architecture brief no one merged'
+
 /** Why a run of another kind reads no merged architecture, whatever its workflow asks. */
 export const NO_DELIVERY = 'this run delivers no story; only a delivery run reads the architecture merged for its story'
 export const STOPPED_WAITING = 'A person stopped the delivery while it waited for a design.'

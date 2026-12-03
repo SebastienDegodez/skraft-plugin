@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { BUILT_IN_DESIGN, InMemoryGit } from '../support/in-memory-host.mjs'
+import { BUILT_IN_DESIGN } from '../support/in-memory-host.mjs'
 import { agent } from '../support/pipeline-host.mjs'
 import { ACCEPTED_ADR, ADR_TEXT, bound, BRIEF, briefText, CONTEXT, contextOf, delivered, deliveryHost, dispatched, headerOf, InMemoryArchitectureForge, InMemoryArchitectureRepository, ISSUE_FILE, MAP, merged, MERGED_MAP, readFirst, settled, snapshots, STORY, story } from './support.mjs'
 
@@ -8,10 +8,10 @@ const BOUND = 'The engine bound the architecture brief merged for this story.'
 const NONE = 'No architecture brief is merged for this story.'
 
 test('a story whose brief is merged on the base branch is delivered on it: its agents read the brief and what it cites as the base branch holds them, never as the working copy does', async () => {
-  const delivery = await delivered(merged(), { files: { [MAP]: '# Context map\n\nA draft nobody merged.\n' } })
+  const delivery = await delivered(merged(), { files: { [MAP]: '# Context map\n\nA draft nobody merged.\n' }, tracked: [BRIEF], pending: [BRIEF] })
   const { host, repository } = delivery
 
-  assert.deepEqual(repository.snapshots, [{ base: 'main' }])
+  assert.deepEqual([repository.snapshots, repository.unmergedAsked], [[{ base: 'main' }], []])
   assert.deepEqual(settled(host, 'architecture_mode'), [['skipped', 'BRIEF', BOUND, 'distill']])
   assert.deepEqual(bound(host), [snapshots()])
   assert.equal(await host.tracking.read('issue-42', `architecture/${BRIEF}`), briefText(headerOf()))
@@ -51,9 +51,10 @@ test('a story no brief of the base branch names is delivered without one, which 
     'docs/architecture/runs/epic-40/42-card.md.orig': briefText(headerOf()),
     'archive/docs/architecture/runs/epic-40/42-card.md': briefText(headerOf()),
   }
-  const { host, repository } = await delivered(others, { config: { baseBranch: 'develop' }, git: new InMemoryGit({ repositories: { '.': { mergeBases: { develop: 'root-0' } } } }) })
+  const elsewhere = Object.keys(others).filter((path) => path !== MAP)
+  const { host, repository } = await delivered(others, { config: { baseBranch: 'develop' }, tracked: elsewhere, pending: elsewhere })
 
-  assert.deepEqual(repository.snapshots, [{ base: 'develop' }])
+  assert.deepEqual([repository.snapshots, repository.unmergedAsked], [[{ base: 'develop' }], [{ sha: 'main-2' }]])
   assert.deepEqual(settled(host, 'architecture_mode'), [['skipped', 'ABSENT', NONE, 'distill']])
   assert.deepEqual(bound(host), [[CONTEXT]])
   assert.equal(await host.tracking.read('issue-42', CONTEXT), `${JSON.stringify({ version: 1, mode: 'absent', sha: null, brief: null, documents: [] }, null, 2)}\n`)
