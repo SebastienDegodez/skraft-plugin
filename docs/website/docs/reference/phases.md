@@ -313,6 +313,50 @@ The engine's brief to each agent adds these rules to the agent's own instruction
 pipeline run's too. How to start one and answer it:
 [Design the architecture before delivery](../how-to/design-the-architecture.md).
 
+## The delivery run <!-- #delivery-run -->
+
+A delivery run ([`skraft deliver`](./cli.md), the `skraft_deliver` tool) delivers one story on
+the architecture a design run merged for it on the base branch, else on a light design of its
+own, as one pull request. Its journal opens with the kind `delivery`, and it follows
+`workflows/delivery.skraft.dot` (`.skraft/delivery.skraft.dot` when the working copy holds one,
+[`skraft workflow eject delivery`](./cli.md)): the phases DESIGN, DISTILL, DELIVER and PUBLISH,
+with the agents, the lenses and the checks of the pipeline from DISTILL on, and what this
+section adds.
+
+| Node | Kind | Role |
+| --- | --- | --- |
+| `architecture_mode` | question `architecture-mode`, which the engine answers itself | reads the base branch as `origin` holds it (`baseBranch`, else `main`): `BRIEF` binds the brief merged for the story and what it cites; `ABSENT`, with none, writes the light design's plan; `WAIT` when the delivery cannot rely on what it holds (below); `CHANGED` when the brief was designed on another body of the issue. A base branch Git cannot read asks the `environment` question |
+| `architecture_refresh` | question `architecture-refresh` | the issue changed since its brief was designed: `KEEP` reads the base branch again and binds the brief, `REDESIGN` waits for a new design |
+| `design_wait` | question `architecture-wait` | why the delivery waits for a design: `RESUME` reads the base branch again, `CONTINUE` delivers with a light design, `STOP` ends the run |
+| `light_design` | agent `light-designer` | the brief of the story at the path its plan names, and an ADR only for a decision that deserves one |
+| `light_design_review` | question `light-design-review` | asked when the light design wrote an ADR, assumed something or goes beyond a light design; the engine answers `APPROVED` itself otherwise |
+| `distill` … `publish` | as in the pipeline | before the pull request, the engine retires the brief from the branch (below); the pull request is titled `feat: … (#<issue>)` and closes the issue on the default branch |
+
+| | |
+| --- | --- |
+| Binding | the brief and each document it cites, as the base branch holds them, kept under `architecture/` of the tracking folder, and `architecture/context.json` (`version`, `mode` `merged`, `light` or `absent`, `sha`, `brief`, `documents`: each `{ source, snapshot }`). Each agent whose inputs list it is told how to read it, and so is each lens of the run's reviews |
+| Waits for a design | several briefs name the story; its brief has an invalid header, or names another issue, repository or forge; a document it cites is missing; an ADR it cites is not `Accepted`; a document it pins changed since the design (`<path> changed on the merged base since the design; design the story again before delivery.`); the working copy or a `design/*` branch holds a brief of the story the base branch does not (at most 100 designs read); after a wait, no brief at all. Each is told in the `architecture-wait` question |
+| Light design plan | `plans/light-design.json`: `issue`, `forge`, `repository`, `bodySha256`, `brief` (`docs/architecture/runs/<run>/<issue>-<title in kebab-case>.md`), `components` (`name`, `root`, `stack`) |
+| Light brief checks | after each attempt of the light designer, failure code `light-brief`: a brief at the plan's path that reads and bears the plan's identity; components `skraft-config.json` declares, by name or root; each document it cites in the working copy; each ADR it cites `Accepted` or a `Proposed` one the run wrote; each ADR the run wrote cited; no ADR number an open design branch gives another ADR; no other file under `docs/architecture/`. Write scope: `docs/adr`, `docs/architecture/runs` |
+| Beyond a light design | an ADR that supersedes or amends another; a bounded context marked `(new)` under `## Context`; more than 2 ADRs, 8 acceptance criteria, 3 components, 2 bounded contexts or 6 use cases (`## Use cases`). The review names each, and each item of `## Assumptions`, as many whole items as fit in 1500 characters |
+| Brief retired | before the pull request, the engine removes the brief it bound from the branch in one commit, `docs(<run>): retire the architecture brief this story delivers` (`architecture.retired`); the documents it cites stay. A branch that no longer holds it publishes as it is; a removal Git refuses asks the `environment` question |
+
+| Edge | Label | `max_visits` |
+| --- | --- | --- |
+| `architecture_mode -> distill` | `BRIEF` | — |
+| `architecture_mode -> light_design` | `ABSENT` | — |
+| `architecture_mode -> design_wait` | `WAIT` | — |
+| `architecture_mode -> architecture_refresh` | `CHANGED` | — |
+| `architecture_refresh -> architecture_mode` | `KEEP` | 50 |
+| `architecture_refresh -> design_wait` | `REDESIGN` | — |
+| `design_wait -> architecture_mode` | `RESUME` | 50 |
+| `design_wait -> light_design` | `CONTINUE` | — |
+| `light_design_review -> distill` | `APPROVED` | — |
+| `light_design_review -> light_design` | `REVISE` (reason required, sent back to the light designer) | 2 |
+| `light_design_review -> design_wait` | `DESIGN` | 2 |
+
+How to start one and answer it: [Deliver a story](../how-to/deliver-a-story.md).
+
 ## Questions to a human <!-- #human-questions -->
 
 | Question | Asked by | Options | Refusal (reason required) | Header |
@@ -321,6 +365,9 @@ pipeline run's too. How to start one and answer it:
 | `scenario-review` | node `scenario_review` | `APPROVED`, `REVISE` | `REVISE` | `Scenarios` |
 | `architecture-blocked` | node `blocked_stories` of a design run, before any review, when the architect lists stories it cannot design before a person decides something; its text names each story and the architect's reason | `CONTINUE` (the run goes on without them; they are designed by a later run, once refined), `REFRESH` (the run takes the base branch again and designs them again, [below](#refresh)), `STOP` | — | `Stories` |
 | `architecture-concurrent` | node `concurrent_designs` of a design run, once every story is designed and before the pull request is written, when another `design/*` branch of `origin` changes a bounded context (a folder of `docs/architecture/contexts/`) the run changes too; its text names each such branch and those contexts. A branch already merged into the base branch changes nothing, and a design that changes no bounded context asks `origin` nothing | `CONTINUE` (the design is published beside them), `STOP` (the run ends, to design again once they are merged) | — | `Concurrent` |
+| `architecture-refresh` | node `architecture_refresh` of a delivery run, when the brief merged for the story was designed on another body of its issue; a `KEEP` holds for the reading of the base branch that follows it only | `KEEP`, `REDESIGN` | — | `Issue` |
+| `architecture-wait` | node `design_wait` of a delivery run, naming why the delivery cannot rely on what the base branch holds, or that a person asked for a design | `RESUME`, `CONTINUE`, `STOP` | — | `Design` |
+| `light-design-review` | node `light_design_review` of a delivery run, naming the brief, each ADR the light design wrote with its decision, what it assumed and what takes it beyond a light design | `APPROVED` (ratifies its ADRs, binds the brief), `REVISE`, `DESIGN` (waits for a design run), `STOP` | `REVISE` | `Light design` |
 | `environment` | the engine, when a step cannot run on the machine or with what `skraft-config.json` gives it; its text names the cause and the log ([causes](./run-journal.md#environment-question)) | `RETRY`, `ABORT` | — | `Environment` |
 | `blocked` | the engine, when an agent answers `blocked`, an agent is refused the same way on two attempts in a row or on its last attempt, a loop reaches its `max_visits` or a lens answers `inconclusive` | an instruction, or `STOP`; in a design run, `REFRESH` too, unless a review reached its ceiling ([below](#refresh)) | — | `Blocked` |
 | `review-consent` | `skraft review --pr --publish` | `ACCEPTED`, `DECLINED` | — | `PR comment` |

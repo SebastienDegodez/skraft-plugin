@@ -61,7 +61,9 @@ Un objet JSON par ligne. Chaque événement porte `type`, `at` (ISO-8601 UTC) et
 | `type` | Écrit par | Champs principaux |
 | --- | --- | --- |
 | `run.started` | init, `skraft design` | `slug`, `story`, `workflow`, `base` (`{ component, root, repository, ref, source, sha }` chacune) ; `kind: "design"` pour un run de design, absent pour un pipeline |
-| `architecture.scope`, `architecture.bound` | `skraft design` | `root` (l'issue d'où le run est parti), `stories` (chacune avec son `bodySha256`), `excluded` (les stories laissées de côté parce que fermées) ; `artifacts`, les fichiers donnés aux agents sous `plans/` |
+| `architecture.scope`, `architecture.bound` | `skraft design`, `skraft deliver` | `root` (l'issue d'où le run est parti), `stories` (chacune avec son `bodySha256`), `excluded` (les stories laissées de côté parce que fermées) ; `artifacts`, les fichiers donnés aux agents : sous `plans/`, et pour une livraison sous `architecture/` (un instantané de chaque document lié, et `architecture/context.json`) et `plans/light-design.json` |
+| `architecture.accepted` | une livraison, quand elle lie un brief | `path` (le brief dans le dépôt), `sha` (le commit de base où il a été lu, `null` pour celui d'un design léger), `status` (`merged` ou `light`) |
+| `architecture.retired` | une livraison, avant sa pull request | `path`, le brief que le moteur a retiré de la branche |
 | `architecture.research-published` | un run de design, avant de lancer l'architecte | `url` du commentaire qui garde la recherche sur l'issue, `hash` (SHA-256 de son corps) |
 | `architecture.excluded` | un run de design, sur `CONTINUE` à `architecture-blocked` | `key`, `step`, `visit`, `stories` (chacune `{ issue, reason }`, la raison de l'architecte) |
 | `architecture.pass-completed` | le nœud `architecture_pass` d'un run de design | `step`, `visit`, `stories` (les numéros que la passe a conçus), `next` (`NEXT` ou `COMPLETE`) |

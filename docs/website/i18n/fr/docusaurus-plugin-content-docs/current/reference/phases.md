@@ -313,6 +313,50 @@ Le brief du moteur à chaque agent ajoute ces règles aux instructions propres d
 aussi celles d'un run de pipeline. Comment en démarrer un et lui répondre :
 [Concevoir l'architecture avant la livraison](../how-to/design-the-architecture.md).
 
+## Le run de livraison <!-- #delivery-run -->
+
+Un run de livraison ([`skraft deliver`](./cli.md), l'outil `skraft_deliver`) livre une story sur
+l'architecture qu'un run de design a fusionnée pour elle sur la branche de base, sinon sur un
+design léger qui lui est propre, en une pull request. Son journal s'ouvre avec le type
+`delivery`, et il suit `workflows/delivery.skraft.dot` (`.skraft/delivery.skraft.dot` quand la
+copie de travail en tient un, [`skraft workflow eject delivery`](./cli.md)) : les phases DESIGN,
+DISTILL, DELIVER et PUBLISH, avec les agents, les lentilles et les contrôles du pipeline à partir
+de DISTILL, et ce que cette section ajoute.
+
+| Nœud | Type | Rôle |
+| --- | --- | --- |
+| `architecture_mode` | question `architecture-mode`, à laquelle le moteur répond lui-même | lit la branche de base telle qu'`origin` la tient (`baseBranch`, sinon `main`) : `BRIEF` lie le brief fusionné pour la story et ce qu'il cite ; `ABSENT`, sans brief, écrit le plan du design léger ; `WAIT` quand la livraison ne peut pas se fier à ce qu'elle tient (plus bas) ; `CHANGED` quand le brief a été conçu sur un autre corps de l'issue. Une branche de base que Git ne peut pas lire pose la question `environment` |
+| `architecture_refresh` | question `architecture-refresh` | l'issue a changé depuis la conception de son brief : `KEEP` relit la branche de base et lie le brief, `REDESIGN` attend un nouveau design |
+| `design_wait` | question `architecture-wait` | pourquoi la livraison attend un design : `RESUME` relit la branche de base, `CONTINUE` livre avec un design léger, `STOP` arrête le run |
+| `light_design` | agent `light-designer` | le brief de la story au chemin que nomme son plan, et un ADR seulement pour une décision qui le mérite |
+| `light_design_review` | question `light-design-review` | posée quand le design léger a écrit un ADR, supposé quelque chose ou dépasse un design léger ; sinon le moteur répond `APPROVED` lui-même |
+| `distill` … `publish` | comme dans le pipeline | avant la pull request, le moteur retire le brief de la branche (plus bas) ; la pull request est titrée `feat: … (#<issue>)` et ferme l'issue sur la branche par défaut |
+
+| | |
+| --- | --- |
+| Liaison | le brief et chaque document qu'il cite, tels que la branche de base les tient, gardés sous `architecture/` du dossier de suivi, et `architecture/context.json` (`version`, `mode` `merged`, `light` ou `absent`, `sha`, `brief`, `documents` : chacun `{ source, snapshot }`). Chaque agent dont les entrées le listent apprend comment le lire, et chaque lentille des revues du run aussi |
+| Attente d'un design | plusieurs briefs nomment la story ; son brief a un en-tête invalide, ou nomme une autre issue, un autre dépôt ou une autre forge ; un document qu'il cite manque ; un ADR qu'il cite n'est pas `Accepted` ; un document qu'il épingle a changé depuis le design (`<path> changed on the merged base since the design; design the story again before delivery.`) ; la copie de travail ou une branche `design/*` tient un brief de la story que la branche de base n'a pas (100 designs lus au plus) ; après une attente, plus aucun brief. Chacun est dit dans la question `architecture-wait` |
+| Plan du design léger | `plans/light-design.json` : `issue`, `forge`, `repository`, `bodySha256`, `brief` (`docs/architecture/runs/<run>/<issue>-<titre en kebab-case>.md`), `components` (`name`, `root`, `stack`) |
+| Contrôles du brief léger | après chaque tentative du designer léger, code d'échec `light-brief` : un brief au chemin du plan, qui se lit et porte l'identité du plan ; des composants que déclare `skraft-config.json`, par nom ou racine ; chaque document cité présent dans la copie de travail ; chaque ADR cité `Accepted` ou `Proposed` écrit par le run ; chaque ADR écrit par le run cité ; aucun numéro d'ADR qu'une branche de design ouverte donne à un autre ADR ; aucun autre fichier sous `docs/architecture/`. Périmètre d'écriture : `docs/adr`, `docs/architecture/runs` |
+| Au-delà d'un design léger | un ADR qui en remplace ou en amende un autre ; un bounded context marqué `(new)` sous `## Context` ; plus de 2 ADR, 8 critères d'acceptation, 3 composants, 2 bounded contexts ou 6 cas d'usage (`## Use cases`). La revue nomme chacun, et chaque élément de `## Assumptions`, autant d'éléments entiers que 1500 caractères en tiennent |
+| Brief retiré | avant la pull request, le moteur retire de la branche le brief qu'il a lié, en un commit `docs(<run>): retire the architecture brief this story delivers` (`architecture.retired`) ; les documents qu'il cite restent. Une branche qui ne le tient plus publie telle quelle ; un retrait que Git refuse pose la question `environment` |
+
+| Arête | Étiquette | `max_visits` |
+| --- | --- | --- |
+| `architecture_mode -> distill` | `BRIEF` | — |
+| `architecture_mode -> light_design` | `ABSENT` | — |
+| `architecture_mode -> design_wait` | `WAIT` | — |
+| `architecture_mode -> architecture_refresh` | `CHANGED` | — |
+| `architecture_refresh -> architecture_mode` | `KEEP` | 50 |
+| `architecture_refresh -> design_wait` | `REDESIGN` | — |
+| `design_wait -> architecture_mode` | `RESUME` | 50 |
+| `design_wait -> light_design` | `CONTINUE` | — |
+| `light_design_review -> distill` | `APPROVED` | — |
+| `light_design_review -> light_design` | `REVISE` (raison obligatoire, renvoyée au designer léger) | 2 |
+| `light_design_review -> design_wait` | `DESIGN` | 2 |
+
+Comment en lancer un et lui répondre : [Livrer une story](../how-to/deliver-a-story.md).
+
 ## Questions à un humain <!-- #human-questions -->
 
 | Question | Posée par | Options | Refus (raison obligatoire) | En-tête |
@@ -321,6 +365,9 @@ aussi celles d'un run de pipeline. Comment en démarrer un et lui répondre :
 | `scenario-review` | nœud `scenario_review` | `APPROVED`, `REVISE` | `REVISE` | `Scenarios` |
 | `architecture-blocked` | nœud `blocked_stories` d'un run de design, avant toute revue, quand l'architecte liste des stories qu'il ne peut pas concevoir avant qu'une personne décide quelque chose ; son texte nomme chaque story et la raison de l'architecte | `CONTINUE` (le run continue sans elles ; un run ultérieur les conçoit, une fois affinées), `REFRESH` (le run reprend la branche de base et les conçoit de nouveau, [ci-dessous](#refresh)), `STOP` | — | `Stories` |
 | `architecture-concurrent` | nœud `concurrent_designs` d'un run de design, une fois toutes les stories conçues et avant l'écriture de la pull request, quand une autre branche `design/*` d'`origin` modifie un bounded context (un dossier de `docs/architecture/contexts/`) que le run modifie aussi ; son texte nomme chacune de ces branches et ces contextes. Une branche déjà fusionnée dans la branche de base ne modifie plus rien, et un design qui ne modifie aucun bounded context ne demande rien à `origin` | `CONTINUE` (le design est publié à côté d'elles), `STOP` (le run se termine, pour concevoir à nouveau une fois ces branches fusionnées) | — | `Concurrent` |
+| `architecture-refresh` | nœud `architecture_refresh` d'un run de livraison, quand le brief fusionné pour la story a été conçu sur un autre corps de son issue ; un `KEEP` ne vaut que pour la lecture de la branche de base qui le suit | `KEEP`, `REDESIGN` | — | `Issue` |
+| `architecture-wait` | nœud `design_wait` d'un run de livraison, qui dit pourquoi la livraison ne peut pas se fier à ce que tient la branche de base, ou qu'une personne a demandé un design | `RESUME`, `CONTINUE`, `STOP` | — | `Design` |
+| `light-design-review` | nœud `light_design_review` d'un run de livraison, qui nomme le brief, chaque ADR que le design léger a écrit avec sa décision, ce qu'il a supposé et ce qui le fait dépasser un design léger | `APPROVED` (ratifie ses ADR, lie le brief), `REVISE`, `DESIGN` (attend un run de design), `STOP` | `REVISE` | `Light design` |
 | `environment` | le moteur, quand une étape ne peut pas tourner sur la machine ou avec ce que lui donne `skraft-config.json` ; son texte nomme la cause et le log ([causes](./run-journal.md#environment-question)) | `RETRY`, `ABORT` | — | `Environment` |
 | `blocked` | le moteur, quand un agent répond `blocked`, qu'un agent est refusé de la même façon à deux tentatives de suite ou à sa dernière tentative, qu'une boucle atteint son `max_visits` ou qu'une lentille répond `inconclusive` | une consigne, ou `STOP` ; dans un run de design, `REFRESH` aussi, sauf quand une revue a atteint son plafond ([plus bas](#refresh)) | — | `Blocked` |
 | `review-consent` | `skraft review --pr --publish` | `ACCEPTED`, `DECLINED` | — | `PR comment` |

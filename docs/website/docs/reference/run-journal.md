@@ -61,7 +61,9 @@ One JSON object per line. Every event carries `type`, `at` (ISO-8601 UTC) and `p
 | `type` | Written by | Main fields |
 | --- | --- | --- |
 | `run.started` | init, `skraft design` | `slug`, `story`, `workflow`, `base` (`{ component, root, repository, ref, source, sha }` each); `kind: "design"` on a design run, absent on a pipeline's |
-| `architecture.scope`, `architecture.bound` | `skraft design` | `root` (the issue the run started from), `stories` (each with its `bodySha256`), `excluded` (the stories left out because closed); `artifacts`, the files handed to the agents under `plans/` |
+| `architecture.scope`, `architecture.bound` | `skraft design`, `skraft deliver` | `root` (the issue the run started from), `stories` (each with its `bodySha256`), `excluded` (the stories left out because closed); `artifacts`, the files handed to the agents: under `plans/`, and for a delivery under `architecture/` (a snapshot of each document bound, and `architecture/context.json`) and `plans/light-design.json` |
+| `architecture.accepted` | a delivery, when it binds a brief | `path` (the brief in the repository), `sha` (the base commit it was read at, `null` for a light design's), `status` (`merged` or `light`) |
+| `architecture.retired` | a delivery, before its pull request | `path`, the brief the engine removed from the branch |
 | `architecture.research-published` | a design run, before the architect is dispatched | `url` of the comment that keeps the research on the issue, `hash` (SHA-256 of its body) |
 | `architecture.excluded` | a design run, on `CONTINUE` to `architecture-blocked` | `key`, `step`, `visit`, `stories` (each `{ issue, reason }`, the architect's reason) |
 | `architecture.pass-completed` | the `architecture_pass` node of a design run | `step`, `visit`, `stories` (the numbers the pass designed), `next` (`NEXT` or `COMPLETE`) |

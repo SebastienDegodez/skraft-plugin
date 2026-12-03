@@ -259,6 +259,13 @@ parts:
             doc: how-to/design-the-architecture
             purpose_fr: "Demarrer le run de design d'une story ou d'un epic avec la skill skraft-design, repondre a ses questions, partager un brouillon, fusionner sa pull request d'architecture."
             purpose_en: "Start the design run of a story or an epic with the skraft-design skill, answer its questions, share a draft, merge its architecture pull request."
+          - id: deliver-a-story
+            type: editorial
+            label_fr: "Livrer une story"
+            label_en: "Deliver a story"
+            doc: how-to/deliver-a-story
+            purpose_fr: "Demarrer le run de livraison d'une story avec la skill skraft-deliver, sur l'architecture fusionnee ou un design leger, repondre a ses questions, fusionner sa pull request."
+            purpose_en: "Start the delivery run of a story with the skraft-deliver skill, on the merged architecture or a light design, answer its questions, merge its pull request."
           - id: run-gates
             type: editorial
             label_fr: "Lancer les gates"

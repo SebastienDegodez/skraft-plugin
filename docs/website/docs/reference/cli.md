@@ -35,6 +35,7 @@ usage: skraft --version
        skraft init [--add <folder>]...                                   detect the components into skraft-config.json
        skraft init <slug> [--issue <number>] [--title <text>] [--base <ref>] [--from-artifacts]   start or resume a pipeline
        skraft design (--issue <number> | --epic <number>) [--json]       start or resume the architecture design of one story, or of the open stories of an epic
+       skraft deliver --issue <number> [--json]                          start or resume the delivery of one story, on the architecture merged for it, else a light design of its own
        skraft status [--json]
        skraft report [--json]                                            time, cost and retries of each step of the active pipeline
        skraft decide [<key>] <answer> [--reason <text>]                answer the question the active pipeline waits on
@@ -48,9 +49,9 @@ usage: skraft --version
        skraft precheck [--json]                                          run, inside the open attempt, the mechanical checks the engine runs on its submission, and keep what it read
        skraft doctor [--json]                                            check the configuration and list each component's commands (it starts none)
        skraft review --pr <number> [--publish] [--record] [--json]       review one pull request with the review workflow (--publish: keep its verdict in a comment)
-       skraft workflow eject [review | design]                           copy the plugin pipeline into .skraft/ (review: the review alone; design: the design run's alone)
-       skraft workflow check [design] [--json]                           validate the workflow a run follows (design: a design run's)
-       skraft workflow diff [design] [--json]                            compare the repository workflow with the plugin one (design: a design run's)
+       skraft workflow eject [review | design | delivery]                copy the plugin pipeline into .skraft/ (review: the review alone; design, delivery: a design or a delivery run's alone)
+       skraft workflow check [design | delivery] [--json]                validate the workflow a run follows (design, delivery: a design or a delivery run's)
+       skraft workflow diff [design | delivery] [--json]                 compare the repository workflow with the plugin one (design, delivery: a design or a delivery run's)
        skraft commands --json                                            every command, its synopsis and summary, as JSON (help and completion of the skraft command)
        skraft mcp                                                        serve these commands to an agent host as MCP tools, over stdin and stdout (the host starts it from mcp.json)
 ```
@@ -71,6 +72,7 @@ Option rules shared by every command:
 | `init` (no slug) | components written or already listed | invalid config, `--add` refused | malformed line |
 | `init <slug>` | the slug is the active pipeline | refusal (`invalid-slug`, `invalid-base`, `config-invalid`, `base-unresolved`, `source-control-unavailable`, `journal-tampered`, `journal-unverifiable`, `journal-key-unavailable`, `workflow-invalid`, `no-artifacts`, `already-started`, `issue-not-found`, `issue-is-pull-request`, `issue-not-a-story`, `issue-in-other-project`) | malformed line, `--issue` not a positive integer |
 | `design` | the design run is the active run (`ready`) | `refused` or `blocked` (below) | neither or both of `--issue` and `--epic`, a number that is not a positive integer, malformed line |
+| `deliver` | the delivery run is the active run (`ready`) | `refused` (below) | no `--issue`, `--epic`, a number that is not a positive integer, malformed line |
 | `status`, `report` | any status but `tampered` | status `tampered` | argument other than `--json` |
 | `decide` | answer recorded | refusal or not confirmed (below) | no answer, more than two words, option other than `--reason` |
 | `publish` | pull request opened, updated or up to date | refusal (below) | any argument |
@@ -189,6 +191,31 @@ the other `design/*` branches of `origin`: one that changes a bounded context th
 asks the [`architecture-concurrent`](./phases.md#human-questions) question. A design run an
 agent blocks, or whose architect lists stories it cannot design, takes the base branch again
 when its question is answered [`REFRESH`](./phases.md#refresh).
+
+## `skraft deliver --issue <number> [--json]`
+
+**Effect.** Starts the delivery of one story, or resumes the one this working copy left. The
+engine reads the issue on the forge the working copy names, names the run after it (`issue-42`,
+then `-run-2` once a design or a delivery run holds that name or is finished), creates the
+branch `deliver/<run>` from the base branch as `origin` has it (`baseBranch`, else `main`),
+makes the run the active one and opens its journal with the kind `delivery`. It keeps the story
+as the forge gave it, with the SHA-256 of its body, by which a brief names the body it was
+designed for.
+
+| Option | Value | Rule |
+| --- | --- | --- |
+| `--issue <number>` | positive integer with no leading zero | an open issue of a story (on Azure DevOps, a work item of a story type); required, otherwise malformed line (code 2) |
+| `--json` | flag | prints the outcome as JSON: `status`, `slug`, `phase` (`null`), `code`, `reason` |
+
+**Output.** One line on stdout, `skraft <run>: ready — <run> is the active delivery run`, code
+0. A start that is not ready prints `skraft: refused (<code>) — <reason>` on stdout, code 1,
+with the codes of `skraft design` above and
+`issue-not-a-story` for an epic or a feature.
+
+`deliver` starts no agent: `skraft next` runs the delivery graph from there
+([The delivery run](./phases.md#delivery-run)): it reads what the base branch holds for the
+story, has a light designer write a brief when it holds none, then DISTILL, DELIVER and the pull
+request, titled `feat: … (#<number>)`, which closes the issue on the default branch.
 
 ## `skraft status [--json]`
 
