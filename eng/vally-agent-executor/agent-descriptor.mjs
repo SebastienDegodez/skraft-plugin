@@ -18,6 +18,7 @@ const AGENT_PATHS = new Map([
   ['discovery-duplicate-lens', backlogAgent('discovery-duplicate-lens')],
   ['solution-researcher', pluginAgent('solution-researcher')],
   ['solution-architect', pluginAgent('solution-architect')],
+  ['light-designer', pluginAgent('light-designer')],
   ['acceptance-designer', pluginAgent('acceptance-designer')],
   ['software-engineer', pluginAgent('software-engineer')],
   ['architecture-boundaries-lens', pluginAgent('reviewer-lenses/architecture-boundaries-lens')],
