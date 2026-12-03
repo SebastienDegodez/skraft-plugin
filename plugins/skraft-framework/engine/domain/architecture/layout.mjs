@@ -16,6 +16,11 @@ const LAID_OUT = new RegExp(`^docs/architecture/(?:context-map\\.md|contexts/${K
 const DOCUMENT = /^docs\/(?:architecture|domain\/event-model)\/.+\.md$/
 const GLOSSARY = /^##\s+Glossary\s*$(?:\r?\n)+\|[^\n]*\|\s*\r?\n\|\s*-/im
 
+const CONTEXT_FOLDER = new RegExp(`^docs/architecture/contexts/(${KEBAB})/`)
+
+/** The bounded contexts whose folder holds one of the paths, each once, in their order. @param {string[]} paths @returns {string[]} */
+export const contextsOf = (paths) => [...new Set(paths.flatMap((path) => CONTEXT_FOLDER.exec(path)?.slice(1) ?? []))]
+
 /** Whether a path is no document of the architecture, or one where a design run keeps it. @param {string} path */
 export const laidOut = (path) => !DOCUMENT.test(path) || LAID_OUT.test(path)
 

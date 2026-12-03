@@ -184,7 +184,10 @@ précédent a laissé sur l'issue) et `components.json`.
 
 `design` ne lance aucun agent : `skraft next` déroule ensuite le graphe de conception
 (recherche, conception, revue, ratification des ADR, puis la pull request, titrée `docs: …`
-et qui cite l'issue par `Refs #<number>`).
+et qui cite l'issue par `Refs #<number>`). Avant l'écriture de la pull request, le moteur
+compare le run aux autres branches `design/*` d'`origin` : une branche qui modifie un bounded
+context que le run modifie pose la question
+[`architecture-concurrent`](./phases.md#human-questions).
 
 ## `skraft status [--json]`
 

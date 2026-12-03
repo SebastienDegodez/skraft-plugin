@@ -34,13 +34,22 @@ export class InMemoryArchitectureForge {
   async research() { return this.unread ? { ok: false, code: 'forge-unreadable', reason: 'The comments could not be read.' } : { ok: true, body: this.previous } }
 }
 
-/** The repository a design run branches in: every branch it asked for, in order. */
+/** The repository a design run branches in: every branch it asked for and every comparison with the other open designs, in order. */
 export class InMemoryArchitectureRepository {
-  /** @param {{ refuses?: { code: string, reason: string } | null }} [options] */
-  constructor({ refuses = null } = {}) {
-    this.refuses = refuses
+  /**
+   * @param {{ refuses?: { code: string, reason: string } | null, others?: Array<{ branch: string, paths: string[] }> | { code: string, reason: string } }} [options]
+   *   others: the other open design branches of origin, each with what it changes since the base branch; a refusal when Git cannot compare them
+   */
+  constructor({ refuses = null, others = [] } = {}) {
+    Object.assign(this, { refuses, others })
     /** @type {Array<{ name: string, existing: boolean, base: string }>} */
     this.branches = []
+    /** @type {Array<{ own: string, base: string }>} */
+    this.compared = []
+  }
+  async concurrent(request) {
+    this.compared.push(request)
+    return Array.isArray(this.others) ? { ok: true, branches: this.others } : { ok: false, ...this.others }
   }
   async branch(request) {
     this.branches.push(request)
