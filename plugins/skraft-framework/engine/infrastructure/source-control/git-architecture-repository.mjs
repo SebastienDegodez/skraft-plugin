@@ -1,5 +1,6 @@
 import { SETUP_IGNORES } from '../../domain/config/git-ignore.mjs'
 import { isRef } from '../../domain/config/skraft-config.mjs'
+import { code } from '../../domain/reporting/markdown-safety.mjs'
 
 /** @typedef {import('../../application/ports/command-runner.mjs').CommandRunner} CommandRunner */
 /** @typedef {{ ok: false, code: string, reason: string }} Refused */
@@ -13,6 +14,7 @@ const TRACKED_CHANGES = 'Tracked changes must be committed or set aside before s
 const NOT_A_BRANCH = 'The configured base is not a branch name.'
 const NOT_FETCHED = 'The base branch could not be fetched from origin.'
 const NO_COMMIT = 'The base branch fetched from origin has no readable commit.'
+const NOT_LISTED = 'The open design branches of origin could not be listed.'
 const NOT_CREATED = 'Git refused to create the run branch from the base branch; a branch of that name may exist already.'
 
 /**
@@ -22,6 +24,7 @@ const NOT_CREATED = 'Git refused to create the run branch from the base branch; 
  */
 export const createGitArchitectureRepository = (deps) => Object.freeze({
   branch: (request) => branch(deps, request),
+  concurrent: (request) => concurrent(deps.commandRunner, request),
 })
 
 /** @param {string} reason @returns {Refused} */
@@ -91,8 +94,62 @@ const isBranchName = (base) => isRef(base) && !base.startsWith('refs/') && !base
  */
 const baseTip = async (runner, base) => {
   if (!isBranchName(base)) return failed(NOT_A_BRANCH)
-  const fetched = await git(runner, ['fetch', '--quiet', '--no-tags', '--no-recurse-submodules', 'origin', `refs/heads/${base}`])
-  if (fetched === null) return failed(NOT_FETCHED)
+  if (await fetch(runner, [base]) === null) return failed(NOT_FETCHED)
   const sha = (await git(runner, ['rev-parse', '--verify', '--quiet', 'FETCH_HEAD^{commit}']))?.trim()
   return sha ? { ok: true, sha } : failed(NO_COMMIT)
+}
+
+/** The branches of those names as origin holds them now, fetched without a local branch of them. @param {CommandRunner} runner @param {string[]} names */
+const fetch = (runner, names) => git(runner, ['fetch', '--quiet', '--no-tags', '--no-recurse-submodules', 'origin', ...names.map((name) => `refs/heads/${name}`)])
+
+// A line of `git ls-remote`: the commit, a tab, the reference.
+const DESIGN_HEAD = /^([0-9a-f]{40,64})\trefs\/heads\/(design\/\S+)\r?$/gm
+
+/**
+ * Every design branch origin holds other than the run's own, each with what it changes since it
+ * left the base branch as origin has it now; with no other, Git is asked nothing more.
+ * @param {CommandRunner} runner @param {{ own: string, base: string }} request
+ */
+const concurrent = async (runner, { own, base }) => {
+  const others = await otherDesigns(runner, own)
+  if (others === null) return failed(NOT_LISTED)
+  if (others.length === 0) return { ok: /** @type {const} */ (true), branches: [] }
+  const tip = await baseTip(runner, base)
+  return tip.ok ? compared(runner, tip.sha, others) : tip
+}
+
+/**
+ * The design branches of origin and the commit each is on, the run's own aside; null when origin does not answer.
+ * @param {CommandRunner} runner @param {string} own
+ */
+const otherDesigns = async (runner, own) => {
+  const heads = await git(runner, ['ls-remote', '--heads', 'origin', 'refs/heads/design/*'])
+  if (heads === null) return null
+  return [...heads.matchAll(DESIGN_HEAD)].map(([, sha, name]) => ({ sha, name })).filter(({ name }) => name !== own)
+}
+
+/**
+ * What each branch changes, its commits fetched first: the working copy may never have seen them.
+ * A branch whose commit did not come, or that shares none with the base branch, cannot be compared.
+ * @param {CommandRunner} runner @param {string} baseSha @param {Array<{ sha: string, name: string }>} others
+ */
+const compared = async (runner, baseSha, others) => {
+  await fetch(runner, others.map(({ name }) => name))
+  const branches = []
+  for (const { sha, name } of others) {
+    const paths = await changes(runner, baseSha, sha)
+    if (paths === null) return failed(`The design branch ${code(name)} of origin could not be compared with the base branch.`)
+    branches.push({ branch: name, paths })
+  }
+  return { ok: /** @type {const} */ (true), branches }
+}
+
+/**
+ * The paths a commit changes since its branch left the base branch (three dots): none once the
+ * base branch holds it. Null-separated, so that Git quotes no name.
+ * @param {CommandRunner} runner @param {string} baseSha @param {string} sha
+ */
+const changes = async (runner, baseSha, sha) => {
+  const diff = await git(runner, ['diff', '--name-only', '--no-renames', '-z', `${baseSha}...${sha}`, '--'])
+  return diff === null ? null : diff.split('\0').filter((path) => path !== '')
 }

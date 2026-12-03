@@ -1,4 +1,5 @@
 import { normalBody } from '../../domain/architecture/brief.mjs'
+import { designBranch } from '../../domain/architecture/concurrent-designs.mjs'
 import { PASS_FILE, PASS_SIZE, passFile } from '../../domain/architecture/passes.mjs'
 import { DESIGN } from '../../domain/pipeline/run-kind.mjs'
 import { openActiveRun } from '../pipeline/active-run.mjs'
@@ -49,7 +50,7 @@ const startFrom = async (deps, request, base) => {
   if (!scope.ok) return refused(scope)
   const identity = await runIdentity(deps, `${request.epic ? 'epic' : 'issue'}-${scope.root.number}`)
   if (!identity.ok) return refused(identity)
-  const branched = await deps.architectureRepository.branch({ name: `design/${identity.slug}`, existing: identity.existing, base })
+  const branched = await deps.architectureRepository.branch({ name: designBranch(identity.slug), existing: identity.existing, base })
   if (!branched.ok) return refused(branched)
   return startScope(deps, identity.slug, scope)
 }

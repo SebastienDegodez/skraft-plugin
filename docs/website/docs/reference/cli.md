@@ -184,7 +184,9 @@ most), `prior-research.md` (the research comment an earlier run left on the issu
 
 `design` starts no agent: `skraft next` runs the design graph from there (research, design,
 review, ADR ratification, then the pull request, titled `docs: …` and referring to the issue
-with `Refs #<number>`).
+with `Refs #<number>`). Before the pull request is written, the engine compares the run with
+the other `design/*` branches of `origin`: one that changes a bounded context the run changes
+asks the [`architecture-concurrent`](./phases.md#human-questions) question.
 
 ## `skraft status [--json]`
 

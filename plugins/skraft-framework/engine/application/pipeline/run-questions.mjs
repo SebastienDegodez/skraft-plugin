@@ -22,6 +22,7 @@ import { recordJudgment } from '../decisions/decide-usecase.mjs'
 import { knownRecovery } from '../../domain/decisions/known-recoveries.mjs'
 import { completePass } from '../architecture/complete-pass.mjs'
 import { askBlockedStories, leaveOut } from '../architecture/blocked-stories.mjs'
+import { askConcurrentDesigns, publishBeside } from '../architecture/concurrent-designs.mjs'
 
 /**
  * The questions a run puts to a human: an ask node's, and the one the engine asks when the
@@ -101,8 +102,14 @@ const ARCHITECTURE_PASS = { plan: completePass, act: async () => ({ failures: []
 /** The stories of a pass its architect cannot design: a person leaves them out, or stops the run. @type {Questionnaire} */
 const ARCHITECTURE_BLOCKED = { plan: askBlockedStories, act: leaveOut }
 
+/** The other open designs that change a bounded context of this one: a person publishes beside them, or stops the run. @type {Questionnaire} */
+const ARCHITECTURE_CONCURRENT = { plan: askConcurrentDesigns, act: publishBeside }
+
 /** @type {Readonly<Record<NodeQuestion, Questionnaire>>} */
-const QUESTIONNAIRES = Object.freeze({ 'adr-ratification': RATIFICATION, 'scenario-review': SCENARIO_REVIEW, 'architecture-pass': ARCHITECTURE_PASS, 'architecture-blocked': ARCHITECTURE_BLOCKED })
+const QUESTIONNAIRES = Object.freeze({
+  'adr-ratification': RATIFICATION, 'scenario-review': SCENARIO_REVIEW, 'architecture-pass': ARCHITECTURE_PASS,
+  'architecture-blocked': ARCHITECTURE_BLOCKED, 'architecture-concurrent': ARCHITECTURE_CONCURRENT,
+})
 
 /** @param {string[] | string} adrs a string: why they cannot be listed @returns {Plan} */
 const adrPlan = (adrs) => {

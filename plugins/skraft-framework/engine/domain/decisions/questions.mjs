@@ -13,9 +13,12 @@ import { causeLines } from '../pipeline/incidents.mjs'
  * design run: the engine answers it itself, NEXT while stories of the scope are left to design,
  * COMPLETE once none is, and no human is asked. The architecture-blocked question names the stories
  * of a pass its architect cannot design: CONTINUE leaves them out of the run, STOP ends it; the
- * engine answers CONTINUE itself when the architect lists none.
+ * engine answers CONTINUE itself when the architect lists none. The architecture-concurrent question
+ * names the other open design branches of origin that change a bounded context the run changes:
+ * CONTINUE publishes the design beside them, STOP ends the run; the engine answers CONTINUE itself
+ * when none does.
  *
- * @typedef {'adr-ratification' | 'scenario-review' | 'architecture-pass' | 'architecture-blocked'} NodeQuestion
+ * @typedef {'adr-ratification' | 'scenario-review' | 'architecture-pass' | 'architecture-blocked' | 'architecture-concurrent'} NodeQuestion
  * @typedef {NodeQuestion | 'environment' | 'unforeseen' | 'review-consent' | 'blocked' | 'review-ceiling' | 'configuration'} QuestionKind
  * @typedef {{ options: readonly string[], refusals: readonly string[], header: string, instruction: boolean }} QuestionSpec
  *   options: the answers, the one that lets the run go on first; refusals: the answers that send
@@ -49,6 +52,7 @@ const QUESTIONS = Object.freeze({
   'scenario-review': Object.freeze({ options: Object.freeze(['APPROVED', 'REVISE']), refusals: Object.freeze(['REVISE']), header: 'Scenarios', instruction: false }),
   'architecture-pass': Object.freeze({ options: Object.freeze(['NEXT', 'COMPLETE']), refusals: Object.freeze([]), header: 'Passes', instruction: false }),
   'architecture-blocked': Object.freeze({ options: Object.freeze(['CONTINUE', STOP]), refusals: Object.freeze([]), header: 'Stories', instruction: false }),
+  'architecture-concurrent': Object.freeze({ options: Object.freeze(['CONTINUE', STOP]), refusals: Object.freeze([]), header: 'Concurrent', instruction: false }),
   environment: Object.freeze({ options: Object.freeze(['RETRY', 'ABORT']), refusals: Object.freeze([]), header: 'Environment', instruction: false }),
   unforeseen: Object.freeze({ options: Object.freeze(['RETRY', 'RETRY_WITH_NOTE', 'STOP']), refusals: Object.freeze([]), header: 'Incident', instruction: false }),
   'review-consent': Object.freeze({ options: Object.freeze(['ACCEPTED', 'DECLINED']), refusals: Object.freeze([]), header: 'PR comment', instruction: false }),
@@ -58,7 +62,7 @@ const QUESTIONS = Object.freeze({
 })
 
 /** The questions a workflow node may ask. */
-export const NODE_QUESTIONS = Object.freeze(/** @type {NodeQuestion[]} */ (['adr-ratification', 'scenario-review', 'architecture-pass', 'architecture-blocked']))
+export const NODE_QUESTIONS = Object.freeze(/** @type {NodeQuestion[]} */ (['adr-ratification', 'scenario-review', 'architecture-pass', 'architecture-blocked', 'architecture-concurrent']))
 
 /** A reason is kept on one line, at most this long. */
 const REASON_LENGTH = 500
