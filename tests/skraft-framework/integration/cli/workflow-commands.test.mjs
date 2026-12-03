@@ -8,6 +8,7 @@ import { PLUGIN_ROOT, skraft, tempFolder } from '../support/workspace.mjs'
 const SHIPPED = readFileSync(join(PLUGIN_ROOT, 'workflows', 'pipeline.skraft.dot'), 'utf8')
 const REVIEW = readFileSync(join(PLUGIN_ROOT, 'workflows', 'review.skraft.dot'), 'utf8')
 const DESIGN = readFileSync(join(PLUGIN_ROOT, 'workflows', 'design.skraft.dot'), 'utf8')
+const DELIVERY_PHASES = 'phases DESIGN, DISTILL, DELIVER, PUBLISH'
 const PHASES = 'phases RESEARCH, DESIGN, DISTILL, DELIVER, PUBLISH'
 const DESIGN_PHASES = 'phases RESEARCH, DESIGN, PUBLISH'
 
@@ -79,7 +80,7 @@ test('skraft workflow eject review copies the plugin\'s .skraft/review.skraft.do
   })
 })
 
-test('skraft workflow eject design copies the plugin\'s .skraft/design.skraft.dot alone; check design and diff design then read it, the pipeline\'s check and diff never', async (t) => {
+test('skraft workflow eject design copies the plugin\'s .skraft/design.skraft.dot alone; check design and diff design then read it, the pipeline\'s check and diff never; delivery likewise', async (t) => {
   const cwd = tempFolder(t)
   const copy = join(cwd, '.skraft/design.skraft.dot')
 
@@ -103,6 +104,13 @@ test('skraft workflow eject design copies the plugin\'s .skraft/design.skraft.do
   const diff = await skraft(cwd, ['workflow', 'diff', 'design', '--json'])
   assert.deepEqual([diff.status, JSON.parse(diff.stdout).name, JSON.parse(diff.stdout).changes.length], [0, '.skraft/design.skraft.dot', 1])
   assert.equal((await skraft(cwd, ['workflow', 'diff'])).status, 1)
+  // A delivery run's workflow is designated the same way, apart from the design's.
+  assert.deepEqual(await skraft(cwd, ['workflow', 'check', 'delivery']), { status: 0, stdout: `skraft is valid: ${DELIVERY_PHASES}\n`, stderr: '' })
+  assert.deepEqual(await skraft(cwd, ['workflow', 'eject', 'delivery']), {
+    status: 0, stdout: '.skraft/delivery.skraft.dot holds the skraft in-process delivery; a delivery run follows it\n', stderr: '',
+  })
+  assert.deepEqual(await skraft(cwd, ['workflow', 'diff', 'delivery']), { status: 0, stdout: '.skraft/delivery.skraft.dot: 0 changes from the skraft in-process workflow\n', stderr: '' })
+  assert.equal((await skraft(cwd, ['workflow', 'diff', 'design'])).stdout.split('\n')[0], '~ edge design_review -> design: max_visits 2 → 3')
   for (const args of [['workflow', 'eject', 'design', '--json'], ['workflow', 'eject', 'review', 'design'], ['workflow', 'check', 'review'], ['workflow', 'check', '--json', 'design'], ['workflow', 'diff', 'design', 'design']]) {
     assert.deepEqual(await skraft(cwd, args), { status: 2, stdout: '', stderr: `${USAGE}\n` }, args.join(' '))
   }

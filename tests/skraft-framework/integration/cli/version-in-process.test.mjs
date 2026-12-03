@@ -40,6 +40,7 @@ test('an unknown command or a malformed option prints the usage on stderr and ex
     'skraft init [--add <folder>]...',
     'skraft init <slug> [--issue <number>] [--title <text>] [--base <ref>] [--from-artifacts]',
     'skraft design (--issue <number> | --epic <number>) [--json]',
+    'skraft deliver --issue <number> [--json]',
     'skraft status [--json]',
     'skraft report [--json]',
     'skraft decide [<key>] <answer> [--reason <text>]',
@@ -53,9 +54,9 @@ test('an unknown command or a malformed option prints the usage on stderr and ex
     'skraft precheck [--json]',
     'skraft doctor [--json]',
     'skraft review --pr <number> [--publish] [--record] [--json]',
-    'skraft workflow eject [review | design]',
-    'skraft workflow check [design] [--json]',
-    'skraft workflow diff [design] [--json]',
+    'skraft workflow eject [review | design | delivery]',
+    'skraft workflow check [design | delivery] [--json]',
+    'skraft workflow diff [design | delivery] [--json]',
     'skraft commands --json',
     'skraft mcp',
   ])
@@ -78,6 +79,6 @@ test('commands --json lists every usage line as data: the help of the skraft com
   assert.deepEqual(listed.commands.find(({ command }) => command === 'precheck'), {
     command: 'precheck', synopsis: '[--json]', summary: 'run, inside the open attempt, the mechanical checks the engine runs on its submission, and keep what it read',
   })
-  assert.deepEqual(listed.commands.filter(({ command }) => command === 'workflow').map(({ synopsis }) => synopsis), ['eject [review | design]', 'check [design] [--json]', 'diff [design] [--json]'])
+  assert.deepEqual(listed.commands.filter(({ command }) => command === 'workflow').map(({ synopsis }) => synopsis), ['eject [review | design | delivery]', 'check [design | delivery] [--json]', 'diff [design | delivery] [--json]'])
   assert.deepEqual(lines.err, [])
 })

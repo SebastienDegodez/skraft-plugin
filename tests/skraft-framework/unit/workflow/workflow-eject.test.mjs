@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { BUILT_IN_DESIGN, BUILT_IN_REVIEW, BUILT_IN_WORKFLOW } from '../support/in-memory-host.mjs'
+import { BUILT_IN_DELIVERY, BUILT_IN_DESIGN, BUILT_IN_REVIEW, BUILT_IN_WORKFLOW } from '../support/in-memory-host.mjs'
 import { loadWorkflow } from '../../../../plugins/skraft-framework/engine/application/workflow/load-workflow.mjs'
 import { edit, host, reviewWithLenses } from './support.mjs'
 
@@ -75,6 +75,30 @@ test('eject design copies the plugin\'s design workflow alone into .skraft/desig
   })
 
   assert.deepEqual(await commands.eject({ ...DESIGN, pluginVersion: '2.1.0' }), { ok: false, path: DESIGN_COPY, reason: `${DESIGN_COPY} already exists; edit it, or remove it` })
+})
+
+const DELIVERY = { pluginVersion: '2.0.0', workflow: 'delivery' }
+const DELIVERY_COPY = '.skraft/delivery.skraft.dot'
+const DELIVERY_VALID = 'phases DESIGN, DISTILL, DELIVER, PUBLISH'
+const STAMPED_DELIVERY = edit(BUILT_IN_DELIVERY, ['graph [version="2", goal="Deliver the story"]', 'graph [version="2", goal="Deliver the story", skraft_version="2.0.0"]'])
+
+test('eject delivery copies the plugin\'s delivery workflow alone into .skraft/delivery.skraft.dot, stamped; check delivery and diff delivery then read it, neither the pipeline\'s nor the design\'s', async () => {
+  const { commands, workspace } = host()
+  assert.deepEqual(await commands.check(DELIVERY), { ok: true, name: 'skraft', errors: [], warnings: [], reason: `skraft is valid: ${DELIVERY_VALID}` })
+  assert.deepEqual(await commands.diff(DELIVERY), {
+    ok: false, name: 'skraft', changes: [], reason: `the working copy has no ${DELIVERY_COPY}; a delivery run follows the plugin's as shipped (skraft workflow eject delivery copies it)`,
+  })
+
+  assert.deepEqual(await commands.eject(DELIVERY), { ok: true, path: DELIVERY_COPY, reason: `${DELIVERY_COPY} holds the skraft 2.0.0 delivery; a delivery run follows it` })
+  assert.deepEqual([...workspace.files.keys()], [DELIVERY_COPY])
+  assert.equal(await workspace.read(DELIVERY_COPY), STAMPED_DELIVERY)
+  assert.deepEqual(await commands.check(DELIVERY), { ok: true, name: DELIVERY_COPY, errors: [], warnings: [], reason: `${DELIVERY_COPY} is valid: ${DELIVERY_VALID}` })
+  assert.deepEqual(await commands.diff(DELIVERY), { ok: true, name: DELIVERY_COPY, changes: [], reason: `${DELIVERY_COPY}: 0 changes from the skraft 2.0.0 workflow` })
+  assert.deepEqual([(await commands.check(DESIGN)).name, (await commands.diff(DESIGN)).ok, (await commands.check()).name], ['skraft', false, 'skraft'])
+
+  await workspace.write(DELIVERY_COPY, edit(STAMPED_DELIVERY, ['agent="light-designer"', 'agent="acme-designer"']))
+  assert.deepEqual((await commands.check(DELIVERY)).errors, ['node light_design: agent acme-designer not found in the plugin, .claude/agents/ or .github/agents/'])
+  assert.deepEqual(await commands.eject(DELIVERY), { ok: false, path: DELIVERY_COPY, reason: `${DELIVERY_COPY} already exists; edit it, or remove it` })
 })
 
 test('a workflow anywhere but in .skraft/ under its own name is never read: a stray review.dot or skraft-workflow.dot changes nothing', async () => {
