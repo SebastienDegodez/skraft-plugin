@@ -1,6 +1,7 @@
 import { CONFIG_FILE } from '../../domain/config/skraft-config.mjs'
 import { adrNumber, adrTitle } from '../../domain/decisions/adr.mjs'
 import { deriveRun } from '../../domain/journal/run-state.mjs'
+import { deliversStory, kindOf } from '../../domain/pipeline/run-kind.mjs'
 import { PULL_REQUEST_BODY_FILE, PULL_REQUEST_FILE, renderPullRequest } from '../../domain/reporting/pull-request.mjs'
 import { readProse } from '../../domain/reporting/pull-request-prose.mjs'
 import { qualityEvidence, matrixPaths, modelsOf, redCommits, reviewFacts, testPlanPaths } from '../../domain/reporting/run-facts.mjs'
@@ -51,7 +52,7 @@ export const publishPullRequest = async (deps, request) => {
 const publishOn = async (deps, request) => {
   const run = deriveRun(request.journal.events)
   const target = await targetOf(deps, request, run)
-  const { facts, unattached } = await attachable(deps.codeHost, target, { ...(await factsOf(deps, request, run)), link: linkOf(deps.codeHost, run.story, target), bodyLimit: deps.codeHost.bodyLimit, commentLimit: deps.codeHost.commentLimit })
+  const { facts, unattached } = await attachable(deps.codeHost, target, { ...(await factsOf(deps, request, run)), link: linkOf(deps.codeHost, { story: run.story, kind: kindOf(request.journal.events[0]) }, target), bodyLimit: deps.codeHost.bodyLimit, commentLimit: deps.codeHost.commentLimit })
   const rendered = renderPullRequest(facts)
   await deps.files.write(request.slug, PULL_REQUEST_FILE, rendered.description)
   await deps.files.write(request.slug, PULL_REQUEST_BODY_FILE, rendered.body)
@@ -128,11 +129,11 @@ const skippedNote = async (journal, unattached) => {
 }
 
 /**
- * The line the forge links the pull request to its story's issue with, closing it when the pull
- * request targets the default branch; none for a run without an issue.
- * @param {OnForge['codeHost']} codeHost @param {import('../../domain/journal/run-state.mjs').RunState['story']} story @param {Target} target
+ * The line the forge links the pull request to its story's issue with, closing it when the run
+ * delivers the story and the pull request targets the default branch; none for a run without an issue.
+ * @param {OnForge['codeHost']} codeHost @param {{ story: import('../../domain/journal/run-state.mjs').RunState['story'], kind: import('../../domain/pipeline/run-kind.mjs').RunKind }} run @param {Target} target
  */
-const linkOf = (codeHost, story, target) => (story?.issue ? codeHost.storyLink(story.issue, target.ok && target.base === target.defaultBranch) : null)
+const linkOf = (codeHost, { story, kind }, target) => (story?.issue ? codeHost.storyLink(story.issue, deliversStory(kind) && target.ok && target.base === target.defaultBranch) : null)
 
 /** @param {string} reason @returns {Publication} */
 const notOpened = (reason) => ({ published: false, reason: `pull request not opened: ${reason}; ${PULL_REQUEST_FILE} holds its description, and skraft publish opens it once that is fixed` })
@@ -199,12 +200,13 @@ const trackedDocuments = async ({ files }, slug, paths) => {
 }
 
 /**
- * What the journal alone tells: the red commits, the gates, the review, the
+ * What the journal alone tells: the kind of the run, the red commits, the gates, the review, the
  * run report and the models; the run's status in the story's language.
  * @param {import('../../domain/journal/run-state.mjs').RunEvent[]} events @param {import('../../domain/journal/run-state.mjs').RunState} run
  * @param {import('../../domain/reporting/language.mjs').Language} language
  */
 const journalFacts = (events, run, language) => ({
+  kind: kindOf(events[0]),
   reds: redCommits(events),
   evidence: qualityEvidence(events),
   review: reviewFacts(events),
