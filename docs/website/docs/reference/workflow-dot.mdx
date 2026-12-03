@@ -88,7 +88,7 @@ Attributes common to every shape: `label`, `shape`, `phase`. Any other attribute
 | `when` (publication) | `frontend` | skips the node when no component is a front end |
 | `lens` | kebab-case name | the lens `<name>` is the agent `<name>-lens`; at most once per review |
 | `when` (lens) | `mock`, `contract` or `delivery` | see [Conditional lenses](#conditional-lenses) |
-| `question` | `adr-ratification` or `scenario-review` | see [Phases](./phases.md#human-questions) |
+| `question` | `adr-ratification`, `scenario-review`, or `architecture-pass` in a design workflow, where the engine answers it itself: `NEXT` while stories are left to design, `COMPLETE` once none is | see [Phases](./phases.md#human-questions) |
 | `workflow` | kebab-case base name (`review`) | the called workflow |
 | `with_<input>` | `base`, `head`, `story`, `documents`, `components` or `trace` | binds the called workflow's input `<input>` to this value of the run |
 | `mandatory` | `true` | see [Mandatory nodes](#mandatory-nodes); `mandatory=false` is refused |
