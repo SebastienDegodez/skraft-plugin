@@ -15,8 +15,9 @@ import { issueOf } from './commits.mjs'
  *   allowed: string[], components: BriefComponent[], tdd: import('./roles.mjs').TddMode, commits: boolean,
  *   missing: string[], feedback: string[], instruction: string | null, sentBy: 'review' | 'ask' | 'answer' | null,
  *   drafts: string[], language: import('../reporting/language.mjs').Language | null, checklists: string[],
- *   scenario?: BriefScenario | null, policy?: string[],
+ *   scenario?: BriefScenario | null, policy?: string[], pass?: string[],
  * }} Brief
+ *   pass: the lines a design run adds for the agent that designs its pass, as written; none in any other brief.
  *   skills (the SKILL.md files of its components the agent reads first), inputs, outputs, result, scratch and missing are absolute paths;
  *   scratch: where the agent sends what its commands print, and keeps its temporary files;
  *   nowhere: the skills its components ask for that neither the plugin nor the working copy provides; allowed is relative to the working
@@ -62,6 +63,7 @@ export const composeBrief = (brief) => [
   ...scenarioLines(brief),
   ...selfCheckLines(brief),
   ...section(DRAFTS, brief.drafts),
+  ...(brief.pass ?? []),
   ...missingLines(brief),
   ...feedbackLines(brief),
 ].join('\n')
