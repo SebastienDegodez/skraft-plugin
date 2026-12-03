@@ -22,6 +22,8 @@ import { deliveredGatesOf } from '../../domain/evidence/gate-names.mjs'
 import { baseOf, loadConfig } from '../config/bases.mjs'
 import { assignmentOf, modelOf, reviewAssignmentsOf, reworkAssignmentOf } from '../config/agent-models.mjs'
 import { loadWorkflow } from '../workflow/load-workflow.mjs'
+import { following } from '../workflow/run-workflow.mjs'
+import { kindOf } from '../../domain/pipeline/run-kind.mjs'
 import { policyLines } from '../../domain/config/infrastructure-policy.mjs'
 import { JournalConflict } from '../journal/run-journal.mjs'
 import { runReview } from '../review/review-runs.mjs'
@@ -152,11 +154,12 @@ const leftForAgents = async (deps, held, error) => {
 }
 
 /**
- * Loads the run's configuration and its workflow, then runs it.
- * @param {PipelineDeps} deps @param {OpenedRun} opened
+ * Loads the run's configuration and the workflow its kind follows, then runs it.
+ * @param {PipelineDeps} host @param {OpenedRun} opened
  * @returns {Promise<RunOutcome>}
  */
-const runOpened = async (deps, { slug, journal, confirm }) => {
+const runOpened = async (host, { slug, journal, confirm }) => {
+  const deps = following(host, kindOf(journal.events[0]))
   const config = await loadConfig(deps)
   if (!config.ok) return blockedBeforeStart(slug, 'config-invalid', config.reason)
   const loaded = await loadWorkflow(deps, {})

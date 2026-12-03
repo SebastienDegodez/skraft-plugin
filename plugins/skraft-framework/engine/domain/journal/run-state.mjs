@@ -280,6 +280,11 @@ const finished = (run, event) => {
   run.finished = event
 }
 
+/** What a design run hands its agents is theirs to read from then on, each file once. @param {RunState} run @param {RunEvent} event */
+const bound = (run, event) => {
+  run.artifacts = [...new Set([...run.artifacts, ...event.artifacts])]
+}
+
 /** @type {Readonly<Record<string, (run: RunState, event: RunEvent) => void>>} */
 const ON_EVENT = Object.freeze({
   __proto__: null,
@@ -289,4 +294,5 @@ const ON_EVENT = Object.freeze({
   'question.asked': asked,
   'question.answered': answered,
   'run.finished': finished,
+  'architecture.bound': bound,
 })
