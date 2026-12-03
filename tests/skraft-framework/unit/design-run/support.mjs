@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { pipelineHost } from '../support/pipeline-host.mjs'
+import { agent, pipelineHost, SETTLED_PUBLISH } from '../support/pipeline-host.mjs'
 import { createDesignRun } from '../../../../plugins/skraft-framework/engine/application/architecture/design-run-usecase.mjs'
 import { openJournal } from '../../../../plugins/skraft-framework/engine/application/journal/run-journal.mjs'
 import { createRunPipeline } from '../../../../plugins/skraft-framework/engine/application/pipeline/run-pipeline-usecase.mjs'
@@ -67,3 +67,28 @@ export const designHost = ({ forge = new InMemoryArchitectureForge(), repository
     plan: async (path) => JSON.parse(await host.tracking.read(slug, path)),
   }
 }
+
+/** An ADR of the working copy a person accepted before the run. */
+export const ACCEPTED_ADR = 'docs/adr/adr-001-example.md'
+/** A working copy whose developer consented to publish, with one Accepted ADR. */
+export const PUBLISHING = { config: { publish: { ...SETTLED_PUBLISH, pullRequest: true } }, files: { [ACCEPTED_ADR]: '<!-- markdownlint-disable-file -->\n---\nstatus: Accepted\n---\n' } }
+
+/** The brief of a story of the pass, as the engine's pass file identifies it. @param {any} current @param {string[]} adrs */
+const briefOf = (current, adrs) => ({
+  version: 1, issue: current.number, forge: current.forge, repository: current.repository, bodySha256: current.bodySha256,
+  components: ['api'], criteria: [{ id: 'AC-1', components: ['api'], adrs }], adrs, documents: ['docs/architecture/context-map.md'],
+})
+
+/**
+ * A solution architect that writes one brief per story of its pass, in the run's folder.
+ * @param {{ adrs?: string[], passes?: number[] }} [options] passes: receives the size of each pass it worked
+ */
+export const architect = ({ adrs = [ACCEPTED_ADR], passes = [] } = {}) => agent({ work: async ({ workspace, git, tracking, slug }) => {
+  const { stories } = JSON.parse(await tracking.read(slug, 'plans/architecture-pass.json'))
+  passes.push(stories.length)
+  for (const current of stories) {
+    const path = `docs/architecture/runs/${slug}/${current.number}-card-checkout.md`
+    await workspace.write(path, `<!-- skraft-architecture-brief:v1\n${JSON.stringify(briefOf(current, adrs))}\n-->\n\n# Checkout\n`)
+    git.change(path)
+  }
+} })
