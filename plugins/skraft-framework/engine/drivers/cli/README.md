@@ -12,6 +12,7 @@ Never imports another driver.
 | `skraft report [--json]` | Observe.report: time, cost and retries of each step | 0, 1 tampered |
 | `skraft decide [<key>] <answer> [--reason <text>]` | Decide, once the person confirms the answer at an interactive prompt (journaled `by: 'cli-tty'`); without a TTY, refused | 0, 1 refused or not confirmed |
 | `skraft publish` | Publish: pushes the branch and opens or updates the pull request of the completed run; typed by the developer, it consents for that publication | 0 open, 1 otherwise |
+| `skraft draft [--json]` | DraftPublication: while a design waits on a person for stories its architect cannot design, pushes the branch and opens or updates its pull request as a draft; only where `publish.pullRequest` is `true`; answers no question | 0 open, 1 otherwise |
 | `skraft next [--json]` | RunPipeline through the agent loop, on Copilot's agents: runs until the run needs agents or a human; refused while handed over agents are not recorded | 0 dispatch, waiting or done; 1 blocked or refused |
 | `skraft record [--json]` | Hands the saved replies of the handed over agents to the run, then runs on as `next` does | as `next` |
 | `skraft doctor [--json]` | Doctor | 0 every check ok, 1 otherwise |
@@ -55,6 +56,7 @@ the same code as the command. Calls run one after the other; stderr lines become
 | `skraft_start {slug, issue?, title?, base?, fromArtifacts?}` | `init <slug> ...` | |
 | `skraft_design {issue \| epic}` | `design (--issue <n> \| --epic <n>) --json` | open world |
 | `skraft_next` / `skraft_record` | `next --json` / `record --json` | |
+| `skraft_draft` | `draft --json` | open world |
 | `skraft_status` / `skraft_report` | `status --json` / `report --json` | read-only |
 | `skraft_journal {last?}` | `journal show [--last <n>] --json` | read-only |
 | `skraft_review {pr, record?}` | `review --pr <n> [--record] --json` | open world |

@@ -4,7 +4,7 @@ import { PROTOCOL_VERSIONS } from '../../../../plugins/skraft-framework/engine/d
 import { mcpHost } from './mcp-host.mjs'
 
 const TOOL_NAMES = [
-  'skraft_answer', 'skraft_doctor', 'skraft_init', 'skraft_start', 'skraft_design', 'skraft_next', 'skraft_record', 'skraft_status', 'skraft_report',
+  'skraft_answer', 'skraft_doctor', 'skraft_init', 'skraft_start', 'skraft_design', 'skraft_next', 'skraft_record', 'skraft_draft', 'skraft_status', 'skraft_report',
   'skraft_journal', 'skraft_precheck', 'skraft_repl', 'skraft_repl_reset', 'skraft_review', 'skraft_workflow_check', 'skraft_workflow_diff', 'skraft_workflow_eject', 'skraft_migrate',
 ]
 
@@ -124,6 +124,9 @@ test('tools/list offers every command an agent may run, each with a closed input
   assert.deepEqual([byName.skraft_design.inputSchema.required, Object.entries(byName.skraft_design.inputSchema.properties).map(([key, { type, minimum }]) => [key, type, minimum])],
     [[], [['issue', 'integer', 1], ['epic', 'integer', 1], ['workspace', 'string', undefined]]])
   assert.deepEqual(byName.skraft_design.annotations, { title: 'Start or resume an architecture design', readOnlyHint: false, destructiveHint: false, openWorldHint: true })
+  assert.deepEqual([byName.skraft_draft.inputSchema.required, Object.keys(byName.skraft_draft.inputSchema.properties)], [[], ['workspace']])
+  assert.deepEqual(byName.skraft_draft.annotations, { title: 'Publish a draft pull request', readOnlyHint: false, destructiveHint: false, openWorldHint: true })
+  assert.match(byName.skraft_draft.description, /^While the active architecture design waits on a person for stories its architect cannot design, pushes its branch and opens or updates its pull request as a draft, .+ It answers no question\. It publishes only where skraft-config\.json sets publish\.pullRequest to true\.$/)
   assert.deepEqual(byName.skraft_init.inputSchema.properties.add, { type: 'array', items: { type: 'string', minLength: 1 }, description: 'folders to detect beyond the ones found' })
   assert.equal(byName.skraft_init.inputSchema.properties.mutation, undefined)
   assert.deepEqual(byName.skraft_review.inputSchema.required, ['pr'])

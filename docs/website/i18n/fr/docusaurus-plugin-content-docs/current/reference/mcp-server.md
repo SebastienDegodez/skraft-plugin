@@ -47,6 +47,7 @@ JSON.
 | `skraft_design` | `issue` ou `epic`, exactement un | [`design (--issue <n> \| --epic <n>) --json`](./cli.md) | VS Code |
 | `skraft_next` | — | `next --json` | VS Code |
 | `skraft_record` | — | `record --json` | VS Code |
+| `skraft_draft` | — | [`draft --json`](./cli.md#skraft-draft---json) | tout hôte |
 | `skraft_status` | — | `status --json` | tout hôte |
 | `skraft_report` | — | `report --json` | tout hôte |
 | `skraft_journal` | `last?` | `journal show [--last <n>] --json` | tout hôte |
@@ -130,7 +131,9 @@ Un argument malformé ou manquant est refusé (`-32602`).
 ## Ce qui reste dans un terminal <!-- #terminal -->
 
 `skraft decide`, `skraft publish`, `skraft review --publish`, `skraft journal adopt` et
-`skraft migrate` sans `--dry-run` demandent le oui d'une personne : ce ne sont pas des outils. Une
+`skraft migrate` sans `--dry-run` demandent le oui d'une personne : ce ne sont pas des outils. `skraft_draft`
+en est un parce que son oui est écrit d'avance, `publish.pullRequest: true` dans
+`skraft-config.json`, et qu'il ne répond à aucune question. Une
 commande qui demande une confirmation n'en reçoit aucune par le serveur, si bien qu'aucun outil
 n'enregistre une décision humaine.
 
