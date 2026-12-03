@@ -60,8 +60,8 @@ the same code as the command. Calls run one after the other; stderr lines become
 | `skraft_status` / `skraft_report` | `status --json` / `report --json` | read-only |
 | `skraft_journal {last?}` | `journal show [--last <n>] --json` | read-only |
 | `skraft_review {pr, record?}` | `review --pr <n> [--record] --json` | open world |
-| `skraft_workflow_check` / `skraft_workflow_diff` | `workflow check --json` / `workflow diff --json` | read-only |
-| `skraft_workflow_eject {review?}` | `workflow eject [review]` | |
+| `skraft_workflow_check {design?}` / `skraft_workflow_diff {design?}` | `workflow check [design] --json` / `workflow diff [design] --json` | read-only |
+| `skraft_workflow_eject {review?, design?}` | `workflow eject [review \| design]` | at most one of the two |
 | `skraft_migrate` | `migrate --dry-run --json` | read-only |
 
 The agent loop (`skraft_start`, `skraft_design`, `skraft_next`, `skraft_record`, `skraft_review` and

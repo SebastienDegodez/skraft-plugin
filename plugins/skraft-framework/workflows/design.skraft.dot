@@ -1,6 +1,7 @@
 // The skraft design run: the architecture of a story, or of the open stories of an epic, researched, designed, reviewed
-// and published as one pull request of documents. A design run follows this workflow instead of the pipeline; copy it
-// into .skraft/design.skraft.dot to add agents, lenses or questions. Its nodes read as the pipeline's do.
+// and published as one pull request of documents. A design run follows this workflow instead of the pipeline;
+// `skraft workflow eject design` copies it into .skraft/design.skraft.dot, to add agents, lenses or questions. Its nodes
+// read as the pipeline's do.
 digraph design {
   graph [version="2", goal="Design the architecture"]
 

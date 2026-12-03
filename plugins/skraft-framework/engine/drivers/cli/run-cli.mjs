@@ -455,21 +455,34 @@ const doctorSummary = ({ ok, checks }) => {
   return counted('warn') === 0 ? 'skraft doctor: every check passed' : `skraft doctor: no check failed, ${counted('warn')} with a warning`
 }
 
-/** `workflow eject [review]`, `workflow check [--json]`, `workflow diff [--json]`. @param {string[]} args @param {CliServices} services @param {Console} console */
+/** `workflow eject [review | design]`, `workflow check [design] [--json]`, `workflow diff [design] [--json]`. @param {string[]} args @param {CliServices} services @param {Console} console */
 const workflow = async (args, services, console) => {
-  const [action, ...rest] = args[0] === 'eject' && args[1] === 'review' ? ['eject review', ...args.slice(2)] : args
+  const [action, ...rest] = workflowAction(args)
   const options = optionsOf(rest, { flags: action?.startsWith('eject') ? [] : ['--json'] })
   const run = WORKFLOW_ACTIONS.get(action)
   if (options === undefined || run === undefined) return usage(console)
   return run(createWorkflowCommands(services.adapters()), { json: options['--json'] === true, services }, console)
 }
 
+/**
+ * The action and what follows it; an action is two words when it names its workflow
+ * (`eject review`, `check design`).
+ * @param {string[]} args
+ */
+const workflowAction = (args) => {
+  const named = args.slice(0, 2).join(' ')
+  return WORKFLOW_ACTIONS.has(named) ? [named, ...args.slice(2)] : args
+}
+
 /** What each `workflow` action runs. @type {Map<string | undefined, WorkflowAction>} */
 const WORKFLOW_ACTIONS = new Map([
   ['eject', async (commands, { services }, console) => answer(await commands.eject({ pluginVersion: services.pluginVersion() }), console)],
   ['eject review', async (commands, { services }, console) => answer(await commands.eject({ pluginVersion: services.pluginVersion(), workflow: 'review' }), console)],
+  ['eject design', async (commands, { services }, console) => answer(await commands.eject({ pluginVersion: services.pluginVersion(), workflow: 'design' }), console)],
   ['check', async (commands, { json }, console) => workflowReport(await commands.check(), json, console)],
+  ['check design', async (commands, { json }, console) => workflowReport(await commands.check({ workflow: 'design' }), json, console)],
   ['diff', async (commands, { json, services }, console) => workflowReport(await commands.diff({ pluginVersion: services.pluginVersion() }), json, console)],
+  ['diff design', async (commands, { json, services }, console) => workflowReport(await commands.diff({ pluginVersion: services.pluginVersion(), workflow: 'design' }), json, console)],
 ])
 
 /**
@@ -555,9 +568,9 @@ const TABLE = [
   ['doctor', doctor, [{ synopsis: '[--json]', summary: 'check the configuration, the forge, the models and the folders of the components; skraft starts none of their commands' }]],
   ['review', review, [{ synopsis: '--pr <number> [--publish] [--record] [--json]', summary: 'review one pull request with the review workflow (--publish: keep its verdict in a comment)' }]],
   ['workflow', workflow, [
-    { synopsis: 'eject [review]', summary: 'copy the plugin pipeline into .skraft/ (review: the review alone)' },
-    { synopsis: 'check [--json]', summary: 'validate the workflow a run follows' },
-    { synopsis: 'diff [--json]', summary: 'compare the repository workflow with the plugin one' },
+    { synopsis: 'eject [review | design]', summary: 'copy the plugin pipeline into .skraft/ (review: the review alone; design: the design run\'s alone)' },
+    { synopsis: 'check [design] [--json]', summary: 'validate the workflow a run follows (design: a design run\'s)' },
+    { synopsis: 'diff [design] [--json]', summary: 'compare the repository workflow with the plugin one (design: a design run\'s)' },
   ]],
   ['commands', commands, [{ synopsis: '--json', summary: 'every command, its synopsis and summary, as JSON (help and completion of the skraft command)' }]],
   ['mcp', mcp, [{ summary: 'serve these commands to an agent host as MCP tools, over stdin and stdout (the host starts it from mcp.json)' }]],

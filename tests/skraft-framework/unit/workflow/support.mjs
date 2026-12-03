@@ -1,5 +1,5 @@
 import { createWorkflowCommands } from '../../../../plugins/skraft-framework/engine/application/workflow/workflow-commands-usecase.mjs'
-import { BUILT_IN_REVIEW, BUILT_IN_WORKFLOW, InMemoryAgentCatalog, InMemoryWorkflowSource, InMemoryWorkspace } from '../support/in-memory-host.mjs'
+import { BUILT_IN_DESIGN, BUILT_IN_REVIEW, BUILT_IN_WORKFLOW, InMemoryAgentCatalog, InMemoryWorkflowSource, InMemoryWorkspace } from '../support/in-memory-host.mjs'
 
 /**
  * The text with each `[old, new]` replacement made; throws when an `old` is not in it, so a
@@ -74,7 +74,7 @@ export const ejectedPipeline = (dot, config = {}) => ({
  *   repository: the agents the working copy provides (`.claude/agents/`, `.github/agents/`);
  *   called: the plugin's other workflows, by file
  */
-export const host = ({ files = {}, repository = [], builtIn = BUILT_IN_WORKFLOW, called = { review: BUILT_IN_REVIEW } } = {}) => {
+export const host = ({ files = {}, repository = [], builtIn = BUILT_IN_WORKFLOW, called = { review: BUILT_IN_REVIEW, design: BUILT_IN_DESIGN } } = {}) => {
   const workspace = new InMemoryWorkspace(files)
   const deps = { workspace, workflowSource: new InMemoryWorkflowSource(builtIn, called), agentCatalog: new InMemoryAgentCatalog({ repository }) }
   return { workspace, deps, commands: createWorkflowCommands(deps) }

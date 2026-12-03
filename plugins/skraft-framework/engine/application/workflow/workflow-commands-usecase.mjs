@@ -1,8 +1,10 @@
 import { CONFIG_FILE, LOCAL_CONFIG_FILE, readConfig } from '../../domain/config/skraft-config.mjs'
+import { DESIGN } from '../../domain/pipeline/run-kind.mjs'
 import { diffWorkflows, stampVersion } from '../../domain/workflow/workflow.mjs'
-import { loadWorkflow, readWorkflows, WORKFLOW_FILE } from './load-workflow.mjs'
+import { BUILT_IN, loadWorkflow, readWorkflows, WORKFLOW_FILE } from './load-workflow.mjs'
 import { ejectedPath } from './called-workflows.mjs'
 import { maskedFamilies } from './masked-families.mjs'
+import { following } from './run-workflow.mjs'
 
 /**
  * @typedef {Omit<import('./load-workflow.mjs').WorkflowDeps, 'workspace'> & { workspace: import('../ports/workspace.mjs').Workspace }} WorkflowCommandDeps
@@ -12,6 +14,7 @@ import { maskedFamilies } from './masked-families.mjs'
  *   skraft-config.local.json masks.
  * @typedef {{ ok: boolean, name: string, changes: string[], reason: string }} DiffOutcome
  * @typedef {import('../../domain/workflow/workflow.mjs').Workflow} Workflow
+ * @typedef {{ workflow?: 'design' }} Designation design: the workflow a design run follows, else the pipeline
  */
 
 export { WORKFLOW_FILE }
@@ -19,28 +22,43 @@ export { WORKFLOW_FILE }
 /** The plugin's review workflow, which `skraft workflow eject review` copies. */
 export const REVIEW = 'review'
 
+/** What each workflow copied alone is, and who runs its copy. @type {Map<string | undefined, string>} */
+const COPIED_ALONE = new Map([
+  [REVIEW, `${REVIEW}; every call to ${REVIEW} runs it`],
+  [DESIGN, `${DESIGN}; a design run follows it`],
+])
+
 /**
- * The `skraft workflow` commands: copy the plugin's workflow into the repository, check the
- * workflow a run would follow, compare the repository's with the plugin's.
+ * The `skraft workflow` commands: copy a plugin workflow into the repository, check the workflow
+ * a run would follow, compare the repository's with the plugin's.
  * @param {WorkflowCommandDeps} deps
  */
 export const createWorkflowCommands = (deps) => Object.freeze({
-  /** @param {{ pluginVersion: string, workflow?: 'review' }} request review: copy review.skraft.dot alone @returns {Promise<EjectOutcome>} */
-  eject: (request) => (request.workflow === 'review' ? ejectReview(deps, request) : ejectWorkflow(deps, request)),
-  /** @returns {Promise<CheckOutcome>} */
-  check: () => checkWorkflow(deps),
-  /** @param {{ pluginVersion: string }} request @returns {Promise<DiffOutcome>} */
-  diff: (request) => diffWorkflow(deps, request),
+  /**
+   * @param {{ pluginVersion: string, workflow?: 'review' | 'design' }} request review: copy
+   *   review.skraft.dot alone; design: copy design.skraft.dot alone
+   * @returns {Promise<EjectOutcome>}
+   */
+  eject: (request) => (COPIED_ALONE.has(request.workflow) ? ejectAlone(deps, request) : ejectWorkflow(deps, request)),
+  /** @param {Designation} [request] @returns {Promise<CheckOutcome>} */
+  check: (request = {}) => checkWorkflow(designated(deps, request)),
+  /** @param {{ pluginVersion: string } & Designation} request @returns {Promise<DiffOutcome>} */
+  diff: (request) => diffWorkflow(designated(deps, request), request),
 })
+
+/** What reads the designated workflow. @param {WorkflowCommandDeps} deps @param {Designation} request @returns {WorkflowCommandDeps} */
+const designated = (deps, { workflow }) => (workflow === DESIGN ? following(deps, DESIGN) : deps)
 
 /** @param {WorkflowCommandDeps} deps @param {{ pluginVersion: string }} request @returns {Promise<EjectOutcome>} */
 const ejectWorkflow = async (deps, { pluginVersion }) => ejectCopy(deps, WORKFLOW_FILE, {
   text: await deps.workflowSource.builtIn(), pluginVersion, follows: 'pipeline; the run follows it',
 })
 
-/** @param {WorkflowCommandDeps} deps @param {{ pluginVersion: string }} request @returns {Promise<EjectOutcome>} */
-const ejectReview = async (deps, { pluginVersion }) => ejectCopy(deps, ejectedPath(REVIEW), {
-  text: /** @type {string} */ (await deps.workflowSource.called(REVIEW)), pluginVersion, follows: `${REVIEW}; every call to ${REVIEW} runs it`,
+/** @param {WorkflowCommandDeps} deps @param {{ pluginVersion: string, workflow?: string }} request @returns {Promise<EjectOutcome>} */
+const ejectAlone = async (deps, { pluginVersion, workflow }) => ejectCopy(deps, ejectedPath(/** @type {string} */ (workflow)), {
+  text: /** @type {string} */ (await deps.workflowSource.called(/** @type {string} */ (workflow))),
+  pluginVersion,
+  follows: /** @type {string} */ (COPIED_ALONE.get(workflow)),
 })
 
 /**
@@ -77,13 +95,17 @@ const diffWorkflow = async (deps, { pluginVersion }) => {
   const { name, builtIn, read } = await readWorkflows(deps)
   if (!read.ok) return { ok: false, name, changes: [], reason: `${name} is invalid: ${read.errors.join('; ')}` }
   const called = ownCalled(read.workflow).map(([file, own]) => calledDiff(builtIn.called[file]?.workflow, own, pluginVersion))
-  const ejected = name === WORKFLOW_FILE
-  if (!ejected && called.length === 0) return { ok: false, name, changes: [], reason: NOTHING_EJECTED }
+  const ejected = name !== BUILT_IN
+  if (!ejected && called.length === 0) return { ok: false, name, changes: [], reason: nothingEjected(deps) }
   const own = ejected ? [fileDiff(name, diffWorkflows(builtIn, read.workflow), read.workflow.skraftVersion, pluginVersion)] : []
   return outcomeOf(name, [...own, ...called])
 }
 
 const NOTHING_EJECTED = `the working copy has neither ${WORKFLOW_FILE} nor ${ejectedPath(REVIEW)}; the plugin's run as shipped (skraft workflow eject [review] copies them)`
+const NO_DESIGN_EJECTED = `the working copy has no ${ejectedPath(DESIGN)}; a design run follows the plugin's as shipped (skraft workflow eject ${DESIGN} copies it)`
+
+/** @param {WorkflowCommandDeps} deps */
+const nothingEjected = (deps) => (deps.workflowSource.name === DESIGN ? NO_DESIGN_EJECTED : NOTHING_EJECTED)
 
 /** @typedef {{ changes: string[], reason: string }} FileDiff */
 
