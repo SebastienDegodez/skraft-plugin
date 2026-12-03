@@ -926,12 +926,14 @@ export const BUILT_IN_REVIEW = readFileSync(new URL('../../../../plugins/skraft-
 
 export const BUILT_IN_DESIGN = readFileSync(new URL('../../../../plugins/skraft-framework/workflows/design.skraft.dot', import.meta.url), 'utf8')
 
+export const BUILT_IN_DELIVERY = readFileSync(new URL('../../../../plugins/skraft-framework/workflows/delivery.skraft.dot', import.meta.url), 'utf8')
+
 export class InMemoryWorkflowSource {
   /**
    * @param {string} [text] @param {Record<string, string>} [called] the plugin's other workflows, by file
    * @param {string} [name] the workflow a run follows, by its base name
    */
-  constructor(text = BUILT_IN_WORKFLOW, called = { review: BUILT_IN_REVIEW, design: BUILT_IN_DESIGN }, name = 'pipeline') {
+  constructor(text = BUILT_IN_WORKFLOW, called = { review: BUILT_IN_REVIEW, design: BUILT_IN_DESIGN, delivery: BUILT_IN_DELIVERY }, name = 'pipeline') {
     this.text = text
     this.workflows = called
     this.name = name
