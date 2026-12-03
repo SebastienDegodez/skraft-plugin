@@ -397,7 +397,9 @@ modèles ni les coûts que la boucle ne peut pas connaître. Synopsis, sorties e
 Une conception d'architecture passe par la même boucle sur tout hôte : la session qui suit la
 skill `skraft-design` la conduit, avec les outils `skraft_design`, `skraft_next` et
 `skraft_record` là où l'hôte les liste
-([Quel hôte reçoit la boucle d'agent](./mcp-server.md#agent-loop)).
+([Quel hôte reçoit la boucle d'agent](./mcp-server.md#agent-loop)). La livraison d'une story
+aussi : la session qui suit la skill `skraft-deliver` la conduit, en commençant par
+`skraft_deliver` ; aucun hôte ne livre encore une story par un workflow qui lui soit propre.
 
 ## Ce que chaque hôte peut faire <!-- #capabilities -->
 

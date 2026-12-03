@@ -47,8 +47,9 @@ answer, so a failing doctor still answers its JSON.
 | `skraft_init` | `add?` (folders) | `init [--add <folder>]...` | every host |
 | `skraft_start` | `slug`, `issue?`, `title?`, `base?`, `fromArtifacts?` | `init <slug> [--issue <n>] [--title <t>] [--base <ref>] [--from-artifacts]` | VS Code |
 | `skraft_design` | `issue` or `epic`, exactly one | [`design (--issue <n> \| --epic <n>) --json`](./cli.md) | every host |
-| `skraft_next` | — | `next --json` | every host; outside VS Code, an architecture design only |
-| `skraft_record` | — | `record --json` | every host; outside VS Code, an architecture design only |
+| `skraft_deliver` | `issue` | [`deliver --issue <n> --json`](./cli.md) | every host |
+| `skraft_next` | — | `next --json` | every host; outside VS Code, an architecture design or a story's delivery only |
+| `skraft_record` | — | `record --json` | every host; outside VS Code, an architecture design or a story's delivery only |
 | `skraft_draft` | — | [`draft --json`](./cli.md#skraft-draft---json) | every host |
 | `skraft_status` | — | `status --json` | every host |
 | `skraft_report` | — | `report --json` | every host |
@@ -67,8 +68,8 @@ answer, so a failing doctor still answers its JSON.
 except `skraft_repl` and `skraft_repl_reset`, which wait in no queue. When the host sends a `progressToken`, each line of the command's log reaches it as a
 `notifications/progress` while the call runs.
 
-`skraft_design` answers the outcome of the start (`status`, `slug`, `code`, `reason`), as the
-command prints it; `skraft_next` then runs the design.
+`skraft_design` and `skraft_deliver` answer the outcome of the start (`status`, `slug`, `code`,
+`reason`), as the command prints it; `skraft_next` then runs the design or the delivery.
 
 A step of `skraft_start`, `skraft_next`, `skraft_record` or `skraft_review` names in `then` the
 tool to call next, with the same `workspace`, for example
@@ -80,14 +81,16 @@ tool to call next, with the same `workspace`, for example
 review through the agent loop. The server offers them only to a host that names itself
 `Visual Studio Code` or `Visual Studio Code - Insiders` at the handshake (`clientInfo.name`).
 
-`skraft_design`, `skraft_next` and `skraft_record` are offered to every host: no host runs an
-architecture design by itself. Outside VS Code they conduct an architecture design alone, and
-their descriptions keep them for the session that follows the `skraft-design` skill.
+`skraft_design`, `skraft_deliver`, `skraft_next` and `skraft_record` are offered to every host:
+no host runs an architecture design or a story's delivery by itself. Outside VS Code they
+conduct a design or a delivery run alone, and their descriptions keep them for the session that
+follows the `skraft-design` skill (`skraft_design`), the `skraft-deliver` skill
+(`skraft_deliver`), or either (`skraft_next`, `skraft_record`).
 
-| Host at the handshake | `skraft_start`, `skraft_review`, `run`, `review` | How a story runs | How an architecture design runs |
+| Host at the handshake | `skraft_start`, `skraft_review`, `run`, `review` | How a story's pipeline runs | How an architecture design or a story's delivery runs |
 | --- | --- | --- | --- |
-| `Visual Studio Code`, `Visual Studio Code - Insiders` | offered | the Skraft - Orchestrator agent calls `skraft_start`, then `skraft_next` and `skraft_record` | the Skraft - Orchestrator agent calls `skraft_design`, then `skraft_next` and `skraft_record` |
-| GitHub Copilot CLI | not offered | the `skraft-pipeline` and `skraft-review` workflows | the session that follows the `skraft-design` skill calls `skraft_design`, then `skraft_next` and `skraft_record` |
+| `Visual Studio Code`, `Visual Studio Code - Insiders` | offered | the Skraft - Orchestrator agent calls `skraft_start`, then `skraft_next` and `skraft_record` | the Skraft - Orchestrator agent calls `skraft_design` or `skraft_deliver`, then `skraft_next` and `skraft_record` |
+| GitHub Copilot CLI | not offered | the `skraft-pipeline` and `skraft-review` workflows | the session that follows the `skraft-design` or the `skraft-deliver` skill calls `skraft_design` or `skraft_deliver`, then `skraft_next` and `skraft_record` |
 | `claude-code` (Claude Code) | not offered | `/skraft` and the `run_pipeline` tool of the mod | the same |
 | any other name, or none | not offered | the agent loop through `node "<plugin folder>/engine/drivers/cli/skraft.mjs"` | the same |
 
@@ -99,7 +102,7 @@ they read or run anything of it:
 
 | Refusal | Reason |
 | --- | --- |
-| `run-not-conducted` | `<slug> is a pipeline run: the agent loop conducts only a design run on this host; nothing ran` |
+| `run-not-conducted` | `<slug> is a pipeline run: the agent loop conducts only a design or a delivery run on this host; nothing ran` |
 
 Each agent `skraft_next` hands over carries the model of its family for the host that conducts
 the loop: Claude Code's for `claude-code`, Copilot's for every other name, none when the
@@ -133,7 +136,7 @@ Each tool declares a closed input schema. A text argument is non-empty and never
 `-`; a number is a positive whole number; `add` is a list of such texts. An argument the tool
 does not take, of the wrong kind or missing is refused before anything runs, and the refusal
 names the argument, never the value written. `skraft_design` is refused the same way unless the
-call gives exactly one of `issue` and `epic`.
+call gives exactly one of `issue` and `epic`; `skraft_deliver` unless it gives `issue`.
 
 ## Prompts <!-- #prompts -->
 

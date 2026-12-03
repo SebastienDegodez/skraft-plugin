@@ -147,6 +147,10 @@
     "message": "Concevoir l'architecture avant la livraison",
     "description": "The label for the doc item 'Design the architecture before delivery' in sidebar 'howTo', linking to the doc how-to/design-the-architecture"
   },
+  "sidebar.howTo.doc.how-to/deliver-a-story": {
+    "message": "Livrer une story",
+    "description": "The label for the doc item 'Deliver a story' in sidebar 'howTo', linking to the doc how-to/deliver-a-story"
+  },
   "sidebar.howTo.doc.how-to/run-gates": {
     "message": "Lancer les gates",
     "description": "The label for the doc item 'Run the gates' in sidebar 'howTo', linking to the doc how-to/run-gates"
