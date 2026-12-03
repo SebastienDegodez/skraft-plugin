@@ -1,5 +1,6 @@
 import { joinRelative } from '../../domain/config/relative-path.mjs'
 import { inAdrFolder, indexOf, isAdr, isMatrix, recordFailures, registryOf, reliedOn } from '../../domain/pipeline/design-records.mjs'
+import { briefFailures } from '../architecture/story-briefs.mjs'
 import { readOrName, regularFile, textsOf } from '../shared/workspace-reading.mjs'
 
 /**
@@ -12,17 +13,22 @@ import { readOrName, regularFile, textsOf } from '../shared/workspace-reading.mj
  */
 
 /**
- * Why the DESIGN records a solution architect's attempt leaves send it back.
+ * Why the DESIGN records a solution architect's attempt leaves send it back: its matrix and its
+ * ADRs, then, in a design run, what the pass it is on owes each of its stories.
  * @param {RecordDeps} deps
- * @param {{ slug: string, base: ReadonlyArray<{ repository: string, sha: string }> }} run
+ * @param {{ slug: string, base: ReadonlyArray<{ repository: string, sha: string }>, pass?: import('../../domain/architecture/passes.mjs').DesignPass | null }} run
+ *   pass: the pass a design run is on, null or absent for a run of another kind
  * @returns {Promise<string[] | string>} a string: why the machine could not tell what the run changed
  */
-export const checkDesignRecords = async (deps, { slug, base }) => {
+export const checkDesignRecords = async (deps, { slug, base, pass = null }) => {
   const tracked = await deps.files.list(slug, '')
   const changed = await changedSinceBase(deps, base)
   if (typeof changed === 'string') return changed
-  return recordFailures(await recordsOf(deps, slug, { tracked, changed }))
+  return [...recordFailures(await recordsOf(deps, slug, { tracked, changed })), ...await passFailures(deps, slug, pass)]
 }
+
+/** @param {RecordDeps} deps @param {string} slug @param {import('../../domain/architecture/passes.mjs').DesignPass | null} pass @returns {Promise<string[]>} */
+const passFailures = async (deps, slug, pass) => (pass === null ? [] : briefFailures(deps, { slug, stories: pass.stories }))
 
 /**
  * The working-copy paths the run changed in each of its repositories.
