@@ -10,6 +10,7 @@ import { forgeOfRemote, forgeUnreachable } from '../../domain/config/forge.mjs'
  * @typedef {{
  *   codeHost: import('../ports/code-host.mjs').CodeHost,
  *   pullRequests: import('../ports/pull-requests.mjs').PullRequests,
+ *   architecture: import('../ports/architecture-forge.mjs').ArchitectureForge,
  * }} ForgeAdapters
  * @typedef {{
  *   forges: Partial<Record<Forge, ForgeAdapters>>,
@@ -54,7 +55,7 @@ export const forgeMissing = async (deps, named) => (await forgeAdapters(deps, na
  */
 const unreachable = (forge) => {
   const reason = forgeUnreachable(forge)
-  return { codeHost: nowhereCodeHost(reason), pullRequests: nowherePullRequests(reason) }
+  return { codeHost: nowhereCodeHost(reason), pullRequests: nowherePullRequests(reason), architecture: nowhereArchitecture(reason) }
 }
 
 /** What both ports answer of a forge skraft cannot reach. @param {string} reason */
@@ -94,3 +95,10 @@ const nowherePullRequests = (reason) => Object.freeze({
   checkoutCommand: () => '', takesRequestFile: false,
   find: refusal(reason), keepComment: refusal(reason), readComment: refusal(reason),
 })
+
+/** @param {string} reason @returns {import('../ports/architecture-forge.mjs').ArchitectureForge} */
+const nowhereArchitecture = (reason) => {
+  // Stryker disable next-line all: no design reaches it, its start stops on unavailable() first
+  const unread = async () => ({ ok: /** @type {const} */ (false), code: 'forge-unreadable', reason })
+  return Object.freeze({ read: unread, descendants: unread, research: unread })
+}

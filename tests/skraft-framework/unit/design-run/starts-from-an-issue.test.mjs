@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { agent } from '../support/pipeline-host.mjs'
-import { BUILT_IN_DESIGN } from '../support/in-memory-host.mjs'
+import { BUILT_IN_DESIGN, InMemoryCodeHost, InMemoryGit } from '../support/in-memory-host.mjs'
 import { designHost, InMemoryArchitectureForge, InMemoryArchitectureRepository, story } from './support.mjs'
 
 const PLANS = ['plans/architecture-scope.json', 'plans/architecture-pass.json', 'plans/prior-research.md', 'plans/components.json']
@@ -15,7 +15,7 @@ test('a story starts a design run of its own, on its branch, whose first agent i
   const started = await design.start({ issue: 42 })
 
   assert.deepEqual([started.status, started.slug], ['ready', 'issue-42'], started.reason)
-  assert.deepEqual(design.repository.branches, [{ name: 'design/issue-42', existing: false }])
+  assert.deepEqual(design.repository.branches, [{ name: 'design/issue-42', existing: false, base: 'main' }])
   const [opened] = design.host.events()
   assert.deepEqual([opened.type, opened.kind, opened.story, opened.workflow], ['run.started', 'design', { issue: 42, title: 'Card checkout' }, 'skraft'])
   const pass = await design.plan('plans/architecture-pass.json')
@@ -62,7 +62,7 @@ test('a design run started again goes on with the same run, and a finished one o
   const next = await design.start({ issue: 42 })
 
   assert.deepEqual([next.status, next.slug], ['ready', 'issue-42-run-2'])
-  assert.deepEqual(design.repository.branches.at(-1), { name: 'design/issue-42-run-2', existing: false })
+  assert.deepEqual(design.repository.branches.at(-1), { name: 'design/issue-42-run-2', existing: false, base: 'main' })
 })
 
 test('an epic is designed for its open stories, in one run that keeps the closed ones it left out, without asking', async () => {
@@ -77,7 +77,7 @@ test('an epic is designed for its open stories, in one run that keeps the closed
   assert.deepEqual((await design.plan('plans/architecture-pass.json')).stories.map(({ number }) => number), [42, 44])
   assert.equal(scope.stories[1].bodySha256, (await designHost().deps.hasher.sha256('AC-1: a refund\nis shown.')))
   assert.equal(design.host.types().includes('question.asked'), false)
-  assert.deepEqual(design.repository.branches, [{ name: 'design/epic-40', existing: false }])
+  assert.deepEqual(design.repository.branches, [{ name: 'design/epic-40', existing: false, base: 'main' }])
 })
 
 test('a scope with nothing to design starts no run and no branch: a closed issue, an epic given as a story, an epic whose stories are all closed, no number or two', async () => {
@@ -100,6 +100,36 @@ test('a scope with nothing to design starts no run and no branch: a closed issue
     assert.deepEqual(await refusedBy(forge, request), ['refused', 'invalid-scope', 'Choose exactly one positive issue or epic number.'])
     assert.deepEqual(forge.reads, [])
   }
+})
+
+test('a design leaves from the base branch skraft-config.json names, the one its pull request merges into', async () => {
+  const design = designHost({ config: { baseBranch: 'develop' }, git: new InMemoryGit({ repositories: { '.': { mergeBases: { develop: 'root-0' } } } }) })
+
+  const started = await design.start({ issue: 42 })
+
+  assert.equal(started.status, 'ready', started.reason)
+  assert.deepEqual(design.repository.branches, [{ name: 'design/issue-42', existing: false, base: 'develop' }])
+  assert.deepEqual(design.host.events()[0].base.map(({ ref }) => ref), ['develop', 'develop'])
+})
+
+test('a design reads its stories on the forge skraft-config.json names, else on the one of the Git remote; a forge this machine does not reach, or a configuration it cannot read, starts nothing', async () => {
+  const startedOn = async (options) => {
+    const design = designHost(options)
+    const outcome = await design.start({ issue: 42 })
+    return [outcome.status, outcome.code, outcome.reason, design.forge.reads, design.repository.branches.length]
+  }
+  const READY = ['ready', null, 'issue-42 is the active design run', [42], 1]
+
+  assert.deepEqual(await startedOn({}), READY)
+  assert.deepEqual(await startedOn({ on: 'azure-devops', config: { forge: 'azure-devops' } }), READY)
+  assert.deepEqual(await startedOn({ config: { forge: 'azure-devops' } }),
+    ['refused', 'forge-unreachable', 'skraft cannot reach the forge azure-devops yet (forge in skraft-config.json, else the host of the Git remote, chooses it). Fix it, then start the design again.', [], 0])
+  assert.deepEqual(await startedOn({ on: 'azure-devops' }),
+    ['refused', 'forge-unreachable', 'skraft cannot reach the forge github yet (forge in skraft-config.json, else the host of the Git remote, chooses it). Fix it, then start the design again.', [], 0])
+  assert.deepEqual(await startedOn({ codeHost: new InMemoryCodeHost({ unavailable: 'gh is not signed in on github.com' }) }),
+    ['refused', 'forge-unreachable', 'gh is not signed in on github.com. Fix it, then start the design again.', [], 0])
+  const unread = await startedOn({ files: { 'skraft-config.json': '{' } })
+  assert.deepEqual([unread[0], unread[1], unread[3], unread[4]], ['refused', 'config-invalid', [], 0])
 })
 
 test('a branch the repository refuses starts no run, and says why', async () => {

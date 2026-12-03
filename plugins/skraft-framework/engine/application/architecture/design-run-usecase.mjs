@@ -4,6 +4,7 @@ import { DESIGN } from '../../domain/pipeline/run-kind.mjs'
 import { openActiveRun } from '../pipeline/active-run.mjs'
 import { createInit } from '../pipeline/init-usecase.mjs'
 import { COMPONENTS_FILE, designComponents } from './design-components.mjs'
+import { designReach } from './design-reach.mjs'
 import { checkScope } from './readiness.mjs'
 import { runIdentity } from './run-identity.mjs'
 
@@ -13,11 +14,12 @@ import { runIdentity } from './run-identity.mjs'
  * @typedef {{ status: 'ready' | 'blocked' | 'refused', slug: string | null, phase: null, code: string | null, reason: string }} DesignOutcome
  *   ready: the run is the working copy's active one, on its branch, and RunPipeline takes it from there.
  * @typedef {import('../pipeline/init-usecase.mjs').InitDeps & {
- *   architectureForge: import('../ports/architecture-forge.mjs').ArchitectureForge,
  *   architectureRepository: import('../ports/architecture-repository.mjs').ArchitectureRepository,
  *   hasher: Pick<import('../ports/hasher.mjs').Hasher, 'sha256'>,
  *   files: Pick<import('../ports/tracking-files.mjs').TrackingFiles, 'list' | 'write'>,
  * }} DesignDeps
+ * @typedef {DesignDeps & { architectureForge: import('../ports/architecture-forge.mjs').ArchitectureForge }} OnForge
+ *   architectureForge: the forge the run reads its stories on, chosen when it starts.
  */
 
 /** What the run hands its agents beside the stories of the pass, relative to its tracking folder: its scope, the research an earlier run left. */
@@ -37,11 +39,17 @@ export const createDesignRun = (deps) => Object.freeze({
 
 /** @param {DesignDeps} deps @param {import('./readiness.mjs').ScopeRequest} request @returns {Promise<DesignOutcome>} */
 const start = async (deps, request) => {
+  const reach = await designReach(deps)
+  return reach.ok ? startFrom({ ...deps, architectureForge: reach.architectureForge }, request, reach.base) : refused(reach)
+}
+
+/** @param {OnForge} deps @param {import('./readiness.mjs').ScopeRequest} request @param {string} base the branch the design leaves from @returns {Promise<DesignOutcome>} */
+const startFrom = async (deps, request, base) => {
   const scope = await checkScope(deps, request)
   if (!scope.ok) return refused(scope)
   const identity = await runIdentity(deps, `${request.epic ? 'epic' : 'issue'}-${scope.root.number}`)
   if (!identity.ok) return refused(identity)
-  const branched = await deps.architectureRepository.branch({ name: `design/${identity.slug}`, existing: identity.existing })
+  const branched = await deps.architectureRepository.branch({ name: `design/${identity.slug}`, existing: identity.existing, base })
   if (!branched.ok) return refused(branched)
   return startScope(deps, identity.slug, scope)
 }
@@ -49,7 +57,7 @@ const start = async (deps, request) => {
 /** @param {{ code: string | null, reason: string }} refusal @returns {DesignOutcome} */
 const refused = ({ code, reason }) => ({ status: 'refused', slug: null, phase: null, code, reason })
 
-/** @param {DesignDeps} deps @param {string} slug @param {Scope} scope @returns {Promise<DesignOutcome>} */
+/** @param {OnForge} deps @param {string} slug @param {Scope} scope @returns {Promise<DesignOutcome>} */
 const startScope = async (deps, slug, scope) => {
   const { number, title } = scope.root
   const initialised = await createInit(deps).init({ slug, story: { issue: number, title }, kind: DESIGN, issue: scope.root })
@@ -82,7 +90,7 @@ const keepScope = async (deps, journal, { root, stories, excluded }) => {
 /**
  * Hands the run's agents its scope, once: the research an earlier run left on the issue is read
  * then, and a forge that does not give it leaves the run to be started again.
- * @param {DesignDeps} deps @param {{ slug: string, journal: OpenJournal }} run @param {KeptScope} scope @returns {Promise<DesignOutcome>}
+ * @param {OnForge} deps @param {{ slug: string, journal: OpenJournal }} run @param {KeptScope} scope @returns {Promise<DesignOutcome>}
  */
 const bindScope = async (deps, { slug, journal }, scope) => {
   if (journal.events.some((event) => event.type === 'architecture.bound')) return ready(slug)
