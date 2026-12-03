@@ -17,6 +17,11 @@ export const MODE_QUESTION = 'architecture-mode'
 export const BRIEF = 'BRIEF'
 export const ABSENT = 'ABSENT'
 export const WAIT = 'WAIT'
+export const CHANGED = 'CHANGED'
+
+/** The answers of the question a delivery asks when its issue changed since its brief was designed (architecture-refresh). */
+export const KEEP = 'KEEP'
+export const REDESIGN = 'REDESIGN'
 
 /** The question a delivery asks while it waits for a design, and its answers that go on. */
 export const WAIT_QUESTION = 'architecture-wait'
@@ -41,6 +46,7 @@ export const NOT_SEARCHED = 'The working copy could not be searched for an archi
 
 /** Why a run of another kind reads no merged architecture, whatever its workflow asks. */
 export const NO_DELIVERY = 'this run delivers no story; only a delivery run reads the architecture merged for its story'
+export const REDESIGNED = 'A person asked to design the story again: its issue changed since its brief.'
 export const STOPPED_WAITING = 'A person stopped the delivery while it waited for a design.'
 
 /** The branch a delivery run works on. @param {string} slug the run's slug */
@@ -60,6 +66,15 @@ export const citedProblem = (brief, cited, held) => {
   const pin = brief.pins?.[cited]
   return pin === undefined || pin === held.sha256 ? null : `${cited} changed on the merged base since the design; design the story again before delivery.`
 }
+
+/** Why the engine asks whether a delivery keeps its brief. @param {string} brief where the base branch holds it */
+export const issueChanged = (brief) => `The issue changed since its brief ${brief} was designed.`
+
+/**
+ * What a delivery asks when its issue changed since its brief was designed.
+ * @param {{ issue: number, why: string }} changed why: what the delivery read of the base branch
+ */
+export const refreshText = ({ issue, why }) => `Delivery of #${issue}: ${why} ${KEEP} delivers on the merged brief as it is; ${REDESIGN} waits for a new design of the story.`
 
 /** What a delivery without a brief tells its agents. @type {Architecture} */
 export const WITHOUT_BRIEF = Object.freeze({ mode: 'absent', sha: null, brief: null, documents: [] })

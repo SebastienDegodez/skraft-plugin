@@ -84,3 +84,7 @@ export const readFirst = (prompt) => prompt.split('- Read first:\n')[1].split('\
 
 /** The architecture context the run tells its agents, read as JSON. @param {any} delivery */
 export const contextOf = async (delivery) => JSON.parse(await delivery.host.tracking.read('issue-42', CONTEXT))
+
+/** What the delivery of story 42 asks while it waits for a design. @param {string} why */
+export const waitQuestion = (why) => `Delivery of #42 waits for a design: ${why} Design the story and merge its pull request, start the delivery again on its branch deliver/issue-42, then answer RESUME: `
+  + 'the delivery reads the base branch again. CONTINUE delivers without a design; STOP ends the delivery.'

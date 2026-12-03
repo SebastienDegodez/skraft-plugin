@@ -1,5 +1,5 @@
 import { citedPaths, designsStory, isBriefPath, normalBody, readBrief } from '../../domain/architecture/brief.mjs'
-import { ABSENT, BOUND, BRIEF, boundFiles, citedProblem, CONTINUE, FOREIGN, INVALID, NO_BRIEF, NO_DELIVERY, NOT_READ, NOT_SEARCHED, SEVERAL, STOPPED_WAITING, UNMERGED, WAIT, WAIT_QUESTION, waitText, WITHOUT_BRIEF } from '../../domain/architecture/merged-architecture.mjs'
+import { ABSENT, BOUND, BRIEF, boundFiles, CHANGED, citedProblem, CONTINUE, issueChanged, KEEP, REDESIGN, REDESIGNED, refreshText, FOREIGN, INVALID, NO_BRIEF, NO_DELIVERY, NOT_READ, NOT_SEARCHED, SEVERAL, STOPPED_WAITING, UNMERGED, WAIT, WAIT_QUESTION, waitText, WITHOUT_BRIEF } from '../../domain/architecture/merged-architecture.mjs'
 import { STOP } from '../../domain/decisions/questions.mjs'
 import { deriveRun } from '../../domain/journal/run-state.mjs'
 import { DELIVERY, kindOf } from '../../domain/pipeline/run-kind.mjs'
@@ -9,15 +9,17 @@ import { keptScope } from './kept-scope.mjs'
 /**
  * The architecture a delivery run delivers its story on, read on the base branch as origin holds
  * it: the engine binds the brief merged for the story, delivers without one when there is none,
- * and waits for a design when the base branch holds one the delivery cannot rely on.
+ * waits for a design when the base branch holds one the delivery cannot rely on, and asks a person
+ * whether it keeps a brief designed before its issue changed.
  *
  * @typedef {import('../pipeline/run-questions.mjs').Context} Context
  * @typedef {import('../pipeline/run-questions.mjs').Plan} Plan
  * @typedef {import('../../domain/architecture/merged-architecture.mjs').Architecture} Architecture
  * @typedef {import('../ports/architecture-repository.mjs').Snapshot} Snapshot
  * @typedef {import('./kept-scope.mjs').KeptScope['stories'][number]} Story
- * @typedef {{ unreadable: string } | { unreliable: string } | { absent: true } | { merged: Architecture }} Held
- *   what the base branch holds for the story; unreadable: why Git cannot tell; unreliable: why the delivery cannot rely on its brief.
+ * @typedef {{ unreadable: string } | { unreliable: string } | { absent: true } | { merged: Architecture } | { changed: Architecture }} Held
+ *   what the base branch holds for the story; unreadable: why Git cannot tell; unreliable: why the delivery cannot rely on its brief;
+ *   changed: a brief it can rely on, designed before the story's issue changed.
  */
 
 /** A reason as a clause an environment question ends with its own period. @param {string} reason */
@@ -26,7 +28,7 @@ const clause = (reason) => reason.replace(/\.$/, '')
 /**
  * Reads what the base branch holds for the story, and answers where the delivery goes: BRIEF with
  * the brief bound, ABSENT without one, WAIT with one it cannot rely on, or with none once the
- * delivery waited for one.
+ * delivery waited for one, CHANGED with one designed before its issue changed that no person kept.
  * @param {Context} context @returns {Promise<Plan>}
  */
 export const bindArchitecture = async (context) => {
@@ -35,6 +37,7 @@ export const bindArchitecture = async (context) => {
   const held = await heldFor(context.deps, context.config.baseBranch ?? DEFAULT_BASE_BRANCH, story)
   if ('unreadable' in held) return { environment: clause(held.unreadable) }
   if ('unreliable' in held) return answered(WAIT, held.unreliable)
+  if ('changed' in held) return changedBrief(context, held.changed)
   return 'merged' in held ? bound(context, held.merged, BRIEF, BOUND) : withoutBrief(context)
 }
 
@@ -46,6 +49,18 @@ const answered = (answer, reason) => ({ answered: { answer, reason } })
 
 /** A delivery that waited for a design is not delivered without one unasked. @param {Context} context @returns {Promise<Plan>} */
 const withoutBrief = async (context) => (waited(context.journal) ? answered(WAIT, NO_BRIEF) : bound(context, WITHOUT_BRIEF, ABSENT, NO_BRIEF))
+
+/**
+ * A brief designed before its issue changed is bound once a person kept it, by the reading of the
+ * base branch that follows their answer only.
+ * @param {Context} context @param {Architecture} architecture @returns {Promise<Plan>}
+ */
+const changedBrief = async (context, architecture) => (keptChange(context.journal.events)
+  ? bound(context, architecture, BRIEF, BOUND)
+  : answered(CHANGED, issueChanged(/** @type {string} */ (architecture.brief))))
+
+/** Whether the last step the run recorded is a person's KEEP of a brief whose issue changed: only that question offers it. @param {Context['journal']['events']} events */
+const keptChange = (events) => events.findLast((event) => event.type === 'step.recorded')?.answer === KEEP
 
 /** @param {Context['journal']} journal */
 const waited = (journal) => journal.events.some((event) => event.type === 'question.asked' && event.kind === WAIT_QUESTION)
@@ -93,7 +108,8 @@ const briefAt = async (deps, snapshot, path, story) => {
   const read = readBrief(text)
   if ('problem' in read) return { unreliable: INVALID }
   if (!designsStory(read.brief, story)) return { unreliable: FOREIGN }
-  return withCited({ deps, snapshot }, read.brief, [[path, text]])
+  const held = await withCited({ deps, snapshot }, read.brief, [[path, text]])
+  return 'merged' in held && read.brief.bodySha256 !== story.bodySha256 ? { changed: held.merged } : held
 }
 
 /**
@@ -121,9 +137,23 @@ const citedAt = async ({ deps, snapshot }, cited) => {
  * What the delivery asks while it waits for a design: why the mode node could not rely on the base branch.
  * @param {Context} context @returns {Promise<Plan>}
  */
-export const askForDesign = async ({ journal, slug }) => {
-  const why = journal.events.findLast((event) => event.type === 'step.recorded' && event.answer === WAIT)?.reason ?? NOT_READ
-  return { text: waitText({ issue: /** @type {number} */ (deriveRun(journal.events).story.issue), slug, why }), subjects: [] }
+export const askForDesign = async ({ journal, slug }) =>
+  ({ text: waitText({ issue: /** @type {number} */ (deriveRun(journal.events).story.issue), slug, why: whyWaiting(journal.events) }), subjects: [] })
+
+/** Why the delivery waits: what the mode node last read, or a person's REDESIGN. @param {Context['journal']['events']} events */
+const whyWaiting = (events) => {
+  const last = events.findLast((event) => event.type === 'step.recorded' && (event.answer === WAIT || event.answer === REDESIGN))
+  if (last?.answer === REDESIGN) return REDESIGNED
+  return last?.reason ?? NOT_READ
+}
+
+/**
+ * What the delivery asks when its issue changed since its brief was designed: why the mode node asked.
+ * @param {Context} context @returns {Promise<Plan>}
+ */
+export const askToKeep = async ({ journal }) => {
+  const why = journal.events.findLast((event) => event.type === 'step.recorded' && event.answer === CHANGED)?.reason ?? NOT_READ
+  return { text: refreshText({ issue: /** @type {number} */ (deriveRun(journal.events).story.issue), why }), subjects: [] }
 }
 
 /**
