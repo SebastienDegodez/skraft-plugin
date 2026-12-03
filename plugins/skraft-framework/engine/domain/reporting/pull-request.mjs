@@ -21,7 +21,7 @@ import { asksAction, reviewCount, stepHeading, stepTable } from './review-table.
  * @typedef {import('./run-facts.mjs').EvidenceFact} EvidenceFact
  * @typedef {import('./run-facts.mjs').ReviewFacts} ReviewFacts
  * @typedef {{
- *   slug: string, story: { issue?: number | null, title?: string | null } | null, link: string | null, prose: Prose | null,
+ *   slug: string, kind: import('../pipeline/run-kind.mjs').RunKind, story: { issue?: number | null, title?: string | null } | null, link: string | null, prose: Prose | null,
  *   adrs: Array<{ path: string, number: number, title: string | null }>,
  *   reds: RedCommit[], evidence: EvidenceFact[], review: ReviewFacts, status: string,
  *   report: import('./run-report.mjs').RunReport, models: { families: string[], models: string[] },
@@ -30,7 +30,7 @@ import { asksAction, reviewCount, stepHeading, stepTable } from './review-table.
  *   testPlans: TrackedDocument[], matrices: TrackedDocument[],
  *   outcomes: import('./scenario-outcomes.mjs').ScenarioOutcome[],
  * }} PullRequestFacts
- *   link: the line that links the pull request to its story, as its forge writes it; null for none.
+ *   kind: the run's, which types the title; link: the line that links the pull request to its story, as its forge writes it; null for none.
  *   visuals: what the run's last visuals step recorded, each screenshot with where the pull request
  *   shows it, null without one; bodyLimit: the
  *   longest body its forge takes, commentLimit: the longest comment; language: the story's, which the
@@ -142,20 +142,25 @@ const tagCutAt = (text) => /<[a-z]+$/.exec(text)?.index ?? text.length
 /** A line cut to a length, a mark at its end. @param {string} line @param {number} length */
 const within = (line, length) => (line.length > length ? `${line.slice(0, length - 1)}…` : line)
 
-/** What types the title of a run's pull request, which delivers its story. */
-const TITLE_TYPE = 'feat: '
+/**
+ * What types the title of a run's pull request, by the kind of the run: a pipeline delivers its
+ * story, a feature that cites its issue; a design holds architecture, documentation that cites none.
+ * @type {Readonly<Record<import('../pipeline/run-kind.mjs').RunKind, { type: string, cites: boolean }>>}
+ */
+const TITLES = Object.freeze({ pipeline: { type: 'feat: ', cites: true }, design: { type: 'docs: ', cites: false } })
 
 /**
  * The title, which a merge may keep in the project's history: the pr-writer's summary, else the
- * story's title, else the slug, as the commit convention asks: a feature citing its story's
- * issue unless the summary already is a conventional subject, the whole cut to 72 characters.
+ * story's title, else the slug, as the commit convention asks: typed by the kind of the run
+ * unless the summary already is a conventional subject, the whole cut to 72 characters.
  * @param {PullRequestFacts} facts
  */
-const titleOf = ({ prose, story, slug }) => {
+const titleOf = ({ prose, story, slug, kind }) => {
   const line = prose === null ? story?.title || slug : inert(prose.summary)
   if (isConventional(line)) return within(line, SUMMARY_LENGTH)
-  const cited = story?.issue ? ` (#${story.issue})` : ''
-  return `${TITLE_TYPE}${within(line, SUMMARY_LENGTH - TITLE_TYPE.length - cited.length)}${cited}`
+  const { type, cites } = TITLES[kind]
+  const cited = cites && story?.issue ? ` (#${story.issue})` : ''
+  return `${type}${within(line, SUMMARY_LENGTH - type.length - cited.length)}${cited}`
 }
 
 /** The line that links the pull request to its story, as its forge writes it; none without one. @param {PullRequestFacts} facts */
