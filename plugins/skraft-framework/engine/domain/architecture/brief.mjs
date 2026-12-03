@@ -32,7 +32,7 @@ export const briefFolder = (run) => `docs/architecture/runs/${run}`
 /** Whether a file of a run's folder is named as the brief of that story. @param {string} name @param {number} issue */
 export const isBriefOf = (name, issue) => new RegExp(`^${issue}-${KEBAB}\\.md$`).test(name)
 
-/** How the brief of a story is named, for the agent that writes it. @param {number} issue */
+/** How the brief of a story is named, for the agent that writes it. @param {number | string} issue its number, or what stands for it */
 export const briefName = (issue) => `${issue}-<title in kebab-case>.md`
 
 /** @param {unknown} value */
