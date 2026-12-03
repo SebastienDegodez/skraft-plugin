@@ -1,23 +1,28 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { agent } from '../support/pipeline-host.mjs'
 import { BUILT_IN_DELIVERY, InMemoryCodeHost, InMemoryGit } from '../support/in-memory-host.mjs'
-import { deliveryHost, InMemoryArchitectureForge, InMemoryArchitectureRepository, story } from './support.mjs'
+import { deliveryHost, InMemoryArchitectureForge, InMemoryArchitectureRepository, readFirst, story } from './support.mjs'
 
-/** The files of the run's tracking folder a brief tells its agent to read first. @param {string} prompt */
-const readFirst = (prompt) => prompt.split('- Read first:\n')[1].split('\n- Fill each output')[0].split('\n').map((line) => line.split('/skraft-plans/issue-42/')[1])
+/** The nodes the run started, in order. @param {any} host */
+const started = (host) => host.events().filter(({ type }) => type === 'step.started').map(({ step }) => step)
 
 const STOPS = { result: { status: 'blocked', summary: 'stop here' } }
 
-test('a story starts a delivery run of its own, on its branch, whose first agent is the acceptance designer of the delivery workflow, handed the story the forge gave once', async () => {
-  const delivery = deliveryHost()
+test('a story starts a delivery run of its own, on its branch, which keeps the story as the forge gave it once, and whose first agent is the acceptance designer of the delivery workflow', async () => {
+  const delivery = deliveryHost({ forge: new InMemoryArchitectureForge({ issues: [story(42, { body: 'AC-1: the receipt is visible.\r\nAC-2: the card is charged once.' })] }) })
 
-  const started = await delivery.start({ issue: 42 })
+  const begun = await delivery.start({ issue: 42 })
 
-  assert.deepEqual([started.status, started.slug, started.code, started.reason], ['ready', 'issue-42', null, 'issue-42 is the active delivery run'])
+  assert.deepEqual([begun.status, begun.slug, begun.code, begun.reason], ['ready', 'issue-42', null, 'issue-42 is the active delivery run'])
   assert.deepEqual(delivery.repository.branches, [{ name: 'deliver/issue-42', existing: false, base: 'main' }])
-  const [opened] = delivery.host.events()
+  const [opened, kept] = delivery.host.events()
   assert.deepEqual([opened.type, opened.kind, opened.story, opened.workflow], ['run.started', 'delivery', { issue: 42, title: 'Card checkout' }, 'skraft'])
+  // The story as the delivery read it: a brief names the body it was designed for by this SHA-256, whatever line ends the forge gives.
+  const read = createHash('sha256').update('AC-1: the receipt is visible.\nAC-2: the card is charged once.').digest('hex')
+  assert.deepEqual([kept.type, kept.root.number, kept.excluded, kept.stories.map(({ number, forge, repository, bodySha256 }) => [number, forge, repository, bodySha256])],
+    ['architecture.scope', 42, [], [[42, 'github', 'shop/checkout', read]]])
   assert.match(await delivery.host.tracking.read('issue-42', 'plans/2026-10-11/issue-42.md'), /AC-1: the receipt is visible\./)
   assert.equal(delivery.host.agentRunner.dispatches.length, 0)
 
@@ -26,21 +31,20 @@ test('a story starts a delivery run of its own, on its branch, whose first agent
 
   assert.deepEqual([outcome.status, outcome.code], ['waiting', 'blocked'], outcome.reason)
   assert.deepEqual(delivery.host.agentRunner.dispatches.map(({ agent: name }) => name), ['acceptance-designer'])
-  assert.deepEqual(readFirst(delivery.host.agentRunner.dispatches[0].prompt), ['plans/2026-10-11/issue-42.md'])
-  const worked = delivery.host.events().find(({ type }) => type === 'step.started')
-  assert.deepEqual([worked.step, delivery.forge.reads, delivery.host.codeHost.issuesRead], ['distill', [42], []])
+  assert.deepEqual(readFirst(delivery.host.agentRunner.dispatches[0].prompt), ['plans/2026-10-11/issue-42.md', 'architecture/context.json'])
+  assert.deepEqual([started(delivery.host), delivery.forge.reads, delivery.host.codeHost.issuesRead], [['architecture_mode', 'distill'], [42], []])
 })
 
 test('a working copy that ejected the delivery workflow follows its copy, whatever pipeline it ejected', async () => {
-  const ejected = BUILT_IN_DELIVERY.replaceAll(/\bdistill\b/g, 'specify')
+  const ejected = BUILT_IN_DELIVERY.replaceAll(/\bdistill\b/g, 'specify').replaceAll(/\barchitecture_mode\b/g, 'architecture')
   const delivery = deliveryHost({ files: { '.skraft/delivery.skraft.dot': ejected, '.skraft/pipeline.skraft.dot': 'digraph broken {' } })
 
-  const started = await delivery.start({ issue: 42 })
+  const outcome = await delivery.start({ issue: 42 })
 
-  assert.deepEqual([started.status, delivery.host.events()[0].workflow], ['ready', '.skraft/delivery.skraft.dot'], started.reason)
+  assert.deepEqual([outcome.status, delivery.host.events()[0].workflow], ['ready', '.skraft/delivery.skraft.dot'], outcome.reason)
   delivery.host.agentRunner.behaviours.push(agent(STOPS)(delivery.host))
   await delivery.run()
-  assert.equal(delivery.host.events().find(({ type }) => type === 'step.started').step, 'specify')
+  assert.deepEqual(started(delivery.host), ['architecture', 'specify'])
 })
 
 test('a delivery run started again goes on with the same run, and a finished one opens the next run of the story', async () => {
@@ -51,7 +55,7 @@ test('a delivery run started again goes on with the same run, and a finished one
 
   assert.deepEqual([again.status, again.slug], ['ready', 'issue-42'])
   assert.deepEqual(delivery.repository.branches.map(({ name, existing }) => [name, existing]), [['deliver/issue-42', false], ['deliver/issue-42', true]])
-  assert.deepEqual(delivery.host.types(), ['run.started'])
+  assert.deepEqual(delivery.host.types(), ['run.started', 'architecture.scope'])
 
   await delivery.finish()
   const next = await delivery.start({ issue: 42 })
@@ -68,7 +72,7 @@ test('a story whose design run is still open is delivered by a run of its own, a
 
   assert.deepEqual([started.status, started.slug], ['ready', 'issue-42-run-2'], started.reason)
   assert.deepEqual(delivery.repository.branches.at(-1), { name: 'deliver/issue-42-run-2', existing: false, base: 'main' })
-  assert.deepEqual(delivery.host.tracking.journal('issue-42-run-2').map(({ type, kind }) => [type, kind]), [['run.started', 'delivery']])
+  assert.deepEqual(delivery.host.tracking.journal('issue-42-run-2').map(({ type, kind }) => [type, kind]), [['run.started', 'delivery'], ['architecture.scope', undefined]])
 
   const designed = await delivery.design({ issue: 42 })
   const again = await delivery.start({ issue: 42 })
@@ -85,7 +89,7 @@ test('a design started while the delivery of its story is open is a run of its o
   const designed = await delivery.design({ issue: 42 })
 
   assert.deepEqual([designed.status, designed.slug], ['ready', 'issue-42-run-2'], designed.reason)
-  assert.deepEqual(delivery.host.types(), ['run.started'])
+  assert.deepEqual(delivery.host.types(), ['run.started', 'architecture.scope'])
 })
 
 test('what is no story to deliver starts no run and no branch: an epic or a feature, an issue the forge does not give, anything else than one positive number', async () => {

@@ -41,16 +41,16 @@ export class InMemoryArchitectureForge {
   async readComment(url) { return this.repository.readComment(url) }
 }
 
-/** The repository a design run branches in: every branch it asked for, every comparison with the other open designs and every time it took the base branch again, in order. */
+/** The repository a run branches in: every branch it asked for, every comparison with the other open designs, every time it took the base branch again and every time it read what the base branch holds, in order. */
 export class InMemoryArchitectureRepository {
   /**
-   * @param {{ refuses?: { code: string, reason: string } | null, others?: Array<{ branch: string, paths: string[] }> | { code: string, reason: string }, takes?: 'conflict' | { code: string, reason: string } | null, tip?: string }} [options]
+   * @param {{ refuses?: { code: string, reason: string } | null, others?: Array<{ branch: string, paths: string[] }> | { code: string, reason: string }, takes?: 'conflict' | { code: string, reason: string } | null, tip?: string, merged?: Record<string, string>, unread?: { code: string, reason: string } | null }} [options]
    *   others: the other open design branches of origin, each with what it changes since the base branch; a refusal when Git cannot compare them;
    *   takes: what becomes of the base branch a run takes again: merged unless given, 'conflict' when Git stops on one and undoes the merge, a refusal when origin does not give it;
-   *   tip: the commit origin holds on the base branch
+   *   tip: the commit origin holds on the base branch; merged: the files that commit holds; unread: why Git cannot read them, null when it can
    */
-  constructor({ refuses = null, others = [], takes = null, tip = 'main-2' } = {}) {
-    Object.assign(this, { refuses, others, takes, tip })
+  constructor({ refuses = null, others = [], takes = null, tip = 'main-2', merged = {}, unread = null } = {}) {
+    Object.assign(this, { refuses, others, takes, tip, merged, unread })
     /** What a merged base branch brings to the working copy, written as Git merges it; the commit origin holds on it. @type {() => Promise<string>} */
     this.brings = async () => this.tip
     /** @type {Array<{ own: string, base: string, message: string }>} */
@@ -59,6 +59,14 @@ export class InMemoryArchitectureRepository {
     this.branches = []
     /** @type {Array<{ own: string, base: string }>} */
     this.compared = []
+    /** @type {Array<{ base: string }>} */
+    this.snapshots = []
+  }
+  async snapshot(request) {
+    this.snapshots.push(request)
+    if (this.unread !== null) return { ok: false, ...this.unread }
+    const held = { ...this.merged }
+    return { ok: true, sha: this.tip, paths: Object.keys(held), read: async (/** @type {string} */ path) => held[path] ?? null }
   }
   async concurrent(request) {
     this.compared.push(request)

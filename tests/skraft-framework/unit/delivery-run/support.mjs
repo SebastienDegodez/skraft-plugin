@@ -1,7 +1,9 @@
+import { createHash } from 'node:crypto'
 import { createDeliveryRun } from '../../../../plugins/skraft-framework/engine/application/architecture/delivery-run-usecase.mjs'
-import { designHost } from '../design-run/support.mjs'
+import { agent } from '../support/pipeline-host.mjs'
+import { ACCEPTED_ADR, briefOf, briefText, designHost, InMemoryArchitectureForge, InMemoryArchitectureRepository, story } from '../design-run/support.mjs'
 
-export { InMemoryArchitectureForge, InMemoryArchitectureRepository, story } from '../design-run/support.mjs'
+export { ACCEPTED_ADR, briefText, InMemoryArchitectureForge, InMemoryArchitectureRepository, story } from '../design-run/support.mjs'
 
 /**
  * A working copy whose forge holds the given issues, with the delivery run of a story and the
@@ -18,3 +20,56 @@ export const deliveryHost = (options = {}) => {
     start: (request) => createDeliveryRun(delivery.deps).start(request),
   }
 }
+
+/** The brief of story 42 a design run merged on the base branch, the document and the ADR it cites, and where the run keeps what it tells its agents of them. */
+export const BRIEF = 'docs/architecture/runs/epic-40/42-card-checkout.md'
+export const MAP = 'docs/architecture/context-map.md'
+export const CONTEXT = 'architecture/context.json'
+export const MERGED_MAP = '# Context map\n\nCheckout owns payment.\n'
+export const ADR_TEXT = '---\nstatus: Accepted\n---\n\n# Pay by card\n'
+/** Where the run keeps the story's issue for its agents. */
+export const ISSUE_FILE = 'plans/2026-10-11/issue-42.md'
+
+/** Story 42 as the forge gives it, its body with the line ends a forge may give. */
+export const STORY = story(42, { body: 'AC-1: the receipt is visible.\r\nAC-2: the card is charged once.' })
+
+/** @param {string} text */
+const sha256 = (text) => createHash('sha256').update(text).digest('hex')
+
+/** The header of the brief a design run wrote for a story as it read it then. @param {object} [changes] what the header holds otherwise @param {ReturnType<typeof story>} [designed] */
+export const headerOf = (changes = {}, designed = STORY) => ({ ...briefOf({ ...designed, bodySha256: sha256(designed.body.replaceAll('\r\n', '\n')) }), ...changes })
+
+/** The base branch as origin holds it: the brief of story 42, the document and the ADR it cites; a null file is one it does not hold. @param {Record<string, string | null>} [files] @returns {Record<string, string>} */
+export const merged = (files = {}) => Object.fromEntries(Object.entries({ [BRIEF]: briefText(headerOf()), [MAP]: MERGED_MAP, [ACCEPTED_ADR]: ADR_TEXT, ...files }).filter(([, text]) => text !== null))
+
+/** The snapshots the run keeps of those files of the base branch, then its architecture context. @param {string[]} [sources] */
+export const snapshots = (sources = [BRIEF, MAP, ACCEPTED_ADR]) => [...sources.map((path) => `architecture/${path}`), CONTEXT]
+
+/** An acceptance designer that stops, so that the run ends its call on the first agent it dispatches. */
+const STOPS = { result: { status: 'blocked', summary: 'stop here' } }
+
+/**
+ * The delivery of story 42 started on that base branch and run until it stops, on its first agent at the latest.
+ * @param {Record<string, string>} base @param {{ unread?: { code: string, reason: string } | null } & Parameters<typeof deliveryHost>[0]} [options]
+ */
+export const delivered = async (base, { unread = null, ...options } = {}) => {
+  const delivery = deliveryHost({ forge: new InMemoryArchitectureForge({ issues: [STORY] }), repository: new InMemoryArchitectureRepository({ merged: base, unread }), ...options })
+  await delivery.start({ issue: 42 })
+  delivery.host.agentRunner.behaviours.push(agent(STOPS)(delivery.host))
+  return { ...delivery, outcome: await delivery.run() }
+}
+
+/** What the run journaled it handed its agents of the architecture, in order. @param {any} host @returns {string[][]} */
+export const bound = (host) => host.events().filter(({ type }) => type === 'architecture.bound').map(({ artifacts }) => artifacts)
+
+/** What the engine recorded of a node that asks that question. @param {any} host @param {string} step */
+export const settled = (host, step) => host.events().filter((event) => event.type === 'step.recorded' && event.step === step).map(({ outcome, answer, reason, next }) => [outcome, answer, reason, next])
+
+/** The agents the run dispatched, in order. @param {any} host */
+export const dispatched = (host) => host.agentRunner.dispatches.map(({ agent: name }) => name)
+
+/** The files of the run's tracking folder a brief tells its agent to read first. @param {string} prompt */
+export const readFirst = (prompt) => prompt.split('- Read first:\n')[1].split('\n- Fill each output')[0].split('\n').map((line) => line.split('/skraft-plans/issue-42/')[1])
+
+/** The architecture context the run tells its agents, read as JSON. @param {any} delivery */
+export const contextOf = async (delivery) => JSON.parse(await delivery.host.tracking.read('issue-42', CONTEXT))

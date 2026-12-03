@@ -1,0 +1,113 @@
+import { citedPaths, designsStory, isBriefPath, readBrief } from '../../domain/architecture/brief.mjs'
+import { ABSENT, BOUND, BRIEF, boundFiles, citedProblem, CONTINUE, FOREIGN, INVALID, NO_BRIEF, NO_DELIVERY, NOT_READ, SEVERAL, STOPPED_WAITING, WAIT, WAIT_QUESTION, waitText, WITHOUT_BRIEF } from '../../domain/architecture/merged-architecture.mjs'
+import { STOP } from '../../domain/decisions/questions.mjs'
+import { deriveRun } from '../../domain/journal/run-state.mjs'
+import { DELIVERY, kindOf } from '../../domain/pipeline/run-kind.mjs'
+import { DEFAULT_BASE_BRANCH } from '../config/bases.mjs'
+import { keptScope } from './kept-scope.mjs'
+
+/**
+ * The architecture a delivery run delivers its story on, read on the base branch as origin holds
+ * it: the engine binds the brief merged for the story, delivers without one when there is none,
+ * and waits for a design when the base branch holds one the delivery cannot rely on.
+ *
+ * @typedef {import('../pipeline/run-questions.mjs').Context} Context
+ * @typedef {import('../pipeline/run-questions.mjs').Plan} Plan
+ * @typedef {import('../../domain/architecture/merged-architecture.mjs').Architecture} Architecture
+ * @typedef {import('../ports/architecture-repository.mjs').Snapshot} Snapshot
+ * @typedef {import('./kept-scope.mjs').KeptScope['stories'][number]} Story
+ * @typedef {{ unreadable: string } | { unreliable: string } | { absent: true } | { merged: Architecture }} Held
+ *   what the base branch holds for the story; unreadable: why Git cannot tell; unreliable: why the delivery cannot rely on its brief.
+ */
+
+/** A reason as a clause an environment question ends with its own period. @param {string} reason */
+const clause = (reason) => reason.replace(/\.$/, '')
+
+/**
+ * Reads what the base branch holds for the story, and answers where the delivery goes: BRIEF with
+ * the brief bound, ABSENT without one, WAIT with one it cannot rely on, or with none once the
+ * delivery waited for one.
+ * @param {Context} context @returns {Promise<Plan>}
+ */
+export const bindArchitecture = async (context) => {
+  const story = deliveredStory(context.journal)
+  if (story === null) return { environment: NO_DELIVERY }
+  const held = await heldFor(context.deps, context.config.baseBranch ?? DEFAULT_BASE_BRANCH, story)
+  if ('unreadable' in held) return { environment: clause(held.unreadable) }
+  if ('unreliable' in held) return answered(WAIT, held.unreliable)
+  return 'merged' in held ? bound(context, held.merged, BRIEF, BOUND) : withoutBrief(context)
+}
+
+/** The story a delivery run kept when it started, null for a run of another kind. @param {Context['journal']} journal @returns {Story | null} */
+const deliveredStory = (journal) => (kindOf(journal.events[0]) === DELIVERY ? keptScope(journal)?.stories[0] ?? null : null)
+
+/** @param {string} answer @param {string} reason @returns {Plan} */
+const answered = (answer, reason) => ({ answered: { answer, reason } })
+
+/** A delivery that waited for a design is not delivered without one unasked. @param {Context} context @returns {Promise<Plan>} */
+const withoutBrief = async (context) => (waited(context.journal) ? answered(WAIT, NO_BRIEF) : bound(context, WITHOUT_BRIEF, ABSENT, NO_BRIEF))
+
+/** @param {Context['journal']} journal */
+const waited = (journal) => journal.events.some((event) => event.type === 'question.asked' && event.kind === WAIT_QUESTION)
+
+/** @param {Context} context @param {Architecture} architecture @param {string} answer @param {string} reason @returns {Promise<Plan>} */
+const bound = async (context, architecture, answer, reason) => {
+  await bind(context, architecture)
+  return answered(answer, reason)
+}
+
+/** Keeps the architecture in the run's tracking folder, and hands it to the run's agents. @param {Context} context @param {Architecture} architecture */
+const bind = async ({ deps, slug, journal }, architecture) => {
+  const files = boundFiles(architecture)
+  for (const [path, text] of files) await deps.files.write(slug, path, text)
+  await journal.append('architecture.bound', { artifacts: files.map(([path]) => path) })
+}
+
+/** @param {Context['deps']} deps @param {string} base @param {Story} story @returns {Promise<Held>} */
+const heldFor = async (deps, base, story) => {
+  const snapshot = await deps.architectureRepository.snapshot({ base })
+  if (!snapshot.ok) return { unreadable: snapshot.reason }
+  const briefs = snapshot.paths.filter((path) => isBriefPath(path, story.number))
+  if (briefs.length > 1) return { unreliable: SEVERAL }
+  return briefs.length === 0 ? { absent: true } : briefAt(snapshot, briefs[0], story)
+}
+
+/** @param {Snapshot} snapshot @param {string} path where the base branch holds the brief @param {Story} story @returns {Promise<Held>} */
+const briefAt = async (snapshot, path, story) => {
+  const text = await snapshot.read(path) ?? ''
+  const read = readBrief(text)
+  if ('problem' in read) return { unreliable: INVALID }
+  if (!designsStory(read.brief, story)) return { unreliable: FOREIGN }
+  return withCited(snapshot, read.brief, [[path, text]])
+}
+
+/** The brief with what it cites, each as the base branch holds it. @param {Snapshot} snapshot @param {import('../../domain/architecture/brief.mjs').Brief} brief @param {Architecture['documents']} documents @returns {Promise<Held>} */
+const withCited = async (snapshot, brief, documents) => {
+  for (const cited of citedPaths(brief)) {
+    const text = await snapshot.read(cited)
+    const problem = citedProblem(brief, cited, text)
+    if (problem !== null) return { unreliable: problem }
+    documents.push([cited, /** @type {string} */ (text)])
+  }
+  return { merged: { mode: 'merged', sha: snapshot.sha, brief: documents[0][0], documents } }
+}
+
+/**
+ * What the delivery asks while it waits for a design: why the mode node could not rely on the base branch.
+ * @param {Context} context @returns {Promise<Plan>}
+ */
+export const askForDesign = async ({ journal, slug }) => {
+  const why = journal.events.findLast((event) => event.type === 'step.recorded' && event.answer === WAIT)?.reason ?? NOT_READ
+  return { text: waitText({ issue: /** @type {number} */ (deriveRun(journal.events).story.issue), slug, why }), subjects: [] }
+}
+
+/**
+ * Acts on a person's answer: RESUME reads the base branch again, CONTINUE delivers without a design, STOP ends the run.
+ * @param {Context} context @param {import('../../domain/journal/run-state.mjs').AskedQuestion} asked
+ * @returns {Promise<import('../pipeline/run-questions.mjs').Act>}
+ */
+export const resumeOrDeliver = async (context, asked) => {
+  if (asked.answer === STOP) return { stop: STOPPED_WAITING }
+  if (asked.answer === CONTINUE) await bind(context, WITHOUT_BRIEF)
+  return { failures: [] }
+}

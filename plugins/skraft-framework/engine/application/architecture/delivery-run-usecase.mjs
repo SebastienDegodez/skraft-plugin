@@ -1,26 +1,28 @@
+import { deliveryBranch } from '../../domain/architecture/merged-architecture.mjs'
 import { DELIVERY } from '../../domain/pipeline/run-kind.mjs'
+import { openActiveRun } from '../pipeline/active-run.mjs'
 import { createInit } from '../pipeline/init-usecase.mjs'
 import { designReach } from './design-reach.mjs'
+import { keepScope, keptScope } from './kept-scope.mjs'
 import { runIdentity } from './run-identity.mjs'
 
 /**
  * @typedef {import('../ports/architecture-forge.mjs').ScopeIssue} ScopeIssue
- * @typedef {{ status: 'ready' | 'refused', slug: string | null, phase: null, code: string | null, reason: string }} DeliveryOutcome
+ * @typedef {{ status: 'ready' | 'blocked' | 'refused', slug: string | null, phase: null, code: string | null, reason: string }} DeliveryOutcome
  *   ready: the run is the working copy's active one, on its branch, and RunPipeline takes it from there.
  * @typedef {import('../pipeline/init-usecase.mjs').InitDeps & {
  *   architectureRepository: Pick<import('../ports/architecture-repository.mjs').ArchitectureRepository, 'branch'>,
+ *   hasher: Pick<import('../ports/hasher.mjs').Hasher, 'sha256'>,
  * }} DeliveryDeps
  * @typedef {DeliveryDeps & { architectureForge: import('../ports/architecture-forge.mjs').ArchitectureForge }} OnForge
  *   architectureForge: the forge the run reads its story on, chosen when it starts.
  */
 
-/** The branch a delivery run works on. @param {string} slug */
-const deliveryBranch = (slug) => `deliver/${slug}`
-
 /**
  * DeliveryRun — starts the delivery of one story: a run of the delivery kind named after the
  * issue (`issue-42`, then `-run-2`… once one is finished, or when a design run holds the name), on
- * its own branch `deliver/<run>`. Started again, it goes on with the run it left.
+ * its own branch `deliver/<run>`, which keeps the story as the forge gave it then. Started again, it
+ * goes on with the run it left.
  * @param {DeliveryDeps} deps
  */
 export const createDeliveryRun = (deps) => Object.freeze({
@@ -52,7 +54,15 @@ const refused = ({ code, reason }) => ({ status: 'refused', slug: null, phase: n
 /** @param {OnForge} deps @param {string} slug @param {ScopeIssue} issue @returns {Promise<DeliveryOutcome>} */
 const startStory = async (deps, slug, issue) => {
   const initialised = await createInit(deps).init({ slug, story: { issue: issue.number, title: issue.title }, kind: DELIVERY, issue })
-  return initialised.ok ? ready(slug) : refused(initialised)
+  return initialised.ok ? keepStory(deps, slug, issue) : refused(initialised)
+}
+
+/** The story the run delivers, kept once in its journal as the forge gave it. @param {OnForge} deps @param {string} slug @param {ScopeIssue} issue @returns {Promise<DeliveryOutcome>} */
+const keepStory = async (deps, slug, issue) => {
+  const opened = await openActiveRun(deps, slug)
+  if (!opened.ok) return /** @type {DeliveryOutcome} */ (opened.outcome)
+  if (keptScope(opened.journal) === null) await keepScope(deps, opened.journal, { root: issue, stories: [issue], excluded: [] })
+  return ready(slug)
 }
 
 /** @param {string} slug @returns {DeliveryOutcome} */
