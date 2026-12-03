@@ -1,10 +1,10 @@
 import { CONFIG_FILE, LOCAL_CONFIG_FILE, readConfig } from '../../domain/config/skraft-config.mjs'
-import { DESIGN } from '../../domain/pipeline/run-kind.mjs'
+import { DELIVERY, DESIGN } from '../../domain/pipeline/run-kind.mjs'
 import { diffWorkflows, stampVersion } from '../../domain/workflow/workflow.mjs'
 import { BUILT_IN, loadWorkflow, readWorkflows, WORKFLOW_FILE } from './load-workflow.mjs'
 import { ejectedPath } from './called-workflows.mjs'
 import { maskedFamilies } from './masked-families.mjs'
-import { following } from './run-workflow.mjs'
+import { following, OWN_WORKFLOW } from './run-workflow.mjs'
 
 /**
  * @typedef {Omit<import('./load-workflow.mjs').WorkflowDeps, 'workspace'> & { workspace: import('../ports/workspace.mjs').Workspace }} WorkflowCommandDeps
@@ -14,7 +14,7 @@ import { following } from './run-workflow.mjs'
  *   skraft-config.local.json masks.
  * @typedef {{ ok: boolean, name: string, changes: string[], reason: string }} DiffOutcome
  * @typedef {import('../../domain/workflow/workflow.mjs').Workflow} Workflow
- * @typedef {{ workflow?: 'design' }} Designation design: the workflow a design run follows, else the pipeline
+ * @typedef {{ workflow?: 'design' | 'delivery' }} Designation design, delivery: the workflow a run of that kind follows, else the pipeline
  */
 
 export { WORKFLOW_FILE }
@@ -26,6 +26,7 @@ export const REVIEW = 'review'
 const COPIED_ALONE = new Map([
   [REVIEW, `${REVIEW}; every call to ${REVIEW} runs it`],
   [DESIGN, `${DESIGN}; a design run follows it`],
+  [DELIVERY, `${DELIVERY}; a delivery run follows it`],
 ])
 
 /**
@@ -35,8 +36,8 @@ const COPIED_ALONE = new Map([
  */
 export const createWorkflowCommands = (deps) => Object.freeze({
   /**
-   * @param {{ pluginVersion: string, workflow?: 'review' | 'design' }} request review: copy
-   *   review.skraft.dot alone; design: copy design.skraft.dot alone
+   * @param {{ pluginVersion: string, workflow?: 'review' | 'design' | 'delivery' }} request review,
+   *   design, delivery: copy that workflow alone, review.skraft.dot, design.skraft.dot or delivery.skraft.dot
    * @returns {Promise<EjectOutcome>}
    */
   eject: (request) => (COPIED_ALONE.has(request.workflow) ? ejectAlone(deps, request) : ejectWorkflow(deps, request)),
@@ -47,7 +48,7 @@ export const createWorkflowCommands = (deps) => Object.freeze({
 })
 
 /** What reads the designated workflow. @param {WorkflowCommandDeps} deps @param {Designation} request @returns {WorkflowCommandDeps} */
-const designated = (deps, { workflow }) => (workflow === DESIGN ? following(deps, DESIGN) : deps)
+const designated = (deps, { workflow }) => (workflow !== undefined && OWN_WORKFLOW.includes(workflow) ? following(deps, workflow) : deps)
 
 /** @param {WorkflowCommandDeps} deps @param {{ pluginVersion: string }} request @returns {Promise<EjectOutcome>} */
 const ejectWorkflow = async (deps, { pluginVersion }) => ejectCopy(deps, WORKFLOW_FILE, {
@@ -102,10 +103,11 @@ const diffWorkflow = async (deps, { pluginVersion }) => {
 }
 
 const NOTHING_EJECTED = `the working copy has neither ${WORKFLOW_FILE} nor ${ejectedPath(REVIEW)}; the plugin's run as shipped (skraft workflow eject [review] copies them)`
-const NO_DESIGN_EJECTED = `the working copy has no ${ejectedPath(DESIGN)}; a design run follows the plugin's as shipped (skraft workflow eject ${DESIGN} copies it)`
+/** What a run of that kind follows when the working copy holds no copy of its workflow. @param {string} kind */
+const notEjected = (kind) => `the working copy has no ${ejectedPath(kind)}; a ${kind} run follows the plugin's as shipped (skraft workflow eject ${kind} copies it)`
 
 /** @param {WorkflowCommandDeps} deps */
-const nothingEjected = (deps) => (deps.workflowSource.name === DESIGN ? NO_DESIGN_EJECTED : NOTHING_EJECTED)
+const nothingEjected = (deps) => (OWN_WORKFLOW.includes(/** @type {any} */ (deps.workflowSource.name)) ? notEjected(deps.workflowSource.name) : NOTHING_EJECTED)
 
 /** @typedef {{ changes: string[], reason: string }} FileDiff */
 

@@ -1,4 +1,5 @@
 import { createInit } from '../../application/pipeline/init-usecase.mjs'
+import { createDeliveryRun } from '../../application/architecture/delivery-run-usecase.mjs'
 import { createDesignRun } from '../../application/architecture/design-run-usecase.mjs'
 import { createObserve } from '../../application/pipeline/observe-usecase.mjs'
 import { createDecide } from '../../application/decisions/decide-usecase.mjs'
@@ -215,6 +216,18 @@ const designScopeOf = (options) => {
   if (named.length !== 1) return null
   const number = String(options[`--${named[0]}`])
   return /^[1-9]\d*$/.test(number) ? { [named[0]]: Number(number) } : null
+}
+
+/**
+ * `deliver`: starts the delivery run of one story, or resumes it.
+ * @param {string[]} args @param {CliServices} services @param {Console} console
+ */
+const deliver = async (args, services, console) => {
+  const options = optionsOf(args, { values: ['--issue'], flags: ['--json'] })
+  if (options === undefined || !/^[1-9]\d*$/.test(String(options['--issue']))) return usage(console)
+  const outcome = await createDeliveryRun(services.adapters()).start({ issue: Number(options['--issue']) })
+  print(options['--json'] === true, outcome, designLines, console)
+  return outcome.status === 'ready' ? 0 : 1
 }
 
 /** @param {import('../../application/architecture/design-run-usecase.mjs').DesignOutcome} outcome */
@@ -458,7 +471,7 @@ const doctorSummary = ({ ok, checks }) => {
   return counted('warn') === 0 ? 'skraft doctor: every check passed' : `skraft doctor: no check failed, ${counted('warn')} with a warning`
 }
 
-/** `workflow eject [review | design]`, `workflow check [design] [--json]`, `workflow diff [design] [--json]`. @param {string[]} args @param {CliServices} services @param {Console} console */
+/** `workflow eject [review | design | delivery]`, `workflow check [design | delivery] [--json]`, `workflow diff [design | delivery] [--json]`. @param {string[]} args @param {CliServices} services @param {Console} console */
 const workflow = async (args, services, console) => {
   const [action, ...rest] = workflowAction(args)
   const options = optionsOf(rest, { flags: action?.startsWith('eject') ? [] : ['--json'] })
@@ -482,10 +495,13 @@ const WORKFLOW_ACTIONS = new Map([
   ['eject', async (commands, { services }, console) => answer(await commands.eject({ pluginVersion: services.pluginVersion() }), console)],
   ['eject review', async (commands, { services }, console) => answer(await commands.eject({ pluginVersion: services.pluginVersion(), workflow: 'review' }), console)],
   ['eject design', async (commands, { services }, console) => answer(await commands.eject({ pluginVersion: services.pluginVersion(), workflow: 'design' }), console)],
+  ['eject delivery', async (commands, { services }, console) => answer(await commands.eject({ pluginVersion: services.pluginVersion(), workflow: 'delivery' }), console)],
   ['check', async (commands, { json }, console) => workflowReport(await commands.check(), json, console)],
   ['check design', async (commands, { json }, console) => workflowReport(await commands.check({ workflow: 'design' }), json, console)],
+  ['check delivery', async (commands, { json }, console) => workflowReport(await commands.check({ workflow: 'delivery' }), json, console)],
   ['diff', async (commands, { json, services }, console) => workflowReport(await commands.diff({ pluginVersion: services.pluginVersion() }), json, console)],
   ['diff design', async (commands, { json, services }, console) => workflowReport(await commands.diff({ pluginVersion: services.pluginVersion(), workflow: 'design' }), json, console)],
+  ['diff delivery', async (commands, { json, services }, console) => workflowReport(await commands.diff({ pluginVersion: services.pluginVersion(), workflow: 'delivery' }), json, console)],
 ])
 
 /**
@@ -555,6 +571,7 @@ const TABLE = [
     { synopsis: '<slug> [--issue <number>] [--title <text>] [--base <ref>] [--from-artifacts]', summary: 'start or resume a pipeline' },
   ]],
   ['design', design, [{ synopsis: '(--issue <number> | --epic <number>) [--json]', summary: 'start or resume the architecture design of one story, or of the open stories of an epic' }]],
+  ['deliver', deliver, [{ synopsis: '--issue <number> [--json]', summary: 'start or resume the delivery of one story, on the architecture merged for it, else a light design of its own' }]],
   ['status', status, [{ synopsis: '[--json]' }]],
   ['report', report, [{ synopsis: '[--json]', summary: 'time, cost and retries of each step of the active pipeline' }]],
   ['decide', decide, [{ synopsis: '[<key>] <answer> [--reason <text>]', summary: 'answer the question the active pipeline waits on' }]],
@@ -571,9 +588,9 @@ const TABLE = [
   ['doctor', doctor, [{ synopsis: '[--json]', summary: 'check the configuration, the forge, the models and the folders of the components; skraft starts none of their commands' }]],
   ['review', review, [{ synopsis: '--pr <number> [--publish] [--record] [--json]', summary: 'review one pull request with the review workflow (--publish: keep its verdict in a comment)' }]],
   ['workflow', workflow, [
-    { synopsis: 'eject [review | design]', summary: 'copy the plugin pipeline into .skraft/ (review: the review alone; design: the design run\'s alone)' },
-    { synopsis: 'check [design] [--json]', summary: 'validate the workflow a run follows (design: a design run\'s)' },
-    { synopsis: 'diff [design] [--json]', summary: 'compare the repository workflow with the plugin one (design: a design run\'s)' },
+    { synopsis: 'eject [review | design | delivery]', summary: 'copy the plugin pipeline into .skraft/ (review: the review alone; design, delivery: a design or a delivery run\'s alone)' },
+    { synopsis: 'check [design | delivery] [--json]', summary: 'validate the workflow a run follows (design, delivery: a design or a delivery run\'s)' },
+    { synopsis: 'diff [design | delivery] [--json]', summary: 'compare the repository workflow with the plugin one (design, delivery: a design or a delivery run\'s)' },
   ]],
   ['commands', commands, [{ synopsis: '--json', summary: 'every command, its synopsis and summary, as JSON (help and completion of the skraft command)' }]],
   ['mcp', mcp, [{ summary: 'serve these commands to an agent host as MCP tools, over stdin and stdout (the host starts it from mcp.json)' }]],

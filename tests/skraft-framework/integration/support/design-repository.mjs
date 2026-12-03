@@ -23,10 +23,11 @@ const write = (cwd, path, text) => {
  * The working copy of a developer who consented to publish, on the branch of a design run, that
  * of story 42 unless `slug` names another, with one Accepted ADR; its origin names the forge and
  * pushes to a bare repository beside it.
- * @param {import('node:test').TestContext} t @param {Parameters<typeof designForge>[1] & { slug?: string, publish?: { draft?: boolean }, team?: boolean }} [options] publish: what skraft-config.json says of drafts;
- *   team: false for a working copy with no skraft-config.json, the developer's consent kept in skraft-config.local.json beside a package.json
+ * @param {import('node:test').TestContext} t @param {Parameters<typeof designForge>[1] & { slug?: string, publish?: { draft?: boolean }, team?: boolean, run?: 'design' | 'deliver' }} [options] publish: what skraft-config.json says of drafts;
+ *   team: false for a working copy with no skraft-config.json, the developer's consent kept in skraft-config.local.json beside a package.json;
+ *   run: the kind of run branch the working copy is on
  */
-export const designRepository = (t, { slug = SLUG, publish = {}, team = true, ...options } = {}) => {
+export const designRepository = (t, { slug = SLUG, publish = {}, team = true, run = 'design', ...options } = {}) => {
   const forge = designForge(t, { first: true, issues: { 42: STORY }, ...options })
   const { cwd, root } = forge
   git(root, 'init', '-q', '--bare', 'remote.git')
@@ -39,7 +40,7 @@ export const designRepository = (t, { slug = SLUG, publish = {}, team = true, ..
   write(cwd, '.gitignore', '.copilot-tracking/\nreports/\nskraft-config.local.json\n')
   write(cwd, ADR, '<!-- markdownlint-disable-file -->\n---\nstatus: Accepted\n---\n')
   commitAll(cwd)
-  git(cwd, 'switch', '-q', '-c', `design/${slug}`)
+  git(cwd, 'switch', '-q', '-c', `${run}/${slug}`)
   return forge
 }
 
