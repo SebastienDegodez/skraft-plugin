@@ -35,3 +35,11 @@ export const sharedProblems = (path, text) => [
   ...storyReferences(text).map((token) => `${path}: keep the story and criterion references (${token}) in the story's brief; a shared document states the architecture as it is.`),
   ...(path !== CONTEXT_MAP || GLOSSARY.test(text) ? [] : [`${CONTEXT_MAP}: name every term the documents share once, in a ## Glossary table (term, context, meaning), and use it verbatim everywhere.`]),
 ]
+
+/** The size a shared document keeps, in KB: past it, the run's pull request asks for it to be split. */
+export const SPLIT_AT_KB = 15
+
+/** The shared documents past SPLIT_AT_KB, each with its size in whole KB, rounded up. @param {Array<{ path: string, text: string | null }>} documents */
+export const oversized = (documents) => documents
+  .map(({ path, text }) => ({ path, kb: Math.ceil(new TextEncoder().encode(text ?? '').length / 1024) }))
+  .filter(({ kb }) => kb > SPLIT_AT_KB)

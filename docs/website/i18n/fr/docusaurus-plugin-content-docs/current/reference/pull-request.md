@@ -59,6 +59,9 @@ La description est écrite dans la langue de la story. Ce qui décide s'affiche 
 ### Décisions appliquées <!-- #decisions -->
 
 - **Contient** : `- ADR-00N <titre> (<chemin>), ratifié dans ce run` ; sinon `Aucune consignée : aucun ADR n'a été ratifié dans ce run.`
+  Un design d'architecture ajoute les stories qu'il ne conçoit pas, `- Story #<n> écartée : l’issue est fermée` ou
+  `- Story #<n> écartée : <la raison de l'architecte>`, puis chaque document d'architecture partagé qu'il a modifié
+  et qui dépasse 15 Ko : ``- `<chemin>` fait <n> Ko, au-delà des 15 Ko d’un document partagé : découpez-le``.
 - **Affichée** : sous son titre.
 - **Rédigée par** : le moteur, à partir du journal du run.
 - **À lire pour** : voir les décisions d'architecture que suit le code.

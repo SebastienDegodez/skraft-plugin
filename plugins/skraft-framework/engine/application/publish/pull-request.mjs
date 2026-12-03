@@ -1,7 +1,9 @@
 import { CONFIG_FILE } from '../../domain/config/skraft-config.mjs'
 import { adrNumber, adrTitle } from '../../domain/decisions/adr.mjs'
+import { isShared, oversized } from '../../domain/architecture/layout.mjs'
+import { leftOutStories } from '../../domain/architecture/passes.mjs'
 import { deriveRun } from '../../domain/journal/run-state.mjs'
-import { deliversStory, kindOf } from '../../domain/pipeline/run-kind.mjs'
+import { deliversStory, DESIGN, kindOf } from '../../domain/pipeline/run-kind.mjs'
 import { PULL_REQUEST_BODY_FILE, PULL_REQUEST_FILE, renderPullRequest } from '../../domain/reporting/pull-request.mjs'
 import { readProse } from '../../domain/reporting/pull-request-prose.mjs'
 import { qualityEvidence, matrixPaths, modelsOf, redCommits, reviewFacts, testPlanPaths } from '../../domain/reporting/run-facts.mjs'
@@ -12,6 +14,8 @@ import { trackingFolder } from '../../domain/pipeline/roles.mjs'
 import { attachedReference, referredIn, shownScreenshots } from '../../domain/reporting/visuals.mjs'
 import { scenarioOutcomesOf } from './scenario-outcomes.mjs'
 import { storyLanguage } from './story-language.mjs'
+import { regularFile, textsOf } from '../shared/workspace-reading.mjs'
+import { changedSinceBase } from '../pipeline/design-records.mjs'
 import { keepRunDetails } from './run-details.mjs'
 import { failedOutcome, journalWrite, pushedBranch } from './forge-writes.mjs'
 import { CREATE_STARTED, FORGE_WRITE } from '../../domain/reporting/forge-writes.mjs'
@@ -28,6 +32,7 @@ import { forgeAdapters } from '../config/forge.mjs'
  *   files: import('../ports/tracking-files.mjs').TrackingFiles,
  *   workspace: import('../ports/workspace.mjs').Workspace,
  *   hasher: import('../ports/hasher.mjs').Hasher,
+ *   sourceControl: Pick<import('../ports/source-control.mjs').SourceControl, 'changedFiles'>,
  * } & import('../config/forge.mjs').ForgeDeps} PublishDeps
  * @typedef {Omit<PublishDeps, 'forges'> & { codeHost: import('../ports/code-host.mjs').CodeHost }} OnForge
  *   the code host of the forge the configuration chooses.
@@ -182,13 +187,34 @@ const factsIn = async (deps, { slug, journal, config }, { run, language }) => ({
   story: run.story,
   language,
   prose: await proseOf(deps, slug, journal.events),
-  adrs: await ratifiedAdrs(deps, journal.events),
+  ...await decidedFacts(deps, journal.events, run),
   visuals: await shownVisuals(deps.codeHost, journal.events, bodyFolder(deps, slug)),
   testPlans: await trackedDocuments(deps, slug, testPlanPaths(journal.events)),
   matrices: await trackedDocuments(deps, slug, matrixPaths(journal.events)),
   outcomes: await scenarioOutcomesOf(/** @type {any} */ (deps), { slug, events: journal.events, components: config.components }),
   ...journalFacts(journal.events, run, language),
 })
+
+/**
+ * What the working copy tells of the run's decisions: the ADRs it ratified, the documents it leaves to split.
+ * @param {OnForge} deps @param {import('../../domain/journal/run-state.mjs').RunEvent[]} events @param {import('../../domain/journal/run-state.mjs').RunState} run
+ */
+const decidedFacts = async (deps, events, run) => ({
+  adrs: await ratifiedAdrs(deps, events),
+  oversized: await documentsToSplit(deps, events, run),
+})
+
+/**
+ * The shared architecture documents a design run changed since its base and left too long to keep whole;
+ * none when Git cannot tell what it changed.
+ * @param {OnForge} deps @param {import('../../domain/journal/run-state.mjs').RunEvent[]} events @param {import('../../domain/journal/run-state.mjs').RunState} run
+ */
+const documentsToSplit = async (deps, events, run) => {
+  if (kindOf(events[0]) !== DESIGN) return []
+  const changed = await changedSinceBase(deps, run.base)
+  if (typeof changed === 'string') return []
+  return oversized(await textsOf(changed.filter(isShared), (path) => regularFile(deps.workspace, path)))
+}
 
 /**
  * The documents of the tracking folder the journal names, each with its path; those the folder lost are left out.
@@ -200,13 +226,14 @@ const trackedDocuments = async ({ files }, slug, paths) => {
 }
 
 /**
- * What the journal alone tells: the kind of the run, the red commits, the gates, the review, the
+ * What the journal alone tells: the kind of the run, the stories a design left out, the red commits, the gates, the review, the
  * run report and the models; the run's status in the story's language.
  * @param {import('../../domain/journal/run-state.mjs').RunEvent[]} events @param {import('../../domain/journal/run-state.mjs').RunState} run
  * @param {import('../../domain/reporting/language.mjs').Language} language
  */
 const journalFacts = (events, run, language) => ({
   kind: kindOf(events[0]),
+  excluded: leftOutStories(events),
   reds: redCommits(events),
   evidence: qualityEvidence(events),
   review: reviewFacts(events),

@@ -1,13 +1,20 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { agent, finding, lenses, reviews, says } from '../support/pipeline-host.mjs'
+import { section } from '../support/description.mjs'
 import { architect, BLOCKED_FILE, designAttempts, designed, designHost, InMemoryArchitectureForge, story } from './support.mjs'
 
-/** The design run of epic 40, whose three open stories are 101, 102 and 103. @param {object} [options] the host's */
-const epic = (options = {}) => {
-  const children = [101, 102, 103].map((number) => story(number))
-  return designHost({ forge: new InMemoryArchitectureForge({ issues: [story(40, { story: false })], children }), slug: 'epic-40', ...options })
+/**
+ * The design run of epic 40, whose three open stories are 101, 102 and 103, and whose story 104 is closed.
+ * @param {object} [options] the host's @param {object} [root] what the epic's issue says
+ */
+const epic = (options = {}, root = {}) => {
+  const children = [...[101, 102, 103].map((number) => story(number)), story(104, { state: 'closed' })]
+  return designHost({ forge: new InMemoryArchitectureForge({ issues: [story(40, { story: false, ...root })], children }), slug: 'epic-40', ...options })
 }
+
+/** The decisions the description of the run's pull request lists, under the heading of its language. @param {any} host @param {string} heading */
+const decisions = async (host, heading) => section(await host.tracking.read('epic-40', 'pull-request-body.md'), heading)
 
 const NO_OWNER = 'No one decided who owns a refund:\nthe shop, or <b>@acme/payments</b>.'
 const QUESTION = [
@@ -51,13 +58,18 @@ test('a story the architect cannot design is put to a person before any review: 
   assert.deepEqual(passesOf(host), [[[101, 103], 'COMPLETE']])
   assert.equal(await host.tracking.read('epic-40', BLOCKED_FILE), '[]\n')
   assert.deepEqual(dispatched(host), ['solution-researcher', 'solution-architect', 'solution-architect', 'pr-writer'])
+  // Who reads the pull request sees which stories it does not design: the closed one, then the one a person left out, its reason on one line and inert.
+  assert.equal(await decisions(host, 'Decisions applied'), [
+    '- Story #104 left out: the issue is closed',
+    '- Story #102 left out: No one decided who owns a refund: the shop, or `@acme/payments`.',
+  ].join('\n'))
 })
 
-test('a run stopped right after the engine left the stories out goes on without them, and leaves them out once', async () => {
-  const design = epic({ answers: [{ answer: 'CONTINUE' }] })
+test('a run stopped right after the engine left the stories out goes on without them, and leaves them out once; a French epic\'s pull request tells them, and a shared document to split, in French', async () => {
+  const design = epic({ answers: [{ answer: 'CONTINUE' }] }, { title: 'Payer par carte', body: 'En tant que client, je veux payer par carte pour que la commande soit validée sans passer par la livraison.' })
   const { host } = design
   await design.start({ epic: 40 })
-  host.agentRunner.behaviours.push(agent()(host), architect({ adrs: [], blocked: { 102: NO_OWNER } })(host))
+  host.agentRunner.behaviours.push(agent()(host), architect({ adrs: [], blocked: { 102: NO_OWNER }, also: { 'docs/architecture/contexts/checkout/tactical-design.md': 'x'.repeat(16_000) } })(host))
   const append = host.tracking.append.bind(host.tracking)
   host.tracking.append = async (slug, line) => {
     await append(slug, line)
@@ -73,6 +85,11 @@ test('a run stopped right after the engine left the stories out goes on without 
   assert.deepEqual(excluded(host), [['blocked_stories', 1, [{ issue: 102, reason: NO_OWNER }]]])
   assert.deepEqual(passesOf(host), [[[101, 103], 'COMPLETE']])
   assert.equal(asked(host).length, 1)
+  assert.equal(await decisions(host, 'Décisions appliquées'), [
+    '- Story #104 écartée : l’issue est fermée',
+    '- Story #102 écartée : No one decided who owns a refund: the shop, or `@acme/payments`.',
+    '- `docs/architecture/contexts/checkout/tactical-design.md` fait 16 Ko, au-delà des 15 Ko d’un document partagé : découpez-le',
+  ].join('\n'))
 })
 
 test('STOP ends the run before any review, and leaves out nothing', async () => {

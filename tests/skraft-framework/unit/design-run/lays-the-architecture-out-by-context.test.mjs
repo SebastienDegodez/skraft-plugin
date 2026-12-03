@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { agent, nominal, scripted } from '../support/pipeline-host.mjs'
+import { agent, nominal, scripted, SLUG } from '../support/pipeline-host.mjs'
 import { architect, briefText, designAttempts, designed, designHost, PUBLISHING } from './support.mjs'
 
 const SENT_BACK = (/** @type {string[][]} */ ...failures) => [...failures.map((lines, index) => [index + 1, 'failed', 'design-records', lines]), [failures.length + 1, 'done', null, []]]
@@ -58,8 +58,8 @@ test('a shared document that names a story or an acceptance criterion is refused
   ]))
 })
 
-test('a pipeline run keeps the documents its architect writes where they are, whatever they name', async () => {
-  const documents = { 'docs/architecture/checkout.md': '# Checkout\n\nAC-1 of #42.\n', 'docs/domain/event-model/checkout.md': '# Checkout events\n', [MAP]: '# Context map\n\n## Contexts\n- Checkout\n' }
+test('a pipeline run keeps the documents its architect writes where they are, whatever they name and however long', async () => {
+  const documents = { 'docs/architecture/checkout.md': `# Checkout\n\nAC-1 of #42.\n${'x'.repeat(16_000)}\n`, 'docs/domain/event-model/checkout.md': '# Checkout events\n', [MAP]: '# Context map\n\n## Contexts\n- Checkout\n' }
   const host = scripted({}, (it) => [
     agent()(it),
     agent({ work: async ({ workspace, git }) => {
@@ -72,4 +72,5 @@ test('a pipeline run keeps the documents its architect writes where they are, wh
   assert.equal((await host.start()).status, 'done')
 
   assert.deepEqual(designAttempts(host), [[1, 'done', null, []]])
+  assert.doesNotMatch(await host.tracking.read(SLUG, 'pull-request-body.md'), /shared document/)
 })

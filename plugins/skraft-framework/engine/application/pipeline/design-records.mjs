@@ -30,10 +30,10 @@ export const checkDesignRecords = async (deps, { slug, base, pass = null }) => {
 
 /**
  * The working-copy paths the run changed in each of its repositories.
- * @param {RecordDeps} deps @param {ReadonlyArray<{ repository: string, sha: string }>} base
- * @returns {Promise<string[] | string>}
+ * @param {Pick<RecordDeps, 'sourceControl'>} deps @param {ReadonlyArray<{ repository: string, sha: string }>} base
+ * @returns {Promise<string[] | string>} a string: why Git could not tell
  */
-const changedSinceBase = async ({ sourceControl }, base) => {
+export const changedSinceBase = async ({ sourceControl }, base) => {
   const changed = []
   for (const { repository, sha } of base.filter((entry, index) => base.findIndex((other) => other.repository === entry.repository) === index)) {
     const files = await sourceControl.changedFiles(repository, sha)

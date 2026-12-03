@@ -31,6 +31,16 @@ export const includedStories = (events) => {
   return scopeStories(events).filter(({ number }) => !left.includes(number))
 }
 
+/**
+ * The stories a design run does not design, for who reads its pull request: those closed when it
+ * started, then those a person left out, each with the architect's reason.
+ * @param {RunEvent[]} events @returns {Array<{ issue: number, reason: string | null }>}
+ */
+export const leftOutStories = (events) => [
+  ...(events.find((event) => event.type === 'architecture.scope')?.excluded ?? []).map((/** @type {{ issue: number }} */ { issue }) => ({ issue, reason: null })),
+  ...events.filter((event) => event.type === EXCLUDED).flatMap((event) => event.stories.map((/** @type {{ issue: number, reason: string }} */ { issue, reason }) => ({ issue, reason }))),
+]
+
 /** @param {RunEvent[]} events how many passes the engine accounted for */
 const completed = (events) => events.filter((event) => event.type === PASS_COMPLETED).length
 
