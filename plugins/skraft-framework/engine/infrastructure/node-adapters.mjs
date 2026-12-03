@@ -14,6 +14,7 @@ import { createWorkspaceFiles } from './workspace/workspace-files.mjs'
 import { createUserSettings } from './settings/user-settings.mjs'
 import { createHostSettings } from './settings/host-settings.mjs'
 import { createGitSourceControl } from './source-control/git-source-control.mjs'
+import { createGitArchitectureRepository } from './source-control/git-architecture-repository.mjs'
 import { createForges } from './code-host/forges.mjs'
 import { createAgentCatalog } from './agents/agent-catalog.mjs'
 import { createPluginWorkflows } from './workflows/plugin-workflows.mjs'
@@ -95,13 +96,25 @@ const COMMAND_TIMEOUT_MS = 7_200_000
  */
 const programs = (cwd, env, signal) => {
   const commandRunner = createNodeCommandRunner({ root: cwd, env, signal, timeoutMs: COMMAND_TIMEOUT_MS })
-  const forge = createNodeCommandRunner({ root: cwd, env, signal, timeoutMs: GIT_TIMEOUT_MS })
   return {
     commandRunner,
-    sourceControl: createGitSourceControl({ commandRunner: createNodeCommandRunner({ root: cwd, env, signal, timeoutMs: GIT_TIMEOUT_MS }) }),
-    forges: createForges({ commandRunner: forge }),
+    ...gitPrograms(cwd, env, signal),
     executables: createNodeExecutables({ root: cwd, env }),
     repl: replAdapters(cwd, env),
+  }
+}
+
+/**
+ * Git and each forge's client, each call within Git's time limit.
+ * @param {string} cwd @param {NodeJS.ProcessEnv} env @param {AbortSignal | undefined} signal
+ */
+const gitPrograms = (cwd, env, signal) => {
+  const forge = createNodeCommandRunner({ root: cwd, env, signal, timeoutMs: GIT_TIMEOUT_MS })
+  const sourceControl = createGitSourceControl({ commandRunner: createNodeCommandRunner({ root: cwd, env, signal, timeoutMs: GIT_TIMEOUT_MS }) })
+  return {
+    sourceControl,
+    architectureRepository: createGitArchitectureRepository({ commandRunner: forge, sourceControl }),
+    forges: createForges({ commandRunner: forge }),
   }
 }
 
