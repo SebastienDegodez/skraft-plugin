@@ -54,9 +54,9 @@ answer, so a failing doctor still answers its JSON.
 | `skraft_repl` | `code` | the REPL of the open attempt, [`skraft_repl`](./repl.md); no command line: the use case answers, outside the queue | every host; the agents that name it |
 | `skraft_repl_reset` | — | ends the kernel of the open attempt and its runs, even mid-cell ([`skraft_repl_reset`](./repl.md#cell)); no command line: the use case answers, outside the queue, never refused as busy; marked destructive | every host; the agents that name it |
 | `skraft_review` | `pr`, `record?` | `review --pr <n> [--record] --json` | VS Code |
-| `skraft_workflow_check` | — | `workflow check --json` | every host |
-| `skraft_workflow_diff` | — | `workflow diff --json` | every host |
-| `skraft_workflow_eject` | `review?` | `workflow eject [review]` | every host |
+| `skraft_workflow_check` | `design?` | `workflow check [design] --json` | every host |
+| `skraft_workflow_diff` | `design?` | `workflow diff [design] --json` | every host |
+| `skraft_workflow_eject` | `review?` or `design?`, never both | `workflow eject [review \| design]` | every host |
 | `skraft_migrate` | — | `migrate --dry-run --json` | every host |
 
 `skraft_status`, `skraft_report`, `skraft_journal`, `skraft_workflow_check`,

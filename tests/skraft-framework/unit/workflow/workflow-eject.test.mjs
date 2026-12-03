@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { BUILT_IN_REVIEW, BUILT_IN_WORKFLOW } from '../support/in-memory-host.mjs'
+import { BUILT_IN_DESIGN, BUILT_IN_REVIEW, BUILT_IN_WORKFLOW } from '../support/in-memory-host.mjs'
 import { loadWorkflow } from '../../../../plugins/skraft-framework/engine/application/workflow/load-workflow.mjs'
 import { edit, host, reviewWithLenses } from './support.mjs'
 
@@ -37,6 +37,44 @@ test('eject review copies the plugin\'s review alone into .skraft/review.skraft.
 
   assert.deepEqual(await commands.eject(REVIEW), { ok: false, path: REVIEW_COPY, reason: `${REVIEW_COPY} already exists; edit it, or remove it` })
   assert.equal(await workspace.read(REVIEW_COPY), STAMPED_REVIEW)
+})
+
+const DESIGN = { pluginVersion: '2.0.0', workflow: 'design' }
+const DESIGN_COPY = '.skraft/design.skraft.dot'
+const DESIGN_VALID = 'phases RESEARCH, DESIGN, PUBLISH'
+const STAMPED_DESIGN = edit(BUILT_IN_DESIGN, ['goal="Design the architecture"]', 'goal="Design the architecture", skraft_version="2.0.0"]'])
+const MORE_REWORK = ['design_review -> design  [label="NEEDS_REWORK", max_visits=2]', 'design_review -> design  [label="NEEDS_REWORK", max_visits=3]']
+
+test('eject design copies the plugin\'s design workflow alone into .skraft/design.skraft.dot, stamped; check design and diff design then read it, the pipeline\'s check and diff never; a second eject is refused', async () => {
+  const { commands, workspace } = host()
+  assert.deepEqual(await commands.check(DESIGN), { ok: true, name: 'skraft', errors: [], warnings: [], reason: `skraft is valid: ${DESIGN_VALID}` })
+  assert.deepEqual(await commands.diff(DESIGN), {
+    ok: false, name: 'skraft', changes: [], reason: `the working copy has no ${DESIGN_COPY}; a design run follows the plugin's as shipped (skraft workflow eject design copies it)`,
+  })
+
+  assert.deepEqual(await commands.eject(DESIGN), { ok: true, path: DESIGN_COPY, reason: `${DESIGN_COPY} holds the skraft 2.0.0 design; a design run follows it` })
+  assert.deepEqual([...workspace.files.keys()], [DESIGN_COPY])
+  assert.equal(await workspace.read(DESIGN_COPY), STAMPED_DESIGN)
+  assert.deepEqual(await commands.check(DESIGN), { ok: true, name: DESIGN_COPY, errors: [], warnings: [], reason: `${DESIGN_COPY} is valid: ${DESIGN_VALID}` })
+  assert.deepEqual(await commands.diff(DESIGN), { ok: true, name: DESIGN_COPY, changes: [], reason: `${DESIGN_COPY}: 0 changes from the skraft 2.0.0 workflow` })
+  assert.equal((await commands.check()).reason, `skraft is valid: ${VALID}`)
+  assert.equal((await commands.diff({ pluginVersion: '2.0.0' })).ok, false)
+
+  await workspace.write(DESIGN_COPY, edit(STAMPED_DESIGN, MORE_REWORK))
+  assert.deepEqual(await commands.diff({ ...DESIGN, pluginVersion: '2.1.0' }), {
+    ok: true,
+    name: DESIGN_COPY,
+    changes: ['skraft_version 2.0.0 → 2.1.0', '~ edge design_review -> design: max_visits 2 → 3'],
+    reason: `${DESIGN_COPY} carries skraft_version 2.0.0, this plugin is 2.1.0; 1 changes from the skraft 2.1.0 workflow`,
+  })
+  await workspace.write(DESIGN_COPY, edit(STAMPED_DESIGN, ['agent="solution-architect"', 'agent="acme-architect"']))
+  assert.deepEqual(await commands.check(DESIGN), {
+    ok: false, name: DESIGN_COPY, warnings: [],
+    errors: ['node design: agent acme-architect not found in the plugin, .claude/agents/ or .github/agents/'],
+    reason: `${DESIGN_COPY} is invalid: node design: agent acme-architect not found in the plugin, .claude/agents/ or .github/agents/`,
+  })
+
+  assert.deepEqual(await commands.eject({ ...DESIGN, pluginVersion: '2.1.0' }), { ok: false, path: DESIGN_COPY, reason: `${DESIGN_COPY} already exists; edit it, or remove it` })
 })
 
 test('a workflow anywhere but in .skraft/ under its own name is never read: a stray review.dot or skraft-workflow.dot changes nothing', async () => {

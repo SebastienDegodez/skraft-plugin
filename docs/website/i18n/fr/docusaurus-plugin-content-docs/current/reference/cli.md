@@ -48,9 +48,9 @@ usage: skraft --version
        skraft precheck [--json]                                          run, inside the open attempt, the mechanical checks the engine runs on its submission, and keep what it read
        skraft doctor [--json]                                            check the configuration and list each component's commands (it starts none)
        skraft review --pr <number> [--publish] [--record] [--json]       review one pull request with the review workflow (--publish: keep its verdict in a comment)
-       skraft workflow eject [review]                                    copy the plugin pipeline into .skraft/ (review: the review alone)
-       skraft workflow check [--json]                                    validate the workflow a run follows
-       skraft workflow diff [--json]                                     compare the repository workflow with the plugin one
+       skraft workflow eject [review | design]                           copy the plugin pipeline into .skraft/ (review: the review alone; design: the design run's alone)
+       skraft workflow check [design] [--json]                           validate the workflow a run follows (design: a design run's)
+       skraft workflow diff [design] [--json]                            compare the repository workflow with the plugin one (design: a design run's)
        skraft commands --json                                            every command, its synopsis and summary, as JSON (help and completion of the skraft command)
        skraft mcp                                                        serve these commands to an agent host as MCP tools, over stdin and stdout (the host starts it from mcp.json)
 ```

@@ -15,10 +15,11 @@ import { UNFORESEEN_GUIDANCE } from '../../domain/decisions/unforeseen.mjs'
  * @typedef {{
  *   name: string, title: string, description: string, parameters: Record<string, Parameter>,
  *   required: string[], annotations: Record<string, boolean>, argv: (args: Record<string, any>) => string[],
- *   loop?: boolean, oneOf?: string[],
+ *   loop?: boolean, oneOf?: string[], oneFlagOf?: string[],
  * }} SkraftTool
  *   loop: the tool conducts the agent loop, which only a host without a skraft pipeline of its
  *   own is offered (see `offeredTools`). oneOf: the arguments of which a call gives exactly one.
+ *   oneFlagOf: the flags of which a call turns on at most one.
  */
 
 /** Every tool takes it: the root folder to work in when the host shares several. */
@@ -151,18 +152,25 @@ export const TOOLS = Object.freeze([
   tool({
     name: 'skraft_workflow_check', title: 'Check the workflow',
     description: 'Validates the workflow a run follows.',
-    annotations: READ_ONLY, argv: () => ['workflow', 'check', '--json'],
+    parameters: { design: { kind: 'boolean', description: 'validate the workflow a design run follows' } },
+    annotations: READ_ONLY, argv: (args) => ['workflow', 'check', ...flag('design', args.design), '--json'],
   }),
   tool({
     name: 'skraft_workflow_diff', title: 'Compare the workflow',
     description: "Compares the repository's ejected workflow with the plugin's.",
-    annotations: READ_ONLY, argv: () => ['workflow', 'diff', '--json'],
+    parameters: { design: { kind: 'boolean', description: "compare the workflow a design run follows with the plugin's" } },
+    annotations: READ_ONLY, argv: (args) => ['workflow', 'diff', ...flag('design', args.design), '--json'],
   }),
   tool({
     name: 'skraft_workflow_eject', title: 'Eject the workflow',
     description: "Copies the plugin's pipeline workflow into .skraft/ for the repository to edit.",
-    parameters: { review: { kind: 'boolean', description: 'eject the review workflow alone' } },
-    annotations: { readOnlyHint: false, openWorldHint: false }, argv: (args) => ['workflow', 'eject', ...flag('review', args.review)],
+    parameters: {
+      review: { kind: 'boolean', description: 'eject the review workflow alone' },
+      design: { kind: 'boolean', description: 'eject the workflow of a design run alone' },
+    },
+    oneFlagOf: ['review', 'design'],
+    annotations: { readOnlyHint: false, openWorldHint: false },
+    argv: (args) => ['workflow', 'eject', ...flag('review', args.review), ...flag('design', args.design)],
   }),
   tool({
     name: 'skraft_migrate', title: 'Preview the V2 migration',
@@ -235,6 +243,12 @@ export const refusalOf = (tool, args) => {
   return missing === undefined ? choiceRefusal(tool, args) : `${tool.name} needs the argument ${missing}`
 }
 
-/** Why the call does not give exactly one of the arguments the tool chooses between; null when it does, or when the tool has no such choice. @param {SkraftTool} tool @param {object} args */
-const choiceRefusal = ({ name, oneOf = [] }, args) =>
-  (oneOf.length === 0 || oneOf.filter((key) => key in args).length === 1 ? null : `${name} needs exactly one of the arguments ${oneOf.join(', ')}`)
+/**
+ * Why the call does not give exactly one of the arguments the tool chooses between, or turns on
+ * two flags of which it takes one; null when it does neither, or when the tool has no such choice.
+ * @param {SkraftTool} tool @param {Record<string, unknown>} args
+ */
+const choiceRefusal = ({ name, oneOf = [], oneFlagOf = [] }, args) => {
+  if (oneOf.length > 0 && oneOf.filter((key) => key in args).length !== 1) return `${name} needs exactly one of the arguments ${oneOf.join(', ')}`
+  return oneFlagOf.filter((key) => args[key] === true).length > 1 ? `${name} takes at most one of the arguments ${oneFlagOf.join(', ')}` : null
+}

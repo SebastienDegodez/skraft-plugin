@@ -21,13 +21,13 @@ workflow livré produit : [Phases](./phases.md).
 | Fichier | Rôle | Lu depuis |
 | --- | --- | --- |
 | `pipeline.skraft.dot` | le pipeline d'un run (`digraph skraft`) | `.skraft/pipeline.skraft.dot` de la copie de travail s'il existe, sinon `workflows/pipeline.skraft.dot` du plugin |
-| `design.skraft.dot` | le workflow d'un [run de design](./phases.md#design-run) (`digraph design`) | `.skraft/design.skraft.dot` s'il existe, sinon `workflows/design.skraft.dot` du plugin ; `skraft workflow eject` ne le copie pas : copiez-y le fichier du plugin à la main |
+| `design.skraft.dot` | le workflow d'un [run de design](./phases.md#design-run) (`digraph design`) | `.skraft/design.skraft.dot` s'il existe, sinon `workflows/design.skraft.dot` du plugin |
 | `review.skraft.dot` | la revue que le nœud `deliver_review` appelle et que `skraft review --pr` lance (`digraph review`) | `.skraft/review.skraft.dot` s'il existe, sinon `workflows/review.skraft.dot` du plugin |
 | `<nom>.skraft.dot` | tout workflow qu'un nœud d'appel nomme (`workflow="<nom>"`) | `.skraft/<nom>.skraft.dot`, sinon `workflows/<nom>.skraft.dot` du plugin ; introuvable : workflow refusé |
 
 | Règle | Détail |
 | --- | --- |
-| Copie | `skraft workflow eject` écrit `.skraft/pipeline.skraft.dot`, `skraft workflow eject review` écrit `.skraft/review.skraft.dot` ; une copie existante n'est jamais écrasée |
+| Copie | `skraft workflow eject` écrit `.skraft/pipeline.skraft.dot`, `skraft workflow eject review` écrit `.skraft/review.skraft.dot`, `skraft workflow eject design` écrit `.skraft/design.skraft.dot` ; une copie existante n'est jamais écrasée |
 | Version | chaque copie reçoit `skraft_version="<version du plugin>"` dans son `graph [...]` |
 | Configuration | `skraft-config.json` ne nomme aucun workflow : une clé `workflow` est refusée (`workflow is no key: …`) |
 | Écriture | aucun agent ne peut écrire dans `.skraft/` |

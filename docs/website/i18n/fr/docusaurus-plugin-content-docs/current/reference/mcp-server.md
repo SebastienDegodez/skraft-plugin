@@ -55,9 +55,9 @@ JSON.
 | `skraft_repl` | `code` | le REPL de la tentative ouverte, [`skraft_repl`](./repl.md) ; pas de ligne de commande : le cas d'usage répond, hors de la file | tout hôte ; les agents qui le nomment |
 | `skraft_repl_reset` | — | arrête le noyau de la tentative ouverte et ses runs, même en pleine cellule ([`skraft_repl_reset`](./repl.md#cell)) ; pas de ligne de commande : le cas d'usage répond, hors de la file, jamais refusé pour occupation ; marqué destructif | tout hôte ; les agents qui le nomment |
 | `skraft_review` | `pr`, `record?` | `review --pr <n> [--record] --json` | VS Code |
-| `skraft_workflow_check` | — | `workflow check --json` | tout hôte |
-| `skraft_workflow_diff` | — | `workflow diff --json` | tout hôte |
-| `skraft_workflow_eject` | `review?` | `workflow eject [review]` | tout hôte |
+| `skraft_workflow_check` | `design?` | `workflow check [design] --json` | tout hôte |
+| `skraft_workflow_diff` | `design?` | `workflow diff [design] --json` | tout hôte |
+| `skraft_workflow_eject` | `review?` ou `design?`, jamais les deux | `workflow eject [review \| design]` | tout hôte |
 | `skraft_migrate` | — | `migrate --dry-run --json` | tout hôte |
 
 `skraft_status`, `skraft_report`, `skraft_journal`, `skraft_workflow_check`,
