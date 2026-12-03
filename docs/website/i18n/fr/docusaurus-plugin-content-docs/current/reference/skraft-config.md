@@ -196,9 +196,11 @@ est celle que `skraft doctor` donne sur sa ligne `forge`.
 Sur `github`, le moteur lit l'issue, y tient son commentaire, retrouve, ouvre et édite la pull
 request, et lit et commente la pull request en revue par `gh`, installé et connecté à l'hôte du
 dépôt. L'issue est lue sur le dépôt où `gh` la lit (son dépôt par défaut, sinon `upstream`, sinon
-`origin`) ; la pull request et le commentaire d'issue vont sur `origin`. La pull request est
-retrouvée avant d'en ouvrir une, seul votre propre commentaire est réécrit, et chaque raison est
-fixée par le moteur, jamais la sortie de `gh`. Le push reste `git`.
+`origin`) ; la pull request et le commentaire d'issue vont sur `origin`. Un run de conception
+tient son commentaire de recherche sur le dépôt où son issue est lue : dans le clone d'un fork,
+la prochaine conception de cette issue l'y retrouve. La pull request est retrouvée avant d'en
+ouvrir une, seul votre propre commentaire est réécrit, et chaque raison est fixée par le moteur,
+jamais la sortie de `gh`. Le push reste `git`.
 
 ### Azure DevOps par az <!-- #azure-devops-through-az -->
 

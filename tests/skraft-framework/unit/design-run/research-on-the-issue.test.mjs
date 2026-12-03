@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { agent } from '../support/pipeline-host.mjs'
 import { InMemoryCodeHost } from '../support/in-memory-host.mjs'
-import { architect, designHost, PUBLISHING } from './support.mjs'
+import { architect, designHost, InMemoryArchitectureForge, PUBLISHING } from './support.mjs'
 
 const MARKER = '<!-- skraft:research:v1 -->'
 
@@ -26,6 +26,25 @@ test('the research is kept in one comment of the issue before the architect star
   assert.deepEqual(published.map(({ url }) => url), [comment.url])
   assert.ok(host.events().indexOf(published[0]) < host.events().findIndex(({ type, step }) => type === 'step.started' && step === 'design'))
   assert.deepEqual(host.events().filter(({ write }) => write === 'research-comment').map(({ subject, outcome: applied }) => [subject, applied]), [['42', 'applied']])
+  assert.equal(await host.tracking.read('issue-42', 'publish/research.json'), null)
+})
+
+test('in a clone of a fork, the research is kept and read back on the repository the issue is read on, not on the fork', async () => {
+  const upstream = new InMemoryCodeHost({ pages: 'https://github.example.com/acme/upstream', takesRequestFile: true })
+  const design = designHost({ ...PUBLISHING, forge: new InMemoryArchitectureForge({ upstream }) })
+  const { host } = design
+  await design.start({ issue: 42 })
+  host.agentRunner.behaviours.push(agent()(host), architect()(host))
+  const outcome = await design.run()
+  assert.equal(outcome.status, 'done', outcome.reason)
+  assert.deepEqual(research(host.codeHost), [])
+  const [comment, ...others] = research(upstream)
+  assert.deepEqual(others, [])
+  assert.deepEqual([comment.number, comment.url], [42, 'https://github.example.com/acme/upstream/issues/42#issuecomment-901'])
+  assert.deepEqual(host.events().filter(({ type }) => type === 'architecture.research-published').map(({ url }) => url), [comment.url])
+  assert.deepEqual(upstream.reads.filter((read) => read.includes('#issuecomment-')), ['read #issuecomment-901'])
+  // Its client sends a JSON request, the fork's does not: the request is written for the repository that takes the comment.
+  assert.deepEqual(JSON.parse(await host.tracking.read('issue-42', 'publish/research.json')), { text: comment.body })
 })
 
 test('a later run on the same issue rewrites the comment the first one left', async () => {

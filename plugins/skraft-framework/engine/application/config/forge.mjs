@@ -100,5 +100,6 @@ const nowherePullRequests = (reason) => Object.freeze({
 const nowhereArchitecture = (reason) => {
   // Stryker disable next-line all: no design reaches it, its start stops on unavailable() first
   const unread = async () => ({ ok: /** @type {const} */ (false), code: 'forge-unreadable', reason })
-  return Object.freeze({ read: unread, descendants: unread, research: unread })
+  // Stryker disable next-line all: a forge skraft cannot reach keeps no research
+  return Object.freeze({ read: unread, descendants: unread, research: unread, keepResearch: refusal(reason), readComment: refusal(reason), takesRequestFile: false })
 }

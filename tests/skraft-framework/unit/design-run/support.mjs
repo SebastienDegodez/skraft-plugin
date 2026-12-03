@@ -14,12 +14,16 @@ const sha256 = { sha256: async (/** @type {string} */ text) => createHash('sha25
 
 /**
  * The forge a design run reads its scope from: the issues it has by number, the stories under an
- * epic, and the research comment an earlier run left.
+ * epic, and the research comment an earlier run left. A run keeps its research on the repository
+ * those issues are on.
  */
 export class InMemoryArchitectureForge {
-  /** @param {{ issues?: object[], children?: object[], research?: string | null, unreadable?: boolean }} [options] */
-  constructor({ issues = [story(42)], children = issues, research = null, unreadable = false } = {}) {
-    Object.assign(this, { issues, children, previous: research, unreadable })
+  /**
+   * @param {{ issues?: object[], children?: object[], research?: string | null, unreadable?: boolean, upstream?: import('../support/in-memory-host.mjs').InMemoryCodeHost | null }} [options]
+   *   upstream: the repository the issues are on in a clone of a fork; without one they are on the working copy's own
+   */
+  constructor({ issues = [story(42)], children = issues, research = null, unreadable = false, upstream = null } = {}) {
+    Object.assign(this, { issues, children, previous: research, unreadable, repository: upstream })
     /** whether the forge fails to give the comments of an issue */
     this.unread = false
     /** @type {number[]} */
@@ -32,6 +36,9 @@ export class InMemoryArchitectureForge {
   }
   async descendants() { return { ok: true, stories: this.children } }
   async research() { return this.unread ? { ok: false, code: 'forge-unreadable', reason: 'The comments could not be read.' } : { ok: true, body: this.previous } }
+  get takesRequestFile() { return this.repository.takesRequestFile }
+  async keepResearch(request) { return this.repository.keepIssueComment(request) }
+  async readComment(url) { return this.repository.readComment(url) }
 }
 
 /** The repository a design run branches in: every branch it asked for, every comparison with the other open designs and every time it took the base branch again, in order. */
@@ -76,6 +83,9 @@ export class InMemoryArchitectureRepository {
  */
 export const designHost = ({ forge = new InMemoryArchitectureForge(), repository = new InMemoryArchitectureRepository(), slug = 'issue-42', on = 'github', ...options } = {}) => {
   const host = pipelineHost({ slug, forge: on, ...options })
+  forge.repository ??= host.codeHost
+  // The body file of a comment is the run's, whichever repository takes the comment.
+  forge.repository.read = host.codeHost.read
   const forges = { [on]: { ...host.deps.forges[on], architecture: forge } }
   const deps = { ...host.deps, hasher: { ...sha256, hmacSha256: (key, text) => host.deps.hasher.hmacSha256(key, text) }, forges, architectureRepository: repository }
   return {

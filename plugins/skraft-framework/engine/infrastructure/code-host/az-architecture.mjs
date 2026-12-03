@@ -2,8 +2,9 @@ import { RESEARCH_MARKER } from '../../domain/architecture/research.mjs'
 import { azureRepositoryKeyOf } from '../../domain/config/azure-remote.mjs'
 import { STORY_TYPES, workItemReading } from '../../domain/pipeline/work-item.mjs'
 import { keptCommentOf } from '../../domain/pipeline/work-item-comment.mjs'
-import { commentsOf, NO_SUCH_WORK_ITEM } from './az-boards.mjs'
+import { commentsOf, keepComment, NO_SUCH_WORK_ITEM } from './az-boards.mjs'
 import { QUIET, readJson, remoteOf, run, succeeded } from './az-cli.mjs'
+import { readComment } from './az-read-back.mjs'
 import { NO_HIERARCHY, storiesUnder, unread } from './epic-stories.mjs'
 
 /**
@@ -33,6 +34,9 @@ export const createAzArchitecture = ({ commandRunner }) => Object.freeze({
   read: (number) => read(commandRunner, number),
   descendants: (number) => descendants(commandRunner, number),
   research: (number) => research(commandRunner, number),
+  keepResearch: (request) => keepComment(commandRunner, request),
+  readComment: (url) => readComment(commandRunner, url),
+  takesRequestFile: true,
 })
 
 /** @param {CommandRunner} commandRunner @param {number} number */

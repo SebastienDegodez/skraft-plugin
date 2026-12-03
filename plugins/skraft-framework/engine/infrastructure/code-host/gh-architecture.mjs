@@ -1,7 +1,7 @@
 import { RESEARCH_MARKER } from '../../domain/architecture/research.mjs'
 import { holdsMarker, OPENS } from '../../domain/pipeline/forge-comment.mjs'
 import { NO_HIERARCHY, storiesUnder, unread } from './epic-stories.mjs'
-import { api, NO_SUCH_ISSUE, readJsonLines, remoteOf, reviewedRemote, run, signedIn, succeeded } from './gh-code-host.mjs'
+import { api, keepIssueComment, NO_SUCH_ISSUE, readComment, readJsonLines, reviewedRemote, run, signedIn, succeeded } from './gh-code-host.mjs'
 
 /**
  * @typedef {import('../../application/ports/command-runner.mjs').CommandRunner} CommandRunner
@@ -20,9 +20,9 @@ const NO_COMMENTS = 'The comments of the issue could not be read.'
 
 /**
  * ArchitectureForge on `gh`, the GitHub CLI, through any host's CommandRunner. An issue is read
- * on the repository gh would pick in a clone of a fork, as a pipeline run reads its story; the
- * research comment on the remote a run writes it to. Every failure is a fixed reason: no output
- * of gh reaches the caller. No Node API here.
+ * on the repository gh would pick in a clone of a fork, as a pipeline run reads its story, and
+ * the research comment is kept and read on that same repository. Every failure is a fixed
+ * reason: no output of gh reaches the caller. No Node API here.
  * @param {{ commandRunner: CommandRunner }} options
  * @returns {import('../../application/ports/architecture-forge.mjs').ArchitectureForge}
  */
@@ -30,6 +30,9 @@ export const createGhArchitecture = ({ commandRunner }) => Object.freeze({
   read: (number) => read(commandRunner, number),
   descendants: (number) => descendants(commandRunner, number),
   research: (number) => research(commandRunner, number),
+  keepResearch: (request) => keepIssueComment(commandRunner, request, reviewedRemote, OPENS),
+  readComment: (url) => readComment(commandRunner, url, reviewedRemote),
+  takesRequestFile: false,
 })
 
 /** @param {CommandRunner} commandRunner @param {number} number */
@@ -127,7 +130,7 @@ const subIssues = async (forge, number) => {
 
 /** @param {CommandRunner} commandRunner @param {number} number */
 const research = async (commandRunner, number) => {
-  const remote = await remoteOf(commandRunner)
+  const remote = await reviewedRemote(commandRunner)
   return remote === null ? unread(NO_REMOTE) : researchOn({ commandRunner, remote }, number)
 }
 

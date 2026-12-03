@@ -137,8 +137,8 @@ export const designForge = (t, { issues = {}, origin = `https://${HOST}/${REPOSI
     also: (repository, listed) => save({ ...state(), issues: { ...state().issues, ...on(listed, repository) } }),
     /** The pull requests gh opened, in order. @returns {Array<{ repo: string, number: number, url: string, state: string, base: string, head: string, title: string, body: string, draft: boolean }>} */
     pulls: () => state().pulls,
-    /** The comments of an issue of the repository, in order. @param {number} number @returns {Array<{ by: string, body: string }>} */
-    comments: (number) => state().issues[`${HOST}/${REPOSITORY}#${number}`]?.comments ?? [],
+    /** The comments of an issue, in order, of the repository unless another is named. @param {number} number @param {string} [repository] `<host>/<owner>/<repo>` @returns {Array<{ by: string, body: string }>} */
+    comments: (number, repository = `${HOST}/${REPOSITORY}`) => state().issues[`${repository}#${number}`]?.comments ?? [],
     /** Every argv gh was started with, in order. @returns {string[][]} */
     calls: () => readFileSync(join(bin, 'gh-calls.jsonl'), 'utf8').split('\n').filter(Boolean).map((line) => JSON.parse(line)),
   }

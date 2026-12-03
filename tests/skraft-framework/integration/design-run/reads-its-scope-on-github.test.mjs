@@ -1,5 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 
 import { RESEARCH_MARKER } from '../../../../plugins/skraft-framework/engine/domain/architecture/research.mjs'
 import { createForges } from '../../../../plugins/skraft-framework/engine/infrastructure/code-host/forges.mjs'
@@ -151,10 +153,31 @@ test('the research an earlier run left is the last comment of the signed-in user
   assert.deepEqual(refusal(await architecture.research(42)), unread)
 })
 
-test('the research is read where a run writes it: on origin, in a clone of a fork too', async (t) => {
-  const mine = `${RESEARCH_MARKER}\nkept on the fork`
-  const fork = github(t, { origin: `https://${HOST}/sebastien/payment.git`, upstream: `https://${HOST}/${REPOSITORY}.git`, issues: { 42: {} } })
-  fork.also(`${HOST}/sebastien/payment`, { 42: { comments: [{ by: LOGIN, body: mine }] } })
+test('in a clone of a fork, the research is kept, rewritten and found again on the repository the issue is read on, never on the fork', async (t) => {
+  const FORK = `${HOST}/sebastien/payment`
+  const onTheFork = `${RESEARCH_MARKER}\nleft on the fork`
+  const fork = github(t, { origin: `https://${FORK}.git`, upstream: `https://${HOST}/${REPOSITORY}.git`, issues: { 42: {} } })
+  fork.also(FORK, { 42: { comments: [{ by: LOGIN, body: onTheFork }] } })
+  /** Keeps a research on the issue, from the file a run writes it in. @param {string} text @param {string | null} url */
+  const keep = (text, url) => {
+    const body = `${RESEARCH_MARKER}\n${text}`
+    writeFileSync(join(fork.root, 'research.md'), body)
+    return fork.architecture.keepResearch({ number: 42, marker: RESEARCH_MARKER, url, body, bodyFile: join(fork.root, 'research.md'), requestFile: '' })
+  }
 
-  assert.deepEqual(await fork.architecture.research(42), { ok: true, body: mine })
+  assert.deepEqual(await fork.architecture.research(42), { ok: true, body: null })
+
+  const kept = await keep('a first look', null)
+  assert.deepEqual(kept, { ok: true, url: `https://${HOST}/${REPOSITORY}/issues/42#issuecomment-42001` })
+  assert.deepEqual(await fork.architecture.readComment(kept.url), { ok: true, body: `${RESEARCH_MARKER}\na first look` })
+  assert.deepEqual(await keep('a second look', kept.url), kept)
+  // A reply that quotes the research is no research: the comment that opens with the marker is the one rewritten.
+  const reply = { by: LOGIN, body: `> ${RESEARCH_MARKER}\n> a second look\n\nAgreed.` }
+  fork.also(`${HOST}/${REPOSITORY}`, { 42: { comments: [...fork.comments(42), reply] } })
+  assert.deepEqual(await keep('a third look', null), kept)
+
+  assert.deepEqual(fork.comments(42), [{ by: LOGIN, body: `${RESEARCH_MARKER}\na third look` }, reply])
+  assert.deepEqual(fork.comments(42, FORK), [{ by: LOGIN, body: onTheFork }])
+  assert.deepEqual(await fork.architecture.research(42), { ok: true, body: `${RESEARCH_MARKER}\na third look` })
+  assert.equal(fork.architecture.takesRequestFile, false)
 })

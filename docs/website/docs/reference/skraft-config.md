@@ -192,6 +192,8 @@ On `github`, the engine reads the issue, keeps its comment, finds, opens and edi
 request, and reads and comments the pull request under review through `gh`, installed and
 signed in to the repository's host. Issues are read on the repository `gh` reads them on (its
 default, else `upstream`, else `origin`); pull requests and the issue comment go to `origin`.
+A design run keeps its research comment on the repository its issue is read on, so that in a
+clone of a fork the next design of that issue finds it there.
 The pull request is found before one is opened, only your own comment is rewritten, and every
 reason is fixed by the engine, never `gh`'s output. The push stays `git`.
 

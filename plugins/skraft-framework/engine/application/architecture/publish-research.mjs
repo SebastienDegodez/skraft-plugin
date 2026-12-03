@@ -26,9 +26,9 @@ const RESEARCH_REQUEST_FILE = 'publish/research.json'
 export const RESEARCH_PUBLISHED = 'architecture.research-published'
 
 /**
- * The research of a design run kept on the issue it started from, in one comment the engine
- * rewrites when the research changed; nothing is asked of the forge for a research it already
- * holds, nor without the developer's consent to publish.
+ * The research of a design run kept on the issue it started from, on the repository that issue
+ * is read on, in one comment the engine rewrites when the research changed; nothing is asked of
+ * the forge for a research it already holds, nor without the developer's consent to publish.
  * @param {ResearchRun} run @returns {Promise<Published>}
  */
 export const publishResearch = async (run) => {
@@ -57,20 +57,20 @@ const isResearch = (node) => node !== undefined && node.kind === 'agent' && role
  */
 const keep = async ({ deps, slug, journal, config }, { body, hash, url }) => {
   const { number } = journal.events.find((event) => event.type === 'architecture.scope').root
-  const { codeHost } = await forgeAdapters(deps, config.forge)
+  const { architecture } = await forgeAdapters(deps, config.forge)
   await deps.files.write(slug, RESEARCH_FILE, body)
-  const asked = { number, marker: RESEARCH_MARKER, url, body, bodyFile: deps.files.location(slug, RESEARCH_FILE), requestFile: await requestFileOf(deps, { slug, codeHost, body }) }
+  const asked = { number, marker: RESEARCH_MARKER, url, body, bodyFile: deps.files.location(slug, RESEARCH_FILE), requestFile: await requestFileOf(deps, { slug, architecture, body }) }
   const kept = await keptComment(journal, { write: 'research-comment', subject: String(number), marker: RESEARCH_MARKER, markerAt: OPENS }, {
-    keep: () => codeHost.keepIssueComment(asked),
-    read: (at) => codeHost.readComment(at),
+    keep: () => architecture.keepResearch(asked),
+    read: (at) => architecture.readComment(at),
   })
   if (kept.ok) await journal.append(RESEARCH_PUBLISHED, { url: kept.url, hash })
   return kept
 }
 
-/** The comment as JSON beside its body, written only for a forge whose client sends one; its path, else an empty one. @param {ResearchDeps} deps @param {{ slug: string, codeHost: import('../ports/code-host.mjs').CodeHost, body: string }} comment */
-const requestFileOf = async (deps, { slug, codeHost, body }) => {
-  if (!codeHost.takesRequestFile) return ''
+/** The comment as JSON beside its body, written only for a forge whose client sends one; its path, else an empty one. @param {ResearchDeps} deps @param {{ slug: string, architecture: import('../ports/architecture-forge.mjs').ArchitectureForge, body: string }} comment */
+const requestFileOf = async (deps, { slug, architecture, body }) => {
+  if (!architecture.takesRequestFile) return ''
   await deps.files.write(slug, RESEARCH_REQUEST_FILE, JSON.stringify({ text: body }))
   return deps.files.location(slug, RESEARCH_REQUEST_FILE)
 }

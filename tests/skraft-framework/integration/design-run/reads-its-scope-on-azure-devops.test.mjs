@@ -47,7 +47,7 @@ const azure = (t, { remote = 'https://acme@dev.azure.com/acme/Shop%20Team/_git/p
   const commandRunner = createNodeCommandRunner({ root: cwd, env: { ...envWithPath([forge.path, ...toolFolders()]), ...forge.env } })
   const { architecture } = createForges({ commandRunner })['azure-devops']
   const shown = () => forge.calls().filter((argv) => argv[0] === 'boards').map((argv) => Number(argv.find((arg) => arg.startsWith('--id=')).slice(5)))
-  return { forge, architecture, shown }
+  return { root, forge, architecture, shown }
 }
 
 /** Why the forge gave no scope, and that nothing az printed is repeated. */
@@ -189,4 +189,18 @@ test('the research an earlier run left is the last comment of the work item that
   const unread = [false, UNREADABLE, 'The comments of the work item could not be read.']
   assert.deepEqual(refusal(await azure(t, { comments: [{ text: research('without its id') }] }).architecture.research(42)), unread)
   assert.deepEqual(refusal(await azure(t, { comments, fails: true }).architecture.research(42)), unread)
+})
+
+test('the research is kept on the work item through the JSON request az sends, read back at the address az gave, and is the one a later run finds', async (t) => {
+  const { root, forge, architecture } = azure(t, { workItems: { 42: item(42, 'User Story') }, comments: [{ id: 500, text: 'Thanks.' }] })
+  const body = `${RESEARCH_MARKER}\nA first look.`
+  const requestFile = join(root, 'research.json')
+  writeFileSync(requestFile, JSON.stringify({ text: body }))
+  const url = `${ORGANIZATION}/Shop%20Team/_apis/wit/workItems/42/comments/501`
+
+  assert.equal(architecture.takesRequestFile, true)
+  assert.deepEqual(await architecture.keepResearch({ number: 42, marker: RESEARCH_MARKER, url: null, body, bodyFile: join(root, 'research.md'), requestFile }), { ok: true, url })
+  assert.deepEqual(forge.writes().map(({ method, text }) => [method, text]), [['POST', body]])
+  assert.deepEqual(await architecture.readComment(url), { ok: true, body })
+  assert.deepEqual(await architecture.research(42), { ok: true, body })
 })
