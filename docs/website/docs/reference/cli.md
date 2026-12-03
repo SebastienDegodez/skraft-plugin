@@ -192,7 +192,8 @@ when its question is answered [`REFRESH`](./phases.md#refresh).
 
 ## `skraft status [--json]`
 
-**Effect.** Reads the active pipeline and its journal, writes nothing.
+**Effect.** Reads the active pipeline and its journal, writes nothing. The phases and the graph
+shown are those of the workflow the run follows: a design run's are the design workflow's.
 
 **Text output** — in this order, each line only when it applies:
 
@@ -358,7 +359,9 @@ runs when that step is submitted — the outputs the attempt owes, its write sco
 role keeps, the prose it writes, the scenarios its plan names, the lifecycle of the decisions it
 touched — and answers every anomaly with the check that found it, the artefact and the rule it
 breaks. It reads no result file and no commit, which an agent writes last, so `invalid-result`,
-`commit-convention` and `tdd` stay for the submission. A step with no open attempt, or one whose
+`commit-convention` and `tdd` stay for the submission. In a design run the step is
+found on the design workflow, and the architect's records include what its pass owes each story
+([The design run](./phases.md#design-run)). A step with no open attempt, or one whose
 node is no agent's, is refused. It starts no agent, changes nothing the agent wrote and approves
 nothing: the engine runs these checks again at the submission, and the review still happens. It
 writes what the checks read beside the step's trail, in
@@ -440,7 +443,8 @@ while the question waits. Code 1 only for
 
 ## `skraft publish`
 
-**Effect.** Opens or updates the pull request of the active pipeline's **completed** run, as
+**Effect.** Opens or updates the pull request of the active pipeline's **completed** run, on
+the workflow that run follows (a design run's is the design workflow), as
 its `publish` node would have, once what stopped it there is fixed (no remote, `gh` missing,
 no consent…). Typed by the developer, it consents for this publication whatever
 `publish.pullRequest` says in `skraft-config.json`; the setting is not changed and the journal

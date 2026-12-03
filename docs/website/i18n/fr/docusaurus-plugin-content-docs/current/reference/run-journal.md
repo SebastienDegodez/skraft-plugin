@@ -39,6 +39,7 @@ Certains documents appartiennent au dépôt, pas au run. La phase les écrit sou
 | Document | Phase | Chemin |
 | --- | --- | --- |
 | carte des contextes, conception tactique | DESIGN | `docs/architecture/context-map.md`, `docs/architecture/{bounded-context}.md` |
+| carte des contextes et glossaire, conception tactique, modèle d'événements par tranche, un brief par story | un [run de design](./phases.md#design-run) | `docs/architecture/context-map.md`, `docs/architecture/contexts/{bounded-context}/tactical-design.md`, `docs/architecture/contexts/{bounded-context}/event-model/{slice}.md`, `docs/architecture/runs/{run}/{issue}-{title}.md` |
 | modèle d'événements | DESIGN | `docs/domain/event-model/{bounded-context}.md` |
 | ADR, index des décisions, registre des remplacements | DESIGN | `docs/adr/` |
 | scénarios Gherkin | DISTILL | le dossier de la feature de l'emplacement des tests unitaires du composant, à côté de leurs tests d'acceptation |
@@ -59,7 +60,11 @@ Un objet JSON par ligne. Chaque événement porte `type`, `at` (ISO-8601 UTC) et
 
 | `type` | Écrit par | Champs principaux |
 | --- | --- | --- |
-| `run.started` | init | `slug`, `story`, `workflow`, `base` (`{ component, root, repository, ref, source, sha }` chacune) |
+| `run.started` | init, `skraft design` | `slug`, `story`, `workflow`, `base` (`{ component, root, repository, ref, source, sha }` chacune) ; `kind: "design"` pour un run de design, absent pour un pipeline |
+| `architecture.scope`, `architecture.bound` | `skraft design` | `root` (l'issue d'où le run est parti), `stories` (chacune avec son `bodySha256`), `excluded` (les stories laissées de côté parce que fermées) ; `artifacts`, les fichiers donnés aux agents sous `plans/` |
+| `architecture.research-published` | un run de design, avant de lancer l'architecte | `url` du commentaire qui garde la recherche sur l'issue, `hash` (SHA-256 de son corps) |
+| `architecture.excluded` | un run de design, sur `CONTINUE` à `architecture-blocked` | `key`, `step`, `visit`, `stories` (chacune `{ issue, reason }`, la raison de l'architecte) |
+| `architecture.pass-completed` | le nœud `architecture_pass` d'un run de design | `step`, `visit`, `stories` (les numéros que la passe a conçus), `next` (`NEXT` ou `COMPLETE`) |
 | `step.started` | le pipeline, avant un agent | `step`, `phase`, `agent`, `attempt`, `outputs`, `missing`, `assignment`, `host` ; `sentBy` quand l'étape est renvoyée |
 | `step.recorded` | le pipeline, après l'agent | `step`, `attempt`, `outcome`, `missing`, `failures`, `durationMs`, `cost`, `model`, `documents` ; sur les nœuds DISTILL et DELIVER, les scénarios et leurs oracles |
 | `question.asked`, `question.answered` | le pipeline, `skraft decide` | `key`, `kind`, `text`, `options` ; `answer`, `reason`, `by` (`host`, `decide`, `host-confirmed`, `cli-tty`) |

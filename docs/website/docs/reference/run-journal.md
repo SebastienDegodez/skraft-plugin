@@ -39,6 +39,7 @@ Some documents belong to the repository, not to the run. The phase writes them u
 | Document | Phase | Path |
 | --- | --- | --- |
 | context map, tactical design | DESIGN | `docs/architecture/context-map.md`, `docs/architecture/{bounded-context}.md` |
+| context map and glossary, tactical design, event model by slice, one brief per story | a [design run](./phases.md#design-run) | `docs/architecture/context-map.md`, `docs/architecture/contexts/{bounded-context}/tactical-design.md`, `docs/architecture/contexts/{bounded-context}/event-model/{slice}.md`, `docs/architecture/runs/{run}/{issue}-{title}.md` |
 | event model | DESIGN | `docs/domain/event-model/{bounded-context}.md` |
 | ADRs, decision index, supersession registry | DESIGN | `docs/adr/` |
 | Gherkin scenarios | DISTILL | the feature's folder of the component's unit-test place, beside their acceptance tests |
@@ -59,7 +60,11 @@ One JSON object per line. Every event carries `type`, `at` (ISO-8601 UTC) and `p
 
 | `type` | Written by | Main fields |
 | --- | --- | --- |
-| `run.started` | init | `slug`, `story`, `workflow`, `base` (`{ component, root, repository, ref, source, sha }` each) |
+| `run.started` | init, `skraft design` | `slug`, `story`, `workflow`, `base` (`{ component, root, repository, ref, source, sha }` each); `kind: "design"` on a design run, absent on a pipeline's |
+| `architecture.scope`, `architecture.bound` | `skraft design` | `root` (the issue the run started from), `stories` (each with its `bodySha256`), `excluded` (the stories left out because closed); `artifacts`, the files handed to the agents under `plans/` |
+| `architecture.research-published` | a design run, before the architect is dispatched | `url` of the comment that keeps the research on the issue, `hash` (SHA-256 of its body) |
+| `architecture.excluded` | a design run, on `CONTINUE` to `architecture-blocked` | `key`, `step`, `visit`, `stories` (each `{ issue, reason }`, the architect's reason) |
+| `architecture.pass-completed` | the `architecture_pass` node of a design run | `step`, `visit`, `stories` (the numbers the pass designed), `next` (`NEXT` or `COMPLETE`) |
 | `step.started` | the pipeline, before an agent | `step`, `phase`, `agent`, `attempt`, `outputs`, `missing`, `assignment`, `host`; `sentBy` when sent back |
 | `step.recorded` | the pipeline, after the agent | `step`, `attempt`, `outcome`, `missing`, `failures`, `durationMs`, `cost`, `model`, `documents`; on the DISTILL and DELIVER nodes the scenarios and their oracles |
 | `question.asked`, `question.answered` | the pipeline, `skraft decide` | `key`, `kind`, `text`, `options`; `answer`, `reason`, `by` (`host`, `decide`, `host-confirmed`, `cli-tty`) |

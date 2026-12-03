@@ -21,6 +21,7 @@ What each phase of the shipped workflow produces:
 | File | Role | Read from |
 | --- | --- | --- |
 | `pipeline.skraft.dot` | the pipeline of a run (`digraph skraft`) | the working copy's `.skraft/pipeline.skraft.dot` when it exists, else the plugin's `workflows/pipeline.skraft.dot` |
+| `design.skraft.dot` | the workflow of a [design run](./phases.md#design-run) (`digraph design`) | `.skraft/design.skraft.dot` when it exists, else the plugin's `workflows/design.skraft.dot`; `skraft workflow eject` does not copy it: copy the plugin's file there by hand |
 | `review.skraft.dot` | the review the `deliver_review` node calls and `skraft review --pr` runs (`digraph review`) | `.skraft/review.skraft.dot` when it exists, else the plugin's `workflows/review.skraft.dot` |
 | `<name>.skraft.dot` | any workflow a call node names (`workflow="<name>"`) | `.skraft/<name>.skraft.dot`, else the plugin's `workflows/<name>.skraft.dot`; found nowhere: workflow refused |
 
