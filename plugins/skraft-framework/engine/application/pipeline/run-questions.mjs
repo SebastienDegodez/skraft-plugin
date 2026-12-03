@@ -23,7 +23,8 @@ import { knownRecovery } from '../../domain/decisions/known-recoveries.mjs'
 import { completePass } from '../architecture/complete-pass.mjs'
 import { askBlockedStories, leaveOut } from '../architecture/blocked-stories.mjs'
 import { askConcurrentDesigns, publishBeside } from '../architecture/concurrent-designs.mjs'
-import { conflictText, offeringRefresh, refreshOffer } from '../../domain/architecture/refresh.mjs'
+import { CONFLICT_CAUSE, conflictText, offeringRefresh, refreshOffer } from '../../domain/architecture/refresh.mjs'
+import { refreshRun } from '../architecture/refresh-run.mjs'
 import { DESIGN, kindOf } from '../../domain/pipeline/run-kind.mjs'
 
 /**
@@ -49,8 +50,9 @@ import { DESIGN, kindOf } from '../../domain/pipeline/run-kind.mjs'
  * @typedef {{ answered: Answer } | { text: string, subjects: string[] } | { environment: string }} Plan
  *   answered: the question needs no human (nothing to ratify);
  *   environment: the machine cannot tell what to ask.
- * @typedef {{ failures: string[] } | { environment: string, incident?: import('../../domain/pipeline/incidents.mjs').Incident, incidents?: import('../../domain/pipeline/incidents.mjs').FailureIncident[] } | { stop: string, code?: string }} Act
- *   failures: what goes on to the node an answer leads to; stop: why the answer ends the run, code: the code it ends with when the answer is no STOP.
+ * @typedef {{ failures: string[] } | { environment: string, incident?: import('../../domain/pipeline/incidents.mjs').Incident, incidents?: import('../../domain/pipeline/incidents.mjs').FailureIncident[] } | { stop: string, code?: string } | { refresh: true }} Act
+ *   failures: what goes on to the node an answer leads to; stop: why the answer ends the run, code: the code it ends with when the answer is no STOP;
+ *   refresh: the answer has a design run take its base branch again.
  * @typedef {{ plan: (context: Context) => Promise<Plan>, act: (context: Context, asked: AskedQuestion, run: RunState) => Promise<Act> }} Questionnaire
  */
 
@@ -236,6 +238,7 @@ export const waiting = ({ slug }, asked, phase) => ({
 const settleAsk = async (context, run, next, asked) => {
   const done = await QUESTIONNAIRES[/** @type {NodeQuestion} */ (next.node.question)].act(context, asked, run)
   if ('environment' in done) return escalate(context, next, done.environment, done.incident, done.incidents)
+  if ('refresh' in done) return refreshOr(context, run, asked, next.phase, () => escalate(context, next, CONFLICT_CAUSE))
   const answered = { answer: /** @type {string} */ (asked.answer), reason: asked.reason, outcome: /** @type {const} */ ('answered') }
   return recordAsk(context, run, next, 'stop' in done ? { ...answered, failures: [], stop: done.stop, code: done.code } : { ...answered, failures: done.failures })
 }
@@ -399,6 +402,19 @@ const askAgentBlock = (context, about, text) => {
  * @returns {Promise<AskedQuestion>}
  */
 export const askRefreshConflict = (context, { step, visit }) => journalQuestion(context, offeringRefresh(questionOf(BLOCKED, nextKey(context.journal, step), conflictText(step))), { step, visit, subjects: [] })
+
+/**
+ * A design run answered REFRESH takes its base branch again, then goes on from its first step. A
+ * base branch it could not take ends this call with nothing journaled, the answer left to the next.
+ * @param {Context} context @param {RunState} run @param {AskedQuestion} asked the question answered REFRESH
+ * @param {string | null} phase @param {() => Promise<RunOutcome | null>} conflicted what a merge Git undid on a conflict leads to
+ * @returns {Promise<RunOutcome | null>}
+ */
+export const refreshOr = async (context, run, asked, phase, conflicted) => {
+  const refreshed = await refreshRun(context, run, asked)
+  if (refreshed.ok) return null
+  return refreshed.conflict ? conflicted() : { status: 'blocked', slug: context.slug, phase, code: refreshed.code, reason: refreshed.reason }
+}
 
 /**
  * A question on a run that stopped ends with where its report is: the commits and their

@@ -20,7 +20,7 @@ const NO_OWNER = 'No one decided who owns a refund:\nthe shop, or <b>@acme/payme
 const QUESTION = [
   'The solution architect cannot design these stories of the pass before a person decides:',
   '- #102: No one decided who owns a refund: the shop, or `@acme/payments`.',
-  'CONTINUE designs the other stories without them, to be refined and designed by a later run; STOP ends this run.',
+  'CONTINUE designs the other stories without them, to be refined and designed by a later run; STOP ends this run. REFRESH takes the base branch as origin has it now, reads the components again and designs again from its first step, in this run.',
 ].join('\n')
 
 const asked = (host) => host.events().filter(({ type, kind }) => type === 'question.asked' && kind === 'architecture-blocked')
@@ -42,8 +42,8 @@ test('a story the architect cannot design is put to a person before any review: 
   assert.deepEqual(designAttempts(host), [[1, 'done', null, []]])
   assert.deepEqual(reviews(host), [])
   const [question] = asked(host)
-  assert.deepEqual([question.text, question.options, question.step, question.visit], [QUESTION, ['CONTINUE', 'STOP'], 'blocked_stories', 1])
-  assert.deepEqual([waiting.status, waiting.code, waiting.reason], ['waiting', 'architecture-blocked', `${QUESTION} Answer with skraft decide ${question.key} CONTINUE|STOP.`])
+  assert.deepEqual([question.text, question.options, question.step, question.visit], [QUESTION, ['CONTINUE', 'REFRESH', 'STOP'], 'blocked_stories', 1])
+  assert.deepEqual([waiting.status, waiting.code, waiting.reason], ['waiting', 'architecture-blocked', `${QUESTION} Answer with skraft decide ${question.key} CONTINUE|REFRESH|STOP.`])
   assert.deepEqual(excluded(host), [])
 
   assert.equal((await design.decide({ key: question.key, answer: 'CONTINUE' })).ok, true)

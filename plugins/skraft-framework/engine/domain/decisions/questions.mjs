@@ -1,6 +1,7 @@
 import { CONFIG_FILE } from '../config/skraft-config.mjs'
 import { inert } from '../reporting/markdown-safety.mjs'
 import { causeLines } from '../pipeline/incidents.mjs'
+import { REFRESH } from '../architecture/refresh.mjs'
 
 /**
  * The questions a run asks a human, and how an answer to one is read. A question node of the
@@ -51,7 +52,7 @@ const QUESTIONS = Object.freeze({
   'adr-ratification': Object.freeze({ options: Object.freeze(['RATIFIED', 'REJECTED']), refusals: Object.freeze(['REJECTED']), header: 'ADR', instruction: false }),
   'scenario-review': Object.freeze({ options: Object.freeze(['APPROVED', 'REVISE']), refusals: Object.freeze(['REVISE']), header: 'Scenarios', instruction: false }),
   'architecture-pass': Object.freeze({ options: Object.freeze(['NEXT', 'COMPLETE']), refusals: Object.freeze([]), header: 'Passes', instruction: false }),
-  'architecture-blocked': Object.freeze({ options: Object.freeze(['CONTINUE', STOP]), refusals: Object.freeze([]), header: 'Stories', instruction: false }),
+  'architecture-blocked': Object.freeze({ options: Object.freeze(['CONTINUE', REFRESH, STOP]), refusals: Object.freeze([]), header: 'Stories', instruction: false }),
   'architecture-concurrent': Object.freeze({ options: Object.freeze(['CONTINUE', STOP]), refusals: Object.freeze([]), header: 'Concurrent', instruction: false }),
   environment: Object.freeze({ options: Object.freeze(['RETRY', 'ABORT']), refusals: Object.freeze([]), header: 'Environment', instruction: false }),
   unforeseen: Object.freeze({ options: Object.freeze(['RETRY', 'RETRY_WITH_NOTE', 'STOP']), refusals: Object.freeze([]), header: 'Incident', instruction: false }),
@@ -76,11 +77,14 @@ export const mayAnswerQuestion = (kind, by) => by !== 'host-llm' || kind === 'un
 /** Whether a human may answer that question with words of their own. @param {QuestionKind} kind */
 export const takesInstruction = (kind) => QUESTIONS[kind].instruction
 
+/** The answers no edge of the workflow carries: STOP ends the run, REFRESH starts its design over. */
+const WITHOUT_EDGE = Object.freeze([STOP, REFRESH])
+
 /**
- * The answers an ask node leads somewhere by an edge: STOP ends the run instead.
+ * The answers an ask node leads somewhere by an edge.
  * @param {NodeQuestion} kind
  */
-export const edgeAnswers = (kind) => QUESTIONS[kind].options.filter((option) => option !== STOP)
+export const edgeAnswers = (kind) => QUESTIONS[kind].options.filter((option) => !WITHOUT_EDGE.includes(option))
 
 /**
  * The edge an answer leaves an ask node by: an instruction goes on as the option that lets the

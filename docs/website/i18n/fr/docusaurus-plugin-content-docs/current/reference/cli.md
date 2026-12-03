@@ -187,9 +187,9 @@ précédent a laissé sur l'issue) et `components.json`.
 et qui cite l'issue par `Refs #<number>`). Avant l'écriture de la pull request, le moteur
 compare le run aux autres branches `design/*` d'`origin` : une branche qui modifie un bounded
 context que le run modifie pose la question
-[`architecture-concurrent`](./phases.md#human-questions). Un run de design qu'un agent bloque
-reprend la branche de base quand on répond [`REFRESH`](./phases.md#refresh) à sa question
-`blocked`.
+[`architecture-concurrent`](./phases.md#human-questions). Un run de design qu'un agent bloque,
+ou dont l'architecte liste des stories qu'il ne peut pas concevoir, reprend la branche de base
+quand on répond [`REFRESH`](./phases.md#refresh) à sa question.
 
 ## `skraft status [--json]`
 

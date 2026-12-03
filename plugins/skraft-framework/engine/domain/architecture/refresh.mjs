@@ -24,6 +24,9 @@ export const offeringRefresh = (question) => ({ ...question, options: [REFRESH, 
 export const conflictText = (step) => "REFRESH could not take the base branch into this run's branch: Git stopped on a conflict and undid the merge. "
   + `Merge the base branch into the run's branch yourself, then answer REFRESH again. An instruction runs ${step} again on a new pass; STOP ends the run.`
 
+/** Why the step of a question answered REFRESH cannot go on once Git could not merge the base branch. */
+export const CONFLICT_CAUSE = "REFRESH could not take the base branch into this run's branch: Git stopped on a conflict and undid the merge; merge the base branch into the run's branch yourself"
+
 /** The subject of the commit that merges the base branch into the run's branch. @param {string} slug */
 export const takeSubject = (slug) => `chore(${slug}): take the base branch as it is now`
 

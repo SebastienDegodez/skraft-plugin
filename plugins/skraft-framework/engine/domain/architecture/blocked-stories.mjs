@@ -1,4 +1,5 @@
 import { inert, oneLine } from '../reporting/markdown-safety.mjs'
+import { refreshOffer } from './refresh.mjs'
 
 /**
  * The stories of a pass its architect cannot design before a person decides something: it lists
@@ -48,8 +49,8 @@ export const blockedStories = (text, issues) => {
 }
 
 /** The question the stories put to a person, each with the architect's reason on one line. @param {BlockedStory[]} stories */
-export const blockedText = (stories) => [
+export const blockedText = (stories) => refreshOffer([
   'The solution architect cannot design these stories of the pass before a person decides:',
   ...stories.map(({ issue, reason }) => `- #${issue}: ${inert(oneLine(reason))}`),
   `${CONTINUE} designs the other stories without them, to be refined and designed by a later run; STOP ends this run.`,
-].join('\n')
+].join('\n'))
