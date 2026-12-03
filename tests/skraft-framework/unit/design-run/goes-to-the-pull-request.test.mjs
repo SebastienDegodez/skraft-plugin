@@ -42,6 +42,14 @@ test('research and a reviewed story design publish one research comment and one 
   design.deps.sourceControl.changedFiles = async () => null
   assert.equal((await createPublish(design.deps).publish()).ok, true)
   assert.equal(section(host.codeHost.pullRequests[0].body, 'Decisions applied'), 'None recorded: no ADR was ratified in this run.')
+  // skraft publish reads the workflow of the design run: the pipeline the working copy ejected is not it.
+  await design.deps.workspace.write('.skraft/pipeline.skraft.dot', 'digraph mine {}')
+  assert.equal((await createPublish(design.deps).publish()).ok, true)
+  await design.deps.workspace.write('.skraft/design.skraft.dot', 'digraph mine {}')
+  assert.deepEqual(await createPublish(design.deps).publish(), {
+    ok: false, slug: 'issue-42', code: 'workflow-invalid',
+    reason: '.skraft/design.skraft.dot is invalid: the workflow needs exactly one start node (shape=Mdiamond), has 0; the workflow needs at least one exit node (shape=Msquare)',
+  })
 })
 
 /** The title of the pull request of story 42's design, its pr-writer's summary given. @param {string} summary */
