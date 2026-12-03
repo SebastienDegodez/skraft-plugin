@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { BUILT_IN_DESIGN } from '../support/in-memory-host.mjs'
 import { agent } from '../support/pipeline-host.mjs'
-import { ACCEPTED_ADR, ADR_TEXT, bound, BRIEF, briefText, CONTEXT, contextOf, LIGHT_PLAN, delivered, deliveryHost, dispatched, headerOf, InMemoryArchitectureForge, InMemoryArchitectureRepository, ISSUE_FILE, MAP, merged, MERGED_MAP, pinnedHeader, readFirst, settled, snapshots, STORY, story } from './support.mjs'
+import { ACCEPTED_ADR, ADR_TEXT, ARCHITECTURE_LINES, bound, BRIEF, briefText, CONTEXT, contextOf, LIGHT_PLAN, delivered, deliveryHost, dispatched, headerOf, InMemoryArchitectureForge, InMemoryArchitectureRepository, ISSUE_FILE, MAP, merged, MERGED_MAP, pinnedHeader, readFirst, settled, snapshots, STORY, story } from './support.mjs'
 
 const BOUND = 'The engine bound the architecture brief merged for this story.'
 const NONE = 'No architecture brief is merged for this story.'
@@ -22,6 +22,8 @@ test('a story whose brief is merged on the base branch is delivered on it: its a
   }, null, 2)}\n`)
   assert.deepEqual(dispatched(host), ['acceptance-designer'])
   assert.deepEqual(readFirst(host.agentRunner.dispatches[0].prompt), [ISSUE_FILE, ...snapshots()])
+  // The agent is told where the context is, and how to read each mode of it, before what it reads first.
+  assert.ok(host.agentRunner.dispatches[0].prompt.includes(['- Attempt: 1 of 3', ...ARCHITECTURE_LINES, '- Read first:'].join('\n')), host.agentRunner.dispatches[0].prompt)
 
   // The run goes on from what it bound: the base branch is read once.
   repository.merged = merged({ [MAP]: '# Context map\n\nMerged since.\n' })
