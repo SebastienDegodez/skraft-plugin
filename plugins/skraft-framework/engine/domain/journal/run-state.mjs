@@ -297,12 +297,16 @@ const passCompleted = (run, event) => {
 /**
  * A design run that took its base branch again designs again from its first step: no node is the
  * last one, no phase is closed, no edge is taken and no question waits; each node keeps the passes
- * it made, so that the next one is a new pass.
+ * it made, so that the next one is a new pass, and the step of the question answered REFRESH is
+ * open no more.
  * @param {RunState} run @param {RunEvent} event
  */
 const refreshed = (run, event) => {
-  Object.assign(run, untraversed(), { nodes: run.nodes, base: event.base, question: null })
+  Object.assign(run, untraversed(), { nodes: ended(run.nodes), base: event.base, question: null })
 }
+
+/** The nodes with no step left open. @param {RunState['nodes']} nodes @returns {RunState['nodes']} */
+const ended = (nodes) => Object.fromEntries(Object.entries(nodes).map(([id, node]) => [id, { ...node, open: null }]))
 
 /** @type {Readonly<Record<string, (run: RunState, event: RunEvent) => void>>} */
 const ON_EVENT = Object.freeze({

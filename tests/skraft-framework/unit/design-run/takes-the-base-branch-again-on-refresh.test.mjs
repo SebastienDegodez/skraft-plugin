@@ -16,6 +16,9 @@ const NEIGHBOUR = Object.freeze({ ...WEB, name: 'mobile', root: '../mobile' })
 const EARLIER = 'docs/domain/event-model/payment.md'
 const REFRESH_SENTENCE = ' REFRESH takes the base branch as origin has it now, reads the components again and designs again from its first step, in this run.'
 const CONFLICT = "REFRESH could not take the base branch into this run's branch: Git stopped on a conflict and undid the merge. Merge the base branch into the run's branch yourself, then answer REFRESH again. An instruction runs design again on a new pass; STOP ends the run."
+/** What the environment question says of a merge Git could not finish. */
+const CONFLICT_CAUSE = "REFRESH could not take the base branch into this run's branch: Git stopped on a conflict and undid the merge; merge the base branch into the run's branch yourself"
+const UNDECIDED = 'No component of the base branch takes the payment yet.'
 const NOT_FETCHED = { code: 'architecture-repository-unavailable', reason: 'The base branch could not be fetched from origin.' }
 
 /** skraft-config.json as the base branch a run takes brings it. @param {any} host @param {(config: any) => object} change */
@@ -133,4 +136,44 @@ test('a base branch origin does not give, or a configuration it brings that cann
   assert.deepEqual(eventsOf(design.host, 'run.refreshed').map(({ key }) => key), ['design-1'])
   assert.deepEqual([outcome.status, outcome.phase, outcome.code], ['blocked', 'RESEARCH', 'agent-unavailable'])
   assert.equal((await design.plan('plans/components.json')).length, 1)
+})
+
+test('the stories an architect cannot design wait for the base branch too: REFRESH ends the step of their question, takes the base branch and designs again; a conflict is the machine\'s to fix before RETRY', async () => {
+  const design = await designed([architect({ blocked: { 42: UNDECIDED } })], { ...PUBLISHING, repository: new InMemoryArchitectureRepository({ takes: 'conflict' }) })
+  const { host } = design
+  const [question] = eventsOf(host, 'question.asked')
+  await design.decide({ answer: 'REFRESH' })
+
+  const conflicted = await design.run()
+  const machine = eventsOf(host, 'question.asked').at(-1)
+  design.repository.takes = NOT_FETCHED
+  await design.decide({ key: machine.key, answer: 'RETRY' })
+  const before = host.events().length
+  const unfetched = await design.run()
+  const journaled = host.events().length
+  design.repository.takes = null
+  design.repository.brings = async () => { await host.workspace.write(EARLIER, '# Payment\n'); return host.git.commit('docs: lay the payment events out', [EARLIER]) }
+  // What the run shows of the question's step while the new pass researches.
+  const shown = []
+  const linesOf = async (file) => (await host.tracking.read(SLUG, file)).split('\n').filter((line) => /^(- \[.\] blocked_stories —|\| (design|blocked_stories) \| DESIGN)/.test(line))
+  const researcher = async () => { shown.push(...await linesOf('WORKFLOW.md'), ...await linesOf('run-report.md')); return agent()(host)() }
+  host.agentRunner.behaviours.push(researcher, architect()(host))
+  const outcome = await design.run()
+
+  assert.deepEqual([question.key, question.kind, question.step, question.visit, question.options], ['blocked_stories-1', 'architecture-blocked', 'blocked_stories', 1, ['CONTINUE', 'REFRESH', 'STOP']])
+  assert.ok(question.text.endsWith(`STOP ends this run.${REFRESH_SENTENCE}`), question.text)
+  assert.deepEqual([conflicted.status, conflicted.phase, conflicted.code], ['waiting', 'DESIGN', 'environment'])
+  assert.deepEqual([machine.key, machine.kind, machine.step, machine.visit, machine.text.split('\n')[0]], ['blocked_stories-2', 'environment', 'blocked_stories', 1, `blocked_stories cannot run on this machine: ${CONFLICT_CAUSE}.`])
+  assert.deepEqual(unfetched, { status: 'blocked', slug: SLUG, phase: 'DESIGN', ...NOT_FETCHED })
+  assert.equal(journaled, before)
+  assert.equal(outcome.status, 'done', outcome.reason)
+  // The run starts over in one journal line, which ends the step of the question too: the architect of the new pass lists no story, and no one is asked again.
+  const story = host.events().filter(({ type, step }) => type === 'run.refreshed' || (type === 'step.recorded' && step === 'blocked_stories'))
+  assert.deepEqual(story.map(({ type, key, visit, outcome: ended, answer, next }) => (type === 'run.refreshed' ? [type, key] : [visit, ended, answer, next])), [['run.refreshed', 'blocked_stories-1'], [2, 'skipped', 'CONTINUE', 'design_review']])
+  assert.equal(eventsOf(host, 'question.asked').length, 2)
+  assert.deepEqual(shown, ['- [ ] blocked_stories — architecture-blocked', '| design | DESIGN | 1 | 1 | 0 | 0 s | - | done |', '| blocked_stories | DESIGN | 1 | 1 | 0 | 0 s | - | refreshed |'])
+  assert.deepEqual(eventsOf(host, 'architecture.excluded'), [])
+  assert.deepEqual(designAttempts(host), [[1, 'done', null, []], [1, 'done', null, []]])
+  assert.deepEqual(labels(host).slice(2, 4), [`skraft ${SLUG} · research · pass 2 · attempt 1`, `skraft ${SLUG} · design · pass 2 · attempt 1`])
+  assert.equal(design.repository.taken.length, 3)
 })

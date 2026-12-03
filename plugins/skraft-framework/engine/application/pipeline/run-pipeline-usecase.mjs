@@ -25,7 +25,6 @@ import { loadWorkflow } from '../workflow/load-workflow.mjs'
 import { following } from '../workflow/run-workflow.mjs'
 import { kindOf } from '../../domain/pipeline/run-kind.mjs'
 import { designCheckpoint } from '../architecture/checkpoint.mjs'
-import { refreshRun } from '../architecture/refresh-run.mjs'
 import { REFRESH } from '../../domain/architecture/refresh.mjs'
 import { designPass, PASS_FILE } from '../../domain/architecture/passes.mjs'
 import { BLOCKED_FILE } from '../../domain/architecture/blocked-stories.mjs'
@@ -36,7 +35,7 @@ import { JournalConflict } from '../journal/run-journal.mjs'
 import { runReview } from '../review/review-runs.mjs'
 import { boundInputs } from './review-inputs.mjs'
 import { leave } from './run-routes.mjs'
-import { answerOrWait, askRefreshConflict, askStep, blockQuestion, escalate, refusalLines, settleEnvironment, settleUnforeseen } from './run-questions.mjs'
+import { answerOrWait, askRefreshConflict, askStep, blockQuestion, escalate, refreshOr, refusalLines, settleEnvironment, settleUnforeseen } from './run-questions.mjs'
 import { confirmConfiguration } from './configuration-question.mjs'
 import { cannotStart } from './initialised.mjs'
 import { publishStep } from './publish-step.mjs'
@@ -282,17 +281,11 @@ const block = async (context, run, next) => {
 }
 
 /**
- * A design run answered REFRESH goes on once it took its base branch again; a conflict asks the
- * person again, and a base branch it could not take ends this call, the answer left to the next.
+ * A blocked design run answered REFRESH takes its base branch again; a conflict asks the person again.
  * @param {Context} context @param {RunState} run @param {import('../../domain/journal/run-state.mjs').AskedQuestion} asked @param {string | null} phase
  * @returns {Promise<RunOutcome | null>}
  */
-const refresh = async (context, run, asked, phase) => {
-  const refreshed = await refreshRun(context, run, asked)
-  if (refreshed.ok) return null
-  if (refreshed.conflict) return answerOrWait(context, await askRefreshConflict(context, asked), phase)
-  return { status: 'blocked', slug: context.slug, phase, code: refreshed.code, reason: refreshed.reason }
-}
+const refresh = (context, run, asked, phase) => refreshOr(context, run, asked, phase, async () => answerOrWait(context, await askRefreshConflict(context, asked), phase))
 
 /** @param {Context} context @param {RunState} run @param {BlockedStep} next @returns {Promise<RunOutcome>} */
 const finishBlocked = async (context, run, next) => {
