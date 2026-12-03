@@ -193,7 +193,9 @@ quand on répond [`REFRESH`](./phases.md#refresh) à sa question.
 
 ## `skraft status [--json]`
 
-**Effet.** Lit le pipeline actif et son journal, sans rien écrire.
+**Effet.** Lit le pipeline actif et son journal, sans rien écrire. Les phases et le graphe
+montrés sont ceux du workflow que le run suit : ceux d'un run de design sont ceux du workflow de
+design.
 
 **Sortie texte** — dans cet ordre, chaque ligne seulement si elle s'applique :
 
@@ -361,7 +363,9 @@ d'écriture, les traces que son rôle tient, la prose qu'elle écrit, les scéna
 nomme, le cycle de vie des décisions qu'elle a touchées — et rend chaque anomalie avec le contrôle
 qui l'a trouvée, l'artefact et la règle qu'elle enfreint. Il ne lit aucun fichier de résultat ni
 aucun commit, qu'un agent écrit en dernier : `invalid-result`, `commit-convention` et `tdd`
-restent pour la remise. Une étape sans tentative ouverte, ou dont le nœud n'est pas celui d'un
+restent pour la remise. Dans un run de design, l'étape est cherchée sur le workflow de design, et
+les traces de l'architecte comprennent ce que sa passe doit à chaque story
+([Le run de design](./phases.md#design-run)). Une étape sans tentative ouverte, ou dont le nœud n'est pas celui d'un
 agent, est refusée. Il ne lance aucun agent, ne change rien de ce que l'agent a écrit et n'approuve
 rien : le moteur relance ces contrôles à la remise, et la revue a toujours lieu. Il écrit ce que
 les contrôles ont lu à côté de la trace de l'étape, dans
@@ -445,7 +449,8 @@ pour `tampered`.
 
 ## `skraft publish`
 
-**Effet.** Ouvre ou met à jour la pull request du run **terminé** du pipeline actif, comme son
+**Effet.** Ouvre ou met à jour la pull request du run **terminé** du pipeline actif, sur le
+workflow que ce run suit (celui d'un run de design est le workflow de design), comme son
 nœud `publish` l'aurait fait, une fois réparé ce qui l'en a empêché (pas de remote, `gh`
 absent, pas de consentement…). Tapée par le développeur, la commande vaut consentement pour
 cette publication, quoi que dise `publish.pullRequest` dans `skraft-config.json` ; le réglage

@@ -27,7 +27,8 @@ détail de chaque gate citée : [Gates](./gates.md).
 
 DISCOVER et DISCUSS ne passent pas par le moteur : aucun journal, aucune exécution de gate.
 Les phases RESEARCH à PUBLISH sont celles de `workflows/pipeline.skraft.dot` ; un workflow
-éjecté peut en ajouter. À toute phase du moteur, un humain peut recevoir les questions
+éjecté peut en ajouter. Un run de design suit `workflows/design.skraft.dot` à la place
+([Le run de design](#design-run)). À toute phase du moteur, un humain peut recevoir les questions
 `environment` et `blocked` ([ci-dessous](#human-questions)).
 
 Tous les chemins relatifs sont sous le dossier de suivi
@@ -265,6 +266,52 @@ termine avec `scenarios`. Pourquoi le walking skeleton parcourt S1 :
 | Contrôle du moteur | ligne de résumé d'au plus 72 caractères, aucune section vide |
 | Publication | avec `publish.pullRequest` accepté : pull request en brouillon (sauf `publish.draft: false`), décrite depuis le journal ; sans consentement, remote ou `gh` : `pull-request.md` reste, et `skraft publish` l'ouvre plus tard |
 | Fin | `run.finished` `completed`, raison `PUBLISH closed` |
+
+## Le run de design <!-- #design-run -->
+
+Un run de design ([`skraft design`](./cli.md), l'outil `skraft_design`) conçoit l'architecture
+d'une story, ou des stories ouvertes d'un epic, et ne publie que des documents. Son journal
+s'ouvre avec le genre `design`, et il suit `workflows/design.skraft.dot`
+(`.skraft/design.skraft.dot` quand la copie de travail en porte un) à la place du pipeline : les
+phases RESEARCH, DESIGN et PUBLISH, avec les agents, les lentilles et les contrôles décrits plus
+haut, et ce que cette section ajoute.
+
+| Nœud | Type | Rôle |
+| --- | --- | --- |
+| `research` | agent `solution-researcher` | la recherche. Avant de lancer l'architecte, avec `publish.pullRequest` accepté, le moteur la garde dans un commentaire de l'issue d'où le run est parti, dont la première ligne est `<!-- skraft:research:v1 -->`, et réécrit ce commentaire quand la recherche a changé ; le prochain run de design de cette issue la reçoit dans `plans/prior-research.md`. Un commentaire que la forge refuse termine l'appel en `blocked` (`research-publication-failed`) |
+| `design` | agent `solution-architect` | les stories de la passe : les documents partagés, les ADR, un brief par story |
+| `blocked_stories` | question `architecture-blocked` | les stories que l'architecte liste dans `details/blocked-stories.json` ; le moteur répond lui-même `CONTINUE` quand la liste est vide |
+| `design_review` | revue | lentilles `consistency`, `architecture-compliance`, `fitness` |
+| `adr` | question `adr-ratification` | ratification des ADR `Proposed` |
+| `architecture_pass` | question `architecture-pass`, à laquelle le moteur répond lui-même | fait le compte des stories de la passe (`architecture.pass-completed`) et donne les suivantes à l'architecte : `NEXT` tant qu'il reste des stories, sinon `COMPLETE` |
+| `concurrent_designs` | question `architecture-concurrent` | les autres branches `design/*` d'`origin` qui modifient un bounded context que le run modifie |
+| `pr_writer`, `publish` | comme dans [PUBLISH](#publish) | la pull request, titrée `docs: …`, qui commence par `Refs #<issue>` et jamais par `Closes` |
+
+| | |
+| --- | --- |
+| Périmètre | `plans/architecture-scope.json` : l'issue d'où le run est parti, ses stories (chacune telle que la forge l'a donnée : numéro, titre, corps, état, labels, `forge`, `repository` ; et `bodySha256`, le SHA-256 du corps où `\r\n` se lit `\n`) et les stories laissées de côté parce que fermées |
+| Passe | `plans/architecture-pass.json` : les stories que l'architecte conçoit maintenant, vingt au plus. Une passe est conçue, revue et ratifiée avant que la suivante commence |
+| Disposition | `docs/architecture/context-map.md` (la carte et son tableau `## Glossary`) ; `docs/architecture/contexts/<contexte>/tactical-design.md` ; `docs/architecture/contexts/<contexte>/event-model/<tranche>.md` ; noms en kebab-case. Un document que le dépôt portait à la base du run garde son chemin |
+| Brief | un par story, `docs/architecture/runs/<run>/<issue>-<titre en kebab-case>.md` : la ligne `<!-- skraft-architecture-brief:v1`, un en-tête JSON, une ligne `-->`, puis le design de la story |
+| En-tête du brief | `version` (`1`) ; `issue`, `forge`, `repository`, `bodySha256`, copiés de l'entrée de la story dans le fichier de passe ; `components`, au moins un, chacun une fois ; `criteria`, au moins un, chacun `{ id, components, adrs }` avec un `id` unique et seulement des composants et des ADR que l'en-tête liste ; `adrs`, des fichiers `docs/adr/adr-<numéro>-*.md` ; `documents`, des fichiers Markdown de `docs/architecture/`, `docs/adr/` ou `docs/domain/event-model/` |
+| Stories bloquées | `details/blocked-stories.json` : un tableau JSON de `{ "issue": <numéro>, "reason": "<ce qu'une personne doit décider>" }`, `[]` quand l'architecte conçoit toutes les stories de la passe. Une story listée n'a pas de brief |
+| Contrôles du moteur | en plus de ceux de [DESIGN](#design), après chaque tentative de l'architecte : la liste des stories bloquées se lit et ne nomme que des stories de la passe ; chaque autre story de la passe a exactement un brief ; son en-tête se lit et porte l'identité que le run a lue ; chaque document qu'il cite est dans la copie de travail, chaque ADR qu'il cite est `Accepted` ou `Proposed` ; un document d'architecture que le run a créé est dans la disposition ; un document partagé que le run a modifié ne nomme ni story, ni issue, ni critère d'acceptation ; la carte des contextes, quand le run l'a modifiée, porte son tableau `## Glossary` |
+| Pull request | sous « Décisions appliquées » : les stories que le run a laissées de côté, chacune avec sa raison, et chaque document partagé de plus de 15 Ko, à découper |
+
+| Arête | Label | `max_visits` |
+| --- | --- | --- |
+| `blocked_stories -> design_review_lenses` | `CONTINUE` | — |
+| `design_review -> design` | `NEEDS_REWORK` | 2 |
+| `design_review -> adr` | `APPROVED` | — |
+| `adr -> architecture_pass` | `RATIFIED` | — |
+| `adr -> design` | `REJECTED` (raison obligatoire, renvoyée à l'architecte) | 1 |
+| `architecture_pass -> design` | `NEXT` | 50 |
+| `architecture_pass -> concurrent_designs` | `COMPLETE` | — |
+| `concurrent_designs -> pr_writer` | `CONTINUE` | — |
+
+Le brief du moteur à chaque agent ajoute ces règles aux instructions propres de l'agent, qui sont
+aussi celles d'un run de pipeline. Comment en démarrer un et lui répondre :
+[Concevoir l'architecture avant la livraison](../how-to/design-the-architecture.md).
 
 ## Questions à un humain <!-- #human-questions -->
 

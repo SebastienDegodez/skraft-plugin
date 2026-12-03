@@ -26,7 +26,8 @@ The detail of each gate cited: [Gates](./gates.md).
 | PUBLISH | `skraft` | the engine | `pr-writer` | pull request prose | — |
 
 DISCOVER and DISCUSS do not go through the engine: no journal, no gate run. RESEARCH to
-PUBLISH are the phases of `workflows/pipeline.skraft.dot`; an ejected workflow may add more. In
+PUBLISH are the phases of `workflows/pipeline.skraft.dot`; an ejected workflow may add more. A
+design run follows `workflows/design.skraft.dot` instead ([The design run](#design-run)). In
 any engine phase, a human may get the `environment` and `blocked` questions
 ([below](#human-questions)).
 
@@ -265,6 +266,52 @@ with `scenarios`. Why the walking skeleton walks S1: [Walking Skeleton](../expla
 | Engine check | a summary line of at most 72 characters, no empty section |
 | Publication | with `publish.pullRequest` accepted: a draft pull request (unless `publish.draft: false`), described from the journal; without consent, a remote or `gh`: `pull-request.md` stays, and `skraft publish` opens it later |
 | End | `run.finished` `completed`, reason `PUBLISH closed` |
+
+## The design run <!-- #design-run -->
+
+A design run ([`skraft design`](./cli.md), the `skraft_design` tool) designs the architecture of
+one story, or of the open stories of an epic, and publishes documents only. Its journal opens
+with the kind `design`, and it follows `workflows/design.skraft.dot`
+(`.skraft/design.skraft.dot` when the working copy holds one) instead of the pipeline: the phases
+RESEARCH, DESIGN and PUBLISH, with the agents, the lenses and the checks described above, and
+what this section adds.
+
+| Node | Kind | Role |
+| --- | --- | --- |
+| `research` | agent `solution-researcher` | the research. Before the architect is dispatched, with `publish.pullRequest` accepted, the engine keeps it in one comment of the issue the run started from, whose first line is `<!-- skraft:research:v1 -->`, and rewrites that comment when the research changed; the next design run of that issue is handed it as `plans/prior-research.md`. A comment the forge refuses ends the call `blocked` (`research-publication-failed`) |
+| `design` | agent `solution-architect` | the stories of the pass: the shared documents, the ADRs, one brief per story |
+| `blocked_stories` | question `architecture-blocked` | the stories the architect lists in `details/blocked-stories.json`; the engine answers `CONTINUE` itself when the list is empty |
+| `design_review` | review | lenses `consistency`, `architecture-compliance`, `fitness` |
+| `adr` | question `adr-ratification` | ratification of the `Proposed` ADRs |
+| `architecture_pass` | question `architecture-pass`, which the engine answers itself | accounts for the stories of the pass (`architecture.pass-completed`) and hands the architect the next ones: `NEXT` while stories are left, else `COMPLETE` |
+| `concurrent_designs` | question `architecture-concurrent` | the other `design/*` branches of `origin` that change a bounded context the run changes |
+| `pr_writer`, `publish` | as in [PUBLISH](#publish) | the pull request, titled `docs: …`, starting with `Refs #<issue>` and never `Closes` |
+
+| | |
+| --- | --- |
+| Scope | `plans/architecture-scope.json`: the issue the run started from, its stories (each as the forge gave it: number, title, body, state, labels, `forge`, `repository`; and `bodySha256`, the SHA-256 of the body with `\r\n` read as `\n`) and the stories left out because they were closed |
+| Pass | `plans/architecture-pass.json`: the stories the architect designs now, twenty at most. A pass is designed, reviewed and ratified before the next starts |
+| Layout | `docs/architecture/context-map.md` (the map and its `## Glossary` table); `docs/architecture/contexts/<context>/tactical-design.md`; `docs/architecture/contexts/<context>/event-model/<slice>.md`; names in kebab-case. A document the repository held at the run's base keeps its path |
+| Brief | one per story, `docs/architecture/runs/<run>/<issue>-<title in kebab-case>.md`: the line `<!-- skraft-architecture-brief:v1`, a JSON header, a line `-->`, then the story's design |
+| Brief header | `version` (`1`); `issue`, `forge`, `repository`, `bodySha256`, copied from the story's entry in the pass file; `components`, at least one, each once; `criteria`, at least one, each `{ id, components, adrs }` with a unique `id` and only components and ADRs the header lists; `adrs`, files `docs/adr/adr-<number>-*.md`; `documents`, Markdown files of `docs/architecture/`, `docs/adr/` or `docs/domain/event-model/` |
+| Blocked stories | `details/blocked-stories.json`: one JSON array of `{ "issue": <number>, "reason": "<what a person must decide>" }`, `[]` when the architect designs every story of the pass. A listed story gets no brief |
+| Engine checks | on top of [DESIGN](#design)'s, after each attempt of the architect: the blocked list reads and names stories of the pass only; each other story of the pass has exactly one brief; its header reads and bears the identity the run read; each document it cites is in the working copy, each ADR it cites is `Accepted` or `Proposed`; an architecture document the run created sits in the layout; a shared document the run changed names no story, issue nor acceptance criterion; the context map, when the run changed it, holds its `## Glossary` table |
+| Pull request | under "Decisions applied": the stories the run left out, each with its reason, and each shared document past 15 KB, to split |
+
+| Edge | Label | `max_visits` |
+| --- | --- | --- |
+| `blocked_stories -> design_review_lenses` | `CONTINUE` | — |
+| `design_review -> design` | `NEEDS_REWORK` | 2 |
+| `design_review -> adr` | `APPROVED` | — |
+| `adr -> architecture_pass` | `RATIFIED` | — |
+| `adr -> design` | `REJECTED` (reason required, sent back to the architect) | 1 |
+| `architecture_pass -> design` | `NEXT` | 50 |
+| `architecture_pass -> concurrent_designs` | `COMPLETE` | — |
+| `concurrent_designs -> pr_writer` | `CONTINUE` | — |
+
+The engine's brief to each agent adds these rules to the agent's own instructions, which are a
+pipeline run's too. How to start one and answer it:
+[Design the architecture before delivery](../how-to/design-the-architecture.md).
 
 ## Questions to a human <!-- #human-questions -->
 
