@@ -66,7 +66,7 @@ digraph skraft {
 | `note` | lens node | `lens` | `model`, `when`, `mandatory` | exactly one, to the refuter |
 | `octagon` | review refuter | — | `mandatory` | exactly one, to the fan-in |
 | `tripleoctagon` | review fan-in | — | `model`, `refuter`, `mandatory` | one `APPROVED` (an unlabeled edge is `APPROVED`), at most one `NEEDS_REWORK` |
-| `hexagon` | question to a human | `question` | — | one per answer; at most one unlabeled, which stands for every answer but a refusal; a refusal has its own edge; `STOP` of a question that takes an instruction has no edge (it ends the run), and an instruction takes the edge of the first option |
+| `hexagon` | question to a human | `question` | — | one per answer; at most one unlabeled, which stands for every answer but a refusal; a refusal has its own edge; `STOP` has no edge (it ends the run), and an instruction takes the edge of the first option |
 | `house` | workflow call | `workflow` | `mandatory`, `with_<input>` | as a fan-in: one `APPROVED`, at most one `NEEDS_REWORK` |
 
 Attributes common to every shape: `label`, `shape`, `phase`. Any other attribute is refused
@@ -88,7 +88,7 @@ Attributes common to every shape: `label`, `shape`, `phase`. Any other attribute
 | `when` (publication) | `frontend` | skips the node when no component is a front end |
 | `lens` | kebab-case name | the lens `<name>` is the agent `<name>-lens`; at most once per review |
 | `when` (lens) | `mock`, `contract` or `delivery` | see [Conditional lenses](#conditional-lenses) |
-| `question` | `adr-ratification`, `scenario-review`, or `architecture-pass` in a design workflow, where the engine answers it itself: `NEXT` while stories are left to design, `COMPLETE` once none is | see [Phases](./phases.md#human-questions) |
+| `question` | `adr-ratification`, `scenario-review`, or, in a design workflow, `architecture-blocked` (the stories the architect cannot design: `CONTINUE` leaves them out, `STOP` ends the run; the engine answers `CONTINUE` itself when there is none) and `architecture-pass`, which the engine always answers itself: `NEXT` while stories are left to design, `COMPLETE` once none is | see [Phases](./phases.md#human-questions) |
 | `workflow` | kebab-case base name (`review`) | the called workflow |
 | `with_<input>` | `base`, `head`, `story`, `documents`, `components` or `trace` | binds the called workflow's input `<input>` to this value of the run |
 | `mandatory` | `true` | see [Mandatory nodes](#mandatory-nodes); `mandatory=false` is refused |

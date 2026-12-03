@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import { agent, pipelineHost, SETTLED_PUBLISH } from '../support/pipeline-host.mjs'
 import { createDesignRun } from '../../../../plugins/skraft-framework/engine/application/architecture/design-run-usecase.mjs'
+import { createDecide } from '../../../../plugins/skraft-framework/engine/application/decisions/decide-usecase.mjs'
 import { openJournal } from '../../../../plugins/skraft-framework/engine/application/journal/run-journal.mjs'
 import { createRunPipeline } from '../../../../plugins/skraft-framework/engine/application/pipeline/run-pipeline-usecase.mjs'
 
@@ -61,6 +62,8 @@ export const designHost = ({ forge = new InMemoryArchitectureForge(), repository
     /** @param {object} request */
     start: (request) => createDesignRun(deps).start(request),
     run: () => createRunPipeline(deps).run({}),
+    /** A person answers the question the run waits on. @param {object} decision */
+    decide: (decision) => createDecide(deps).decide(decision),
     /** The run ends, as one that published its pull request does. */
     finish: async () => (await openJournal(deps, slug)).journal.append('run.finished', { status: 'done' }),
     /** A file of the run's tracking folder, read as JSON. @param {string} path */
@@ -73,6 +76,9 @@ export const ACCEPTED_ADR = 'docs/adr/adr-001-example.md'
 /** A working copy whose developer consented to publish, with one Accepted ADR. */
 export const PUBLISHING = { config: { publish: { ...SETTLED_PUBLISH, pullRequest: true } }, files: { [ACCEPTED_ADR]: '<!-- markdownlint-disable-file -->\n---\nstatus: Accepted\n---\n' } }
 
+/** Where the architect lists the stories of its pass it cannot design, in the run's tracking folder. */
+export const BLOCKED_FILE = 'details/blocked-stories.json'
+
 /** The header of the brief of a story of the pass, as the engine's pass file identifies it. @param {any} current @param {string[]} adrs */
 export const briefOf = (current, adrs = [ACCEPTED_ADR]) => ({
   version: 1, issue: current.number, forge: current.forge, repository: current.repository, bodySha256: current.bodySha256,
@@ -84,14 +90,16 @@ export const briefText = (header) => `<!-- skraft-architecture-brief:v1\n${typeo
 
 /**
  * A solution architect that writes one brief per story of its pass, in the run's folder.
- * @param {{ adrs?: string[], passes?: number[], header?: (brief: any) => object | string, text?: (header: object | string) => string, also?: Record<string, string | null> }} [options]
+ * @param {{ adrs?: string[], passes?: number[], header?: (brief: any) => object | string, text?: (header: object | string) => string, also?: Record<string, string | null>, blocked?: Record<number, string> | string | null }} [options]
  *   passes: receives the size of each pass it worked; header: what it writes in place of the header the engine expects; text: the file it makes of that header;
- *   also: the other documents it writes, a null one being removed
+ *   also: the other documents it writes, a null one being removed;
+ *   blocked: the stories it cannot design, each with its reason, which it lists and writes no brief for; a string is the list as it writes it
  */
-export const architect = ({ adrs = [ACCEPTED_ADR], passes = [], header = (brief) => brief, text = briefText, also = {} } = {}) => agent({ work: async ({ workspace, git, tracking, slug }) => {
+export const architect = ({ adrs = [ACCEPTED_ADR], passes = [], header = (brief) => brief, text = briefText, also = {}, blocked = null } = {}) => agent({ work: async ({ workspace, git, tracking, slug }) => {
   const { stories } = JSON.parse(await tracking.read(slug, 'plans/architecture-pass.json'))
   passes.push(stories.length)
-  for (const current of stories) {
+  if (blocked !== null) await tracking.write(slug, BLOCKED_FILE, typeof blocked === 'string' ? blocked : JSON.stringify(Object.entries(blocked).map(([issue, reason]) => ({ issue: Number(issue), reason }))))
+  for (const current of stories.filter(({ number }) => typeof blocked === 'string' || !(number in (blocked ?? {})))) {
     const path = `docs/architecture/runs/${slug}/${current.number}-card-checkout.md`
     await workspace.write(path, text(header(briefOf(current, adrs))))
     git.change(path)

@@ -7,14 +7,16 @@ const HEADING = '- This run designs stories for the developers who deliver them 
  * What the engine tells the architect of a design run on top of its own instructions, which are a
  * pipeline run's too: the stories of the pass, the brief each one is owed, and where the documents
  * of a bounded context go. Every rule here is one the engine checks on what the pass leaves.
- * @param {{ slug: string, pass: string, components: string }} run pass, components: the absolute
- *   paths of the pass file and of the components a document may name
+ * @param {{ slug: string, pass: string, components: string, blocked: string }} run pass, components,
+ *   blocked: the absolute paths of the pass file, of the components a document may name and of the
+ *   list of the stories the architect cannot design
  * @returns {string[]} the lines of the dispatch brief
  */
-export const passLines = ({ slug, pass, components }) => [HEADING, ...[
+export const passLines = ({ slug, pass, components, blocked }) => [HEADING, ...[
   `Design the stories ${pass} lists, and no other: they are this pass's.`,
   `Leave one brief per story at ${briefFolder(slug)}/${briefName('<number>')}: the line <!-- skraft-architecture-brief:v1, a JSON header, a line -->, then the story's design.`,
   `The header holds version (1); issue, forge, repository and bodySha256, copied character for character from the story's entry in that file, issue being its number; components, the roots among those ${components} lists that the story changes; criteria, one entry per acceptance criterion of the story with its id, its components and its adrs; adrs, the path of every ADR the brief or a criterion cites; documents, the path of every other document of docs/architecture, docs/adr or docs/domain/event-model it cites.`,
+  `A story you cannot design before a person decides something gets no brief: list it in ${blocked}, one JSON array of { "issue": <its number>, "reason": "<what a person must decide>" }, and design the others; never block the pass for it.`,
   'Cite an ADR only when its status is Accepted or Proposed, and a document only when the working copy holds it.',
   'Write a bounded context\'s tactical design in docs/architecture/contexts/<context>/tactical-design.md and each slice of its event model in docs/architecture/contexts/<context>/event-model/<slice>.md, named in kebab-case after its trigger; a document that already exists elsewhere keeps its path.',
   `When you change ${CONTEXT_MAP}, keep in it a ## Glossary table (term, context, meaning) that names once every term the documents share, and use each term verbatim everywhere.`,

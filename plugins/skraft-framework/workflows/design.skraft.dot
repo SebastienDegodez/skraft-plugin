@@ -16,13 +16,15 @@ digraph design {
     design_review_refuter [shape=octagon, mandatory=true]
     design_review [shape=tripleoctagon, mandatory=true]
   }
+  blocked_stories [shape=hexagon, question="architecture-blocked"]
   adr      [shape=hexagon, question="adr-ratification"]
   architecture_pass [shape=hexagon, question="architecture-pass"]
   pr_writer [shape=box, agent="pr-writer", phase="PUBLISH"]
   publish  [shape=parallelogram, publish="pull-request"]
   exit     [shape=Msquare]
 
-  start -> research -> design -> design_review_lenses
+  start -> research -> design -> blocked_stories
+  blocked_stories -> design_review_lenses [label="CONTINUE"]
   design_review_lenses -> design_review_consistency -> design_review_refuter
   design_review_lenses -> design_review_architecture_compliance -> design_review_refuter
   design_review_lenses -> design_review_fitness -> design_review_refuter

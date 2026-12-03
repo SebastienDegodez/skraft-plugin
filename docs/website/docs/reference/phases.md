@@ -272,6 +272,7 @@ with `scenarios`. Why the walking skeleton walks S1: [Walking Skeleton](../expla
 | --- | --- | --- | --- | --- |
 | `adr-ratification` | node `adr` | `RATIFIED`, `REJECTED` | `REJECTED` | `ADR` |
 | `scenario-review` | node `scenario_review` | `APPROVED`, `REVISE` | `REVISE` | `Scenarios` |
+| `architecture-blocked` | node `blocked_stories` of a design run, before any review, when the architect lists stories it cannot design before a person decides something; its text names each story and the architect's reason | `CONTINUE` (the run goes on without them; they are designed by a later run, once refined), `STOP` | — | `Stories` |
 | `environment` | the engine, when a step cannot run on the machine or with what `skraft-config.json` gives it; its text names the cause and the log ([causes](./run-journal.md#environment-question)) | `RETRY`, `ABORT` | — | `Environment` |
 | `blocked` | the engine, when an agent answers `blocked`, an agent is refused the same way on two attempts in a row or on its last attempt, a loop reaches its `max_visits` or a lens answers `inconclusive` | an instruction, or `STOP` | — | `Blocked` |
 | `review-consent` | `skraft review --pr --publish` | `ACCEPTED`, `DECLINED` | — | `PR comment` |

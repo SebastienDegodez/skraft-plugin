@@ -272,6 +272,7 @@ termine avec `scenarios`. Pourquoi le walking skeleton parcourt S1 :
 | --- | --- | --- | --- | --- |
 | `adr-ratification` | nœud `adr` | `RATIFIED`, `REJECTED` | `REJECTED` | `ADR` |
 | `scenario-review` | nœud `scenario_review` | `APPROVED`, `REVISE` | `REVISE` | `Scenarios` |
+| `architecture-blocked` | nœud `blocked_stories` d'un run de design, avant toute revue, quand l'architecte liste des stories qu'il ne peut pas concevoir avant qu'une personne décide quelque chose ; son texte nomme chaque story et la raison de l'architecte | `CONTINUE` (le run continue sans elles ; un run ultérieur les conçoit, une fois affinées), `STOP` | — | `Stories` |
 | `environment` | le moteur, quand une étape ne peut pas tourner sur la machine ou avec ce que lui donne `skraft-config.json` ; son texte nomme la cause et le log ([causes](./run-journal.md#environment-question)) | `RETRY`, `ABORT` | — | `Environment` |
 | `blocked` | le moteur, quand un agent répond `blocked`, qu'un agent est refusé de la même façon à deux tentatives de suite ou à sa dernière tentative, qu'une boucle atteint son `max_visits` ou qu'une lentille répond `inconclusive` | une consigne, ou `STOP` | — | `Blocked` |
 | `review-consent` | `skraft review --pr --publish` | `ACCEPTED`, `DECLINED` | — | `PR comment` |

@@ -11,9 +11,11 @@ import { causeLines } from '../pipeline/incidents.mjs'
  * story's scenarios, its walking skeleton and the acceptance test of S1 before DELIVER builds them: APPROVED goes on, REVISE
  * sends DISTILL back with the human's corrections. The architecture-pass question ends a pass of a
  * design run: the engine answers it itself, NEXT while stories of the scope are left to design,
- * COMPLETE once none is, and no human is asked.
+ * COMPLETE once none is, and no human is asked. The architecture-blocked question names the stories
+ * of a pass its architect cannot design: CONTINUE leaves them out of the run, STOP ends it; the
+ * engine answers CONTINUE itself when the architect lists none.
  *
- * @typedef {'adr-ratification' | 'scenario-review' | 'architecture-pass'} NodeQuestion
+ * @typedef {'adr-ratification' | 'scenario-review' | 'architecture-pass' | 'architecture-blocked'} NodeQuestion
  * @typedef {NodeQuestion | 'environment' | 'unforeseen' | 'review-consent' | 'blocked' | 'review-ceiling' | 'configuration'} QuestionKind
  * @typedef {{ options: readonly string[], refusals: readonly string[], header: string, instruction: boolean }} QuestionSpec
  *   options: the answers, the one that lets the run go on first; refusals: the answers that send
@@ -46,6 +48,7 @@ const QUESTIONS = Object.freeze({
   'adr-ratification': Object.freeze({ options: Object.freeze(['RATIFIED', 'REJECTED']), refusals: Object.freeze(['REJECTED']), header: 'ADR', instruction: false }),
   'scenario-review': Object.freeze({ options: Object.freeze(['APPROVED', 'REVISE']), refusals: Object.freeze(['REVISE']), header: 'Scenarios', instruction: false }),
   'architecture-pass': Object.freeze({ options: Object.freeze(['NEXT', 'COMPLETE']), refusals: Object.freeze([]), header: 'Passes', instruction: false }),
+  'architecture-blocked': Object.freeze({ options: Object.freeze(['CONTINUE', STOP]), refusals: Object.freeze([]), header: 'Stories', instruction: false }),
   environment: Object.freeze({ options: Object.freeze(['RETRY', 'ABORT']), refusals: Object.freeze([]), header: 'Environment', instruction: false }),
   unforeseen: Object.freeze({ options: Object.freeze(['RETRY', 'RETRY_WITH_NOTE', 'STOP']), refusals: Object.freeze([]), header: 'Incident', instruction: false }),
   'review-consent': Object.freeze({ options: Object.freeze(['ACCEPTED', 'DECLINED']), refusals: Object.freeze([]), header: 'PR comment', instruction: false }),
@@ -55,7 +58,7 @@ const QUESTIONS = Object.freeze({
 })
 
 /** The questions a workflow node may ask. */
-export const NODE_QUESTIONS = Object.freeze(/** @type {NodeQuestion[]} */ (['adr-ratification', 'scenario-review', 'architecture-pass']))
+export const NODE_QUESTIONS = Object.freeze(/** @type {NodeQuestion[]} */ (['adr-ratification', 'scenario-review', 'architecture-pass', 'architecture-blocked']))
 
 /** A reason is kept on one line, at most this long. */
 const REASON_LENGTH = 500
@@ -70,10 +73,10 @@ export const mayAnswerQuestion = (kind, by) => by !== 'host-llm' || kind === 'un
 export const takesInstruction = (kind) => QUESTIONS[kind].instruction
 
 /**
- * The answers an ask node leads somewhere by an edge: STOP to a question that takes an
- * instruction ends the run instead. @param {NodeQuestion} kind
+ * The answers an ask node leads somewhere by an edge: STOP ends the run instead.
+ * @param {NodeQuestion} kind
  */
-export const edgeAnswers = (kind) => QUESTIONS[kind].options.filter((option) => !(QUESTIONS[kind].instruction && option === STOP))
+export const edgeAnswers = (kind) => QUESTIONS[kind].options.filter((option) => option !== STOP)
 
 /**
  * The edge an answer leaves an ask node by: an instruction goes on as the option that lets the
