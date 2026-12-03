@@ -17,8 +17,11 @@ no project command.
 
 - A repository whose `origin` holds the base branch (`baseBranch` of `skraft-config.json`, else
   `main`), and no tracked change left uncommitted in the working copy.
-- A `skraft-config.json` that reads, with the publication consent settled
-  ([`/skraft-init`](./publish-pull-request.md#2-give-the-consent)).
+- The publication consent settled
+  ([`/skraft-init`](./publish-pull-request.md#2-give-the-consent)). A design needs no
+  `skraft-config.json`: without one, `/skraft-init` asks only that consent and keeps it in your own
+  `skraft-config.local.json`, which Git ignores, and the run designs for the projects it finds in
+  the working copy.
 - `gh` installed and signed in (`az` on Azure DevOps): the engine reads the issue through it.
 - An open issue for the story, or an epic with open stories under it: on GitHub its sub-issues,
   on Azure DevOps its child work items of a story type.
@@ -115,11 +118,11 @@ base branch that holds these documents, and its RESEARCH and DESIGN phases read 
 
 | Message | Action |
 |---|---|
-| `refused (config-invalid)` at the start | Write `skraft-config.json` with `/skraft-init`, then start again. |
+| `refused (config-invalid)` at the start | Fix the file the reason names (`skraft-config.json`, `skraft-config.local.json` or `~/.skraft/config.json`), then start again. |
 | `refused (architecture-repository-unavailable)` | Commit or set aside the tracked changes, check that `origin` gives the base branch, and check out the run's branch `design/<run>` when it already exists. |
 | `refused (forge-unreachable)` or `(forge-unreadable)` | Sign `gh` (or `az`) in; the reason names what could not be read. |
 | `refused (no-open-story)` | Every story under the epic is closed, or it has none: open or add one. |
-| `refused (configuration-incomplete)` at the first `skraft next` | Settle the publication consent with `/skraft-init`, then go on. |
+| `refused (configuration-incomplete)` at the first `skraft next` | Settle the publication consent with `/skraft-init`, then go on. Without `skraft-config.json`, it keeps the consent in `skraft-config.local.json` and writes nothing else. |
 | The architect is sent back about a brief | Nothing to do: the engine tells it what the brief owes (its header, the story it designs, what it cites) and it writes it again. |
 
 Every code of the start: [`skraft design`](../reference/cli.md).

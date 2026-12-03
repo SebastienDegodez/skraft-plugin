@@ -23,16 +23,19 @@ const write = (cwd, path, text) => {
  * The working copy of a developer who consented to publish, on the branch of a design run, that
  * of story 42 unless `slug` names another, with one Accepted ADR; its origin names the forge and
  * pushes to a bare repository beside it.
- * @param {import('node:test').TestContext} t @param {Parameters<typeof designForge>[1] & { slug?: string, publish?: { draft?: boolean } }} [options] publish: what skraft-config.json says of drafts
+ * @param {import('node:test').TestContext} t @param {Parameters<typeof designForge>[1] & { slug?: string, publish?: { draft?: boolean }, team?: boolean }} [options] publish: what skraft-config.json says of drafts;
+ *   team: false for a working copy with no skraft-config.json, the developer's consent kept in skraft-config.local.json beside a package.json
  */
-export const designRepository = (t, { slug = SLUG, publish = {}, ...options } = {}) => {
+export const designRepository = (t, { slug = SLUG, publish = {}, team = true, ...options } = {}) => {
   const forge = designForge(t, { first: true, issues: { 42: STORY }, ...options })
   const { cwd, root } = forge
   git(root, 'init', '-q', '--bare', 'remote.git')
   git(cwd, 'config', 'remote.origin.pushurl', join(root, 'remote.git'))
-  const config = { publish: { ...SETTLED_PUBLISH, pullRequest: true, ...publish }, components: [{ name: 'api', root: '.', stack: 'javascript', mocking: { strategy: 'inprocess' }, paths: { src: ['src'], tests: ['tests'] }, commands: { test: 'node --test' } }] }
-  write(cwd, 'skraft-config.json', `${JSON.stringify(config, null, 2)}\n`)
-  write(cwd, 'skraft-config.local.json', `${JSON.stringify({ configurationConfirmed: true })}\n`)
+  const consent = { publish: { ...SETTLED_PUBLISH, pullRequest: true, ...publish } }
+  const config = { ...consent, components: [{ name: 'api', root: '.', stack: 'javascript', mocking: { strategy: 'inprocess' }, paths: { src: ['src'], tests: ['tests'] }, commands: { test: 'node --test' } }] }
+  if (team) write(cwd, 'skraft-config.json', `${JSON.stringify(config, null, 2)}\n`)
+  else write(cwd, 'package.json', `${JSON.stringify({ name: 'shop' })}\n`)
+  write(cwd, 'skraft-config.local.json', `${JSON.stringify({ configurationConfirmed: true, ...(team ? {} : consent) })}\n`)
   write(cwd, '.gitignore', '.copilot-tracking/\nreports/\nskraft-config.local.json\n')
   write(cwd, ADR, '<!-- markdownlint-disable-file -->\n---\nstatus: Accepted\n---\n')
   commitAll(cwd)

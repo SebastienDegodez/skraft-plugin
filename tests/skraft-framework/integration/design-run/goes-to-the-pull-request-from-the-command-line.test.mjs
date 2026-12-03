@@ -41,6 +41,21 @@ test('skraft design starts the design of a story, which the loop then takes to i
   assert.deepEqual(journal(cwd, SLUG).filter(({ type }) => type === 'architecture.pass-completed').map(({ stories, next }) => [stories, next]), [[[42], 'COMPLETE']])
 })
 
+test('a working copy with no skraft-config.json is designed from the command line to its architecture pull request, on the consent its developer keeps in skraft-config.local.json', async (t) => {
+  const forge = repository(t, { team: false })
+  const { cwd } = forge
+
+  const started = await skraft(cwd, ['design', '--issue', '42'])
+  assert.equal(started.status, 0, started.stdout)
+  assert.deepEqual(readJson(join(cwd, '.copilot-tracking', 'skraft-plans', SLUG, 'plans', 'components.json')), [{ root: '.', stack: 'javascript' }])
+  const llm = scriptedLlm({ cwd, slug: SLUG, acts: { 'solution-architect': [architect] } })
+  const { step } = await conduct(cwd, llm)
+
+  assert.equal(step.status, 'done', JSON.stringify(step))
+  assert.deepEqual(forge.pulls().map(({ head, title }) => [head, title]), [[`design/${SLUG}`, 'docs: Pay by card at checkout']])
+  assert.throws(() => readFileSync(join(cwd, 'skraft-config.json')), /ENOENT/)
+})
+
 test('skraft design --json prints the outcome of the start, and its exit tells a start that is not ready', async (t) => {
   const forge = repository(t)
   const { cwd } = forge

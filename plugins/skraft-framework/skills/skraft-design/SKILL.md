@@ -53,7 +53,7 @@ Act on the status of each answer of `skraft_next` or `<cli> next`, and only on i
   they refused publication. Say that a delivery reads this architecture only once that pull
   request is merged. Never merge it, never mark it ready yourself.
 - `refused` with the code `configuration-incomplete`: settle the configuration with the
-  `skraft-init` skill, then go on with `skraft_next` or `<cli> next`.
+  `skraft-init` skill, handing it the reason, then go on with `skraft_next` or `<cli> next`.
 - `blocked` or any other `refused`: relay the status, the code and the reason, and stop.
 
 ## 4. The questions

@@ -17,8 +17,11 @@ ne livre aucune story et ne lance aucune commande du projet.
 
 - Un dépôt dont `origin` porte la branche de base (`baseBranch` de `skraft-config.json`, sinon
   `main`), et aucun changement suivi non commité dans la copie de travail.
-- Un `skraft-config.json` lisible, avec le consentement de publication réglé
-  ([`/skraft-init`](./publish-pull-request.md#2-donner-le-consentement)).
+- Le consentement de publication réglé
+  ([`/skraft-init`](./publish-pull-request.md#2-donner-le-consentement)). Un design n'a pas besoin
+  de `skraft-config.json` : sans lui, `/skraft-init` ne demande que ce consentement et le garde dans
+  votre `skraft-config.local.json`, que Git ignore, et le run conçoit pour les projets qu'il trouve
+  dans la copie de travail.
 - `gh` installé et connecté (`az` sur Azure DevOps) : le moteur lit l'issue par lui.
 - Une issue ouverte pour la story, ou un epic avec des stories ouvertes dessous : sur GitHub ses
   sous-issues, sur Azure DevOps ses work items enfants d'un type story.
@@ -119,11 +122,11 @@ d'abord.
 
 | Message | Action |
 |---|---|
-| `refused (config-invalid)` au démarrage | Écrivez `skraft-config.json` avec `/skraft-init`, puis redémarrez. |
+| `refused (config-invalid)` au démarrage | Corrigez le fichier que la raison nomme (`skraft-config.json`, `skraft-config.local.json` ou `~/.skraft/config.json`), puis redémarrez. |
 | `refused (architecture-repository-unavailable)` | Commitez ou mettez de côté les changements suivis, vérifiez qu'`origin` donne la branche de base, et placez-vous sur la branche du run `design/<run>` quand elle existe déjà. |
 | `refused (forge-unreachable)` ou `(forge-unreadable)` | Connectez `gh` (ou `az`) ; la raison nomme ce qui n'a pas pu être lu. |
 | `refused (no-open-story)` | Toutes les stories sous l'epic sont fermées, ou il n'en a aucune : ouvrez-en ou ajoutez-en une. |
-| `refused (configuration-incomplete)` au premier `skraft next` | Réglez le consentement de publication avec `/skraft-init`, puis continuez. |
+| `refused (configuration-incomplete)` au premier `skraft next` | Réglez le consentement de publication avec `/skraft-init`, puis continuez. Sans `skraft-config.json`, il garde le consentement dans `skraft-config.local.json` et n'écrit rien d'autre. |
 | L'architecte est renvoyé à propos d'un brief | Rien à faire : le moteur lui dit ce que le brief doit (son en-tête, la story qu'il conçoit, ce qu'il cite) et il le réécrit. |
 
 Tous les codes du démarrage : [`skraft design`](../reference/cli.md).

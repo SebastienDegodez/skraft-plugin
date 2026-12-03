@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { agent } from '../support/pipeline-host.mjs'
+import { agent, SETTLED_PUBLISH } from '../support/pipeline-host.mjs'
 import { BUILT_IN_DESIGN, InMemoryCodeHost, InMemoryGit } from '../support/in-memory-host.mjs'
 import { designHost, InMemoryArchitectureForge, InMemoryArchitectureRepository, story } from './support.mjs'
 
@@ -34,6 +34,38 @@ test('a story starts a design run of its own, on its branch, whose first agent i
   assert.deepEqual(readFirst(design.host.agentRunner.dispatches[0].prompt), ['plans/2026-10-11/issue-42.md', ...PLANS])
   assert.deepEqual([researched.step, design.host.codeHost.issuesRead], ['research', []])
   assert.deepEqual(design.host.types().filter((type) => type === 'run.started' || type.startsWith('architecture.')), ['run.started', 'architecture.scope', 'architecture.bound'])
+})
+
+test('a working copy with no skraft-config.json is designed all the same: its architect is handed the projects the working copy holds, and the run starts on the consent its developer keeps in skraft-config.local.json', async () => {
+  const design = designHost({ files: {
+    'Shop.slnx': '<Solution />', 'src/Shop/Shop.csproj': '<Project />', 'web/package.json': JSON.stringify({ dependencies: { react: '19.0.0' } }),
+    'skraft-config.local.json': JSON.stringify({ publish: { ...SETTLED_PUBLISH, pullRequest: true } }),
+  } })
+  design.host.workspace.files.delete('skraft-config.json')
+
+  const started = await design.start({ issue: 42 })
+
+  assert.equal(started.status, 'ready', started.reason)
+  assert.deepEqual(await design.plan('plans/components.json'), [{ root: '.', stack: 'dotnet' }, { root: 'web', stack: 'react' }])
+  design.host.agentRunner.behaviours.push(agent({ result: { status: 'blocked', summary: 'stop here' } })(design.host))
+  const outcome = await design.run()
+  assert.deepEqual([outcome.status, outcome.code, design.host.agentRunner.dispatches.map(({ agent: name }) => name)], ['waiting', 'blocked', ['solution-researcher']], outcome.reason)
+  assert.equal(design.host.workspace.files.has('skraft-config.json'), false)
+})
+
+test('a design with no skraft-config.json and no publication consent starts no agent, and says the consent alone is owed, in the developer\'s own file', async () => {
+  const design = designHost({ files: { 'skraft-config.local.json': JSON.stringify({ assign: { default: 'standard' } }) } })
+  design.host.workspace.files.delete('skraft-config.json')
+  await design.start({ issue: 42 })
+
+  const outcome = await design.run()
+
+  assert.deepEqual([outcome.status, outcome.code, outcome.reason], ['refused', 'configuration-incomplete',
+    'a design needs no skraft-config.json, only the publication consent: run /skraft-init to keep it in skraft-config.local.json (publish.pullRequest is unanswered)'])
+  assert.equal(design.host.agentRunner.dispatches.length, 0)
+  const team = designHost({ config: { publish: {} } })
+  await team.start({ issue: 42 })
+  assert.equal((await team.run()).reason, 'skraft is not initialised: run /skraft-init (publish.pullRequest is unanswered)', 'a team file is settled by the team')
 })
 
 test('a working copy that ejected the design workflow follows its copy, whatever pipeline it ejected', async () => {
