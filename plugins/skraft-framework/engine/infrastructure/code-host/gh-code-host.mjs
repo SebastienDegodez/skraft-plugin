@@ -607,4 +607,4 @@ const readJsonLines = (text) => {
 const refused = (reason) => ({ ok: /** @type {const} */ (false), reason })
 
 // What the GitHub adapter of a design run's forge shares with this one.
-export { api, NO_SUCH_ISSUE, readJsonLines, remoteOf, reviewedRemote, run, signedIn, succeeded }
+export { api, keepIssueComment, NO_SUCH_ISSUE, readComment, readJsonLines, reviewedRemote, run, signedIn, succeeded }
