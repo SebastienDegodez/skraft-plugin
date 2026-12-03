@@ -4,7 +4,7 @@ import { agent, green } from '../support/pipeline-host.mjs'
 import { InMemoryGit } from '../support/in-memory-host.mjs'
 import { PUBLISHING } from '../design-run/support.mjs'
 import { createPublish } from '../../../../plugins/skraft-framework/engine/application/publish/publish-usecase.mjs'
-import { BRIEF, briefText, deliveryHost, headerOf, InMemoryArchitectureForge, InMemoryArchitectureRepository, LIGHT_BRIEF, lightDesigner, MAP, merged, STORY } from './support.mjs'
+import { ARCHITECTURE_LINES, BRIEF, briefText, deliveryHost, headerOf, InMemoryArchitectureForge, InMemoryArchitectureRepository, LIGHT_BRIEF, lightDesigner, MAP, merged, STORY } from './support.mjs'
 
 /**
  * The delivery of story 42 on the brief merged for it, run to its pull request: DISTILL commits
@@ -42,6 +42,11 @@ test('a delivery publishes one pull request that delivers its story: a feature, 
   assert.deepEqual(others, [])
   assert.match(pullRequest.title, /^feat: .* \(#42\)$/)
   assert.match(pullRequest.body, /^Closes #42$/m)
+  // Each review tells its lenses how to read the architecture the run bound, after the story's documents.
+  for (const review of ['distill_review', 'deliver_review']) {
+    const context = /** @type {string} */ (await host.tracking.read('issue-42', `reviews/${review}-1/context.md`))
+    assert.ok(context.includes(['- /work/.copilot-tracking/skraft-plans/issue-42/architecture/context.json', '', '## Architecture', '', ...ARCHITECTURE_LINES, '', '## Project rules'].join('\n')), context)
+  }
 })
 
 const RETIRE = 'docs(issue-42): retire the architecture brief this story delivers\n\nRefs: #42'

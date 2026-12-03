@@ -117,3 +117,12 @@ export const lightDesigner = ({ header = (written) => written, design = '', file
     git.change(path)
   }
 } })
+
+/** What an agent or a lens of the delivery of story 42 is told of the architecture its run bound. */
+export const ARCHITECTURE_LINES = Object.freeze([
+  '- Architecture context: /work/.copilot-tracking/skraft-plans/issue-42/architecture/context.json',
+  '- When architecture/context.json is listed in the inputs or review context, read it before architecture documents; it scopes every DESIGN requirement in agent and skill instructions.',
+  '- mode=merged: resolve every architecture source path through its documents mapping, relative to the run tracking folder; never substitute working-copy architecture. Unlisted architecture documents are not required.',
+  "- mode=light: this delivery's light design wrote the brief and its ADRs, which a person or the engine approved; resolve them through its documents mapping, relative to the run tracking folder, as for mode=merged.",
+  '- mode=absent: no prior DESIGN document or ADR is required. Derive the smallest implementation structure from the issue criteria and existing code; do not invent ADRs or block merely because architecture is absent.',
+])
