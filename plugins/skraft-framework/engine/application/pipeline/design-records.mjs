@@ -1,6 +1,6 @@
 import { joinRelative } from '../../domain/config/relative-path.mjs'
 import { inAdrFolder, indexOf, isAdr, isMatrix, recordFailures, registryOf, reliedOn } from '../../domain/pipeline/design-records.mjs'
-import { briefFailures } from '../architecture/story-briefs.mjs'
+import { passFailures } from '../architecture/pass-records.mjs'
 import { readOrName, regularFile, textsOf } from '../shared/workspace-reading.mjs'
 
 /**
@@ -24,11 +24,9 @@ export const checkDesignRecords = async (deps, { slug, base, pass = null }) => {
   const tracked = await deps.files.list(slug, '')
   const changed = await changedSinceBase(deps, base)
   if (typeof changed === 'string') return changed
-  return [...recordFailures(await recordsOf(deps, slug, { tracked, changed })), ...await passFailures(deps, slug, pass)]
+  const records = recordFailures(await recordsOf(deps, slug, { tracked, changed }))
+  return pass === null ? records : [...records, ...await passFailures(deps, { slug, base, changed, pass })]
 }
-
-/** @param {RecordDeps} deps @param {string} slug @param {import('../../domain/architecture/passes.mjs').DesignPass | null} pass @returns {Promise<string[]>} */
-const passFailures = async (deps, slug, pass) => (pass === null ? [] : briefFailures(deps, { slug, stories: pass.stories }))
 
 /**
  * The working-copy paths the run changed in each of its repositories.

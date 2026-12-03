@@ -44,6 +44,9 @@ export const withoutCodeFiles = (text) => text.replace(URL_OR_CODE_FILE, (token)
 // Stryker disable next-line StringLiteral: what stands for a skipped line or an ADR link cites nothing, as an ADR-NNN name is never a citation
 const readable = (text) => text.replace(UNREAD_LINES, '').replace(ADR_LINK, '$1')
 
+/** The stories, tickets and acceptance criteria a text names, once each, as written. @param {string} text @returns {string[]} */
+export const storyReferences = (text) => [...new Set([...(text.match(CRITERION) ?? []), ...(text.match(TICKET) ?? [])])]
+
 /**
  * Each citation an ADR's body and decision hold, once per token, one line each.
  * @param {string} path @param {string} prose the body and the decision
