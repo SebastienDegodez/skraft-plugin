@@ -67,7 +67,7 @@ const extensionMissing = async (commandRunner) => {
 }
 
 /**
- * The pull request of a branch, found, read whole by its number, opened, its description replaced.
+ * The pull request of a branch, found, read whole by its number, opened, its description replaced, its draft published.
  * @param {CommandRunner} commandRunner
  */
 const pullRequestsOf = (commandRunner) => ({
@@ -75,6 +75,7 @@ const pullRequestsOf = (commandRunner) => ({
   readPullRequest: (/** @type {number} */ number) => readOwn(commandRunner, number),
   create: (/** @type {PullRequestRequest} */ request) => create(commandRunner, request),
   edit: (/** @type {{ number: number, bodyFile: string }} */ request) => edit(commandRunner, request),
+  markReady: (/** @type {number} */ number) => markReady(commandRunner, number),
 })
 
 /**
@@ -193,13 +194,13 @@ const NO_SUCH_PULL_REQUEST = /TF401180/
 
 /**
  * The pull request az showed, when it is of the remote's repository: forkSource names the fork a
- * pull request comes from. @param {Remote} remote @param {number} number @param {any} json
+ * pull request comes from, isDraft tells a draft (not measured: docs/v2/host-verification.md). @param {Remote} remote @param {number} number @param {any} json
  * @returns {import('../../application/ports/code-host.mjs').ReadPullRequest | null}
  */
 const ownPullRequestOf = (remote, number, json) => {
   if (json?.pullRequestId !== number || typeof json.sourceRefName !== 'string' || !isTextOrNone(json.description)) return null
   if (String(json.repository?.name).toLowerCase() !== remote.repository.toLowerCase()) return null
-  return { ...foundOf(remote, json), head: json.sourceRefName.replace(/^refs\/heads\//, ''), fromFork: json.forkSource != null }
+  return { ...foundOf(remote, json), head: json.sourceRefName.replace(/^refs\/heads\//, ''), fromFork: json.forkSource != null, draft: json.isDraft === true }
 }
 
 /**
@@ -240,4 +241,15 @@ const edit = async (commandRunner, { number, bodyFile }) => {
   if (remote === null) return refused(NO_AZURE_REMOTE)
   const result = await run(commandRunner, ['az', 'repos', 'pr', 'update', `--id=${number}`, `--description=@${bodyFile}`, `--organization=${remote.organization}`, ...QUIET])
   return succeeded(result) ? { ok: /** @type {const} */ (true) } : failedWrite(result, `az could not update pull request #${number} on ${remote.project}/${remote.repository}`)
+}
+
+/**
+ * Publishes a draft pull request, as Azure DevOps names making it ready for review (`--draft=false`,
+ * not measured on a forge). @param {CommandRunner} commandRunner @param {number} number
+ */
+const markReady = async (commandRunner, number) => {
+  const remote = await remoteOf(commandRunner)
+  if (remote === null) return refused(NO_AZURE_REMOTE)
+  const result = await run(commandRunner, ['az', 'repos', 'pr', 'update', `--id=${number}`, '--draft=false', `--organization=${remote.organization}`, ...QUIET])
+  return succeeded(result) ? { ok: /** @type {const} */ (true) } : failedWrite(result, `az could not publish draft pull request #${number} on ${remote.project}/${remote.repository}`)
 }

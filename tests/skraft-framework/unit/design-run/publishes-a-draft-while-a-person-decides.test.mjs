@@ -23,35 +23,44 @@ const designedBy = async (design, behaviour) => {
 const opened = (host) => host.events().filter(({ type }) => type === 'pull-request.opened').map(({ number, head, draft }) => [number, head, draft])
 const shown = (host) => host.codeHost.pullRequests.map(({ number, head, base, draft, state }) => [number, head, base, draft, state])
 
-test('while a person decides on the stories the architect cannot design, the design is published as a draft pull request, whatever the configuration says of drafts; the run then brings that pull request up to date', async () => {
-  const design = epic({ draft: false })
-  const { host } = design
-  const waiting = await designedBy(design, architect({ adrs: [], blocked: { 102: NO_OWNER } }))
-  assert.equal(waiting.code, 'architecture-blocked', waiting.reason)
+const readied = (host) => host.events().filter(({ type }) => type === 'pull-request.ready').map(({ number, url }) => [number, url])
+const PULL = 'https://github.example.com/acme/shop/pull/42'
 
-  const drafted = await design.draft()
+test('while a person decides on the stories the architect cannot design, the design is published as a draft pull request, whatever the configuration says of drafts; the run then brings that pull request up to date and leaves a draft only where the configuration asks for one', async () => {
+  for (const [publish, left] of [
+    [{ draft: false }, { draft: false, ready: [[42, PULL]], reason: `pull request #42 updated: ${PULL}; made ready for review`, calls: ['ready #42'] }],
+    [{}, { draft: true, ready: [], reason: `pull request #42 updated: ${PULL}`, calls: [] }],
+  ]) {
+    const design = epic(publish)
+    const { host } = design
+    const waiting = await designedBy(design, architect({ adrs: [], blocked: { 102: NO_OWNER } }))
+    assert.equal(waiting.code, 'architecture-blocked', waiting.reason)
 
-  assert.deepEqual(drafted, { ok: true, slug: 'epic-40', code: null, reason: 'pull request #42 opened as a draft: https://github.example.com/acme/shop/pull/42' })
-  assert.deepEqual(shown(host), [[42, 'checkout', 'main', true, 'open']])
-  assert.deepEqual(opened(host), [[42, 'checkout', true]])
-  // The draft shows what the person decides on.
-  const [draft] = host.codeHost.pullRequests
-  assert.equal(draft.title, 'docs: Card checkout')
-  assert.match(draft.body, /^Refs #40$/m)
-  assert.match(draft.body, /^waiting: The solution architect cannot design these stories of the pass before a person decides:\n- #102: No one decided who owns a refund\.$/m)
-  // The question is still the person's: the draft answers nothing.
-  const [question] = host.events().filter(({ type }) => type === 'question.asked')
-  assert.equal(host.events().some(({ type }) => type === 'question.answered'), false)
+    const drafted = await design.draft()
 
-  // Asked again while the person still decides, the same draft is kept.
-  assert.deepEqual([(await design.draft()).ok, shown(host).length, opened(host).length], [true, 1, 1])
+    assert.deepEqual(drafted, { ok: true, slug: 'epic-40', code: null, reason: `pull request #42 opened as a draft: ${PULL}` })
+    assert.deepEqual(shown(host), [[42, 'checkout', 'main', true, 'open']])
+    assert.deepEqual(opened(host), [[42, 'checkout', true]])
+    // The draft shows what the person decides on.
+    const [draft] = host.codeHost.pullRequests
+    assert.equal(draft.title, 'docs: Card checkout')
+    assert.match(draft.body, /^Refs #40$/m)
+    assert.match(draft.body, /^waiting: The solution architect cannot design these stories of the pass before a person decides:\n- #102: No one decided who owns a refund\.$/m)
+    // The question is still the person's: the draft answers nothing.
+    const [question] = host.events().filter(({ type }) => type === 'question.asked')
+    assert.equal(host.events().some(({ type }) => type === 'question.answered'), false)
 
-  assert.equal((await design.decide({ key: question.key, answer: 'CONTINUE' })).ok, true)
-  const outcome = await design.run()
+    // Asked again while the person still decides, the same draft is kept, a draft still.
+    assert.deepEqual([(await design.draft()).ok, shown(host), opened(host).length, readied(host)], [true, [[42, 'checkout', 'main', true, 'open']], 1, []])
 
-  assert.equal(outcome.status, 'done', outcome.reason)
-  assert.deepEqual([shown(host).length, opened(host).length], [1, 1])
-  assert.match(host.codeHost.pullRequests[0].body, /^Refs #40$/m)
+    assert.equal((await design.decide({ key: question.key, answer: 'CONTINUE' })).ok, true)
+    const outcome = await design.run()
+
+    assert.equal(outcome.status, 'done', outcome.reason)
+    assert.deepEqual([shown(host), opened(host).length], [[[42, 'checkout', 'main', left.draft, 'open']], 1], JSON.stringify(publish))
+    assert.deepEqual([readied(host), host.events().findLast(({ type }) => type === 'step.recorded').reason, host.codeHost.calls.filter((call) => call.startsWith('ready '))], [left.ready, left.reason, left.calls], JSON.stringify(publish))
+    assert.match(host.codeHost.pullRequests[0].body, /^Refs #40$/m)
+  }
 })
 
 test('a run that waits on no person, or on another decision, publishes no draft', async () => {

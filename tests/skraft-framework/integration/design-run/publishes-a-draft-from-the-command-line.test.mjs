@@ -14,8 +14,8 @@ const PULL = `https://${HOST}/${REPOSITORY}/pull/7`
 
 const shown = (forge) => forge.pulls().map(({ number, base, head, title, draft, state }) => [number, base, head, title, draft, state])
 
-test('skraft draft pushes the branch of a design that waits on a person and opens its pull request as a draft, which the run then brings up to date', async (t) => {
-  const forge = await waitingDesign(t)
+test('skraft draft pushes the branch of a design that waits on a person and opens its pull request as a draft, which the run then brings up to date and makes ready for review where skraft-config.json asks for no draft', async (t) => {
+  const forge = await waitingDesign(t, { draft: false })
   const { cwd, root, llm } = forge
 
   assert.deepEqual(await skraft(cwd, ['draft']), { status: 0, stdout: `pull request #7 opened as a draft: ${PULL}\n`, stderr: '' })
@@ -31,8 +31,9 @@ test('skraft draft pushes the branch of a design that waits on a person and open
 
   const { step } = await conduct(cwd, llm)
   assert.equal(step.status, 'done', JSON.stringify(step))
-  assert.equal(shown(forge).length, 1)
+  assert.deepEqual(shown(forge), [[7, 'main', `design/${SLUG}`, 'docs: Checkout', false, 'OPEN']])
   assert.deepEqual(journal(cwd, SLUG).filter(({ type }) => type === 'pull-request.opened').map(({ number, draft }) => [number, draft]), [[7, true]])
+  assert.deepEqual(journal(cwd, SLUG).filter(({ type }) => type === 'pull-request.ready').map(({ number, url }) => [number, url]), [[7, PULL]])
 })
 
 test('skraft draft says why it publishes nothing, on stderr or as JSON, and takes no other argument', async (t) => {

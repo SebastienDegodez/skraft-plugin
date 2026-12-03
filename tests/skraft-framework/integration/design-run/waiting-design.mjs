@@ -19,9 +19,12 @@ const untilAPerson = async (cwd, llm) => {
   return step
 }
 
-/** The design of epic 7, whose architect cannot design story 43, conducted until it asks a person. @param {import('node:test').TestContext} t */
-export const waitingDesign = async (t) => {
-  const forge = repository(t, { slug: SLUG, issues: EPIC })
+/**
+ * The design of epic 7, whose architect cannot design story 43, conducted until it asks a person.
+ * @param {import('node:test').TestContext} t @param {{ draft?: boolean }} [publish] what skraft-config.json says of drafts
+ */
+export const waitingDesign = async (t, publish = {}) => {
+  const forge = repository(t, { slug: SLUG, issues: EPIC, publish })
   assert.equal((await skraft(forge.cwd, ['design', '--epic', '7'])).status, 0)
   const llm = scriptedLlm({ cwd: forge.cwd, slug: SLUG, acts: { 'solution-architect': [architectWithout({ 43: 'No one decided who owns a refund.' })] } })
   const step = await untilAPerson(forge.cwd, llm)

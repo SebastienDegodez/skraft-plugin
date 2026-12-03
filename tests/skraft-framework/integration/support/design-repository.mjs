@@ -23,14 +23,14 @@ const write = (cwd, path, text) => {
  * The working copy of a developer who consented to publish, on the branch of a design run, that
  * of story 42 unless `slug` names another, with one Accepted ADR; its origin names the forge and
  * pushes to a bare repository beside it.
- * @param {import('node:test').TestContext} t @param {Parameters<typeof designForge>[1] & { slug?: string }} [options]
+ * @param {import('node:test').TestContext} t @param {Parameters<typeof designForge>[1] & { slug?: string, publish?: { draft?: boolean } }} [options] publish: what skraft-config.json says of drafts
  */
-export const designRepository = (t, { slug = SLUG, ...options } = {}) => {
+export const designRepository = (t, { slug = SLUG, publish = {}, ...options } = {}) => {
   const forge = designForge(t, { first: true, issues: { 42: STORY }, ...options })
   const { cwd, root } = forge
   git(root, 'init', '-q', '--bare', 'remote.git')
   git(cwd, 'config', 'remote.origin.pushurl', join(root, 'remote.git'))
-  const config = { publish: { ...SETTLED_PUBLISH, pullRequest: true }, components: [{ name: 'api', root: '.', stack: 'javascript', mocking: { strategy: 'inprocess' }, paths: { src: ['src'], tests: ['tests'] }, commands: { test: 'node --test' } }] }
+  const config = { publish: { ...SETTLED_PUBLISH, pullRequest: true, ...publish }, components: [{ name: 'api', root: '.', stack: 'javascript', mocking: { strategy: 'inprocess' }, paths: { src: ['src'], tests: ['tests'] }, commands: { test: 'node --test' } }] }
   write(cwd, 'skraft-config.json', `${JSON.stringify(config, null, 2)}\n`)
   write(cwd, 'skraft-config.local.json', `${JSON.stringify({ configurationConfirmed: true })}\n`)
   write(cwd, '.gitignore', '.copilot-tracking/\nreports/\nskraft-config.local.json\n')

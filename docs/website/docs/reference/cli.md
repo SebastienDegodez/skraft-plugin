@@ -450,7 +450,10 @@ pull request #<n> updated: <url>
 pull request #<n> is up to date: <url>
 ```
 
-(`opened: <url>` without `as a draft` when `publish.draft` is `false`.) Refusal (stderr,
+(`opened: <url>` without `as a draft` when `publish.draft` is `false`. A draft the run opened,
+still a draft on the code host while `publish.draft` is `false`, is made ready for review once
+its description is up to date: the line then ends with `; made ready for review`. A pull
+request a person made ready, or turned back into a draft, is left as it is.) Refusal (stderr,
 code 1):
 
 | Code | Message |
@@ -473,8 +476,8 @@ pull request would merge into`, a base that names no branch, and so on.
 cannot design (the `architecture-blocked` question), pushes its branch and opens its pull request
 as a draft, or brings it up to date, so that person reads the briefs and the shared documents on
 the code host before answering. It answers no question: the run still waits, and once answered
-it publishes into the same pull request. The pull request is a draft whatever `publish.draft`
-says. It publishes only where `skraft-config.json` sets `publish.pullRequest` to `true`. No
+it publishes into the same pull request, which it makes ready for review when `publish.draft`
+is `false`. Until then the pull request is a draft whatever `publish.draft` says. It publishes only where `skraft-config.json` sets `publish.pullRequest` to `true`. No
 argument.
 
 **Output.** Success (stdout, code 0): one of the three lines of
