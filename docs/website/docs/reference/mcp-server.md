@@ -46,6 +46,7 @@ answer, so a failing doctor still answers its JSON.
 | `skraft_design` | `issue` or `epic`, exactly one | [`design (--issue <n> \| --epic <n>) --json`](./cli.md) | VS Code |
 | `skraft_next` | — | `next --json` | VS Code |
 | `skraft_record` | — | `record --json` | VS Code |
+| `skraft_draft` | — | [`draft --json`](./cli.md#skraft-draft---json) | every host |
 | `skraft_status` | — | `status --json` | every host |
 | `skraft_report` | — | `report --json` | every host |
 | `skraft_journal` | `last?` | `journal show [--last <n>] --json` | every host |
@@ -129,7 +130,9 @@ A malformed or missing argument is refused (`-32602`).
 ## What stays in a terminal <!-- #terminal -->
 
 `skraft decide`, `skraft publish`, `skraft review --publish`, `skraft journal adopt` and
-`skraft migrate` without `--dry-run` take a person's yes: they are not tools. A command that asks
+`skraft migrate` without `--dry-run` take a person's yes: they are not tools. `skraft_draft` is
+one because its yes is written beforehand, `publish.pullRequest: true` in `skraft-config.json`,
+and it answers no question. A command that asks
 for a confirmation gets none through the server, so no tool records a human decision.
 
 ## See also <!-- #see-also -->

@@ -42,11 +42,19 @@ export const designRepository = (t, { slug = SLUG, ...options } = {}) => {
 
 const GLOSSARY = '# Context map\n\n## Glossary\n\n| Term | Context | Meaning |\n| --- | --- | --- |\n| Receipt | Checkout | What the customer keeps of a payment |\n'
 
-/** The solution architect of a design run: its consistency matrix, one brief per story of its pass, and the context map they rely on. @type {import('./pipeline-repository.mjs').Act} */
-export const architect = (brief, { cwd, slug }) => {
+/**
+ * A solution architect of a design run: its consistency matrix, one brief per story of its pass it
+ * can design, the context map they rely on, and the list of the stories it cannot design.
+ * @param {Record<number, string>} blocked why it cannot design a story, by issue number
+ * @returns {import('./pipeline-repository.mjs').Act}
+ */
+export const architectWithout = (blocked) => (brief, { cwd, slug }) => {
   fillOutputs(brief, 'The card checkout lives in the api.\n')
-  const { stories } = readJson(join(cwd, '.copilot-tracking', 'skraft-plans', slug, 'plans', 'architecture-pass.json'))
-  for (const story of stories) {
+  const tracking = join(cwd, '.copilot-tracking', 'skraft-plans', slug)
+  const { stories } = readJson(join(tracking, 'plans', 'architecture-pass.json'))
+  const listed = Object.entries(blocked).map(([issue, reason]) => ({ issue: Number(issue), reason }))
+  if (listed.length > 0) writeFileSync(join(tracking, 'details', 'blocked-stories.json'), JSON.stringify(listed))
+  for (const story of stories.filter(({ number }) => !(number in blocked))) {
     const header = { version: 1, issue: story.number, forge: story.forge, repository: story.repository, bodySha256: story.bodySha256, components: ['api'], criteria: [{ id: 'AC-1', components: ['api'], adrs: [ADR] }], adrs: [ADR], documents: [CONTEXT_MAP] }
     write(cwd, `docs/architecture/runs/${slug}/${story.number}-card-checkout.md`, `<!-- skraft-architecture-brief:v1\n${JSON.stringify(header)}\n-->\n\n# Checkout\n`)
   }
@@ -54,3 +62,6 @@ export const architect = (brief, { cwd, slug }) => {
   writeFileSync(join(dirname(brief.outputs[0]), `consistency-matrix-${slug}.md`), `| ADR | Verdict |\n- docs-relied-on: ${CONTEXT_MAP}\n- consistency-gate: PASS\n`)
   writeResult(brief, { status: 'done', summary: 'brief written' })
 }
+
+/** The solution architect that designs every story of its pass. */
+export const architect = architectWithout({})

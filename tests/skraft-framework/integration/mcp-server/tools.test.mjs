@@ -29,6 +29,7 @@ test('each tool answers what its command line prints in the same folder, a faili
     ['skraft_journal', { last: 1 }, ['journal', 'show', '--last', '1', '--json']],
     ['skraft_doctor', {}, ['doctor', '--json']],
     ['skraft_precheck', {}, ['precheck', '--json']],
+    ['skraft_draft', {}, ['draft', '--json']],
     ['skraft_workflow_check', {}, ['workflow', 'check', '--json']],
     ['skraft_workflow_diff', {}, ['workflow', 'diff', '--json']],
     ['skraft_migrate', {}, ['migrate', '--dry-run', '--json']],

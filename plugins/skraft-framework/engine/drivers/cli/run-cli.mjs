@@ -6,6 +6,7 @@ import { createConfigureComponents } from '../../application/config/configure-co
 import { createPrecheck } from '../../application/pipeline/precheck-usecase.mjs'
 import { createDoctor } from '../../application/diagnostics/doctor-usecase.mjs'
 import { createWorkflowCommands } from '../../application/workflow/workflow-commands-usecase.mjs'
+import { createDraftPublication } from '../../application/publish/draft-publication-usecase.mjs'
 import { createPublish } from '../../application/publish/publish-usecase.mjs'
 import { createAdoptJournal } from '../../application/journal/adopt-usecase.mjs'
 import { createMigrate } from '../../application/migration/migrate-usecase.mjs'
@@ -326,6 +327,20 @@ const publish = async (args, services, console) => {
 }
 
 /**
+ * `draft [--json]`: the draft pull request of a run that waits on a person for a decision its
+ * documents explain.
+ * @param {string[]} args @param {CliServices} services @param {Console} console
+ */
+const draft = async (args, services, console) => {
+  const options = optionsOf(args, { flags: ['--json'] })
+  if (options === undefined) return usage(console)
+  const outcome = await createDraftPublication(services.adapters()).publish()
+  if (options['--json'] !== true) return answer(outcome, console)
+  console.out(JSON.stringify(outcome, null, 2))
+  return outcome.ok ? 0 : 1
+}
+
+/**
  * @param {boolean | null} confirmed null when no one can type at this terminal
  * @returns {import('../../application/ports/decision-confirmation.mjs').Confirmed}
  */
@@ -528,6 +543,7 @@ const TABLE = [
   ['report', report, [{ synopsis: '[--json]', summary: 'time, cost and retries of each step of the active pipeline' }]],
   ['decide', decide, [{ synopsis: '[<key>] <answer> [--reason <text>]', summary: 'answer the question the active pipeline waits on' }]],
   ['publish', publish, [{ summary: 'push the branch and open or update the pull request of the completed run' }]],
+  ['draft', draft, [{ synopsis: '[--json]', summary: 'push the branch and open or update a draft pull request while a design waits on a person for stories its architect cannot design' }]],
   ['journal', journalCommand, [
     { synopsis: 'show [--last <n>] [--json]', summary: "the active pipeline's journal: the state of its chain, then its last steps and decisions" },
     { synopsis: 'adopt [--pr <number>]', summary: "sign a journal this machine cannot verify with a key of this machine (--pr: a pull request's review journal)" },

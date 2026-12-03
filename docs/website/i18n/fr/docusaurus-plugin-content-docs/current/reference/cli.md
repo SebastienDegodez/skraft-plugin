@@ -39,6 +39,7 @@ usage: skraft --version
        skraft report [--json]                                            time, cost and retries of each step of the active pipeline
        skraft decide [<key>] <answer> [--reason <text>]                answer the question the active pipeline waits on
        skraft publish                                                    push the branch and open or update the pull request of the completed run
+       skraft draft [--json]                                             push the branch and open or update a draft pull request while a design waits on a person for stories its architect cannot design
        skraft journal show [--last <n>] [--json]                         the active pipeline's journal: the state of its chain, then its last steps and decisions
        skraft journal adopt [--pr <number>]                              sign a journal this machine cannot verify with a key of this machine (--pr: a pull request's review journal)
        skraft migrate [--dry-run] [--json]                               turn the v1 runs in progress and skraft-config.json into V2 ones
@@ -470,6 +471,30 @@ CLI is not installed; run az extension add --name azure-devops` ou `az is not si
 Azure DevOps organization <URL de l'organisation>, …`,
 `HEAD is detached, on no branch to push`, `HEAD is on <branche>, the branch the pull request
 would merge into`, une base qui ne nomme aucune branche, etc.
+
+## `skraft draft [--json]`
+
+**Effet.** Tant que la conception d'architecture active attend une personne sur les stories que
+son architecte ne peut pas concevoir (la question `architecture-blocked`), pousse sa branche et
+ouvre sa pull request en brouillon, ou la met à jour, pour que cette personne lise les briefs et
+les documents partagés sur la forge avant de répondre. La commande ne répond à aucune question :
+le run attend toujours, et une fois la réponse donnée il publie dans la même pull request. La
+pull request est un brouillon quoi que dise `publish.draft`. Rien n'est publié si
+`skraft-config.json` ne met pas `publish.pullRequest` à `true`. Aucun argument.
+
+**Sortie.** Succès (stdout, code 0) : l'une des trois lignes de
+[`skraft publish`](#skraft-publish). Refus (stderr, code 1) :
+
+| Code | Message |
+| --- | --- |
+| `no-active-pipeline`, `journal-tampered`, `journal-unverifiable` | voir [Dossier de suivi et journal](./run-journal.md) |
+| `draft-not-allowed` | `<slug> does not wait on a person for stories its architect cannot design: skraft draft publishes a draft pull request only then` |
+| `config-invalid`, `workflow-invalid` | le fichier invalide et ses erreurs ; le workflow est celui que suit un run de conception |
+| `publication-not-consented` | `skraft-config.json does not set publish.pullRequest to true: skraft draft publishes nothing without that consent` |
+| `not-published` | `pull request not opened: <raison>; pull-request.md holds its description, and skraft draft opens it once that is fixed` |
+| `journal-changed` | un autre écrivain a ajouté au journal entre-temps |
+
+`--json` écrit `{ ok, slug, code, reason }` sur stdout, code 0 quand `ok`, sinon 1.
 
 ## `skraft next [--json]` et `skraft record [--json]`
 

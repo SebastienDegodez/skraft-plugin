@@ -99,6 +99,11 @@ export const TOOLS = Object.freeze([
     annotations: LOCAL, loop: true, argv: () => ['record', '--json'],
   }),
   tool({
+    name: 'skraft_draft', title: 'Publish a draft pull request',
+    description: 'While the active architecture design waits on a person for stories its architect cannot design, pushes its branch and opens or updates its pull request as a draft, for that person to read the design on the code host before answering. It answers no question. It publishes only where skraft-config.json sets publish.pullRequest to true.',
+    annotations: { ...LOCAL, openWorldHint: true }, argv: () => ['draft', '--json'],
+  }),
+  tool({
     name: 'skraft_status', title: 'Pipeline status',
     description: 'The active pipeline: its status, its phases, the step it stands on and the question it waits on.',
     annotations: READ_ONLY, argv: () => ['status', '--json'],
