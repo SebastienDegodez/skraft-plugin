@@ -45,7 +45,9 @@ import { planOf, scenarioFailures, scenarioJudging, scenarioRecord } from './sce
  * @typedef {{
  *   deps: CheckDeps, slug: string, config: import('../../domain/config/skraft-config.mjs').SkraftConfig,
  *   base: import('../config/bases.mjs').Base[], story: { issue?: number | null } | null,
+ *   pass?: import('../../domain/architecture/passes.mjs').DesignPass | null,
  * }} CheckContext
+ *   pass: the pass a design run is on, null or absent for a run of another kind
  * @typedef {import('./scenario-checks.mjs').ScenarioPass} ScenarioPass
  * @typedef {{ heads: Head[], shas: string[] }} Carried
  *   what a delivery pass reopened after a block carries from the visits before it: the heads of
@@ -192,14 +194,14 @@ const readAttempt = async (context, step) => {
  * read one of them.
  * @param {CheckContext} context @param {Parameters<typeof checkStep>[1]} step
  */
-const readWritten = async ({ deps, slug, config, base }, step) => {
+const readWritten = async ({ deps, slug, config, base, pass }, step) => {
   const missing = await missingOutputs(deps, slug, step)
   const changed = await touchedPaths(deps, step.visitHeads)
   if (typeof changed === 'string') return { stopped: changed }
   const touched = await withoutKeptEngineFiles(deps, changed, step.engineBefore)
   const scope = await scopeFailures(deps, step, { slug, config, touched })
   if (typeof scope === 'string') return { stopped: scope }
-  const records = await keptRecords(deps, step, { slug, base, config })
+  const records = await keptRecords(deps, step, { slug, base, config, pass })
   if (typeof records === 'string') return { stopped: records }
   return { missing, touched, scope, records, prose: await proseFailures(deps, slug, step, missing), plan: await planOf(deps, { slug, components: config.components }, step, missing) }
 }
@@ -245,11 +247,11 @@ const proseFailures = async ({ files }, slug, { role, outputs }, missing) => {
  * The records a role keeps, each failure under its own code: the DESIGN records of a role that
  * keeps them, the citations of a role whose research document the engine checks.
  * @param {CheckDeps} deps @param {Parameters<typeof checkStep>[1]} step
- * @param {{ slug: string, base: import('../config/bases.mjs').Base[], config: SkraftConfig }} run
+ * @param {{ slug: string, base: import('../config/bases.mjs').Base[], config: SkraftConfig, pass?: CheckContext['pass'] }} run
  * @returns {Promise<Failure[] | string>} a string: why the machine could not read them
  */
-const keptRecords = async (deps, { role, precreated }, { slug, base, config }) => {
-  if (role.records) return coded('design-records', await checkDesignRecords(deps, { slug, base }))
+const keptRecords = async (deps, { role, precreated }, { slug, base, config, pass }) => {
+  if (role.records) return coded('design-records', await checkDesignRecords(deps, { slug, base, pass }))
   if (role.citations) return researchRecords(deps, slug, precreated, config)
   return []
 }

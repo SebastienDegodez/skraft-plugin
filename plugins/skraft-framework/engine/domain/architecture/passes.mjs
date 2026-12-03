@@ -4,8 +4,11 @@
  * The journal tells the pass a run is on: its scope, then one event per pass the engine accounted for.
  *
  * @typedef {import('../journal/run-state.mjs').RunEvent} RunEvent
+ * @typedef {{ stories: import('./brief.mjs').Story[] }} DesignPass
  * @typedef {'NEXT' | 'COMPLETE'} Following NEXT: stories are left for another pass; COMPLETE: none.
  */
+
+import { DESIGN, kindOf } from '../pipeline/run-kind.mjs'
 
 /** The stories one pass of the architect designs, at most. */
 export const PASS_SIZE = 20
@@ -24,6 +27,9 @@ const completed = (events) => events.filter((event) => event.type === PASS_COMPL
 
 /** The stories of the pass the run is on; none once every pass is accounted for. @param {RunEvent[]} events */
 export const currentStories = (events) => scopeStories(events).slice(completed(events) * PASS_SIZE, (completed(events) + 1) * PASS_SIZE)
+
+/** The pass a design run is on, by which the engine checks what its architect leaves; null for a run of another kind. @param {RunEvent[]} events @returns {DesignPass | null} */
+export const designPass = (events) => (kindOf(events[0]) === DESIGN ? { stories: /** @type {any} */ (currentStories(events)) } : null)
 
 /** Where the run goes once the pass it is on is accounted for. @param {RunEvent[]} events @returns {Following} */
 export const followingPass = (events) => (scopeStories(events).length > (completed(events) + 1) * PASS_SIZE ? 'NEXT' : 'COMPLETE')

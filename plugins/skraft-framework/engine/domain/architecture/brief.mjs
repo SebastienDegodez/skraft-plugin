@@ -1,2 +1,123 @@
+/**
+ * The brief of a story: the document a design run leaves for each story of its scope, in the run's
+ * folder. It begins with a header the engine reads: the story it designs, as the engine identified
+ * it when the run started, the components and the acceptance criteria it covers, and the documents
+ * and the ADRs it cites.
+ *
+ * @typedef {{ id: string, components: string[], adrs: string[] }} Criterion
+ * @typedef {{
+ *   version: 1, issue: number, forge: string, repository: string, bodySha256: string,
+ *   components: string[], criteria: Criterion[], adrs: string[], documents: string[],
+ * }} Brief
+ * @typedef {{ number: number, forge: string, repository: string, bodySha256: string }} Story a story as the run's scope identifies it
+ */
+import { adrStatus } from '../decisions/adr.mjs'
+
+const OPEN = '<!-- skraft-architecture-brief:v1\n'
+const CLOSE = '\n-->'
+const KEBAB = '[a-z0-9]+(?:-[a-z0-9]+)*'
+const HASH = /^[a-f0-9]{64}$/
+const ADR = /^docs\/adr\/adr-\d+[-\w]*\.md$/
+const FORGES = ['github', 'azure-devops']
+const ROOTS = ['docs/architecture/', 'docs/adr/', 'docs/domain/event-model/']
+/** The statuses of an ADR a brief may cite: accepted by a person, or theirs to ratify before the pull request. */
+const CITABLE = ['Accepted', 'Proposed']
+
 /** An issue's body as its SHA-256 is taken: the line ends a forge or an editor changed read alike. @param {string} body */
 export const normalBody = (body) => body.replaceAll('\r\n', '\n')
+
+/** Where a design run keeps its briefs: one folder per run. @param {string} run the run's slug */
+export const briefFolder = (run) => `docs/architecture/runs/${run}`
+
+/** Whether a file of a run's folder is named as the brief of that story. @param {string} name @param {number} issue */
+export const isBriefOf = (name, issue) => new RegExp(`^${issue}-${KEBAB}\\.md$`).test(name)
+
+/** How the brief of a story is named, for the agent that writes it. @param {number} issue */
+export const briefName = (issue) => `${issue}-<title in kebab-case>.md`
+
+/** @param {unknown} value */
+const words = (value) => Array.isArray(value) && value.every((word) => typeof word === 'string' && word.trim() !== '')
+/** @param {unknown[]} values */
+const unique = (values) => new Set(values).size === values.length
+/** @param {string} path */
+const plain = (path) => !path.split('/').some((part) => part === '..' || part === '.' || part === '')
+/** A Markdown document of the architecture, the decisions or the event model. @param {string} path */
+const documentPath = (path) => ROOTS.some((root) => path.startsWith(root)) && path.endsWith('.md') && plain(path)
+/** @param {unknown} value */
+const paths = (value) => words(value) && unique(value) && value.every(documentPath)
+/** @param {unknown} value */
+const named = (value) => words(value) && value.length > 0 && unique(value)
+/** @param {string[]} values @param {string[]} among */
+const within = (values, among) => values.every((value) => among.includes(value))
+/** @param {unknown} value */
+const text = (value) => typeof value === 'string' && value.trim() !== ''
+
+/** @param {any} brief */
+const identified = (brief) => Number.isSafeInteger(brief.issue) && brief.issue > 0 && FORGES.includes(brief.forge)
+  && text(brief.repository) && text(brief.bodySha256) && HASH.test(brief.bodySha256)
+/** @param {any} brief */
+const depends = (brief) => named(brief.components) && paths(brief.adrs) && paths(brief.documents) && brief.adrs.every((/** @type {string} */ path) => ADR.test(path))
+/** @param {any} criterion @param {any} brief */
+const covered = (criterion, brief) => text(criterion?.id) && named(criterion.components) && within(criterion.components, brief.components)
+  && paths(criterion.adrs) && within(criterion.adrs, brief.adrs)
+/** @param {any} brief */
+const criteria = (brief) => Array.isArray(brief.criteria) && brief.criteria.length > 0
+  && unique(brief.criteria.map((/** @type {any} */ criterion) => criterion?.id)) && brief.criteria.every((/** @type {any} */ criterion) => covered(criterion, brief))
+
+/** What a header must hold, in the order the engine names the first one it breaks. */
+const RULES = /** @type {Array<[string, (brief: any) => boolean]>} */ ([
+  ['version, which must be 1', (brief) => brief.version === 1],
+  ['issue, forge, repository or bodySha256', identified],
+  ['components (at least one, each once), adrs (only docs/adr/adr-<number>-*.md files) or documents (files of docs/architecture, docs/adr or docs/domain/event-model)', depends],
+  ['criteria (at least one, unique ids, each with components listed in components and adrs listed in the brief adrs)', criteria],
+])
+
+/** @param {string} header @returns {unknown} null when it is no JSON */
+const parsed = (header) => {
+  try {
+    return JSON.parse(header)
+  } catch {
+    return null
+  }
+}
+
+/**
+ * A brief as the working copy holds it: its header, or what makes it unreadable, for the agent that wrote it.
+ * @param {string} source @returns {{ brief: Brief } | { problem: string }}
+ */
+export const readBrief = (source) => {
+  const file = normalBody(source)
+  const end = file.indexOf(CLOSE, OPEN.length)
+  if (!file.startsWith(OPEN) || end < 0) return { problem: `the file must begin with the line ${OPEN.trim()}, then the JSON header, then a line -->` }
+  const header = parsed(file.slice(OPEN.length, end))
+  if (header === null || typeof header !== 'object' || Array.isArray(header)) return { problem: 'the header is not a JSON object' }
+  const broken = RULES.find(([, holds]) => !holds(header))
+  return broken === undefined ? { brief: /** @type {Brief} */ (header) } : { problem: `invalid ${broken[0]}` }
+}
+
+/** What the engine identifies a story by in the header of its brief. @param {Story} story */
+const identityOf = ({ number, forge, repository, bodySha256 }) => ({ issue: number, forge, repository, bodySha256 })
+
+/**
+ * The fields of a brief's header that differ from the engine's identity of the story, each as the
+ * brief must copy it; none when the brief designs that story as the run read it.
+ * @param {Brief} brief @param {Story} story @returns {string[]}
+ */
+export const identityGaps = (brief, story) => Object.entries(identityOf(story))
+  .filter(([field, expected]) => /** @type {any} */ (brief)[field] !== expected)
+  .map(([field, expected]) => `${field}=${JSON.stringify(expected)}`)
+
+/** Every document and ADR a brief cites, once. @param {Brief} brief */
+export const citedPaths = (brief) => [...new Set([...brief.documents, ...brief.adrs])]
+
+/**
+ * Why a brief may not cite a path, null when it may: the working copy holds it and, for an ADR, a
+ * person accepted it or is asked to ratify it before the pull request.
+ * @param {string} cited @param {string | null} held its text in the working copy @returns {string | null}
+ */
+export const citationProblem = (cited, held) => {
+  if (held === null) return `it cites ${cited}, which the working copy does not hold`
+  const status = ADR.test(cited) ? adrStatus(held) : CITABLE[0]
+  if (status !== null && CITABLE.includes(status)) return null
+  return `it cites ${cited}, whose status is ${status ?? 'not written'}; cite an Accepted ADR, or a Proposed one, which a person ratifies before the pull request`
+}

@@ -73,22 +73,49 @@ export const ACCEPTED_ADR = 'docs/adr/adr-001-example.md'
 /** A working copy whose developer consented to publish, with one Accepted ADR. */
 export const PUBLISHING = { config: { publish: { ...SETTLED_PUBLISH, pullRequest: true } }, files: { [ACCEPTED_ADR]: '<!-- markdownlint-disable-file -->\n---\nstatus: Accepted\n---\n' } }
 
-/** The brief of a story of the pass, as the engine's pass file identifies it. @param {any} current @param {string[]} adrs */
-const briefOf = (current, adrs) => ({
+/** The header of the brief of a story of the pass, as the engine's pass file identifies it. @param {any} current @param {string[]} adrs */
+export const briefOf = (current, adrs = [ACCEPTED_ADR]) => ({
   version: 1, issue: current.number, forge: current.forge, repository: current.repository, bodySha256: current.bodySha256,
   components: ['api'], criteria: [{ id: 'AC-1', components: ['api'], adrs }], adrs, documents: ['docs/architecture/context-map.md'],
 })
 
+/** A brief as the working copy holds it: its header, then the story's design. @param {object | string} header a string is written as it is */
+export const briefText = (header) => `<!-- skraft-architecture-brief:v1\n${typeof header === 'string' ? header : JSON.stringify(header)}\n-->\n\n# Checkout\n`
+
 /**
  * A solution architect that writes one brief per story of its pass, in the run's folder.
- * @param {{ adrs?: string[], passes?: number[] }} [options] passes: receives the size of each pass it worked
+ * @param {{ adrs?: string[], passes?: number[], header?: (brief: any) => object | string, text?: (header: object | string) => string, also?: Record<string, string | null> }} [options]
+ *   passes: receives the size of each pass it worked; header: what it writes in place of the header the engine expects; text: the file it makes of that header;
+ *   also: the other documents it writes, a null one being removed
  */
-export const architect = ({ adrs = [ACCEPTED_ADR], passes = [] } = {}) => agent({ work: async ({ workspace, git, tracking, slug }) => {
+export const architect = ({ adrs = [ACCEPTED_ADR], passes = [], header = (brief) => brief, text = briefText, also = {} } = {}) => agent({ work: async ({ workspace, git, tracking, slug }) => {
   const { stories } = JSON.parse(await tracking.read(slug, 'plans/architecture-pass.json'))
   passes.push(stories.length)
   for (const current of stories) {
     const path = `docs/architecture/runs/${slug}/${current.number}-card-checkout.md`
-    await workspace.write(path, `<!-- skraft-architecture-brief:v1\n${JSON.stringify(briefOf(current, adrs))}\n-->\n\n# Checkout\n`)
+    await workspace.write(path, text(header(briefOf(current, adrs))))
     git.change(path)
   }
+  for (const [path, text] of Object.entries(also)) await leave({ workspace, git }, path, text)
 } })
+
+/** Writes a document of the working copy, or removes it. @param {any} host @param {string} path @param {string | null} text */
+const leave = async ({ workspace, git }, path, text) => {
+  if (text !== null) { await workspace.write(path, text); return git.change(path) }
+  workspace.files.delete(path)
+  git.revert(path)
+}
+
+/** What the engine recorded of each attempt of the design step. @param {any} host */
+export const designAttempts = (host) => host.events().filter((event) => event.type === 'step.recorded' && event.step === 'design').map(({ attempt, outcome, code, failures }) => [attempt, outcome, code, failures])
+
+/**
+ * A design of story 42 whose architect works as each given behaviour, one per attempt.
+ * @param {Array<ReturnType<typeof agent>>} architects @param {Parameters<typeof designHost>[0]} [options]
+ */
+export const designed = async (architects, options = PUBLISHING) => {
+  const design = designHost(options)
+  await design.start({ issue: 42 })
+  design.host.agentRunner.behaviours.push(agent()(design.host), ...architects.map((behaviour) => behaviour(design.host)))
+  return { ...design, outcome: await design.run() }
+}

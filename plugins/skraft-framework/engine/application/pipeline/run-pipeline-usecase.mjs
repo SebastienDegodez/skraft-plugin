@@ -25,6 +25,7 @@ import { loadWorkflow } from '../workflow/load-workflow.mjs'
 import { following } from '../workflow/run-workflow.mjs'
 import { kindOf } from '../../domain/pipeline/run-kind.mjs'
 import { designCheckpoint } from '../architecture/checkpoint.mjs'
+import { designPass } from '../../domain/architecture/passes.mjs'
 import { policyLines } from '../../domain/config/infrastructure-policy.mjs'
 import { JournalConflict } from '../journal/run-journal.mjs'
 import { runReview } from '../review/review-runs.mjs'
@@ -832,7 +833,7 @@ const checkAttempt = ({ deps, slug, config, journal }, run, { node, visit, attem
   const inState = attempt > 1
   const scenario = scenarioPassOf(run, node)
   const { role, outputs, precreated, result } = job
-  return checkStep({ deps, slug, config, base: run.base, story: run.story }, {
+  return checkStep({ deps, slug, config, base: run.base, story: run.story, pass: designPass(journal.events) }, {
     role, outputs, precreated, result, scenario,
     visitHeads: inState ? run.nodes[node.id].heads : heads,
     ...whatTheAttemptLeft(journal, { run, scenario, engine }, { node, visit, attempt }),
