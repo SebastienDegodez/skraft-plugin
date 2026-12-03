@@ -19,11 +19,13 @@ import { REFRESH } from '../architecture/refresh.mjs'
  * CONTINUE publishes the design beside them, STOP ends the run; the engine answers CONTINUE itself
  * when none does. The architecture-mode question opens a delivery run: the engine answers it itself
  * from what the base branch holds for the story, BRIEF with the brief a design run merged, ABSENT
- * without one, WAIT with one the delivery cannot rely on, and no human is asked. The
- * architecture-wait question then says why the delivery waits for a design: RESUME reads the base
- * branch again, CONTINUE delivers without a design, STOP ends the run.
+ * without one, WAIT with one the delivery cannot rely on, CHANGED with one designed before its
+ * issue changed, and no human is asked. The architecture-refresh question then asks whether the
+ * delivery keeps that brief: KEEP reads the base branch again and binds it, REDESIGN waits for a
+ * new design. The architecture-wait question says why the delivery waits for a design: RESUME
+ * reads the base branch again, CONTINUE delivers without a design, STOP ends the run.
  *
- * @typedef {'adr-ratification' | 'scenario-review' | 'architecture-pass' | 'architecture-blocked' | 'architecture-concurrent' | 'architecture-mode' | 'architecture-wait'} NodeQuestion
+ * @typedef {'adr-ratification' | 'scenario-review' | 'architecture-pass' | 'architecture-blocked' | 'architecture-concurrent' | 'architecture-mode' | 'architecture-refresh' | 'architecture-wait'} NodeQuestion
  * @typedef {NodeQuestion | 'environment' | 'unforeseen' | 'review-consent' | 'blocked' | 'review-ceiling' | 'configuration'} QuestionKind
  * @typedef {{ options: readonly string[], refusals: readonly string[], header: string, instruction: boolean }} QuestionSpec
  *   options: the answers, the one that lets the run go on first; refusals: the answers that send
@@ -58,7 +60,8 @@ const QUESTIONS = Object.freeze({
   'architecture-pass': Object.freeze({ options: Object.freeze(['NEXT', 'COMPLETE']), refusals: Object.freeze([]), header: 'Passes', instruction: false }),
   'architecture-blocked': Object.freeze({ options: Object.freeze(['CONTINUE', REFRESH, STOP]), refusals: Object.freeze([]), header: 'Stories', instruction: false }),
   'architecture-concurrent': Object.freeze({ options: Object.freeze(['CONTINUE', STOP]), refusals: Object.freeze([]), header: 'Concurrent', instruction: false }),
-  'architecture-mode': Object.freeze({ options: Object.freeze(['BRIEF', 'ABSENT', 'WAIT']), refusals: Object.freeze([]), header: 'Architecture', instruction: false }),
+  'architecture-mode': Object.freeze({ options: Object.freeze(['BRIEF', 'ABSENT', 'WAIT', 'CHANGED']), refusals: Object.freeze([]), header: 'Architecture', instruction: false }),
+  'architecture-refresh': Object.freeze({ options: Object.freeze(['KEEP', 'REDESIGN']), refusals: Object.freeze([]), header: 'Issue', instruction: false }),
   'architecture-wait': Object.freeze({ options: Object.freeze(['RESUME', 'CONTINUE', STOP]), refusals: Object.freeze([]), header: 'Design', instruction: false }),
   environment: Object.freeze({ options: Object.freeze(['RETRY', 'ABORT']), refusals: Object.freeze([]), header: 'Environment', instruction: false }),
   unforeseen: Object.freeze({ options: Object.freeze(['RETRY', 'RETRY_WITH_NOTE', 'STOP']), refusals: Object.freeze([]), header: 'Incident', instruction: false }),
@@ -69,7 +72,7 @@ const QUESTIONS = Object.freeze({
 })
 
 /** The questions a workflow node may ask. */
-export const NODE_QUESTIONS = Object.freeze(/** @type {NodeQuestion[]} */ (['adr-ratification', 'scenario-review', 'architecture-pass', 'architecture-blocked', 'architecture-concurrent', 'architecture-mode', 'architecture-wait']))
+export const NODE_QUESTIONS = Object.freeze(/** @type {NodeQuestion[]} */ (['adr-ratification', 'scenario-review', 'architecture-pass', 'architecture-blocked', 'architecture-concurrent', 'architecture-mode', 'architecture-refresh', 'architecture-wait']))
 
 /** A reason is kept on one line, at most this long. */
 const REASON_LENGTH = 500

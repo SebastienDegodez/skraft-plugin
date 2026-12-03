@@ -4,11 +4,14 @@
 // architecture_mode reads what the base branch holds for the story, and the engine answers it itself:
 // BRIEF with the brief a design run merged, ABSENT without one, WAIT with one the delivery cannot rely on.
 // design_wait then asks a person: RESUME reads the base branch again, CONTINUE delivers without a design.
+// CHANGED: the brief was designed before the story's issue changed; architecture_refresh asks a person:
+// KEEP reads the base branch again and binds that brief, REDESIGN waits for a new design.
 digraph delivery {
   graph [version="2", goal="Deliver the story"]
 
   start    [shape=Mdiamond]
   architecture_mode [shape=hexagon, question="architecture-mode", phase="DESIGN"]
+  architecture_refresh [shape=hexagon, question="architecture-refresh"]
   design_wait [shape=hexagon, question="architecture-wait"]
   distill  [shape=box, agent="acceptance-designer", phase="DISTILL"]
   subgraph cluster_distill_review {
@@ -33,6 +36,9 @@ digraph delivery {
   architecture_mode -> distill [label="BRIEF"]
   architecture_mode -> distill [label="ABSENT"]
   architecture_mode -> design_wait [label="WAIT"]
+  architecture_mode -> architecture_refresh [label="CHANGED"]
+  architecture_refresh -> architecture_mode [label="KEEP", max_visits=50]
+  architecture_refresh -> design_wait [label="REDESIGN"]
   design_wait -> architecture_mode [label="RESUME", max_visits=50]
   design_wait -> distill [label="CONTINUE"]
   distill -> distill_review_lenses

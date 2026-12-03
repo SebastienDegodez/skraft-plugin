@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { BUILT_IN_DELIVERY } from '../support/in-memory-host.mjs'
-import { ACCEPTED_ADR, ADR_TEXT, bound, BRIEF, briefText, CONTEXT, contextOf, delivered, dispatched, headerOf, ISSUE_FILE, MAP, merged, MERGED_MAP, pinnedHeader, readFirst, settled, snapshots } from './support.mjs'
+import { ACCEPTED_ADR, ADR_TEXT, bound, BRIEF, briefText, CONTEXT, contextOf, delivered, dispatched, headerOf, ISSUE_FILE, MAP, merged, MERGED_MAP, pinnedHeader, readFirst, settled, snapshots, waitQuestion as questionOf } from './support.mjs'
 
 const INVALID = 'The merged architecture brief has an invalid v1 header.'
 const FOREIGN = 'The architecture brief belongs to another issue, repository or forge.'
@@ -11,9 +11,6 @@ const UNMERGED = 'An architecture brief of this story is not merged in the base 
 const changed = (/** @type {string} */ path) => `${path} changed on the merged base since the design; design the story again before delivery.`
 const NONE_YET = 'No architecture brief is merged for this story.'
 
-/** What the delivery asks while it waits. @param {string} why */
-const questionOf = (why) => `Delivery of #42 waits for a design: ${why} Design the story and merge its pull request, start the delivery again on its branch deliver/issue-42, then answer RESUME: `
-  + 'the delivery reads the base branch again. CONTINUE delivers without a design; STOP ends the delivery.'
 
 /** The questions the delivery asked while it waited for a design. @param {any} host */
 const asked = (host) => host.events().filter(({ type, kind }) => type === 'question.asked' && kind === 'architecture-wait')
