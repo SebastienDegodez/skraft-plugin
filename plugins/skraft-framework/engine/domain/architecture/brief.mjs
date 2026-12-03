@@ -2,12 +2,15 @@
  * The brief of a story: the document a design run leaves for each story of its scope, in the run's
  * folder. It begins with a header the engine reads: the story it designs, as the engine identified
  * it when the run started, the components and the acceptance criteria it covers, and the documents
- * and the ADRs it cites.
+ * and the ADRs it cites. An architect writes it at version 1; once every pass of the run is
+ * accounted for, the engine makes it version 2: each document it cites pinned by the SHA-256 of
+ * its text then, so that a delivery tells a document changed since the design.
  *
  * @typedef {{ id: string, components: string[], adrs: string[] }} Criterion
+ * @typedef {Record<string, string>} Pins the SHA-256 of each document a brief cites, by its path
  * @typedef {{
- *   version: 1, issue: number, forge: string, repository: string, bodySha256: string,
- *   components: string[], criteria: Criterion[], adrs: string[], documents: string[],
+ *   version: 1 | 2, issue: number, forge: string, repository: string, bodySha256: string,
+ *   components: string[], criteria: Criterion[], adrs: string[], documents: string[], pins?: Pins,
  * }} Brief
  * @typedef {{ number: number, forge: string, repository: string, bodySha256: string }} Story a story as the run's scope identifies it
  */
@@ -71,9 +74,16 @@ const covered = (criterion, brief) => text(criterion?.id) && named(criterion.com
 const criteria = (brief) => Array.isArray(brief.criteria) && brief.criteria.length > 0
   && unique(brief.criteria.map((/** @type {any} */ criterion) => criterion?.id)) && brief.criteria.every((/** @type {any} */ criterion) => covered(criterion, brief))
 
+/** Every document pinned by a SHA-256, and nothing else pinned. @param {any} brief */
+const pinsAll = ({ pins, documents }) => typeof pins === 'object' && pins !== null && Array.isArray(documents) && documents.length > 0
+  && Object.keys(pins).length === documents.length
+  && documents.every((path) => typeof pins[path] === 'string' && HASH.test(pins[path]))
+/** @param {any} brief */
+const versioned = (brief) => (brief.version === 1 && brief.pins === undefined) || (brief.version === 2 && pinsAll(brief))
+
 /** What a header must hold, in the order the engine names the first one it breaks. */
 const RULES = /** @type {Array<[string, (brief: any) => boolean]>} */ ([
-  ['version, which must be 1', (brief) => brief.version === 1],
+  ['version, which must be 1, or 2 with a SHA-256 pin of every document', versioned],
   ['issue, forge, repository or bodySha256', identified],
   ['components (at least one, each once), adrs (only docs/adr/adr-<number>-*.md files) or documents (files of docs/architecture, docs/adr or docs/domain/event-model)', depends],
   ['criteria (at least one, unique ids, each with components listed in components and adrs listed in the brief adrs)', criteria],
@@ -100,6 +110,20 @@ export const readBrief = (source) => {
   if (header === null || typeof header !== 'object' || Array.isArray(header)) return { problem: 'the header is not a JSON object' }
   const broken = RULES.find(([, holds]) => !holds(header))
   return broken === undefined ? { brief: /** @type {Brief} */ (header) } : { problem: `invalid ${broken[0]}` }
+}
+
+/** The subject of the commit that pins what the briefs of a design run cite. @param {string} slug */
+export const pinSubject = (slug) => `docs(${slug}): pin the documents its briefs cite`
+
+/**
+ * A brief with the documents it cites pinned: its header at version 2 with those pins, the
+ * story's design after it kept as it is.
+ * @param {string} source a brief that reads @param {Brief} brief its header @param {Pins} pins
+ */
+export const pinnedBrief = (source, brief, pins) => {
+  const file = normalBody(source)
+  const design = file.slice(file.indexOf(CLOSE) + CLOSE.length).replace(/^\n+/, '')
+  return `${OPEN}${JSON.stringify({ ...brief, version: 2, pins }, null, 2)}${CLOSE}\n\n${design}`
 }
 
 /** What the engine identifies a story by in the header of its brief. @param {Story} story */

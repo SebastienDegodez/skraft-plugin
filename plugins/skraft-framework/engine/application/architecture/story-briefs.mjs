@@ -1,4 +1,4 @@
-import { briefFolder, briefName, citationProblem, citedPaths, identityGaps, isBriefOf, readBrief } from '../../domain/architecture/brief.mjs'
+import { briefFolder, briefName, citationProblem, citedPaths, identityGaps, isBriefOf, normalBody, pinnedBrief, readBrief } from '../../domain/architecture/brief.mjs'
 import { regularFile } from '../shared/workspace-reading.mjs'
 
 /**
@@ -46,4 +46,38 @@ const citedFailures = async (workspace, path, cited) => {
     if (problem !== null) failures.push(`${path}: ${problem}.`)
   }
   return failures
+}
+
+/**
+ * Pins, in the brief of each story a design run designed, the documents it cites, by the SHA-256
+ * of their text in the working copy: the briefs that pin something. A brief that cites no
+ * document has nothing to pin and stays as its architect left it, as does one that does not read.
+ * @param {BriefDeps & { hasher: import('../ports/hasher.mjs').Hasher }} deps
+ * @param {{ slug: string, stories: Array<{ number: number }> }} run every story the run designed
+ * @returns {Promise<string[]>}
+ */
+export const pinBriefs = async (deps, { slug, stories }) => {
+  const folder = briefFolder(slug)
+  const names = ((await deps.workspace.list(folder)) ?? []).map(({ name }) => name)
+  const pinned = []
+  for (const path of stories.flatMap(({ number }) => names.filter((name) => isBriefOf(name, number))).map((name) => `${folder}/${name}`)) {
+    if (await pinBrief(deps, path)) pinned.push(path)
+  }
+  return pinned
+}
+
+/** @param {Parameters<typeof pinBriefs>[0]} deps @param {string} path @returns {Promise<boolean>} whether the brief pins something */
+const pinBrief = async (deps, path) => {
+  const source = (await regularFile(deps.workspace, path)) ?? ''
+  const read = readBrief(source)
+  if ('problem' in read || read.brief.documents.length === 0) return false
+  await deps.workspace.write(path, pinnedBrief(source, read.brief, await pinsOf(deps, read.brief.documents)))
+  return true
+}
+
+/** @param {Parameters<typeof pinBriefs>[0]} deps @param {string[]} documents @returns {Promise<import('../../domain/architecture/brief.mjs').Pins>} */
+const pinsOf = async ({ workspace, hasher }, documents) => {
+  const pins = /** @type {import('../../domain/architecture/brief.mjs').Pins} */ ({})
+  for (const document of documents) pins[document] = await hasher.sha256(normalBody((await regularFile(workspace, document)) ?? ''))
+  return pins
 }
