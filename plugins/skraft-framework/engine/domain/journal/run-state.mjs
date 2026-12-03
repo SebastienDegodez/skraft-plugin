@@ -294,6 +294,16 @@ const passCompleted = (run, event) => {
   for (const key of Object.keys(run.traversals)) if (!key.startsWith(edgeKey(event.step, ''))) delete run.traversals[key]
 }
 
+/**
+ * A design run that took its base branch again designs again from its first step: no node is the
+ * last one, no phase is closed, no edge is taken and no question waits; each node keeps the passes
+ * it made, so that the next one is a new pass.
+ * @param {RunState} run @param {RunEvent} event
+ */
+const refreshed = (run, event) => {
+  Object.assign(run, untraversed(), { nodes: run.nodes, base: event.base, question: null })
+}
+
 /** @type {Readonly<Record<string, (run: RunState, event: RunEvent) => void>>} */
 const ON_EVENT = Object.freeze({
   __proto__: null,
@@ -305,4 +315,5 @@ const ON_EVENT = Object.freeze({
   'run.finished': finished,
   'architecture.bound': bound,
   'architecture.pass-completed': passCompleted,
+  'run.refreshed': refreshed,
 })

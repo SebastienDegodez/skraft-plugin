@@ -280,13 +280,14 @@ const cell = (text) => {
 
 /**
  * The instruction a human answered a blocked or review-ceiling question with; null for any other
- * question, one not answered yet, STOP and ACCEPT.
- * @param {{ kind: QuestionKind, answer: string | null } | null} question
+ * question, one not answered yet, and any option the question was asked with (STOP, ACCEPT, the
+ * REFRESH of a design run).
+ * @param {{ kind: QuestionKind, options: readonly string[], answer: string | null } | null} question
  * @returns {string | null}
  */
 export const instructionOf = (question) => {
   if (question?.kind !== BLOCKED && question?.kind !== REVIEW_CEILING) return null
-  return QUESTIONS[question.kind].options.includes(/** @type {string} */ (question.answer)) ? null : question.answer
+  return question.options.includes(/** @type {string} */ (question.answer)) ? null : question.answer
 }
 
 /**

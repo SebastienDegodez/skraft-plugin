@@ -15,6 +15,7 @@ const NOT_A_BRANCH = 'The configured base is not a branch name.'
 const NOT_FETCHED = 'The base branch could not be fetched from origin.'
 const NO_COMMIT = 'The base branch fetched from origin has no readable commit.'
 const NOT_LISTED = 'The open design branches of origin could not be listed.'
+const NOT_MERGED = "Git could not merge the base branch into the run's branch and stopped on no conflict: commit or set aside the changes the merge would overwrite, check that Git can commit here, then run again."
 const NOT_CREATED = 'Git refused to create the run branch from the base branch; a branch of that name may exist already.'
 
 /**
@@ -25,6 +26,7 @@ const NOT_CREATED = 'Git refused to create the run branch from the base branch; 
 export const createGitArchitectureRepository = (deps) => Object.freeze({
   branch: (request) => branch(deps, request),
   concurrent: (request) => concurrent(deps.commandRunner, request),
+  take: (request) => take(deps, request),
 })
 
 /** @param {string} reason @returns {Refused} */
@@ -52,6 +54,32 @@ const branch = async ({ commandRunner, sourceControl }, { name, existing, base }
   if (!tip.ok) return tip
   const created = await git(commandRunner, ['switch', '--quiet', '-c', name, tip.sha])
   return created === null ? failed(NOT_CREATED) : { ok: /** @type {const} */ (true) }
+}
+
+/**
+ * The base branch as origin has it now, merged into the run's branch: a fast-forward when the
+ * branch holds no commit of its own, else a merge commit under that message. A merge Git does not
+ * finish is undone, the branch and the working copy left as they were.
+ * @param {Parameters<typeof createGitArchitectureRepository>[0]} deps @param {{ own: string, base: string, message: string }} request
+ */
+const take = async ({ commandRunner, sourceControl }, { own, base, message }) => {
+  if (await sourceControl.branch('.') !== own) return failed(NOT_CHECKED_OUT)
+  const tip = await baseTip(commandRunner, base)
+  if (!tip.ok) return tip
+  const merged = await git(commandRunner, ['merge', '--quiet', '--no-edit', '-m', message, '--end-of-options', tip.sha])
+  return merged === null ? undone(commandRunner) : tip
+}
+
+/**
+ * A merge Git did not finish, undone: a conflict when it left files unmerged, else a merge it
+ * never started or could not commit.
+ * @param {CommandRunner} runner
+ * @returns {Promise<{ ok: false, conflict: true } | Refused>}
+ */
+const undone = async (runner) => {
+  const unmerged = await git(runner, ['ls-files', '--unmerged'])
+  await git(runner, ['merge', '--abort'])
+  return unmerged ? { ok: false, conflict: true } : failed(NOT_MERGED)
 }
 
 /** Whether no tracked file is changed, staged or not, the lines of setup in `.gitignore` aside. @param {CommandRunner} runner */

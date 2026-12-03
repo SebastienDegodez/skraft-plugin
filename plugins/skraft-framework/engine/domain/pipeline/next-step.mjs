@@ -120,13 +120,14 @@ const accept = (workflow, run, last) => {
 }
 
 /**
- * A run with nothing recorded yet enters its start node, or the node it was started at.
+ * A run with nothing recorded enters its start node, or the node it was started at: on its
+ * first pass, or on a new one when the run took its base branch again after passes of it.
  * @param {Workflow} workflow @param {RunState} run
  * @returns {NextStep}
  */
 const begin = (workflow, run) => {
   const first = run.start ?? /** @type {{ to: string }} */ (workflow.edges.find((edge) => edge.from === workflow.start)).to
-  return enter(workflow.nodes[first], { ...FRESH, visit: 1 }, run)
+  return enter(workflow.nodes[first], { ...FRESH, visit: (run.nodes[first]?.visit ?? 0) + 1 }, run)
 }
 
 /**
