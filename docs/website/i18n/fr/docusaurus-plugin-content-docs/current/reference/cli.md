@@ -34,6 +34,7 @@ page écrit `skraft <commande>` : la commande qu'installe le paquet npm `@skraft
 usage: skraft --version
        skraft init [--add <folder>]...                                   detect the components into skraft-config.json
        skraft init <slug> [--issue <number>] [--title <text>] [--base <ref>] [--from-artifacts]   start or resume a pipeline
+       skraft design (--issue <number> | --epic <number>) [--json]       start or resume the architecture design of one story, or of the open stories of an epic
        skraft status [--json]
        skraft report [--json]                                            time, cost and retries of each step of the active pipeline
        skraft decide [<key>] <answer> [--reason <text>]                answer the question the active pipeline waits on
@@ -68,6 +69,7 @@ Règles communes des options :
 | `--version` | toujours | — | — |
 | `init` (sans slug) | composants écrits ou déjà listés | config invalide, `--add` refusé | ligne mal formée |
 | `init <slug>` | le slug est le pipeline actif | refus (`invalid-slug`, `invalid-base`, `config-invalid`, `base-unresolved`, `source-control-unavailable`, `journal-tampered`, `journal-unverifiable`, `journal-key-unavailable`, `workflow-invalid`, `no-artifacts`, `already-started`, `issue-not-found`, `issue-is-pull-request`, `issue-not-a-story`, `issue-in-other-project`) | ligne mal formée, `--issue` pas un entier positif |
+| `design` | le run de conception est le run actif (`ready`) | `refused` ou `blocked` (plus bas) | ni `--issue` ni `--epic`, ou les deux, un numéro qui n'est pas un entier positif, ligne mal formée |
 | `status`, `report` | tout statut sauf `tampered` | statut `tampered` | argument autre que `--json` |
 | `decide` | réponse enregistrée | refus ou non confirmée (ci-dessous) | pas de réponse, plus de deux mots, option autre que `--reason` |
 | `publish` | pull request ouverte, mise à jour ou déjà à jour | refus (ci-dessous) | tout argument |
@@ -144,6 +146,44 @@ du moteur sur stderr, code 1, par exemple :
 
 `init <slug>` ne lance aucun agent : c'est le mod, le workflow, le pilote SDK Copilot ou
 `skraft next` qui déroule le pipeline ([Hôtes](./hosts.md)).
+
+## `skraft design (--issue <number> | --epic <number>) [--json]`
+
+**Effet.** Démarre la conception d'architecture d'une story (`--issue`), ou des stories
+ouvertes sous un epic (`--epic`), ou reprend celle que cette copie de travail a laissée. Le
+moteur lit l'issue sur la forge que nomme la copie de travail (`forge` de
+`skraft-config.json`, sinon le remote Git), nomme le run d'après elle (`issue-42`, `epic-40`,
+puis `-run-2` une fois celui-là terminé), crée la branche `design/<run>` depuis la branche de
+base telle que `origin` l'a (`baseBranch`, sinon `main`), fait du run le run actif et ouvre
+son journal avec le genre `design`. Sous `<run>/plans/`, il garde `architecture-scope.json`
+(les stories, avec le SHA-256 de chaque corps), `architecture-pass.json` (les stories de la
+passe en cours, vingt au plus), `prior-research.md` (le commentaire de recherche qu'un run
+précédent a laissé sur l'issue) et `components.json`.
+
+| Option | Valeur | Règle |
+| --- | --- | --- |
+| `--issue <number>` | entier positif sans zéro initial | une issue ouverte (sur Azure DevOps, un work item d'un type story) ; exactement une option parmi `--issue` et `--epic`, sinon ligne mal formée (code 2) |
+| `--epic <number>` | entier positif sans zéro initial | les stories ouvertes trouvées dessous, à toute profondeur : sur GitHub les issues sans sous-issue, sur Azure DevOps les work items d'un type story ; les fermées sont laissées de côté |
+| `--json` | drapeau | imprime le résultat en JSON : `status`, `slug`, `phase` (`null`), `code`, `reason` |
+
+**Sortie.** Une ligne sur stdout, `skraft <run>: ready — <run> is the active design run`, code
+0. Un démarrage qui n'est pas prêt imprime `skraft: refused (<code>) — <reason>` ou
+`skraft <run>: blocked (<code>) — <reason>` sur stdout, code 1 :
+
+| Code | Quand |
+| --- | --- |
+| `config-invalid` | `skraft-config.json` est absent ou invalide |
+| `forge-unreachable` | la copie de travail ne nomme aucune forge, ou sa ligne de commande (`gh`, `az`) est absente ou non connectée |
+| `forge-unreadable` | l'issue, une sous-issue ou la hiérarchie n'a pas pu être lue ; la raison nomme le cas, jamais le message de la forge |
+| `invalid-scope`, `issue-not-a-story`, `issue-not-open`, `no-open-story` | le numéro ne nomme rien à concevoir : un Epic ou une Feature Azure DevOps donné à `--issue`, une issue fermée, un epic sans story ouverte |
+| `architecture-repository-unavailable` | des changements suivis ne sont pas commités, la base n'a pas pu être récupérée d'`origin`, ou la branche du run existe sans être la branche courante |
+| `run-limit` | 1000 runs portent déjà le nom de cette issue |
+| `journal-tampered`, `journal-unverifiable`, `journal-key-unavailable`, `workflow-invalid` | comme pour `init <slug>` |
+| `research-unreadable` (`blocked`) | le commentaire de recherche d'un run précédent n'a pas pu être lu ; relancer la conception une fois la forge revenue |
+
+`design` ne lance aucun agent : `skraft next` déroule ensuite le graphe de conception
+(recherche, conception, revue, ratification des ADR, puis la pull request, titrée `docs: …`
+et qui cite l'issue par `Refs #<number>`).
 
 ## `skraft status [--json]`
 

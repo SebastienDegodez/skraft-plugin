@@ -39,6 +39,7 @@ test('an unknown command or a malformed option prints the usage on stderr and ex
     'usage: skraft --version',
     'skraft init [--add <folder>]...',
     'skraft init <slug> [--issue <number>] [--title <text>] [--base <ref>] [--from-artifacts]',
+    'skraft design (--issue <number> | --epic <number>) [--json]',
     'skraft status [--json]',
     'skraft report [--json]',
     'skraft decide [<key>] <answer> [--reason <text>]',

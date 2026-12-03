@@ -34,6 +34,7 @@ page writes `skraft <command>`: the command the npm package `@skraft/cli` instal
 usage: skraft --version
        skraft init [--add <folder>]...                                   detect the components into skraft-config.json
        skraft init <slug> [--issue <number>] [--title <text>] [--base <ref>] [--from-artifacts]   start or resume a pipeline
+       skraft design (--issue <number> | --epic <number>) [--json]       start or resume the architecture design of one story, or of the open stories of an epic
        skraft status [--json]
        skraft report [--json]                                            time, cost and retries of each step of the active pipeline
        skraft decide [<key>] <answer> [--reason <text>]                answer the question the active pipeline waits on
@@ -68,6 +69,7 @@ Option rules shared by every command:
 | `--version` | always | — | — |
 | `init` (no slug) | components written or already listed | invalid config, `--add` refused | malformed line |
 | `init <slug>` | the slug is the active pipeline | refusal (`invalid-slug`, `invalid-base`, `config-invalid`, `base-unresolved`, `source-control-unavailable`, `journal-tampered`, `journal-unverifiable`, `journal-key-unavailable`, `workflow-invalid`, `no-artifacts`, `already-started`, `issue-not-found`, `issue-is-pull-request`, `issue-not-a-story`, `issue-in-other-project`) | malformed line, `--issue` not a positive integer |
+| `design` | the design run is the active run (`ready`) | `refused` or `blocked` (below) | neither or both of `--issue` and `--epic`, a number that is not a positive integer, malformed line |
 | `status`, `report` | any status but `tampered` | status `tampered` | argument other than `--json` |
 | `decide` | answer recorded | refusal or not confirmed (below) | no answer, more than two words, option other than `--reason` |
 | `publish` | pull request opened, updated or up to date | refusal (below) | any argument |
@@ -144,6 +146,44 @@ message on stderr, code 1, for example:
 
 `init <slug>` starts no agent: the mod, the workflow, the Copilot SDK driver or `skraft next`
 runs the pipeline ([Hosts](./hosts.md)).
+
+## `skraft design (--issue <number> | --epic <number>) [--json]`
+
+**Effect.** Starts the architecture design of one story (`--issue`), or of the open stories
+under an epic (`--epic`), or resumes the one this working copy left. The engine reads the
+issue on the forge the working copy names (`forge` of `skraft-config.json`, else the Git
+remote), names the run after it (`issue-42`, `epic-40`, then `-run-2` once that one is
+finished), creates the branch `design/<run>` from the base branch as `origin` has it
+(`baseBranch`, else `main`), makes the run the active one and opens its journal with the kind
+`design`. Under `<run>/plans/` it keeps `architecture-scope.json` (the stories, with the
+SHA-256 of each body), `architecture-pass.json` (the stories of the current pass, twenty at
+most), `prior-research.md` (the research comment an earlier run left on the issue) and
+`components.json`.
+
+| Option | Value | Rule |
+| --- | --- | --- |
+| `--issue <number>` | positive integer with no leading zero | an open issue (on Azure DevOps, a work item of a story type); exactly one of `--issue` and `--epic`, otherwise malformed line (code 2) |
+| `--epic <number>` | positive integer with no leading zero | the open stories found under it, however deep: on GitHub the issues that have no sub-issue, on Azure DevOps the work items of a story type; closed ones are left out |
+| `--json` | flag | prints the outcome as JSON: `status`, `slug`, `phase` (`null`), `code`, `reason` |
+
+**Output.** One line on stdout, `skraft <run>: ready — <run> is the active design run`, code
+0. A start that is not ready prints `skraft: refused (<code>) — <reason>` or
+`skraft <run>: blocked (<code>) — <reason>` on stdout, code 1:
+
+| Code | When |
+| --- | --- |
+| `config-invalid` | `skraft-config.json` is missing or invalid |
+| `forge-unreachable` | the working copy names no forge, or its command line (`gh`, `az`) is missing or not signed in |
+| `forge-unreadable` | the issue, a sub-issue or the hierarchy could not be read; the reason names the case, never the forge's own message |
+| `invalid-scope`, `issue-not-a-story`, `issue-not-open`, `no-open-story` | the number names nothing to design: an Azure DevOps Epic or Feature given as `--issue`, a closed issue, an epic with no open story |
+| `architecture-repository-unavailable` | tracked changes are not committed, the base could not be fetched from `origin`, or the run's branch exists without being checked out |
+| `run-limit` | 1000 runs already bear this issue's name |
+| `journal-tampered`, `journal-unverifiable`, `journal-key-unavailable`, `workflow-invalid` | as for `init <slug>` |
+| `research-unreadable` (`blocked`) | the research comment of an earlier run could not be read; start the design again once the forge answers |
+
+`design` starts no agent: `skraft next` runs the design graph from there (research, design,
+review, ADR ratification, then the pull request, titled `docs: …` and referring to the issue
+with `Refs #<number>`).
 
 ## `skraft status [--json]`
 
