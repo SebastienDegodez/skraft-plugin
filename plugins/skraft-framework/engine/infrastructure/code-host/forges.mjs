@@ -1,3 +1,4 @@
+import { createGhArchitecture } from './gh-architecture.mjs'
 import { createGhCodeHost, createGhPullRequests } from './gh-code-host.mjs'
 import { createAzCodeHost, createAzPullRequests } from './az-code-host.mjs'
 
@@ -8,6 +9,6 @@ import { createAzCodeHost, createAzPullRequests } from './az-code-host.mjs'
  * @returns {Record<'github' | 'azure-devops', { codeHost: import('../../application/ports/code-host.mjs').CodeHost, pullRequests: import('../../application/ports/pull-requests.mjs').PullRequests }>}
  */
 export const createForges = ({ commandRunner }) => Object.freeze({
-  github: Object.freeze({ codeHost: createGhCodeHost({ commandRunner }), pullRequests: createGhPullRequests({ commandRunner }) }),
+  github: Object.freeze({ codeHost: createGhCodeHost({ commandRunner }), pullRequests: createGhPullRequests({ commandRunner }), architecture: createGhArchitecture({ commandRunner }) }),
   'azure-devops': Object.freeze({ codeHost: createAzCodeHost({ commandRunner }), pullRequests: createAzPullRequests({ commandRunner }) }),
 })

@@ -571,19 +571,19 @@ const findComment = async (forge, number, request) => {
   const login = await signedIn(forge)
   if (login === null) return refused(`gh could not tell which user is signed in on ${forge.remote.host}, so the run's comment on issue #${number} is neither found nor posted`)
   const listed = await api(forge, `issues/${number}/comments`, ['--paginate', '--jq=.[]'])
-  const comments = succeeded(listed) ? readComments(listed.stdout) : null
+  const comments = succeeded(listed) ? readJsonLines(listed.stdout) : null
   if (comments === null) return undefined
   const mine = comments.filter((comment) => comment.user?.login === login && holdsMarker(String(comment.body), request) && COMMENT_URL.test(comment.html_url))
   return mine.at(-1)?.html_url ?? null
 }
 
 /**
- * The comments gh printed one JSON object per line; null when a line is not one. The filter runs
- * here, not in a --jq argument: quotes, pipes and the marker's <!-- --> in an argument do not
- * survive a gh started through a .cmd under Windows.
- * @param {string} text @returns {Array<{ user?: { login?: string }, body?: string, html_url?: string }> | null}
+ * The items gh printed one JSON object per line, comments or issues; null when a line is not one.
+ * The filter runs here, not in a --jq argument: quotes, pipes and the marker's <!-- --> in an
+ * argument do not survive a gh started through a .cmd under Windows.
+ * @param {string} text @returns {Array<{ user?: { login?: string }, body?: string, html_url?: string, number?: unknown, repository_url?: unknown }> | null}
  */
-const readComments = (text) => {
+const readJsonLines = (text) => {
   try {
     return lines(text).map((line) => JSON.parse(line))
   } catch {
@@ -593,3 +593,6 @@ const readComments = (text) => {
 
 /** @param {string} reason */
 const refused = (reason) => ({ ok: /** @type {const} */ (false), reason })
+
+// What the GitHub adapter of a design run's forge shares with this one.
+export { api, NO_SUCH_ISSUE, readJsonLines, remoteOf, reviewedRemote, run, signedIn, succeeded }
