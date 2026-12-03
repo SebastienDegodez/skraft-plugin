@@ -4,12 +4,12 @@ import { PROTOCOL_VERSIONS } from '../../../../plugins/skraft-framework/engine/d
 import { mcpHost } from './mcp-host.mjs'
 
 const TOOL_NAMES = [
-  'skraft_answer', 'skraft_doctor', 'skraft_init', 'skraft_start', 'skraft_next', 'skraft_record', 'skraft_status', 'skraft_report',
+  'skraft_answer', 'skraft_doctor', 'skraft_init', 'skraft_start', 'skraft_design', 'skraft_next', 'skraft_record', 'skraft_status', 'skraft_report',
   'skraft_journal', 'skraft_precheck', 'skraft_repl', 'skraft_repl_reset', 'skraft_review', 'skraft_workflow_check', 'skraft_workflow_diff', 'skraft_workflow_eject', 'skraft_migrate',
 ]
 
 /** The tools and prompts that conduct the agent loop, which only VS Code has to. */
-const LOOP_TOOLS = ['skraft_start', 'skraft_next', 'skraft_record', 'skraft_review']
+const LOOP_TOOLS = ['skraft_start', 'skraft_design', 'skraft_next', 'skraft_record', 'skraft_review']
 const LOOP_PROMPTS = ['run', 'review']
 
 test('the handshake answers the protocol version the host asks for when the server speaks it, else the latest, with the tools and prompts capabilities, the plugin version and the instructions that set a repository up first', async () => {
@@ -42,9 +42,9 @@ test('VS Code, which has no pipeline of its own, gets the agent loop, kept for t
 
     assert.deepEqual(tools.map(({ name }) => name), TOOL_NAMES)
     assert.deepEqual(prompts.map(({ name }) => name), ['init', 'run', 'status', 'review'])
-    assert.match(instructions, /Only the Skraft - Orchestrator agent conducts a pipeline: hand it the story\. It alone calls skraft_start, then skraft_next and skraft_record as each answer's then names\./)
+    assert.match(instructions, /Only the Skraft - Orchestrator agent conducts a pipeline: hand it the story\. It alone calls skraft_start, then skraft_next and skraft_record as each answer's then names\. An architecture design starts with skraft_design in place of skraft_start, then runs through the same loop\./)
     const byName = Object.fromEntries(tools.map((tool) => [tool.name, tool]))
-    for (const name of ['skraft_start', 'skraft_next', 'skraft_record']) assert.match(byName[name].description, /^For the Skraft - Orchestrator agent only\. /)
+    for (const name of ['skraft_start', 'skraft_design', 'skraft_next', 'skraft_record']) assert.match(byName[name].description, /^For the Skraft - Orchestrator agent only\. /)
   assert.equal(byName.skraft_precheck.title, 'Pre-check what the open attempt has written')
   assert.match(byName.skraft_precheck.description, /^Runs, inside your own attempt, the mechanical checks the engine runs when you submit — /)
   assert.match(byName.skraft_precheck.description, /It starts no agent, changes nothing you wrote, and approves nothing/)
@@ -64,7 +64,7 @@ test('a host that runs the pipeline itself, an unknown one or one that gives no 
 
     assert.deepEqual(tools.map(({ name }) => name), TOOL_NAMES.filter((name) => !LOOP_TOOLS.includes(name)), String(client))
     assert.deepEqual(prompts.map(({ name }) => name), ['init', 'status'])
-    assert.doesNotMatch(instructions, /calls skraft_start|then skraft_next and skraft_record/)
+    assert.doesNotMatch(instructions, /calls skraft_start|then skraft_next and skraft_record|skraft_design/)
     assert.match(instructions, /A story or a review runs through the host's own skraft pipeline \(the skraft-pipeline and skraft-review workflows on GitHub Copilot CLI, \/skraft on Claude Code\), which the Skraft orchestrator agent starts; this server starts none\./)
     assert.deepEqual(calls.map(({ error }) => error), LOOP_TOOLS.map(() => ({ code: -32602, message: 'Unknown tool' })))
     assert.deepEqual(prompted.map(({ error }) => error), LOOP_PROMPTS.map(() => ({ code: -32602, message: 'Unknown prompt' })))
@@ -121,6 +121,9 @@ test('tools/list offers every command an agent may run, each with a closed input
       workspace: { type: 'string', minLength: 1, description: 'the working copy to work in: the absolute path of its root folder when the host shares no root folder; else a root folder of the host, by its path or its folder name, only needed when the host shares several' },
     },
   })
+  assert.deepEqual([byName.skraft_design.inputSchema.required, Object.entries(byName.skraft_design.inputSchema.properties).map(([key, { type, minimum }]) => [key, type, minimum])],
+    [[], [['issue', 'integer', 1], ['epic', 'integer', 1], ['workspace', 'string', undefined]]])
+  assert.deepEqual(byName.skraft_design.annotations, { title: 'Start or resume an architecture design', readOnlyHint: false, destructiveHint: false, openWorldHint: true })
   assert.deepEqual(byName.skraft_init.inputSchema.properties.add, { type: 'array', items: { type: 'string', minLength: 1 }, description: 'folders to detect beyond the ones found' })
   assert.equal(byName.skraft_init.inputSchema.properties.mutation, undefined)
   assert.deepEqual(byName.skraft_review.inputSchema.required, ['pr'])

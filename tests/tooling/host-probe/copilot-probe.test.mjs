@@ -282,7 +282,7 @@ test('a host that names itself Visual Studio Code to the skraft MCP server is of
   const { report, verdicts } = await probe(t, { mcpClient: 'Visual Studio Code' })
 
   assert.deepEqual([verdicts['skraft-mcp-server-loaded'], verdicts['skraft-mcp-loop-hidden']], ['pass', 'fail'])
-  assert.deepEqual(report.checks.find((item) => item.id === 'skraft-mcp-loop-hidden').observed, { offered: ['skraft_next', 'skraft_record', 'skraft_review', 'skraft_start'] })
+  assert.deepEqual(report.checks.find((item) => item.id === 'skraft-mcp-loop-hidden').observed, { offered: ['skraft_design', 'skraft_next', 'skraft_record', 'skraft_review', 'skraft_start'] })
   const opened = planIssueActions(report, { openTitles: new Set() }).filter((action) => action.kind === 'open')
   assert.deepEqual(opened.map((action) => action.check), ['skraft-mcp-loop-hidden'])
 })

@@ -299,6 +299,8 @@ Question : Copilot CLI démarre-t-il le serveur `skraft` que déclare `plugins/s
 
 Lecture : Copilot CLI 1.0.105 lit `mcp.json` (Agent Plugins 1.0.0), remplace `${PLUGIN_ROOT}` dans `args` et démarre le serveur une seule fois, bien que `.claude-plugin/plugin.json` déclare le même serveur dans `mcpServers`. Le nom que le CLI donne à la poignée de main n'est pas `Visual Studio Code` : la boucle d'agent reste aux workflows `skraft-pipeline` et `skraft-review`. Le nom exact n'est pas relevé (la sonde lit la liste d'outils, pas la poignée de main). Le nom sous lequel le modèle voit ces outils dans la session est mesuré depuis le 2026-11-13 (#581, section plus haut) : `skraft-<outil>`.
 
+Remesuré le 2026-12-03 (branche feat/reintegration-design-run, `skraft_design` ajouté à la boucle d'agent) : Copilot CLI 1.0.111, SDK du dépôt (`node_modules`), Node v22.22.2, linux 7.0.0, aucun appel de modèle (`node eng/host-probe/copilot-probe.mjs`). `skraft-mcp-server-loaded` pass, `skraft-mcp-loop-hidden` pass avec `offered: []` : la liste d'outils ne porte ni `skraft_design` ni les quatre autres outils de la boucle. Sur cette machine les contrôles de chargement d'extension échouent, l'extension témoin de la sonde comprise (`skraft-probe-legacy` : `failed`) : ils ne sont pas relevés ici.
+
 Mutations à la main : verdict de `skraft-mcp-loop-hidden` sans regarder les outils offerts → le test « hôte nommé Visual Studio Code » échoue ; aucun serveur reconnu → 10 tests échouent. Restauré, tout passe.
 
 ### Mod Claude Code : dossier de session, en-tête de dialogue, lancement d'agent — 2026-11-02 (session réelle, dépôt de démonstration)

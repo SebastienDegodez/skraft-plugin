@@ -53,6 +53,7 @@ the same code as the command. Calls run one after the other; stderr lines become
 | `skraft_doctor` | `doctor --json` | idempotent |
 | `skraft_init {add?}` | `init [--add <folder>]...` | |
 | `skraft_start {slug, issue?, title?, base?, fromArtifacts?}` | `init <slug> ...` | |
+| `skraft_design {issue \| epic}` | `design (--issue <n> \| --epic <n>) --json` | open world |
 | `skraft_next` / `skraft_record` | `next --json` / `record --json` | |
 | `skraft_status` / `skraft_report` | `status --json` / `report --json` | read-only |
 | `skraft_journal {last?}` | `journal show [--last <n>] --json` | read-only |
@@ -61,8 +62,8 @@ the same code as the command. Calls run one after the other; stderr lines become
 | `skraft_workflow_eject {review?}` | `workflow eject [review]` | |
 | `skraft_migrate` | `migrate --dry-run --json` | read-only |
 
-The agent loop (`skraft_start`, `skraft_next`, `skraft_record`, `skraft_review` and the `run` and
-`review` prompts) is offered only to a host that names itself `Visual Studio Code` or
+The agent loop (`skraft_start`, `skraft_design`, `skraft_next`, `skraft_record`, `skraft_review` and
+the `run` and `review` prompts) is offered only to a host that names itself `Visual Studio Code` or
 `Visual Studio Code - Insiders` at `initialize`: Copilot CLI and Claude Code run the pipeline and
 the review themselves, and an unknown host or one that gives no name falls back to the `node`
 loop. Hidden, such a tool or prompt is refused as unknown (-32602). Its description keeps it for
