@@ -28,9 +28,9 @@ import { HandedOver, OWNER_FILE, PENDING_FILE, REPLIES_FILE, createLoopAgentRunn
  *   (`node "<path>/skraft.mjs" next`), or the tool of the MCP server that runs it; decide: how
  *   the human reply to the question `key` is relayed to a run that is not the active pipeline,
  *   which skraft_answer and decide record.
- * @typedef {{ adapters: LoopAdapters, then: LoopThen, log: (line: string) => void, host?: import('../../domain/config/model-assignment.mjs').Host, only?: string }} LoopDeps
+ * @typedef {{ adapters: LoopAdapters, then: LoopThen, log: (line: string) => void, host?: import('../../domain/config/model-assignment.mjs').Host, only?: string[] }} LoopDeps
  *   log: where the run's progress goes. host: the host that conducts the loop, whose model each
- *   agent is handed over with; Copilot when absent. only: the one kind of run the loop conducts
+ *   agent is handed over with; Copilot when absent. only: the kinds of run the loop conducts
  *   on that host (`design` where the host runs a story's pipeline itself); any when absent.
  */
 
@@ -63,8 +63,8 @@ const notConducted = async ({ adapters, only }, slug) => {
   const opened = await openActiveRun(adapters, slug)
   if (!opened.ok) return null
   const kind = kindOf(opened.journal.events[0])
-  if (kind === only) return null
-  return ended({ status: 'refused', slug, phase: null, code: 'run-not-conducted', reason: `${slug} is a ${kind} run: the agent loop conducts only a ${only} run on this host; nothing ran` })
+  if (only.includes(kind)) return null
+  return ended({ status: 'refused', slug, phase: null, code: 'run-not-conducted', reason: `${slug} is a ${kind} run: the agent loop conducts only a ${only.join(' or a ')} run on this host; nothing ran` })
 }
 
 /** @param {LoopDeps} deps @param {string} slug @returns {Promise<LoopStep>} */
