@@ -4,10 +4,10 @@ Worked examples of the gates of `acceptance-review-boundary-enforcement`, gate b
 
 ## G7 — Layer Boundary Compliance
 
-**Definition:** Each row in the coverage matrix (`test-plan-{story}.md`), the walking skeleton's included, targets an Application layer use case the event model `docs/domain/event-model/{bounded-context}.md` names (one of its Commands or Queries). No scenario targets an Infrastructure adapter as its primary entry point. An implementation-plan step that writes no scenario's acceptance test (an API, HTTP or Infrastructure test of a later circle) is no row of the matrix: never a G7 finding.
+**Definition:** Each row in the coverage matrix (`test-plan-{story}.md`), the walking skeleton's included, targets an Application layer use case the event model `docs/architecture/contexts/{bounded-context}/event-model/` (one file per slice; `docs/domain/event-model/{bounded-context}.md` where the repository keeps it there) names (one of its Commands or Queries). No scenario targets an Infrastructure adapter as its primary entry point. An implementation-plan step that writes no scenario's acceptance test (an API, HTTP or Infrastructure test of a later circle) is no row of the matrix: never a G7 finding.
 
 **How to check:**
-1. Read the event model `docs/domain/event-model/{bounded-context}.md` of the story's bounded context — its Commands and Queries are the list of valid use case boundaries
+1. Read the event model `docs/architecture/contexts/{bounded-context}/event-model/` (one file per slice; `docs/domain/event-model/{bounded-context}.md` where the repository keeps it there) of the story's bounded context — its Commands and Queries are the list of valid use case boundaries
 2. Read `test-plan-{story}.md` — check the "Use Case Boundary" column for each row
 3. Verify each boundary name appears in the event model as a Command or a Query
 4. Flag any row that names an Infrastructure class (repository, adapter) as the entry point instead of a use case

@@ -38,9 +38,9 @@ Some documents belong to the repository, not to the run. The phase writes them u
 
 | Document | Phase | Path |
 | --- | --- | --- |
-| context map, tactical design | DESIGN | `docs/architecture/context-map.md`, `docs/architecture/{bounded-context}.md` |
-| context map and glossary, tactical design, event model by slice, one brief per story | a [design run](./phases.md#design-run) | `docs/architecture/context-map.md`, `docs/architecture/contexts/{bounded-context}/tactical-design.md`, `docs/architecture/contexts/{bounded-context}/event-model/{slice}.md`, `docs/architecture/runs/{run}/{issue}-{title}.md` |
-| event model | DESIGN | `docs/domain/event-model/{bounded-context}.md` |
+| context map, tactical design | DESIGN | `docs/architecture/context-map.md`, `docs/architecture/contexts/{bounded-context}/tactical-design.md` |
+| event model, one file per slice | DESIGN | `docs/architecture/contexts/{bounded-context}/event-model/{slice}.md` |
+| one brief per story | DESIGN of a [design run](./phases.md#design-run) | `docs/architecture/runs/{run}/{issue}-{title}.md` |
 | ADRs, decision index, supersession registry | DESIGN | `docs/adr/` |
 | Gherkin scenarios | DISTILL | the feature's folder of the component's unit-test place, beside their acceptance tests |
 
