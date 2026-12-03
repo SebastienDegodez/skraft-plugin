@@ -73,7 +73,7 @@ const nowhereCodeHost = (reason) => Object.freeze({
   ...nowhere(reason),
   // Stryker disable next-line all: no run reaches them, every caller stops on unavailable() first
   remotes: async () => [], currentBranch: async () => null, defaultBranch: async () => null,
-  push: refusal(reason), findPullRequest: refusal(reason), create: refusal(reason), edit: refusal(reason), keepIssueComment: refusal(reason), keepPullRequestComment: refusal(reason),
+  push: refusal(reason), findPullRequest: refusal(reason), create: refusal(reason), edit: refusal(reason), markReady: refusal(reason), keepIssueComment: refusal(reason), keepPullRequestComment: refusal(reason),
   // Stryker disable next-line all: no run reaches them, every caller stops on unavailable() first
   localTip: async () => null, remoteTip: refusal(reason), readComment: refusal(reason), readPullRequest: refusal(reason),
   issue: async () => ({ read: /** @type {const} */ ('failed'), reason }),

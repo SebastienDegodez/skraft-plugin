@@ -454,8 +454,11 @@ pull request #<n> updated: <url>
 pull request #<n> is up to date: <url>
 ```
 
-(`opened: <url>` sans `as a draft` quand `publish.draft` vaut `false`.) Refus (stderr,
-code 1) :
+(`opened: <url>` sans `as a draft` quand `publish.draft` vaut `false`. Un brouillon ouvert par
+le run, encore brouillon sur la forge alors que `publish.draft` vaut `false`, est rendu prêt à
+relire une fois sa description à jour : la ligne finit alors par `; made ready for review`. Une
+pull request qu'une personne a rendue prête, ou remise en brouillon, reste telle quelle.) Refus
+(stderr, code 1) :
 
 | Code | Message |
 | --- | --- |
@@ -478,8 +481,9 @@ would merge into`, une base qui ne nomme aucune branche, etc.
 son architecte ne peut pas concevoir (la question `architecture-blocked`), pousse sa branche et
 ouvre sa pull request en brouillon, ou la met à jour, pour que cette personne lise les briefs et
 les documents partagés sur la forge avant de répondre. La commande ne répond à aucune question :
-le run attend toujours, et une fois la réponse donnée il publie dans la même pull request. La
-pull request est un brouillon quoi que dise `publish.draft`. Rien n'est publié si
+le run attend toujours, et une fois la réponse donnée il publie dans la même pull request,
+qu'il rend prête à relire quand `publish.draft` vaut `false`. D'ici là, la pull request est un
+brouillon quoi que dise `publish.draft`. Rien n'est publié si
 `skraft-config.json` ne met pas `publish.pullRequest` à `true`. Aucun argument.
 
 **Sortie.** Succès (stdout, code 0) : l'une des trois lignes de

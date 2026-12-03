@@ -96,3 +96,62 @@ test('skraft publish stops without breaking the chain when another run writes th
   broken.codeHost.findPullRequest = async () => { throw new TypeError('a code host that breaks its contract') }
   await assert.rejects(broken.publish(), TypeError)
 })
+
+const PULL = 'https://github.example.com/acme/shop/pull/42'
+const UP_TO_DATE = `pull request #42 is up to date: ${PULL}`
+/** The first publication after the run: its summary now says done. */
+const UPDATED = `pull request #42 updated: ${PULL}`
+const CONSENTED = { pullRequest: true, questionVersions: { pullRequest: 2 } }
+
+/** A run that opened its pull request, then what its developer writes of drafts in skraft-config.json. @param {object} opening @param {object} then */
+const published = async (opening, then) => {
+  const host = scripted({ config: { publish: { ...CONSENTED, ...opening } } }, (it) => nominal(it))
+  await host.start()
+  await host.workspace.write('skraft-config.json', JSON.stringify({ ...host.workspace.config(), publish: { ...CONSENTED, ...then } }))
+  return host
+}
+
+const drafts = (host) => host.codeHost.pullRequests.map(({ number, draft }) => [number, draft])
+const readyCalls = (host) => host.codeHost.calls.filter((call) => call.startsWith('ready '))
+
+test('a draft the run opened is made ready for review once skraft-config.json asks for no draft; one a person made ready, or turned back into a draft, stays as that person left it', async () => {
+  const host = await published({}, { draft: false })
+  assert.deepEqual(drafts(host), [[42, true]])
+
+  assert.deepEqual(await host.publish(), { ok: true, slug: SLUG, code: null, reason: `${UPDATED}; made ready for review` })
+
+  assert.deepEqual([drafts(host), readyCalls(host), host.codeHost.calls.slice(-2)], [[[42, false]], ['ready #42'], ['view #42', 'ready #42']])
+  assert.deepEqual(eventsOf(host, 'pull-request.ready').map(({ number, url }) => [number, url]), [[42, PULL]])
+  assert.deepEqual(host.types().slice(-2), ['pull-request.ready', 'forge.write'])
+  const { write, subject, outcome } = eventsOf(host, 'forge.write').at(-1)
+  assert.deepEqual({ write, subject, outcome }, { write: 'pull-request-ready', subject: '42', outcome: 'applied' })
+  // Ready already, nothing is written again.
+  assert.deepEqual([await host.publish(), readyCalls(host).length, eventsOf(host, 'pull-request.ready').length], [{ ok: true, slug: SLUG, code: null, reason: UP_TO_DATE }, 1, 1])
+
+  const still = await published({}, {})
+  const byHand = await published({}, { draft: false })
+  byHand.codeHost.pullRequests[0].draft = false
+  const redrafted = await published({ draft: false }, { draft: false })
+  redrafted.codeHost.pullRequests[0].draft = true
+  for (const [left, draft] of [[still, true], [byHand, false], [redrafted, true]]) {
+    assert.deepEqual([await left.publish(), drafts(left), readyCalls(left), eventsOf(left, 'pull-request.ready')], [{ ok: true, slug: SLUG, code: null, reason: UPDATED }, [[42, draft]], [], []])
+  }
+})
+
+test('a draft the forge refuses to make ready stays one, the refusal journaled, and skraft publish makes it ready once that is fixed', async () => {
+  const host = await published({}, { draft: false })
+  // A description the forge refuses to take is made ready by nothing.
+  host.codeHost.fails.edit = 'gh could not update pull request #42'
+  assert.deepEqual([(await host.publish()).ok, readyCalls(host)], [false, []])
+  host.codeHost.fails.edit = null
+  host.codeHost.fails.ready = 'gh could not make pull request #42 ready for review on acme/shop'
+
+  assert.deepEqual(await host.publish(), { ok: false, slug: SLUG, code: 'not-published', reason: 'pull request not opened: gh could not make pull request #42 ready for review on acme/shop; pull-request.md holds its description, and skraft publish opens it once that is fixed' })
+
+  const { write, subject, outcome, reason } = eventsOf(host, 'forge.write').at(-1)
+  assert.deepEqual({ write, subject, outcome, reason }, { write: 'pull-request-ready', subject: '42', outcome: 'refused', reason: 'gh could not make pull request #42 ready for review on acme/shop' })
+  assert.deepEqual([drafts(host), eventsOf(host, 'pull-request.ready')], [[[42, true]], []])
+
+  host.codeHost.fails.ready = null
+  assert.deepEqual([(await host.publish()).reason, drafts(host)], [`${UP_TO_DATE}; made ready for review`, [[42, false]]])
+})

@@ -318,8 +318,44 @@ const settled = async (deps, request, { pull, open }) => {
   const whole = await deps.codeHost.readPullRequest(found.number)
   if (!whole.ok || whole.found === null) return notOpened(whole.ok ? unreadReason(open.found.number) : whole.reason)
   const live = { ...located, found: whole.found, liveHash: await hashOf(deps, whole.found.body) }
-  return unsettled === null ? updated(deps, request, live) : reconciled(deps, request, { ...live, sent: unsettled.bodyHash })
+  return unsettled === null ? updatedThenReady(deps, request, live) : reconciled(deps, request, { ...live, sent: unsettled.bodyHash })
 }
+
+/**
+ * The open pull request's body brought up to date, then the pull request made ready when it is due.
+ * @param {OnForge} deps @param {PublishRequest} request @param {Located & { found: import('../ports/code-host.mjs').ReadPullRequest, liveHash: string }} live
+ */
+const updatedThenReady = async (deps, request, live) => {
+  const done = await updated(deps, request, live)
+  return done.published ? readied(deps, request, { found: live.found, done }) : done
+}
+
+/**
+ * A draft this run opened, its body now up to date, made ready for review once the configuration
+ * asks for no draft: a publication that is no draft leaves none behind.
+ * @param {OnForge} deps @param {PublishRequest} request @param {{ found: import('../ports/code-host.mjs').ReadPullRequest, done: Publication }} pull
+ * @returns {Promise<Publication>}
+ */
+const readied = async (deps, { journal, config }, { found, done }) => {
+  if (!leftAsDraft(journal.events, config, found)) return done
+  const write = { write: 'pull-request-ready', subject: String(found.number) }
+  const made = await deps.codeHost.markReady(found.number)
+  if (!made.ok) return unwritten(journal, write, made)
+  await journal.append('pull-request.ready', { number: found.number, url: found.url })
+  await journalWrite(journal, write, { outcome: 'applied' })
+  return { ...done, reason: `${done.reason}; made ready for review` }
+}
+
+/**
+ * Whether the pull request is a draft the configuration no longer asks for and that this run
+ * opened as one: a pull request a person made ready stays ready, and one a person turned back
+ * into a draft after this run opened it ready stays a draft.
+ * @param {import('../../domain/journal/run-state.mjs').RunEvent[]} events @param {PublishRequest['config']} config @param {import('../ports/code-host.mjs').ReadPullRequest} found
+ */
+const leftAsDraft = (events, config, found) => config.publish.draft === false && found.draft && openedAsDraft(events)
+
+/** A run opens one pull request, the one it then keeps up to date. @param {import('../../domain/journal/run-state.mjs').RunEvent[]} events */
+const openedAsDraft = (events) => events.some((event) => event.type === 'pull-request.opened' && event.draft === true)
 
 /**
  * A pull request of the branch that is no longer open and that this run never opened: a previous
