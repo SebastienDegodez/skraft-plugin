@@ -21,7 +21,7 @@ Find every Clean Architecture breach in the production code and unit tests the D
 Your first turn loads `clean-architecture-testing` and `craft-discipline` by name, in parallel with the first inputs you read; read each file once in the pass. Judge with their criteria and your table.
 
 - Read the patch; open a whole file only when the patch lacks the context a finding needs.
-- Open `docs/adr/decisions-index.md` and the tactical design `docs/architecture/{bounded-context}.md` of each context the patch touches.
+- Open `docs/adr/decisions-index.md` and the tactical design `docs/architecture/contexts/{bounded-context}/tactical-design.md` of each context the patch touches, at its older path `docs/architecture/{bounded-context}.md` where the repository keeps it there.
 - A placement an `Accepted` or `Proposed` ADR or the tactical design decides — for example a repository interface in Domain — is not a finding; report a departure from that ADR or tactical design instead, citing it.
 - No ADR overrides G5's dependency direction.
 - Skip G5 for a component whose `gates` in the components file lists `architecture`: that gate passed on it in this run.

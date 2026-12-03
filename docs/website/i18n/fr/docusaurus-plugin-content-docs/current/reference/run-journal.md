@@ -38,9 +38,9 @@ Certains documents appartiennent au dépôt, pas au run. La phase les écrit sou
 
 | Document | Phase | Chemin |
 | --- | --- | --- |
-| carte des contextes, conception tactique | DESIGN | `docs/architecture/context-map.md`, `docs/architecture/{bounded-context}.md` |
-| carte des contextes et glossaire, conception tactique, modèle d'événements par tranche, un brief par story | un [run de design](./phases.md#design-run) | `docs/architecture/context-map.md`, `docs/architecture/contexts/{bounded-context}/tactical-design.md`, `docs/architecture/contexts/{bounded-context}/event-model/{slice}.md`, `docs/architecture/runs/{run}/{issue}-{title}.md` |
-| modèle d'événements | DESIGN | `docs/domain/event-model/{bounded-context}.md` |
+| carte des contextes, conception tactique | DESIGN | `docs/architecture/context-map.md`, `docs/architecture/contexts/{bounded-context}/tactical-design.md` |
+| modèle d'événements, un fichier par tranche | DESIGN | `docs/architecture/contexts/{bounded-context}/event-model/{slice}.md` |
+| un brief par story | DESIGN d'un [run de design](./phases.md#design-run) | `docs/architecture/runs/{run}/{issue}-{title}.md` |
 | ADR, index des décisions, registre des remplacements | DESIGN | `docs/adr/` |
 | scénarios Gherkin | DISTILL | le dossier de la feature de l'emplacement des tests unitaires du composant, à côté de leurs tests d'acceptation |
 

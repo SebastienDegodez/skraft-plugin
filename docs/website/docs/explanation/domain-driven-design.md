@@ -115,7 +115,7 @@ flowchart TB
     D["docs/ of the repository<br/>read first"] --> SA
     subgraph SA["DESIGN — solution-architect"]
         direction LR
-        EM["docs/domain/event-model/{context}.md<br/>Event Modeling"] --> CM["docs/architecture/context-map.md<br/>strategic DDD"] --> TD["docs/architecture/{context}.md<br/>tactical DDD"] --> MX["ADRs +<br/>consistency matrix"]
+        EM["docs/architecture/contexts/{context}/event-model/{slice}.md<br/>Event Modeling"] --> CM["docs/architecture/context-map.md<br/>strategic DDD"] --> TD["docs/architecture/contexts/{context}/tactical-design.md<br/>tactical DDD"] --> MX["ADRs +<br/>consistency matrix"]
     end
     SA --> RV["DESIGN review<br/>consistency · architecture-compliance · fitness"]
     RV --> H["Human ADR ratification"] --> DI["DISTILL"]
@@ -135,7 +135,7 @@ the signatures. The
 of a business context to have an event for its success (G8).
 
 **Then Evans's tactical building blocks**, in the tactical design of each context,
-`docs/architecture/{bounded-context}.md`:
+`docs/architecture/contexts/{bounded-context}/tactical-design.md`:
 
 - the **aggregate** is a consistency boundary: one root, invariants guaranteed inside, never
   across two aggregates ([Evans, 2003](../reference/citations.mdx#cite-evans-ddd-2003)). Vaughn Vernon draws
