@@ -387,6 +387,11 @@ Lenses run one after the other. The journal is the Copilot workflow's, without t
 costs the loop cannot know. Synopsis, outputs and codes:
 [`skraft next` and `skraft record`](./cli.md).
 
+An architecture design runs through the same loop on every host: the session that follows the
+`skraft-design` skill conducts it, with the `skraft_design`, `skraft_next` and `skraft_record`
+tools where the host lists them
+([Which host gets the agent loop](./mcp-server.md#agent-loop)).
+
 ## What each host can do <!-- #capabilities -->
 
 | Capability | Claude Code | Copilot CLI | VS Code + SDK | VS Code, `next` / `record` loop |

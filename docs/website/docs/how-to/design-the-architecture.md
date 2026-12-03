@@ -38,7 +38,8 @@ its questions. Give it one number; for an epic, say that it is one.
 | Host | How the skill starts the run |
 | --- | --- |
 | VS Code | it hands the number to the **Skraft - Orchestrator** agent, which calls the `skraft_design` tool of the [skraft MCP server](../reference/mcp-server.md), then `skraft_next` |
-| Claude Code, Copilot CLI | it runs the command line itself: `design`, then `next` and `record` |
+| Claude Code, Copilot CLI | it calls the same tools itself: `skraft_design`, then `skraft_next` and `skraft_record` |
+| a host that lists no `skraft_design` tool | it runs the command line itself: `design`, then `next` and `record` |
 
 The start, typed in a terminal, prints one line:
 

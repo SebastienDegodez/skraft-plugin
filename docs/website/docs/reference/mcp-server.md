@@ -11,10 +11,13 @@ The skraft plugin ships an MCP server that offers the [skraft commands](./cli.md
 Why the engine decides and a driver only executes: [Architecture](../explanation/architecture.md).
 
 :::caution[Not verified on V2]
-Only GitHub Copilot CLI 1.0.105 has been measured loading this server: it reads `mcp.json`,
-starts the server once and is not offered the agent loop. Under VS Code and Claude Code, the
-manifest, the name the host gives at the handshake and the names under which any host shows
-the tools and prompts are read in specifications and sources, not observed.
+Only GitHub Copilot CLI has been measured loading this server (1.0.105, then 1.0.111): it reads
+`mcp.json`, starts the server once, is offered neither `skraft_start` nor `skraft_review`, and is
+listed the three tools of an architecture design. Claude Code 2.1.332 has been measured naming
+itself `claude-code` at the handshake. Under VS Code and Claude Code, the manifest, the name VS
+Code gives at the handshake and the names under which any host shows the tools and prompts are
+read in specifications and sources, not observed. No session of Claude Code or of Copilot CLI
+has been observed conducting an architecture design through these tools.
 :::
 
 ## How a host starts it <!-- #start -->
@@ -43,9 +46,9 @@ answer, so a failing doctor still answers its JSON.
 | `skraft_doctor` | — | `doctor --json` | every host |
 | `skraft_init` | `add?` (folders) | `init [--add <folder>]...` | every host |
 | `skraft_start` | `slug`, `issue?`, `title?`, `base?`, `fromArtifacts?` | `init <slug> [--issue <n>] [--title <t>] [--base <ref>] [--from-artifacts]` | VS Code |
-| `skraft_design` | `issue` or `epic`, exactly one | [`design (--issue <n> \| --epic <n>) --json`](./cli.md) | VS Code |
-| `skraft_next` | — | `next --json` | VS Code |
-| `skraft_record` | — | `record --json` | VS Code |
+| `skraft_design` | `issue` or `epic`, exactly one | [`design (--issue <n> \| --epic <n>) --json`](./cli.md) | every host |
+| `skraft_next` | — | `next --json` | every host; outside VS Code, an architecture design only |
+| `skraft_record` | — | `record --json` | every host; outside VS Code, an architecture design only |
 | `skraft_draft` | — | [`draft --json`](./cli.md#skraft-draft---json) | every host |
 | `skraft_status` | — | `status --json` | every host |
 | `skraft_report` | — | `report --json` | every host |
@@ -73,19 +76,35 @@ tool to call next, with the same `workspace`, for example
 
 ## Which host gets the agent loop <!-- #agent-loop -->
 
-`skraft_start`, `skraft_design`, `skraft_next`, `skraft_record`, `skraft_review` and the `run` and
-`review` prompts conduct the agent loop. The server offers them only to a host that names itself
+`skraft_start`, `skraft_review` and the `run` and `review` prompts start a story's pipeline or a
+review through the agent loop. The server offers them only to a host that names itself
 `Visual Studio Code` or `Visual Studio Code - Insiders` at the handshake (`clientInfo.name`).
 
-| Host at the handshake | Agent loop offered | How a story runs |
-| --- | --- | --- |
-| `Visual Studio Code`, `Visual Studio Code - Insiders` | yes | the Skraft - Orchestrator agent calls `skraft_start`, or `skraft_design` for an architecture design, then `skraft_next` and `skraft_record` |
-| GitHub Copilot CLI | no | the `skraft-pipeline` and `skraft-review` workflows; an architecture design through [`skraft design`](./cli.md) and the `node` loop |
-| Claude Code | no | `/skraft` and the `run_pipeline` tool of the mod; an architecture design through [`skraft design`](./cli.md) and the `node` loop |
-| any other name, or none | no | the agent loop through `node "<plugin folder>/engine/drivers/cli/skraft.mjs"` |
+`skraft_design`, `skraft_next` and `skraft_record` are offered to every host: no host runs an
+architecture design by itself. Outside VS Code they conduct an architecture design alone, and
+their descriptions keep them for the session that follows the `skraft-design` skill.
+
+| Host at the handshake | `skraft_start`, `skraft_review`, `run`, `review` | How a story runs | How an architecture design runs |
+| --- | --- | --- | --- |
+| `Visual Studio Code`, `Visual Studio Code - Insiders` | offered | the Skraft - Orchestrator agent calls `skraft_start`, then `skraft_next` and `skraft_record` | the Skraft - Orchestrator agent calls `skraft_design`, then `skraft_next` and `skraft_record` |
+| GitHub Copilot CLI | not offered | the `skraft-pipeline` and `skraft-review` workflows | the session that follows the `skraft-design` skill calls `skraft_design`, then `skraft_next` and `skraft_record` |
+| `claude-code` (Claude Code) | not offered | `/skraft` and the `run_pipeline` tool of the mod | the same |
+| any other name, or none | not offered | the agent loop through `node "<plugin folder>/engine/drivers/cli/skraft.mjs"` | the same |
 
 A tool or prompt not offered is refused as unknown (`-32602`), and nothing runs. The
 instructions the server gives the host at the handshake say the same.
+
+Outside VS Code, `skraft_next` and `skraft_record` refuse the active pipeline of a story before
+they read or run anything of it:
+
+| Refusal | Reason |
+| --- | --- |
+| `run-not-conducted` | `<slug> is a pipeline run: the agent loop conducts only a design run on this host; nothing ran` |
+
+Each agent `skraft_next` hands over carries the model of its family for the host that conducts
+the loop: Claude Code's for `claude-code`, Copilot's for every other name, none when the
+configuration gives none. An agent of the working copy is read where that host reads its agents:
+`.claude/agents/` for Claude Code, `.github/agents/` for every other.
 
 ## The folder a tool works in <!-- #workspace -->
 

@@ -7,7 +7,7 @@ import { parseArgs, reportMarkdown, requiredFailures, runProbe, toolText } from 
 import { planIssueActions } from '../../../eng/host-probe/issues.mjs'
 import { CONFIGURED_MODELS, NATIVE_TOOLS, REFUSALS, WORKFLOWS_UNAVAILABLE, notRegistered, simulatedSdk } from './simulated-copilot-host.mjs'
 
-const SHARED_MCP_TOOLS = ['skraft_answer', 'skraft_doctor', 'skraft_draft', 'skraft_init', 'skraft_journal', 'skraft_migrate', 'skraft_precheck', 'skraft_repl', 'skraft_repl_reset', 'skraft_report', 'skraft_status', 'skraft_workflow_check', 'skraft_workflow_diff', 'skraft_workflow_eject']
+const SHARED_MCP_TOOLS = ['skraft_answer', 'skraft_design', 'skraft_doctor', 'skraft_draft', 'skraft_init', 'skraft_journal', 'skraft_migrate', 'skraft_next', 'skraft_precheck', 'skraft_record', 'skraft_repl', 'skraft_repl_reset', 'skraft_report', 'skraft_status', 'skraft_workflow_check', 'skraft_workflow_diff', 'skraft_workflow_eject']
 const FAST = { tools: 50, isolationTools: 50, poll: 10, settle: 0 }
 const ENVIRONMENT = { copilot: '1.0.100', sdk: 'test', node: 'v22', os: 'linux' }
 
@@ -63,6 +63,7 @@ test('on a host that behaves as the issues say, every host premise is measured, 
     'skraft-mcp-server-loaded': 'pass',
     'skraft-repl-listed': 'pass',
     'skraft-mcp-loop-hidden': 'pass',
+    'skraft-design-listed': 'pass',
     'session-agents': 'pass',
     'agent-mcp-reach': 'pass',
     'agent-repl-reach': 'pass',
@@ -77,6 +78,7 @@ test('on a host that behaves as the issues say, every host premise is measured, 
   })
   assert.deepEqual(report.checks.find((item) => item.id === 'skraft-mcp-server-loaded').observed, { servers: [{ name: 'skraft', status: 'connected', sourcePlugin: 'skraft-framework' }], tools: SHARED_MCP_TOOLS })
   assert.deepEqual(report.checks.find((item) => item.id === 'skraft-mcp-loop-hidden').observed, { offered: [] })
+  assert.deepEqual(report.checks.find((item) => item.id === 'skraft-design-listed').observed, { listed: ['skraft_design', 'skraft_next', 'skraft_record'] })
   assert.deepEqual(report.checks.find((item) => item.id === 'skraft-tool-names-free').observed, { native: ['bash', 'edit', 'view'], skraft: ['skraft_decide'], collisions: [] })
   assert.deepEqual(report.checks.find((item) => item.id === 'bad-tool-name-isolation').observed, { status: 'rpc-error', error: notRegistered('skraft-probe-iso') })
   const decided = report.checks.find((item) => item.id === 'decide-without-confirm')
@@ -278,19 +280,20 @@ test('a failed requirement opens one issue, unless an open issue already has its
   assert.deepEqual(planIssueActions(report, { openTitles: known }).filter((action) => action.kind === 'open').map((action) => action.check), ['skraft-workflow-registered', 'copilot-models-available'])
 })
 
-test('a host that names itself Visual Studio Code to the skraft MCP server is offered the agent loop: the loop check fails and opens an issue', async (t) => {
+test('a host that names itself Visual Studio Code to the skraft MCP server is offered the tools that start a pipeline or a review: the loop check fails and opens an issue, and the design tools stay listed', async (t) => {
   const { report, verdicts } = await probe(t, { mcpClient: 'Visual Studio Code' })
 
-  assert.deepEqual([verdicts['skraft-mcp-server-loaded'], verdicts['skraft-mcp-loop-hidden']], ['pass', 'fail'])
-  assert.deepEqual(report.checks.find((item) => item.id === 'skraft-mcp-loop-hidden').observed, { offered: ['skraft_design', 'skraft_next', 'skraft_record', 'skraft_review', 'skraft_start'] })
+  assert.deepEqual([verdicts['skraft-mcp-server-loaded'], verdicts['skraft-mcp-loop-hidden'], verdicts['skraft-design-listed']], ['pass', 'fail', 'pass'])
+  assert.deepEqual(report.checks.find((item) => item.id === 'skraft-mcp-loop-hidden').observed, { offered: ['skraft_review', 'skraft_start'] })
   const opened = planIssueActions(report, { openTitles: new Set() }).filter((action) => action.kind === 'open')
   assert.deepEqual(opened.map((action) => action.check), ['skraft-mcp-loop-hidden'])
 })
 
-test('a host that starts no MCP server from the plugin\'s mcp.json fails the server check, opens an issue, and leaves the loop check inconclusive', async (t) => {
+test('a host that starts no MCP server from the plugin\'s mcp.json fails the server check, opens an issue, and leaves the loop check and the design tools check inconclusive', async (t) => {
   const { report, verdicts } = await probe(t, { mcpClient: null })
 
-  assert.deepEqual([verdicts['skraft-mcp-server-loaded'], verdicts['skraft-mcp-loop-hidden']], ['fail', 'inconclusive'])
+  assert.deepEqual([verdicts['skraft-mcp-server-loaded'], verdicts['skraft-mcp-loop-hidden'], verdicts['skraft-design-listed']], ['fail', 'inconclusive', 'inconclusive'])
+  assert.deepEqual(report.checks.find((item) => item.id === 'skraft-design-listed').observed, { listed: [] })
   assert.deepEqual(report.checks.find((item) => item.id === 'skraft-mcp-server-loaded').observed, { servers: [], tools: [] })
   const opened = planIssueActions(report, { openTitles: new Set() }).filter((action) => action.kind === 'open')
   assert.deepEqual(opened.map((action) => action.check), ['skraft-mcp-server-loaded'])

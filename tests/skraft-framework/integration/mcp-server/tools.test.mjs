@@ -148,6 +148,29 @@ test('an agent of the host conducts a story to the end through the tools alone, 
   await host.close()
 })
 
+test('on a host that runs the pipeline itself, skraft_next and skraft_record refuse the pipeline of a story, the agents VS Code was handed included, and leave it as it stands for VS Code', async (t) => {
+  const { cwd } = pipelineRepository(t)
+  const code = mcpHost({ roots: [cwd] })
+  await code.initialize()
+  await code.call('skraft_start', { slug: SLUG })
+  const handed = await code.json('skraft_next')
+  const before = journal(cwd, SLUG).length
+  const refusal = { status: 'refused', slug: SLUG, phase: null, code: 'run-not-conducted', reason: `${SLUG} is a pipeline run: the agent loop conducts only a design run on this host; nothing ran`, dispatches: [], then: null }
+
+  for (const client of ['claude-code', 'GitHub Copilot CLI', 'Cursor', null]) {
+    const host = mcpHost({ roots: [cwd], client })
+    await host.initialize()
+
+    assert.deepEqual([await host.json('skraft_next'), await host.json('skraft_record')], [refusal, refusal], String(client))
+    await host.close()
+  }
+
+  const again = await code.json('skraft_next')
+  assert.equal(journal(cwd, SLUG).length, before)
+  assert.deepEqual([handed.status, again.status, again.code, again.dispatches], ['dispatch', 'refused', 'not-recorded', handed.dispatches])
+  await code.close()
+})
+
 test('with several roots, then names the workspace the call was made in', async (t) => {
   const { cwd } = pipelineRepository(t)
   const other = tempFolder(t, 'skraft-mcp-')

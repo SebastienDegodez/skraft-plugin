@@ -11,8 +11,8 @@
  * @typedef {import('../../application/ports/tracking-files.mjs').TrackingFiles} TrackingFiles
  * @typedef {{ label: string, agent: string, model: string | null, brief: string, reply: string, token: string }} HandedDispatch
  *   brief: the prompt the run wrote for the agent; reply: where its final reply goes, both
- *   relative to the run's tracking folder; model: the Copilot model its family runs on, null for
- *   the session's; token: what the reply must end with, written only in the brief, so that a
+ *   relative to the run's tracking folder; model: the model its family runs on under the host that
+ *   conducts the loop, null for the session's; token: what the reply must end with, written only in the brief, so that a
  *   reply shows its brief was read (not which agent read it).
  */
 
@@ -33,13 +33,14 @@ export class HandedOver extends Error {
 }
 
 /**
- * @param {{ files: TrackingFiles, slug: string | null, replies: ReadonlyMap<string, AgentAnswer>, token: () => string, held?: () => Promise<void> }} options
+ * @param {{ files: TrackingFiles, slug: string | null, replies: ReadonlyMap<string, AgentAnswer>, token: () => string, held?: () => Promise<void>, host?: import('../../domain/config/model-assignment.mjs').Host }} options
  *   token: a new one-time token for each brief; held: what the loop does once the run holds its lease
+ *   host: the host that conducts the loop, whose model each agent is handed over with; Copilot when absent
  *   replies: what `skraft record` read for each dispatch handed over since the last `next`, by label
  * @returns {import('../../application/ports/agent-runner.mjs').AgentRunner}
  */
 export const createLoopAgentRunner = (options) => Object.freeze({
-  host: 'copilot',
+  host: hostOf(options),
   run: async (dispatch) => (await answersOf(options, [dispatch])).answers[0],
   runMany: (dispatches) => answersOf(options, dispatches),
   handedOver: (error) => (error instanceof HandedOver ? error.agents : null),
@@ -51,10 +52,11 @@ export const createLoopAgentRunner = (options) => Object.freeze({
  * @param {Parameters<typeof createLoopAgentRunner>[0]} options @param {AgentDispatch[]} dispatches
  * @returns {Promise<import('../../application/ports/agent-runner.mjs').AgentAnswers>}
  */
-const answersOf = async ({ files, slug, replies, token }, dispatches) => {
+const answersOf = async (options, dispatches) => {
+  const { files, slug, replies, token } = options
   const unanswered = dispatches.filter(({ label }) => !replies.has(label))
   if (unanswered.length === 0) return { answers: dispatches.map(({ label }) => /** @type {AgentAnswer} */ (replies.get(label))) }
-  await handOver(files, /** @type {string} */ (slug), unanswered.map((dispatch, index) => ({ dispatch, handed: handedOf(dispatch, index, token()) })))
+  await handOver(files, /** @type {string} */ (slug), unanswered.map((dispatch, index) => ({ dispatch, handed: handedOf(dispatch, index, { token: token(), host: hostOf(options) }) })))
   throw new HandedOver(unanswered.length)
 }
 
@@ -73,11 +75,14 @@ const handOver = async (files, slug, each) => {
 /** @param {string} token */
 const tokenLine = (token) => `skraft-reply: ${token}`
 
-/** @param {AgentDispatch} dispatch @param {number} index @param {string} token @returns {HandedDispatch} */
-const handedOf = ({ label, agent, models }, index, token) => ({
+/** @param {Parameters<typeof createLoopAgentRunner>[0]} options */
+const hostOf = ({ host }) => host ?? 'copilot'
+
+/** @param {AgentDispatch} dispatch @param {number} index @param {{ token: string, host: import('../../domain/config/model-assignment.mjs').Host }} with @returns {HandedDispatch} */
+const handedOf = ({ label, agent, models }, index, { token, host }) => ({
   label,
   agent,
-  model: models?.copilot?.[0] ?? null,
+  model: models?.[host]?.[0] ?? null,
   brief: `${LOOP_FOLDER}/dispatch-${index + 1}.brief.md`,
   reply: `${LOOP_FOLDER}/dispatch-${index + 1}.${token}.reply.md`,
   token,
