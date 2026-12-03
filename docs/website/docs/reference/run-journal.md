@@ -64,6 +64,7 @@ One JSON object per line. Every event carries `type`, `at` (ISO-8601 UTC) and `p
 | `step.recorded` | the pipeline, after the agent | `step`, `attempt`, `outcome`, `missing`, `failures`, `durationMs`, `cost`, `model`, `documents`; on the DISTILL and DELIVER nodes the scenarios and their oracles |
 | `question.asked`, `question.answered` | the pipeline, `skraft decide` | `key`, `kind`, `text`, `options`; `answer`, `reason`, `by` (`host`, `decide`, `host-confirmed`, `cli-tty`) |
 | `phase.closed`, `run.finished`, `run.stopped` | the pipeline | `phase`; `status`, `code`, `reason` |
+| `run.refreshed` | a design run answered [`REFRESH`](./phases.md#refresh) | `key` (the question answered), `from` and `to` (the commits of the base branch the run left and took), `base` (the run's bases from then on: those of the working copy's repository on `to`) |
 | `review.lens`, `review.refuted`, `review.noted`, `review.cost` | a review node | `lens`, `verdict`, `findings`, `fingerprint`; the refuter's verdict per finding |
 | `commits.checked` | after an attempt that made commits | `commits`, each `{ repository, sha, subject, kind, verdict }` |
 | `evidence.checked` | after a DELIVER attempt | `runs`, each `{ run, gate, cwd, log, sha256 }`; for a trace that does not read through its signatures, `runs: []` and `invalid` (`unsigned-line`, `no-key`, `wrong-signature`); `red: true` for the designer's red run ([Quality evidence](#gate-evidence)) |

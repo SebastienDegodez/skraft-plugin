@@ -23,6 +23,8 @@ import { knownRecovery } from '../../domain/decisions/known-recoveries.mjs'
 import { completePass } from '../architecture/complete-pass.mjs'
 import { askBlockedStories, leaveOut } from '../architecture/blocked-stories.mjs'
 import { askConcurrentDesigns, publishBeside } from '../architecture/concurrent-designs.mjs'
+import { conflictText, offeringRefresh, refreshOffer } from '../../domain/architecture/refresh.mjs'
+import { DESIGN, kindOf } from '../../domain/pipeline/run-kind.mjs'
 
 /**
  * The questions a run puts to a human: an ask node's, and the one the engine asks when the
@@ -165,10 +167,16 @@ const openAsk = async ({ journal }, next) => {
  * @param {{ text: string, subjects: string[] }} plan
  * @returns {Promise<AskedQuestion>}
  */
-export const askQuestion = async ({ journal }, { kind, step, visit }, { text, subjects }) => {
-  const question = questionOf(kind, nextKey(journal, step), text)
-  await journal.append('question.asked', { ...question, step, visit, subjects })
-  return { ...question, step, visit, subjects, answer: null, reason: null }
+export const askQuestion = (context, { kind, step, visit }, { text, subjects }) => journalQuestion(context, questionOf(kind, nextKey(context.journal, step), text), { step, visit, subjects })
+
+/**
+ * @param {Context} context @param {import('../../domain/decisions/questions.mjs').Question} question
+ * @param {{ step: string, visit: number, subjects: string[] }} about
+ * @returns {Promise<AskedQuestion>}
+ */
+const journalQuestion = async ({ journal }, question, about) => {
+  await journal.append('question.asked', { ...question, ...about })
+  return { ...question, ...about, answer: null, reason: null }
 }
 
 /** The question an ask node asks. @param {WorkStep} next */
@@ -370,8 +378,27 @@ export const blockQuestion = async (context, run, next) => {
     const kind = acceptable(ceiling.findings) ? REVIEW_CEILING : BLOCKED
     return askQuestion(context, { kind, step, visit: run.nodes[step].visit }, { text: withReport(context, reviewCeilingText(ceiling), step), subjects: [] })
   }
-  return askQuestion(context, { kind: BLOCKED, step, visit: run.nodes[step].visit }, { text: withReport(context, blockText(blockOf(context, next, step)), step), subjects: [] })
+  return askAgentBlock(context, { step, visit: run.nodes[step].visit, subjects: [] }, blockText(blockOf(context, next, step)))
 }
+
+/**
+ * The question of a step an agent's refusals block. A design run's offers REFRESH too: what its
+ * agent lacks may have reached the base branch since the run left it.
+ * @param {Context} context @param {{ step: string, visit: number, subjects: string[] }} about @param {string} text
+ */
+const askAgentBlock = (context, about, text) => {
+  const key = nextKey(context.journal, about.step)
+  if (kindOf(context.journal.events[0]) !== DESIGN) return journalQuestion(context, questionOf(BLOCKED, key, withReport(context, text, about.step)), about)
+  return journalQuestion(context, offeringRefresh(questionOf(BLOCKED, key, withReport(context, refreshOffer(text), about.step))), about)
+}
+
+/**
+ * The question of a design run whose REFRESH stopped on a conflict: about the step and the pass
+ * the answered one was, taking REFRESH again.
+ * @param {Context} context @param {AskedQuestion} answered
+ * @returns {Promise<AskedQuestion>}
+ */
+export const askRefreshConflict = (context, { step, visit }) => journalQuestion(context, offeringRefresh(questionOf(BLOCKED, nextKey(context.journal, step), conflictText(step))), { step, visit, subjects: [] })
 
 /**
  * A question on a run that stopped ends with where its report is: the commits and their

@@ -275,7 +275,7 @@ with `scenarios`. Why the walking skeleton walks S1: [Walking Skeleton](../expla
 | `architecture-blocked` | node `blocked_stories` of a design run, before any review, when the architect lists stories it cannot design before a person decides something; its text names each story and the architect's reason | `CONTINUE` (the run goes on without them; they are designed by a later run, once refined), `STOP` | — | `Stories` |
 | `architecture-concurrent` | node `concurrent_designs` of a design run, once every story is designed and before the pull request is written, when another `design/*` branch of `origin` changes a bounded context (a folder of `docs/architecture/contexts/`) the run changes too; its text names each such branch and those contexts. A branch already merged into the base branch changes nothing, and a design that changes no bounded context asks `origin` nothing | `CONTINUE` (the design is published beside them), `STOP` (the run ends, to design again once they are merged) | — | `Concurrent` |
 | `environment` | the engine, when a step cannot run on the machine or with what `skraft-config.json` gives it; its text names the cause and the log ([causes](./run-journal.md#environment-question)) | `RETRY`, `ABORT` | — | `Environment` |
-| `blocked` | the engine, when an agent answers `blocked`, an agent is refused the same way on two attempts in a row or on its last attempt, a loop reaches its `max_visits` or a lens answers `inconclusive` | an instruction, or `STOP` | — | `Blocked` |
+| `blocked` | the engine, when an agent answers `blocked`, an agent is refused the same way on two attempts in a row or on its last attempt, a loop reaches its `max_visits` or a lens answers `inconclusive` | an instruction, or `STOP`; in a design run, `REFRESH` too, unless a review reached its ceiling ([below](#refresh)) | — | `Blocked` |
 | `review-consent` | `skraft review --pr --publish` | `ACCEPTED`, `DECLINED` | — | `PR comment` |
 
 No run asks for a publication consent: `/skraft-init` settles them before any run, in
@@ -284,6 +284,20 @@ question it answers under `publish.questionVersions`). A run whose workflow publ
 before its first agent while a consent it needs is unanswered, or answers an earlier version of
 its question; `publish.visuals` is needed only when a component is a front end. Keys, answers and
 journal: [Tracking folder and journal](./run-journal.md#human-questions).
+
+### `REFRESH` in a design run <!-- #refresh -->
+
+`REFRESH` answers a design run blocked on what the base branch now holds: a
+component, a configuration, a document merged since the run left it. The engine fetches the base
+branch (`baseBranch`, else `main`) from `origin` and merges it into the run's branch (a
+fast-forward, else a commit `chore(<run>): take the base branch as it is now`), reads
+`skraft-config.json` again, lists the components again, journals `run.refreshed` and designs
+again from the first step of the workflow, each step on a new pass, in the same run and on the
+same branch. A merge that stops on a conflict is undone and asks a new `blocked` question: merge
+the base branch yourself, then answer `REFRESH` again, give an instruction or `STOP`. A base
+branch `origin` does not give, a merge Git does not start, a branch other than the run's checked
+out or a configuration that no longer reads end the call (`architecture-repository-unavailable`,
+`config-invalid`) with nothing journaled: the next `skraft next` takes the base branch again.
 
 ## See also <!-- #see-also -->
 

@@ -34,14 +34,20 @@ export class InMemoryArchitectureForge {
   async research() { return this.unread ? { ok: false, code: 'forge-unreadable', reason: 'The comments could not be read.' } : { ok: true, body: this.previous } }
 }
 
-/** The repository a design run branches in: every branch it asked for and every comparison with the other open designs, in order. */
+/** The repository a design run branches in: every branch it asked for, every comparison with the other open designs and every time it took the base branch again, in order. */
 export class InMemoryArchitectureRepository {
   /**
-   * @param {{ refuses?: { code: string, reason: string } | null, others?: Array<{ branch: string, paths: string[] }> | { code: string, reason: string } }} [options]
-   *   others: the other open design branches of origin, each with what it changes since the base branch; a refusal when Git cannot compare them
+   * @param {{ refuses?: { code: string, reason: string } | null, others?: Array<{ branch: string, paths: string[] }> | { code: string, reason: string }, takes?: 'conflict' | { code: string, reason: string } | null, tip?: string }} [options]
+   *   others: the other open design branches of origin, each with what it changes since the base branch; a refusal when Git cannot compare them;
+   *   takes: what becomes of the base branch a run takes again: merged unless given, 'conflict' when Git stops on one and undoes the merge, a refusal when origin does not give it;
+   *   tip: the commit origin holds on the base branch
    */
-  constructor({ refuses = null, others = [] } = {}) {
-    Object.assign(this, { refuses, others })
+  constructor({ refuses = null, others = [], takes = null, tip = 'main-2' } = {}) {
+    Object.assign(this, { refuses, others, takes, tip })
+    /** What a merged base branch brings to the working copy, written as Git merges it; the commit origin holds on it. @type {() => Promise<string>} */
+    this.brings = async () => this.tip
+    /** @type {Array<{ own: string, base: string, message: string }>} */
+    this.taken = []
     /** @type {Array<{ name: string, existing: boolean, base: string }>} */
     this.branches = []
     /** @type {Array<{ own: string, base: string }>} */
@@ -54,6 +60,11 @@ export class InMemoryArchitectureRepository {
   async branch(request) {
     this.branches.push(request)
     return this.refuses === null ? { ok: true } : { ok: false, ...this.refuses }
+  }
+  async take(request) {
+    this.taken.push(request)
+    if (this.takes === null) return { ok: true, sha: await this.brings() }
+    return this.takes === 'conflict' ? { ok: false, conflict: true } : { ok: false, ...this.takes }
   }
 }
 

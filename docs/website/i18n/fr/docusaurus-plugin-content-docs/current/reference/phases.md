@@ -275,7 +275,7 @@ termine avec `scenarios`. Pourquoi le walking skeleton parcourt S1 :
 | `architecture-blocked` | nœud `blocked_stories` d'un run de design, avant toute revue, quand l'architecte liste des stories qu'il ne peut pas concevoir avant qu'une personne décide quelque chose ; son texte nomme chaque story et la raison de l'architecte | `CONTINUE` (le run continue sans elles ; un run ultérieur les conçoit, une fois affinées), `STOP` | — | `Stories` |
 | `architecture-concurrent` | nœud `concurrent_designs` d'un run de design, une fois toutes les stories conçues et avant l'écriture de la pull request, quand une autre branche `design/*` d'`origin` modifie un bounded context (un dossier de `docs/architecture/contexts/`) que le run modifie aussi ; son texte nomme chacune de ces branches et ces contextes. Une branche déjà fusionnée dans la branche de base ne modifie plus rien, et un design qui ne modifie aucun bounded context ne demande rien à `origin` | `CONTINUE` (le design est publié à côté d'elles), `STOP` (le run se termine, pour concevoir à nouveau une fois ces branches fusionnées) | — | `Concurrent` |
 | `environment` | le moteur, quand une étape ne peut pas tourner sur la machine ou avec ce que lui donne `skraft-config.json` ; son texte nomme la cause et le log ([causes](./run-journal.md#environment-question)) | `RETRY`, `ABORT` | — | `Environment` |
-| `blocked` | le moteur, quand un agent répond `blocked`, qu'un agent est refusé de la même façon à deux tentatives de suite ou à sa dernière tentative, qu'une boucle atteint son `max_visits` ou qu'une lentille répond `inconclusive` | une consigne, ou `STOP` | — | `Blocked` |
+| `blocked` | le moteur, quand un agent répond `blocked`, qu'un agent est refusé de la même façon à deux tentatives de suite ou à sa dernière tentative, qu'une boucle atteint son `max_visits` ou qu'une lentille répond `inconclusive` | une consigne, ou `STOP` ; dans un run de design, `REFRESH` aussi, sauf quand une revue a atteint son plafond ([plus bas](#refresh)) | — | `Blocked` |
 | `review-consent` | `skraft review --pr --publish` | `ACCEPTED`, `DECLINED` | — | `PR comment` |
 
 Aucun run ne demande de consentement de publication : `/skraft-init` les règle avant tout run,
@@ -285,6 +285,22 @@ refusé avant son premier agent tant qu'un consentement dont il a besoin est san
 répond à une version antérieure de sa question ; `publish.visuals` n'est nécessaire que si un
 composant est un front end. Clés, réponses et journal :
 [Dossier de suivi et journal](./run-journal.md#human-questions).
+
+### `REFRESH` dans un run de design <!-- #refresh -->
+
+`REFRESH` répond à un run de design bloqué sur ce que la branche de base
+contient désormais : un composant, une configuration, un document fusionné depuis que le run l'a
+quittée. Le moteur récupère la branche de base (`baseBranch`, sinon `main`) sur `origin` et la
+fusionne dans la branche du run (une avance rapide, sinon un commit
+`chore(<run>): take the base branch as it is now`), relit `skraft-config.json`, liste de nouveau
+les composants, journalise `run.refreshed` et reprend la conception à la première étape du
+workflow, chaque étape sur une nouvelle passe, dans le même run et sur la même branche. Une
+fusion qui s'arrête sur un conflit est annulée et pose une nouvelle question `blocked` :
+fusionnez vous-même la branche de base, puis répondez de nouveau `REFRESH`, donnez une consigne
+ou `STOP`. Une branche de base qu'`origin` ne donne pas, une fusion que Git ne commence pas, une
+autre branche que celle du run extraite ou une configuration qui ne se lit plus terminent l'appel
+(`architecture-repository-unavailable`, `config-invalid`) sans rien journaliser : le
+`skraft next` suivant reprend la branche de base.
 
 ## Voir aussi <!-- #see-also -->
 

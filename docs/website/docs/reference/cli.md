@@ -186,7 +186,9 @@ most), `prior-research.md` (the research comment an earlier run left on the issu
 review, ADR ratification, then the pull request, titled `docs: …` and referring to the issue
 with `Refs #<number>`). Before the pull request is written, the engine compares the run with
 the other `design/*` branches of `origin`: one that changes a bounded context the run changes
-asks the [`architecture-concurrent`](./phases.md#human-questions) question.
+asks the [`architecture-concurrent`](./phases.md#human-questions) question. A design run an
+agent blocks takes the base branch again when its `blocked` question is answered
+[`REFRESH`](./phases.md#refresh).
 
 ## `skraft status [--json]`
 

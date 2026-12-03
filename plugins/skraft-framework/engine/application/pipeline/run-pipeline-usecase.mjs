@@ -25,6 +25,8 @@ import { loadWorkflow } from '../workflow/load-workflow.mjs'
 import { following } from '../workflow/run-workflow.mjs'
 import { kindOf } from '../../domain/pipeline/run-kind.mjs'
 import { designCheckpoint } from '../architecture/checkpoint.mjs'
+import { refreshRun } from '../architecture/refresh-run.mjs'
+import { REFRESH } from '../../domain/architecture/refresh.mjs'
 import { designPass, PASS_FILE } from '../../domain/architecture/passes.mjs'
 import { BLOCKED_FILE } from '../../domain/architecture/blocked-stories.mjs'
 import { passLines } from '../../domain/architecture/pass-brief.mjs'
@@ -34,7 +36,7 @@ import { JournalConflict } from '../journal/run-journal.mjs'
 import { runReview } from '../review/review-runs.mjs'
 import { boundInputs } from './review-inputs.mjs'
 import { leave } from './run-routes.mjs'
-import { answerOrWait, askStep, blockQuestion, escalate, refusalLines, settleEnvironment, settleUnforeseen } from './run-questions.mjs'
+import { answerOrWait, askRefreshConflict, askStep, blockQuestion, escalate, refusalLines, settleEnvironment, settleUnforeseen } from './run-questions.mjs'
 import { confirmConfiguration } from './configuration-question.mjs'
 import { cannotStart } from './initialised.mjs'
 import { publishStep } from './publish-step.mjs'
@@ -274,8 +276,22 @@ const finish = async ({ slug, journal }, run, { phase }) => {
  */
 const block = async (context, run, next) => {
   const asked = await blockQuestion(context, run, next)
-  if (asked === null || asked.answer !== null) return finishBlocked(context, run, next)
-  return answerOrWait(context, asked, next.phase)
+  if (asked === null) return finishBlocked(context, run, next)
+  if (asked.answer === null) return answerOrWait(context, asked, next.phase)
+  return asked.answer === REFRESH ? refresh(context, run, asked, next.phase) : finishBlocked(context, run, next)
+}
+
+/**
+ * A design run answered REFRESH goes on once it took its base branch again; a conflict asks the
+ * person again, and a base branch it could not take ends this call, the answer left to the next.
+ * @param {Context} context @param {RunState} run @param {import('../../domain/journal/run-state.mjs').AskedQuestion} asked @param {string | null} phase
+ * @returns {Promise<RunOutcome | null>}
+ */
+const refresh = async (context, run, asked, phase) => {
+  const refreshed = await refreshRun(context, run, asked)
+  if (refreshed.ok) return null
+  if (refreshed.conflict) return answerOrWait(context, await askRefreshConflict(context, asked), phase)
+  return { status: 'blocked', slug: context.slug, phase, code: refreshed.code, reason: refreshed.reason }
 }
 
 /** @param {Context} context @param {RunState} run @param {BlockedStep} next @returns {Promise<RunOutcome>} */
