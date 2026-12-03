@@ -48,7 +48,7 @@ const start = async (deps, request) => {
 const startFrom = async (deps, request, base) => {
   const scope = await checkScope(deps, request)
   if (!scope.ok) return refused(scope)
-  const identity = await runIdentity(deps, `${request.epic ? 'epic' : 'issue'}-${scope.root.number}`)
+  const identity = await runIdentity(deps, `${request.epic ? 'epic' : 'issue'}-${scope.root.number}`, DESIGN)
   if (!identity.ok) return refused(identity)
   const branched = await deps.architectureRepository.branch({ name: designBranch(identity.slug), existing: identity.existing, base })
   if (!branched.ok) return refused(branched)
