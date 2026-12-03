@@ -3,7 +3,7 @@ import { offeredPrompts, promptListing, promptMessages, promptRefusalOf } from '
 import { chosenWorkspace, givenWorkingCopy, rootFolders } from './mcp-roots.mjs'
 import { createDecide } from '../../application/decisions/decide-usecase.mjs'
 import { createRepl, interrupt as interruptRepl, openFlight } from '../../application/repl/repl-usecase.mjs'
-import { DESIGN } from '../../domain/pipeline/run-kind.mjs'
+import { DELIVERY, DESIGN } from '../../domain/pipeline/run-kind.mjs'
 
 /**
  * `skraft mcp`: the commands of this driver served to an agent host as MCP tools, JSON-RPC over
@@ -72,8 +72,8 @@ const CLAUDE_CODE = 'claude-code'
 
 /** How a story starts, for a host that conducts the agent loop and for one that does not. */
 const STARTS = Object.freeze({
-  loop: "Only the Skraft - Orchestrator agent conducts a pipeline: hand it the story. It alone calls skraft_start, then skraft_next and skraft_record as each answer's then names. An architecture design starts with skraft_design in place of skraft_start, then runs through the same loop.",
-  host: "A story or a review runs through the host's own skraft pipeline (the skraft-pipeline and skraft-review workflows on GitHub Copilot CLI, /skraft on Claude Code), which the Skraft orchestrator agent starts; this server starts none. An architecture design runs through this server, conducted by the session that follows the skraft-design skill: skraft_design, then skraft_next and skraft_record as each answer's then names.",
+  loop: "Only the Skraft - Orchestrator agent conducts a pipeline: hand it the story. It alone calls skraft_start, then skraft_next and skraft_record as each answer's then names. An architecture design starts with skraft_design in place of skraft_start, a story's delivery with skraft_deliver, then each runs through the same loop.",
+  host: "A story or a review runs through the host's own skraft pipeline (the skraft-pipeline and skraft-review workflows on GitHub Copilot CLI, /skraft on Claude Code), which the Skraft orchestrator agent starts; this server starts none. An architecture design runs through this server, conducted by the session that follows the skraft-design skill: skraft_design, then skraft_next and skraft_record as each answer's then names; a story's delivery too, conducted by the session that follows the skraft-deliver skill, starting with skraft_deliver.",
 })
 
 /** What the host passes to its model when it connects. @param {boolean} loop */
@@ -293,10 +293,10 @@ const serially = (session, work) => {
 
 /**
  * What a loop step conducts for this host: any run on the host that conducts a story's pipeline
- * through the loop, an architecture design alone on every other.
+ * through the loop, an architecture design or a story's delivery alone on every other.
  * @param {Session} session @returns {NonNullable<CliServices['loop']>}
  */
-const conducted = ({ loop, host }) => (loop ? { host } : { host, only: DESIGN })
+const conducted = ({ loop, host }) => (loop ? { host } : { host, only: [DESIGN, DELIVERY] })
 
 /** @param {Session} session @param {SkraftTool} tool @param {Record<string, any>} args @param {unknown} token */
 const runTool = async (session, tool, args, token) => {

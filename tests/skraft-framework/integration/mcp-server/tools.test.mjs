@@ -30,6 +30,7 @@ test('each tool answers what its command line prints in the same folder, a faili
     ['skraft_doctor', {}, ['doctor', '--json']],
     ['skraft_precheck', {}, ['precheck', '--json']],
     ['skraft_draft', {}, ['draft', '--json']],
+    ['skraft_deliver', { issue: 42 }, ['deliver', '--issue', '42', '--json']],
     ['skraft_workflow_check', {}, ['workflow', 'check', '--json']],
     ['skraft_workflow_diff', {}, ['workflow', 'diff', '--json']],
     ['skraft_workflow_check', { design: true }, ['workflow', 'check', 'design', '--json']],
@@ -155,7 +156,7 @@ test('on a host that runs the pipeline itself, skraft_next and skraft_record ref
   await code.call('skraft_start', { slug: SLUG })
   const handed = await code.json('skraft_next')
   const before = journal(cwd, SLUG).length
-  const refusal = { status: 'refused', slug: SLUG, phase: null, code: 'run-not-conducted', reason: `${SLUG} is a pipeline run: the agent loop conducts only a design run on this host; nothing ran`, dispatches: [], then: null }
+  const refusal = { status: 'refused', slug: SLUG, phase: null, code: 'run-not-conducted', reason: `${SLUG} is a pipeline run: the agent loop conducts only a design or a delivery run on this host; nothing ran`, dispatches: [], then: null }
 
   for (const client of ['claude-code', 'GitHub Copilot CLI', 'Cursor', null]) {
     const host = mcpHost({ roots: [cwd], client })
