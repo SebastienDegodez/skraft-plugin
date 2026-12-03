@@ -39,7 +39,7 @@ export class InMemoryArchitectureRepository {
   /** @param {{ refuses?: { code: string, reason: string } | null }} [options] */
   constructor({ refuses = null } = {}) {
     this.refuses = refuses
-    /** @type {Array<{ name: string, existing: boolean }>} */
+    /** @type {Array<{ name: string, existing: boolean, base: string }>} */
     this.branches = []
   }
   async branch(request) {
@@ -52,11 +52,12 @@ export class InMemoryArchitectureRepository {
  * A working copy whose forge holds the given issues, with the design run and the pipeline run that
  * follows it.
  * @param {{ forge?: InMemoryArchitectureForge, repository?: InMemoryArchitectureRepository, slug?: string } & Parameters<typeof pipelineHost>[0]} [options]
- *   slug: the run the host's journal helpers read, issue-42 unless given
+ *   slug: the run the host's journal helpers read, issue-42 unless given; on: the forge the doubles stand for, github unless given
  */
-export const designHost = ({ forge = new InMemoryArchitectureForge(), repository = new InMemoryArchitectureRepository(), slug = 'issue-42', ...options } = {}) => {
-  const host = pipelineHost({ slug, ...options })
-  const deps = { ...host.deps, hasher: { ...sha256, hmacSha256: (key, text) => host.deps.hasher.hmacSha256(key, text) }, architectureForge: forge, architectureRepository: repository }
+export const designHost = ({ forge = new InMemoryArchitectureForge(), repository = new InMemoryArchitectureRepository(), slug = 'issue-42', on = 'github', ...options } = {}) => {
+  const host = pipelineHost({ slug, forge: on, ...options })
+  const forges = { [on]: { ...host.deps.forges[on], architecture: forge } }
+  const deps = { ...host.deps, hasher: { ...sha256, hmacSha256: (key, text) => host.deps.hasher.hmacSha256(key, text) }, forges, architectureRepository: repository }
   return {
     host, deps, forge, repository,
     /** @param {object} request */
