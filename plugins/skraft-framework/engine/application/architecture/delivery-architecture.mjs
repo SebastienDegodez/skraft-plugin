@@ -77,13 +77,15 @@ const bound = async (context, architecture, answer, reason) => {
 }
 
 /**
- * Keeps the architecture in the run's tracking folder, and hands it to the run's agents, with the other files given.
+ * Keeps the architecture in the run's tracking folder, and hands it to the run's agents, with the other files given;
+ * the brief it holds is the one the delivery relies on, which leaves its branch before the pull request.
  * @param {Pick<Context, 'deps' | 'slug' | 'journal'>} context @param {Architecture} architecture @param {Array<[path: string, text: string]>} [also]
  */
 export const keepArchitecture = async ({ deps, slug, journal }, architecture, also = []) => {
   const files = [...boundFiles(architecture), ...also]
   for (const [path, text] of files) await deps.files.write(slug, path, text)
   await journal.append('architecture.bound', { artifacts: files.map(([path]) => path) })
+  if (architecture.brief !== null) await journal.append('architecture.accepted', { path: architecture.brief, sha: architecture.sha, status: architecture.mode })
 }
 
 /** A delivery without a design: no brief to hand its agents, and the plan of the light design that writes one. @param {Context} context */

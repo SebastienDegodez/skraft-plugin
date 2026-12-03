@@ -452,6 +452,8 @@ export class InMemoryGit {
     this.commitFails = commitFails
     /** @type {Array<{ dir: string, paths: string[], message: string }>} */
     this.engineCommits = []
+    /** @type {string[]} */
+    this.retired = []
     /** @type {Array<{ from: string, to: string }>} */
     this.copies = []
     /** The files commitCopies refuses to copy: a symbolic link, outside its folder, not a PNG. @type {string[]} */
@@ -563,6 +565,12 @@ export class InMemoryGit {
     const at = this.locate(file)
     const upTo = at.repo.history.findIndex((commit) => commit.sha === sha)
     return this.published.has(file) || at.repo.history.slice(1, upTo + 1).some((commit) => commit.files.includes(at.inner))
+  }
+  /** Git removes the files from the branch and commits their removal; retired lists them, relative to the working copy. */
+  async retireFiles(dir, paths, message) {
+    const committed = await this.commitFiles(dir, paths, message)
+    if (committed.ok) this.retired.push(...paths.map((path) => tidy(`${dir}/${path}`)))
+    return committed
   }
   async commitFiles(dir, paths, message) {
     if (this.commitFails !== null) return { ok: false, error: this.commitFails, output: `${this.commitFails}\nhusky - pre-commit script failed (code 1)\n` }
