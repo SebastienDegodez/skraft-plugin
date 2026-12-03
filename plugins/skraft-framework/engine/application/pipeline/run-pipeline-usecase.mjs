@@ -80,10 +80,11 @@ import { ownerOfCause } from '../../domain/pipeline/incidents.mjs'
  *   timer: import('../ports/timer.mjs').Timer,
  * }} PipelineDeps
  * @typedef {{
- *   deps: PipelineDeps, slug: string, journal: OpenJournal, config: SkraftConfig,
+ *   deps: PipelineDeps, slug: string, journal: OpenJournal, config: SkraftConfig, teamFile: boolean,
  *   loaded: Extract<import('../workflow/load-workflow.mjs').WorkflowLoading, { ok: true }>,
  *   confirm: import('./configuration-question.mjs').Confirm,
  * }} Context
+ *   teamFile: whether the working copy holds a skraft-config.json;
  *   confirm: whether the driver asks a person to confirm the configuration before anything starts.
  * @typedef {{ slug: string, journal: OpenJournal, confirm: import('./configuration-question.mjs').Confirm }} OpenedRun
  */
@@ -171,7 +172,7 @@ const runOpened = async (host, { slug, journal, confirm }) => {
   if (!config.ok) return blockedBeforeStart(slug, 'config-invalid', config.reason)
   const loaded = await loadWorkflow(deps, {})
   if (!loaded.ok) return blockedBeforeStart(slug, 'workflow-invalid', loaded.reason)
-  return runGuarded({ deps, slug, journal, config: config.config, loaded, confirm })
+  return runGuarded({ deps, slug, journal, config: config.config, teamFile: config.present, loaded, confirm })
 }
 
 /**
