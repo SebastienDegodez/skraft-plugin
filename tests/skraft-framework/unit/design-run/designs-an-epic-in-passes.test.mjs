@@ -37,6 +37,10 @@ test('an epic of twenty-one stories is designed in a reviewed pass of twenty, th
   // The pull request is written once, after the last pass.
   const types = host.events().map(({ type, step }) => (type === 'step.started' ? step : type))
   assert.ok(types.indexOf('pr_writer') > types.lastIndexOf('architecture.pass-completed'))
+  // The briefs of every pass pin what they cite in one commit, once the last pass is designed: none while a pass is left.
+  const designs = 'docs(epic-40): design epic-40'
+  assert.deepEqual(host.git.engineCommits.map(({ message }) => message.split('\n')[0]), [designs, designs, 'docs(epic-40): pin the documents its briefs cite'])
+  assert.deepEqual(host.git.engineCommits.at(-1).paths, numbers(101, 121).map((issue) => `docs/architecture/runs/epic-40/${issue}-card-checkout.md`))
 })
 
 test('the review sends the design of each pass back within its own ceiling: a second pass is reworked though the first one used every rework', async () => {
@@ -91,4 +95,5 @@ test('a run stopped right after the engine accounted for a pass goes on with the
   assert.equal(outcome.status, 'done', outcome.reason)
   assert.deepEqual(passes, [20, 1])
   assert.deepEqual(passesOf(host), [[numbers(101, 120), 'NEXT'], [[121], 'COMPLETE']])
+  assert.deepEqual(host.git.engineCommits.filter(({ message }) => message.includes('pin the documents')).map(({ paths }) => paths.length), [21])
 })

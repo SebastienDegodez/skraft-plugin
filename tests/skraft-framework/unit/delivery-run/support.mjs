@@ -40,6 +40,13 @@ const sha256 = (text) => createHash('sha256').update(text).digest('hex')
 /** The header of the brief a design run wrote for a story as it read it then. @param {object} [changes] what the header holds otherwise @param {ReturnType<typeof story>} [designed] */
 export const headerOf = (changes = {}, designed = STORY) => ({ ...briefOf({ ...designed, bodySha256: sha256(designed.body.replaceAll('\r\n', '\n')) }), ...changes })
 
+/**
+ * The header of that brief once its design run pinned the documents it cites, each by its text then.
+ * @param {Record<string, string>} [documents] the text of each document when the design was made
+ */
+export const pinnedHeader = (documents = { [MAP]: MERGED_MAP }) =>
+  headerOf({ version: 2, documents: Object.keys(documents), pins: Object.fromEntries(Object.entries(documents).map(([path, text]) => [path, sha256(text)])) })
+
 /** The base branch as origin holds it: the brief of story 42, the document and the ADR it cites; a null file is one it does not hold. @param {Record<string, string | null>} [files] @returns {Record<string, string>} */
 export const merged = (files = {}) => Object.fromEntries(Object.entries({ [BRIEF]: briefText(headerOf()), [MAP]: MERGED_MAP, [ACCEPTED_ADR]: ADR_TEXT, ...files }).filter(([, text]) => text !== null))
 

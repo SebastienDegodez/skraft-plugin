@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { BUILT_IN_DESIGN } from '../support/in-memory-host.mjs'
 import { agent } from '../support/pipeline-host.mjs'
-import { ACCEPTED_ADR, ADR_TEXT, bound, BRIEF, briefText, CONTEXT, contextOf, delivered, deliveryHost, dispatched, headerOf, InMemoryArchitectureForge, InMemoryArchitectureRepository, ISSUE_FILE, MAP, merged, MERGED_MAP, readFirst, settled, snapshots, STORY, story } from './support.mjs'
+import { ACCEPTED_ADR, ADR_TEXT, bound, BRIEF, briefText, CONTEXT, contextOf, delivered, deliveryHost, dispatched, headerOf, InMemoryArchitectureForge, InMemoryArchitectureRepository, ISSUE_FILE, MAP, merged, MERGED_MAP, pinnedHeader, readFirst, settled, snapshots, STORY, story } from './support.mjs'
 
 const BOUND = 'The engine bound the architecture brief merged for this story.'
 const NONE = 'No architecture brief is merged for this story.'
@@ -36,6 +36,17 @@ test('a brief that cites a document twice, as a document and as an ADR, hands it
   const { host } = await delivered(merged({ [BRIEF]: briefText(header) }))
 
   assert.deepEqual(bound(host), [snapshots()])
+})
+
+test('a brief that pins the documents it cites is delivered on while the base branch holds each as its design pinned it, whatever line ends it has there', async () => {
+  const windows = MERGED_MAP.replaceAll('\n', '\r\n')
+  // The ADR the brief cites is no document it pins: a person amended it since, and it is still Accepted.
+  const amended = `${ADR_TEXT}\nAmended since the design.\n`
+  const { host } = await delivered(merged({ [BRIEF]: briefText(pinnedHeader()), [MAP]: windows, [ACCEPTED_ADR]: amended }))
+
+  assert.deepEqual(settled(host, 'architecture_mode'), [['skipped', 'BRIEF', BOUND, 'distill']])
+  assert.deepEqual(bound(host), [snapshots()])
+  assert.deepEqual([await host.tracking.read('issue-42', `architecture/${MAP}`), await host.tracking.read('issue-42', `architecture/${ACCEPTED_ADR}`)], [windows, amended])
 })
 
 test('a story no brief of the base branch names is delivered without one, which the run tells its agents', async () => {

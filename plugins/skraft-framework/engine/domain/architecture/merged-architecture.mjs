@@ -48,13 +48,17 @@ export const deliveryBranch = (slug) => `deliver/${slug}`
 
 /**
  * Why a delivery cannot rely on a document its brief cites, null when it can: the base branch
- * holds it and, for an ADR, a person accepted it.
- * @param {Brief} brief @param {string} cited @param {string | null} held its text on the base branch @returns {string | null}
+ * holds it, a person accepted it when it is an ADR, and it is as the design pinned it when the
+ * brief pins it.
+ * @param {Brief} brief @param {string} cited
+ * @param {{ text: string, sha256: string } | null} held its text on the base branch, and the SHA-256 of that text with the line ends of a brief
+ * @returns {string | null}
  */
 export const citedProblem = (brief, cited, held) => {
   if (held === null) return MISSING
-  if (!brief.adrs.includes(cited) || adrStatus(held) === 'Accepted') return null
-  return `ADR ${cited} is not Accepted on the merged base; refresh and merge the architecture before delivery.`
+  if (brief.adrs.includes(cited) && adrStatus(held.text) !== 'Accepted') return `ADR ${cited} is not Accepted on the merged base; refresh and merge the architecture before delivery.`
+  const pin = brief.pins?.[cited]
+  return pin === undefined || pin === held.sha256 ? null : `${cited} changed on the merged base since the design; design the story again before delivery.`
 }
 
 /** What a delivery without a brief tells its agents. @type {Architecture} */

@@ -1,13 +1,14 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { BUILT_IN_DELIVERY } from '../support/in-memory-host.mjs'
-import { ACCEPTED_ADR, ADR_TEXT, bound, BRIEF, briefText, CONTEXT, contextOf, delivered, dispatched, headerOf, ISSUE_FILE, MAP, merged, MERGED_MAP, readFirst, settled, snapshots } from './support.mjs'
+import { ACCEPTED_ADR, ADR_TEXT, bound, BRIEF, briefText, CONTEXT, contextOf, delivered, dispatched, headerOf, ISSUE_FILE, MAP, merged, MERGED_MAP, pinnedHeader, readFirst, settled, snapshots } from './support.mjs'
 
 const INVALID = 'The merged architecture brief has an invalid v1 header.'
 const FOREIGN = 'The architecture brief belongs to another issue, repository or forge.'
 const MISSING = 'An architecture document cited by the brief is missing from the merged base.'
 const NOT_ACCEPTED = `ADR ${ACCEPTED_ADR} is not Accepted on the merged base; refresh and merge the architecture before delivery.`
 const UNMERGED = 'An architecture brief of this story is not merged in the base branch yet.'
+const changed = (/** @type {string} */ path) => `${path} changed on the merged base since the design; design the story again before delivery.`
 const NONE_YET = 'No architecture brief is merged for this story.'
 
 /** What the delivery asks while it waits. @param {string} why */
@@ -36,6 +37,11 @@ test('a brief of the base branch a delivery cannot rely on binds nothing: the de
     [merged({ [MAP]: null }), MISSING],
     [merged({ [ACCEPTED_ADR]: null }), MISSING],
     [merged({ [ACCEPTED_ADR]: ADR_TEXT.replace('Accepted', 'Proposed') }), NOT_ACCEPTED],
+    // A document changed on the base branch since the design pinned it; one missing, or an ADR no longer Accepted, is told as such first.
+    [merged({ [BRIEF]: briefText(pinnedHeader()), [MAP]: `${MERGED_MAP}Checkout owns refunds too.\n` }), changed(MAP)],
+    [merged({ [BRIEF]: briefText(pinnedHeader({ [MAP]: MERGED_MAP, [ACCEPTED_ADR]: ADR_TEXT })), [ACCEPTED_ADR]: `${ADR_TEXT}\nAmended since the design.\n` }), changed(ACCEPTED_ADR)],
+    [merged({ [BRIEF]: briefText(pinnedHeader({ [MAP]: MERGED_MAP, [ACCEPTED_ADR]: ADR_TEXT })), [ACCEPTED_ADR]: ADR_TEXT.replace('Accepted', 'Proposed') }), NOT_ACCEPTED],
+    [merged({ [BRIEF]: briefText(pinnedHeader()), [MAP]: null }), MISSING],
   ])
   for (const [base, why] of unreliable) {
     const { host, outcome } = await delivered(base)

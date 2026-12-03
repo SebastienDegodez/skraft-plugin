@@ -1,4 +1,4 @@
-import { citedPaths, designsStory, isBriefPath, readBrief } from '../../domain/architecture/brief.mjs'
+import { citedPaths, designsStory, isBriefPath, normalBody, readBrief } from '../../domain/architecture/brief.mjs'
 import { ABSENT, BOUND, BRIEF, boundFiles, citedProblem, CONTINUE, FOREIGN, INVALID, NO_BRIEF, NO_DELIVERY, NOT_READ, NOT_SEARCHED, SEVERAL, STOPPED_WAITING, UNMERGED, WAIT, WAIT_QUESTION, waitText, WITHOUT_BRIEF } from '../../domain/architecture/merged-architecture.mjs'
 import { STOP } from '../../domain/decisions/questions.mjs'
 import { deriveRun } from '../../domain/journal/run-state.mjs'
@@ -69,7 +69,7 @@ const heldFor = async (deps, base, story) => {
   if (!snapshot.ok) return { unreadable: snapshot.reason }
   const briefs = snapshot.paths.filter((path) => isBriefPath(path, story.number))
   if (briefs.length > 1) return { unreliable: SEVERAL }
-  return briefs.length === 0 ? notMerged(deps, snapshot.sha, story.number) : briefAt(snapshot, briefs[0], story)
+  return briefs.length === 0 ? notMerged(deps, snapshot.sha, story.number) : briefAt(deps, snapshot, briefs[0], story)
 }
 
 /**
@@ -87,24 +87,34 @@ const notMerged = async (deps, sha, issue) => {
   return names(designs.paths) ? { unreliable: UNMERGED } : { absent: true }
 }
 
-/** @param {Snapshot} snapshot @param {string} path where the base branch holds the brief @param {Story} story @returns {Promise<Held>} */
-const briefAt = async (snapshot, path, story) => {
+/** @param {Context['deps']} deps @param {Snapshot} snapshot @param {string} path where the base branch holds the brief @param {Story} story @returns {Promise<Held>} */
+const briefAt = async (deps, snapshot, path, story) => {
   const text = await snapshot.read(path) ?? ''
   const read = readBrief(text)
   if ('problem' in read) return { unreliable: INVALID }
   if (!designsStory(read.brief, story)) return { unreliable: FOREIGN }
-  return withCited(snapshot, read.brief, [[path, text]])
+  return withCited({ deps, snapshot }, read.brief, [[path, text]])
 }
 
-/** The brief with what it cites, each as the base branch holds it. @param {Snapshot} snapshot @param {import('../../domain/architecture/brief.mjs').Brief} brief @param {Architecture['documents']} documents @returns {Promise<Held>} */
-const withCited = async (snapshot, brief, documents) => {
+/**
+ * The brief with what it cites, each as the base branch holds it.
+ * @param {{ deps: Context['deps'], snapshot: Snapshot }} base @param {import('../../domain/architecture/brief.mjs').Brief} brief @param {Architecture['documents']} documents
+ * @returns {Promise<Held>}
+ */
+const withCited = async (base, brief, documents) => {
   for (const cited of citedPaths(brief)) {
-    const text = await snapshot.read(cited)
-    const problem = citedProblem(brief, cited, text)
+    const held = await citedAt(base, cited)
+    const problem = citedProblem(brief, cited, held)
     if (problem !== null) return { unreliable: problem }
-    documents.push([cited, /** @type {string} */ (text)])
+    documents.push([cited, /** @type {{ text: string }} */ (held).text])
   }
-  return { merged: { mode: 'merged', sha: snapshot.sha, brief: documents[0][0], documents } }
+  return { merged: { mode: 'merged', sha: base.snapshot.sha, brief: documents[0][0], documents } }
+}
+
+/** A cited document as the base branch holds it, with what a brief pins it by; null when it holds none. @param {{ deps: Context['deps'], snapshot: Snapshot }} base @param {string} cited */
+const citedAt = async ({ deps, snapshot }, cited) => {
+  const text = await snapshot.read(cited)
+  return text === null ? null : { text, sha256: await deps.hasher.sha256(normalBody(text)) }
 }
 
 /**

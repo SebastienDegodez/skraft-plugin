@@ -15,6 +15,16 @@ export const refusedCommit = async ({ files, hasher, journal }, { slug, step }, 
   return { category: 'environment', owner: 'environment', argv: ['git', 'commit'], exitCode: null, attempts: signatureOccurrences(journal.events, signature) + 1, signature, log: files.location(slug, path) }
 }
 
+/**
+ * What a node answers when Git refused its commit: a person fixes the machine, reading what Git printed.
+ * @param {{ deps: import('./run-pipeline-usecase.mjs').PipelineDeps, journal: import('../journal/run-journal.mjs').OpenJournal, slug: string, step: string }} at
+ * @param {{ error: string, output: string }} commit
+ */
+export const commitRefusal = async ({ deps, journal, slug, step }, commit) => {
+  const incident = await refusedCommit({ ...deps, journal }, { slug, step }, commit)
+  return { environment: commit.error, incident, incidents: [incident] }
+}
+
 /** @param {import('../ports/tracking-files.mjs').TrackingFiles} files @param {string} slug */
 const repositoryRoot = (files, slug) => {
   const path = files.location(slug, 'events.jsonl').replaceAll('\\', '/')

@@ -22,11 +22,25 @@ test('a pass that leaves a story with no brief, or with two, is sent back naming
 })
 
 test('a brief the engine cannot read is refused naming the rule it breaks', async () => {
+  const map = 'docs/architecture/context-map.md'
+  const version = 'invalid version, which must be 1, or 2 with a SHA-256 pin of every document'
+  const pin = 'e'.repeat(64)
   const unreadable = [
     [() => 'not JSON', 'the header is not a JSON object'],
     [() => '[]', 'the header is not a JSON object'],
     [() => 'null', 'the header is not a JSON object'],
-    [(brief) => ({ ...brief, version: 2 }), 'invalid version, which must be 1'],
+    [(brief) => ({ ...brief, version: 2 }), version],
+    [(brief) => ({ ...brief, version: 3, pins: { [map]: pin } }), version],
+    [(brief) => ({ ...brief, pins: { [map]: pin } }), version],
+    [(brief) => ({ ...brief, version: 2, pins: null }), version],
+    [(brief) => ({ ...brief, version: 2, pins: {} }), version],
+    [(brief) => ({ ...brief, version: 2, pins: { [map]: pin, [brief.adrs[0]]: pin } }), version],
+    [(brief) => ({ ...brief, version: 2, pins: { 'docs/architecture/glossary.md': pin } }), version],
+    [(brief) => ({ ...brief, version: 2, pins: { [map]: 'abc' } }), version],
+    [(brief) => ({ ...brief, version: 2, pins: { [map]: [pin] } }), version],
+    [(brief) => ({ ...brief, version: 2, documents: [map, brief.adrs[0]], pins: { [map]: pin, [brief.adrs[0]]: 'abc' } }), version],
+    [(brief) => ({ ...brief, version: 2, pins: {}, documents: [] }), version],
+    [(brief) => ({ ...brief, version: 2, pins: {}, documents: undefined }), version],
     [(brief) => ({ ...brief, issue: 0 }), 'invalid issue, forge, repository or bodySha256'],
     [(brief) => ({ ...brief, forge: 'gitlab' }), 'invalid issue, forge, repository or bodySha256'],
     [(brief) => ({ ...brief, repository: ' ' }), 'invalid issue, forge, repository or bodySha256'],

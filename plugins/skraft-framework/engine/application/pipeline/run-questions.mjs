@@ -13,7 +13,7 @@ import { forgeMissing } from '../config/forge.mjs'
 import { leave } from './run-routes.mjs'
 import { verdictPath } from '../review/review-runs.mjs'
 import { MACHINE } from '../../domain/pipeline/incidents.mjs'
-import { refusedCommit } from './refused-commits.mjs'
+import { commitRefusal } from './refused-commits.mjs'
 import { RUN_REPORT_FILE, runReport } from '../../domain/reporting/run-report.mjs'
 import { REPEATED_FAILURES } from '../../domain/pipeline/failure-signature.mjs'
 import { mayAnswerQuestion } from '../../domain/decisions/questions.mjs'
@@ -48,9 +48,9 @@ import { DESIGN, kindOf } from '../../domain/pipeline/run-kind.mjs'
  *   loaded: { workflow: import('../../domain/workflow/workflow.mjs').Workflow },
  * }} Context
  * @typedef {{ answer: string, reason: string | null }} Answer
- * @typedef {{ answered: Answer } | { text: string, subjects: string[] } | { environment: string }} Plan
+ * @typedef {{ answered: Answer } | { text: string, subjects: string[] } | { environment: string, incident?: import('../../domain/pipeline/incidents.mjs').Incident, incidents?: import('../../domain/pipeline/incidents.mjs').FailureIncident[] }} Plan
  *   answered: the question needs no human (nothing to ratify);
- *   environment: the machine cannot tell what to ask.
+ *   environment: the machine cannot tell what to ask, or Git refused a commit the engine owes before it answers.
  * @typedef {{ failures: string[] } | { environment: string, incident?: import('../../domain/pipeline/incidents.mjs').Incident, incidents?: import('../../domain/pipeline/incidents.mjs').FailureIncident[] } | { stop: string, code?: string } | { refresh: true }} Act
  *   failures: what goes on to the node an answer leads to; stop: why the answer ends the run, code: the code it ends with when the answer is no STOP;
  *   refresh: the answer has a design run take its base branch again.
@@ -135,11 +135,7 @@ const adrPlan = (adrs) => {
  * @param {{ ok: true } | { ok: false, error: string, output: string }} commit
  * @returns {Promise<Act>}
  */
-const committed = async ({ deps, journal, slug, step }, commit) => {
-  if (commit.ok) return { failures: [] }
-  const incident = await refusedCommit({ ...deps, journal }, { slug, step }, commit)
-  return { environment: commit.error, incident, incidents: [incident] }
-}
+const committed = async (at, commit) => (commit.ok ? { failures: [] } : commitRefusal(at, commit))
 
 /**
  * An ask node: the question asked once, its answer acted on, the run routed by it.
@@ -152,7 +148,7 @@ export const askStep = async (context, run, next) => {
   if (asked?.answer) return settleAsk(context, run, next, asked)
   if (asked) return answerOrWait(context, asked, next.phase)
   const plan = await QUESTIONNAIRES[/** @type {NodeQuestion} */ (next.node.question)].plan(context)
-  if ('environment' in plan) return escalate(context, next, plan.environment)
+  if ('environment' in plan) return escalate(context, next, plan.environment, plan.incident, plan.incidents)
   if ('answered' in plan) return recordAsk(context, run, next, { ...plan.answered, outcome: 'skipped', failures: [] })
   return answerOrWait(context, await askQuestion(context, nodeQuestion(next), plan), next.phase)
 }
