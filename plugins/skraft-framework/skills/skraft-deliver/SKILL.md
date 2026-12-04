@@ -73,6 +73,17 @@ Act on the status of each answer of `skraft_next` or `<cli> next`, and only on i
 When the delivery waits for a design, the developer designs the story with the skraft-design
 skill and merges its pull request before answering `RESUME`; do not start that design yourself.
 
+## 5. In CI
+
+When your task says `with mode ci`, a CI workflow runs you and no person reads your session:
+
+- Start with `mode: "ci"` added to the `skraft_deliver` arguments, else `--mode ci` added to
+  `<cli> deliver`.
+- At `waiting`, report the status, the code and the reason of the answer, and stop: the engine
+  asks the question in a comment and a reply resumes the run in a new job. Never ask a person,
+  never relay an answer, never call `skraft_answer`, `skraft_draft` or `<cli> decide`.
+- When your task says to resume the active delivery, skip the start and go to *The loop*.
+
 Start an agent only as a `dispatch` step lists it. Never run a skraft command or tool no step
 named except the ones this skill names, and never write or edit a file under
 `.copilot-tracking/` other than a `reply:` file the current step lists.
