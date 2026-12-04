@@ -4,15 +4,21 @@ import { agent } from '../support/pipeline-host.mjs'
 import { section } from '../support/description.mjs'
 import { architect, designHost, PUBLISHING } from '../design-run/support.mjs'
 import { deliveredToReview, deliveryHost, lightDesigner, MAP } from '../delivery-run/support.mjs'
+import { createCiConsent } from '../../../../plugins/skraft-framework/engine/application/config/ci-consent-usecase.mjs'
 
 const NEW_ADR = 'docs/adr/adr-002-card-payments.md'
 const PROPOSED = '<!-- markdownlint-disable-file -->\n---\nstatus: Proposed\nratified_by: null\ntitle: Card payments\ndecision: Charge cards through the payment gateway\n---\n\n# Card payments\n\n**Status:** Proposed\n'
 const INDEX = 'docs/adr/decisions-index.md'
 const INDEX_TEXT = '# Decisions\n\n| ADR | Status | Ratified by |\n| --- | --- | --- |\n| ADR-002 | Proposed | |\n'
 
-/** The design of story 42, started in the given mode, whose architect writes a Proposed ADR and cites it. @param {object} request @param {object} [options] */
+/**
+ * The design of story 42, started in the given mode, whose architect writes a Proposed ADR and
+ * cites it; in CI, after the job's consent, as the workflow gives it before every run.
+ * @param {object} request @param {object} [options]
+ */
 const designed = async (request, options = {}) => {
   const design = designHost({ ...PUBLISHING, ...options })
+  if (request.mode === 'ci') assert.equal((await createCiConsent(design.deps).consent()).ok, true)
   const started = await design.start({ issue: 42, ...request })
   design.host.agentRunner.behaviours.push(agent()(design.host), architect({ adrs: [NEW_ADR], also: { [NEW_ADR]: PROPOSED, [INDEX]: INDEX_TEXT } })(design.host))
   return { ...design, started, outcome: await design.run() }
@@ -20,7 +26,7 @@ const designed = async (request, options = {}) => {
 
 const ratifications = (host) => host.events().filter(({ type, kind }) => type === 'question.asked' && kind === 'adr-ratification')
 
-test('a design run started in CI asks no one to ratify the ADRs it wrote: each is accepted on its branch, to take effect when its pull request merges, which says so', async () => {
+test('a design run started in CI asks no one to ratify the ADRs it wrote: each is accepted on its branch, to take effect when its pull request merges, which says so and is ready for review', async () => {
   const { host, started, outcome } = await designed({ mode: 'ci' })
 
   assert.deepEqual([started.status, outcome.status], ['ready', 'done'], outcome.reason)
@@ -34,6 +40,8 @@ test('a design run started in CI asks no one to ratify the ADRs it wrote: each i
   assert.deepEqual([recorded.outcome, recorded.answer, recorded.subjects, recorded.reason], ['skipped', 'RATIFIED', [NEW_ADR], `accepted when the pull request merges: ${NEW_ADR}`])
   const [pullRequest] = host.codeHost.pullRequests
   assert.equal(section(pullRequest.body, 'Decisions applied'), `- ADR-002 Card payments (\`${NEW_ADR}\`), accepted only if this pull request merges`)
+  // Its merge accepts the ADRs: a draft could not be merged.
+  assert.equal(pullRequest.draft, false)
 })
 
 test('a design run a developer started still asks them to ratify, and names no mode', async () => {

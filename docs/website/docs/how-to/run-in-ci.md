@@ -88,7 +88,8 @@ question. Otherwise the question still waits on you.
 ## 5. Merge the pull request
 
 The ADRs a CI run writes are marked accepted on its branch: merging the pull request accepts
-them. Under **Decisions applied**, the pull request lists each ADR as `accepted only if this
+them. The run leaves its pull request ready for review, the draft it opened to ask a question
+included. Under **Decisions applied**, the pull request lists each ADR as `accepted only if this
 pull request merges`, then each question a person answered, who answered, and how each reply
 written in a person's own words was read, or why it could not be.
 

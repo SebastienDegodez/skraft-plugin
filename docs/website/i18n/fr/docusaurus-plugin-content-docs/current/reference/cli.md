@@ -692,9 +692,10 @@ ses stories ouvertes. Le brief fusionné est lu comme la livraison le lit. Codes
 ## `skraft ci consent` et `skraft ci launch …`
 
 **Effet.** Pour un workflow de CI seulement. `ci consent` écrit le consentement de publication
-(`publish.pullRequest: true`) et `configurationConfirmed: true` dans le
+(`publish.pullRequest: true`), `publish.draft: false` et `configurationConfirmed: true` dans le
 `skraft-config.local.json` du job, lu par-dessus le fichier de l'équipe : committer le workflow
-est le consentement de l'équipe. Il ne touche aucun fichier suivi ; le workflow tient le fichier
+est le consentement de l'équipe. Un brouillon que le run a ouvert pour poser une question est
+rendu prêt pour la revue quand le run publie. Il ne touche aucun fichier suivi ; le workflow tient le fichier
 hors de Git par `.git/info/exclude`.
 
 `ci launch` affiche ce avec quoi le job démarre l'hôte : le paquet npm à installer en première
