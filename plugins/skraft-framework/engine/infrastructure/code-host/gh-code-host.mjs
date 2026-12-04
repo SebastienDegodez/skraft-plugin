@@ -84,6 +84,8 @@ const whereTo = (commandRunner) => ({
   currentBranch: () => currentBranch(commandRunner),
   permissionOf: (login) => permissionOf(commandRunner, login),
   ownIssueComments: (number) => ownIssueComments(commandRunner, number),
+  keptRuns: (name) => keptRuns(commandRunner, name),
+  fetchKept: (request) => fetchKept(commandRunner, request),
   defaultBranch: () => defaultBranch(commandRunner),
 })
 
@@ -224,6 +226,32 @@ const ownIssueComments = async (commandRunner, number) => {
   const comments = listed !== null && succeeded(listed) ? readJsonLines(listed.stdout) : null
   if (comments === null) return { ok: false, reason: `gh could not list the comments of issue #${number}` }
   return { ok: true, bodies: comments.filter((comment) => comment.user?.login === login).map((comment) => String(comment.body)) }
+}
+
+/**
+ * What CI jobs kept under that name on the repository of origin, expired ones included: the
+ * workflow run that kept each, when, and whether GitHub still holds it.
+ * @param {CommandRunner} commandRunner @param {string} name
+ */
+const keptRuns = async (commandRunner, name) => {
+  const remote = await remoteOf(commandRunner)
+  if (remote === null) return { ok: false, reason: NO_REMOTE }
+  const listed = await api({ commandRunner, remote }, 'actions/artifacts', ['--method=GET', `--raw-field=name=${name}`, '--paginate', '--jq=.artifacts[]'])
+  const artifacts = succeeded(listed) ? readJsonLines(listed.stdout) : null
+  if (artifacts === null) return { ok: false, reason: `gh could not list what CI kept as ${name}` }
+  return { ok: true, kept: artifacts.map((/** @type {any} */ artifact) => ({ job: Number(artifact.workflow_run?.id), at: String(artifact.created_at ?? ''), expired: artifact.expired === true })).filter(({ job }) => Number.isSafeInteger(job)) }
+}
+
+/**
+ * One artifact of a workflow run, unpacked into the folder. gh 2.102.0, given one --name and no
+ * pattern, unpacks into --dir itself, under no folder of the artifact's name.
+ * @param {CommandRunner} commandRunner @param {{ job: number, name: string, folder: string }} request
+ */
+const fetchKept = async (commandRunner, { job, name, folder }) => {
+  const remote = await remoteOf(commandRunner)
+  if (remote === null) return { ok: false, reason: NO_REMOTE }
+  const got = await run(commandRunner, ['gh', 'run', 'download', String(job), `--repo=${remote.repository}`, `--name=${name}`, `--dir=${folder}`])
+  return succeeded(got) ? { ok: true } : { ok: false, reason: `gh could not download ${name}, kept by workflow run ${job}, into ${folder}` }
 }
 
 /** `https://host/owner/repo(.git)`, `ssh://git@host:22/owner/repo.git`. */

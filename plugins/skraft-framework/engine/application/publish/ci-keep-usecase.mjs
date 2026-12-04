@@ -1,4 +1,4 @@
-import { runBranch } from '../../domain/pipeline/ci-routes.mjs'
+import { keptName, runBranch } from '../../domain/pipeline/ci-routes.mjs'
 import { kindOf } from '../../domain/pipeline/run-kind.mjs'
 import { CI, modeOf } from '../../domain/pipeline/run-mode.mjs'
 import { loadConfig } from '../config/bases.mjs'
@@ -48,7 +48,7 @@ const keep = async (deps) => {
 const keptOn = async (deps, codeHost, { slug, branch }) => {
   const sha = await codeHost.localTip(branch)
   if (sha === null) return { ok: false, name: null, folder: null, code: 'run-branch-missing', reason: `the working copy has no branch ${branch}: no reply can resume run ${slug}` }
-  const kept = { name: `skraft-${slug}-at-${sha}`, folder: deps.files.folder }
+  const kept = { name: keptName(slug, sha), folder: deps.files.folder }
   if (await reached(codeHost, branch, sha)) return { ok: true, ...kept, code: null, reason: `${branch} is on the remote at ${sha}` }
   return { ok: false, ...kept, code: 'push-failed', reason: await unpushed(deps, { slug, branch }) }
 }

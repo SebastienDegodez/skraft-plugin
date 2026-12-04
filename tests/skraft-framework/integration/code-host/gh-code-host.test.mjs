@@ -49,10 +49,12 @@ const FAKE_GH = [
   "if (args[1] === 'view' && state.own !== undefined) { const pull = state.own[args[2]]; if (pull === undefined) { process.stderr.write(`GraphQL: Could not resolve to a PullRequest with the number of ${args[2]}.\\n`); process.exit(1) } said(typeof pull === 'string' ? pull : JSON.stringify(pull)) }",
   "if (args[1] === 'view' && state.pull === undefined) { process.stderr.write(`GraphQL: Could not resolve to a PullRequest with the number of ${args[2]}. (repository.pullRequest)\\n`); process.exit(1) }",
   "if (args[1] === 'view') said(typeof state.pull === 'string' ? state.pull : JSON.stringify(state.pull))",
+  "if (args[0] === 'run' && args[1] === 'download') { if (state.downloadFails) process.exit(1); const dir = args.find((arg) => arg.startsWith('--dir=')).slice(6); writeFileSync(join(dir, 'kept.txt'), args.join(' ')); process.exit(0) }",
   "if (args[0] === 'api') {",
   "  const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3)",
   "  const path = args.at(-1)",
   "  if (path === 'user') said(state.login)",
+  "  if (path.endsWith('/actions/artifacts')) { const name = args.find((arg) => arg.startsWith('--raw-field=name=')).slice(17); said((state.artifacts ?? []).filter((one) => one.name === name).map((one) => JSON.stringify(one)).join('\\n')) }",
   "  if (path.endsWith('/permission')) { const level = (state.permissions ?? {})[path.split('/').at(-2)]; if (level === undefined) { process.stderr.write('gh: Not Found (HTTP 404)\\n'); process.exit(1) } said(level) }",
   "  if (args.includes('--jq=.body')) { const comment = state.comments.find((one) => one.id === Number(path.split('/').at(-1))); if (state.readFails) process.exit(1); if (!comment) { process.stderr.write('gh: Not Found (HTTP 404)\\n'); process.exit(1) } said(comment.body) }",
   "  if (state.printed !== undefined && option('method')) said(state.printed)",
@@ -566,4 +568,18 @@ test('the comments a CI run asked on an issue are the signed-in user\'s, oldest 
   assert.deepEqual(await codeHost().ownIssueComments(42), { ok: true, bodies: ['first', 'second'] })
   forge.set({ listFails: true })
   assert.deepEqual(await codeHost().ownIssueComments(42), { ok: false, reason: 'gh could not list the comments of issue #42' })
+})
+
+test('what CI kept under a name is listed with the workflow run that kept it, and one is downloaded into the tracking folder', async (t) => {
+  const { cwd, forge, codeHost } = repository(t)
+  const name = 'skraft-issue-42-at-abc'
+  forge.set({ artifacts: [{ name, created_at: '2026-12-01T10:00:00Z', expired: false, workflow_run: { id: 7 } }, { name, created_at: '2026-11-30T10:00:00Z', expired: true, workflow_run: { id: 3 } }, { name: 'other', workflow_run: { id: 9 } }] })
+
+  assert.deepEqual(await codeHost().keptRuns(name), { ok: true, kept: [{ job: 7, at: '2026-12-01T10:00:00Z', expired: false }, { job: 3, at: '2026-11-30T10:00:00Z', expired: true }] })
+  const folder = join(cwd, '.copilot-tracking', 'skraft-plans')
+  mkdirSync(folder, { recursive: true })
+  assert.deepEqual(await codeHost().fetchKept({ job: 7, name, folder }), { ok: true })
+  assert.equal(readFileSync(join(folder, 'kept.txt'), 'utf8'), `run download 7 --repo=github.example.com/acme/payment --name=${name} --dir=${folder}`)
+  forge.set({ downloadFails: true })
+  assert.deepEqual(await codeHost().fetchKept({ job: 7, name, folder }), { ok: false, reason: `gh could not download ${name}, kept by workflow run 7, into ${folder}` })
 })

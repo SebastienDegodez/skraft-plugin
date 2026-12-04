@@ -49,6 +49,7 @@ test('an unknown command or a malformed option prints the usage on stderr and ex
     'skraft ci scope --workflow design|delivery --event <name> [--issue <n>] [--epic <n>] [--author <login> --number <n> --comment-file <path> [--pull-request]]',
     'skraft ci check [--json]',
     'skraft ci keep',
+    'skraft ci restore --branch <branch>',
     'skraft draft [--json]',
     'skraft journal show [--last <n>] [--json]',
     'skraft journal adopt [--pr <number>]',

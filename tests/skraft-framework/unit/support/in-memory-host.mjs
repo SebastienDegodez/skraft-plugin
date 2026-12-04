@@ -572,6 +572,8 @@ export class InMemoryGit {
     if (committed.ok) this.retired.push(...paths.map((path) => tidy(`${dir}/${path}`)))
     return committed
   }
+  /** The commits of a branch, newest first, at most limit; null for a branch the working copy lacks. @param {string} dir @param {string} branch @param {number} limit */
+  async lineage(dir, branch, limit) { return this.lineages?.[branch]?.slice(0, limit) ?? null }
   /** Bundles the commits of a branch no remote holds into a file; records each. @param {string} dir @param {string} path @param {string} branch */
   async bundle(dir, path, branch) {
     (this.bundles ??= []).push({ dir, path, branch })
@@ -776,6 +778,19 @@ export class InMemoryCodeHost {
   async remotes() { return this.remoteNames }
   async repository() { return this.named }
   async currentBranch() { return this.branch }
+  /** What CI jobs kept under that name, expired ones included. @param {string} name */
+  async keptRuns(name) {
+    this.calls.push(`kept ${name}`)
+    if (this.fails.kept) return { ok: false, reason: this.fails.kept }
+    return { ok: true, kept: (this.kept?.[name] ?? []).map(({ job, at, expired = false }) => ({ job, at, expired })) }
+  }
+  /** One kept run unpacked into the folder, as the test unpacks it. @param {{ job: number, name: string, folder: string }} request */
+  async fetchKept(request) {
+    this.calls.push(`download ${request.job} ${request.name}`)
+    if (this.fails.download) return { ok: false, reason: this.fails.download }
+    await this.unpack?.(request)
+    return { ok: true }
+  }
   /** The bodies of the comments the signed-in user wrote on an issue, oldest first. @param {number} number */
   async ownIssueComments(number) {
     this.calls.push(`comments #${number}`)
