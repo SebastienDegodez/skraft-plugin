@@ -82,6 +82,7 @@ const whereTo = (commandRunner) => ({
   remotes: async () => lines((await run(commandRunner, ['git', 'remote'])).stdout),
   repository: () => repositoryOf(commandRunner),
   currentBranch: () => currentBranch(commandRunner),
+  permissionOf: (login) => permissionOf(commandRunner, login),
   defaultBranch: () => defaultBranch(commandRunner),
 })
 
@@ -193,6 +194,18 @@ const reviewedRemote = async (commandRunner) => {
 const repositoryOf = async (commandRunner, locate = remoteOf) => {
   const remote = await locate(commandRunner)
   return remote === null ? null : { host: remote.host, repository: remote.repository.slice(remote.host.length + 1) }
+}
+
+/**
+ * The access a login has to the repository of origin, as the forge answers it now; null for a
+ * login that is not one, or when gh cannot tell.
+ * @param {CommandRunner} commandRunner @param {string} login
+ */
+const permissionOf = async (commandRunner, login) => {
+  const repository = LOGIN.test(login) ? await repositoryOf(commandRunner) : null
+  if (repository === null) return null
+  const answer = await run(commandRunner, ['gh', 'api', `--hostname=${repository.host}`, '--jq=.permission', `repos/${repository.repository}/collaborators/${login}/permission`])
+  return succeeded(answer) ? answer.stdout.trim() || null : null
 }
 
 /** `https://host/owner/repo(.git)`, `ssh://git@host:22/owner/repo.git`. */

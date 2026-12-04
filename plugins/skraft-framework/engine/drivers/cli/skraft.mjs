@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { statSync } from 'node:fs'
+import { readFileSync, statSync } from 'node:fs'
 import { basename } from 'node:path'
 import { createInterface } from 'node:readline'
 import { fileURLToPath } from 'node:url'
@@ -13,12 +13,22 @@ const pluginRoot = new URL('../../../', import.meta.url)
 const pluginFolder = fileURLToPath(pluginRoot)
 
 /** The services of a command run in `directory`. @param {string} directory */
+/** A file a CI workflow saved for a command; null when it cannot be read. @param {string} path */
+const savedFile = (path) => {
+  try {
+    return readFileSync(path, 'utf8')
+  } catch {
+    return null
+  }
+}
+
 const servicesAt = (directory) => ({
   pluginVersion: () => readPluginVersion(new URL('plugin.json', pluginRoot)),
   workingCopyName: () => basename(directory),
   adapters: (/** @type {'copilot' | undefined} */ agentHost) => createNodeAdapters({ cwd: directory, pluginRoot: pluginFolder, agentHost }),
   command: () => `node "${fileURLToPath(import.meta.url)}"`,
   confirm: terminalConfirm({ input: process.stdin, output: process.stderr, env: process.env }),
+  readFile: async (/** @type {string} */ path) => savedFile(path),
 })
 
 /** Whether `directory` is the plugin folder or inside it, where a host may start the MCP server. @param {string} directory */

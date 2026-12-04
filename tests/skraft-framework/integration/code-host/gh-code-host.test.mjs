@@ -53,6 +53,7 @@ const FAKE_GH = [
   "  const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3)",
   "  const path = args.at(-1)",
   "  if (path === 'user') said(state.login)",
+  "  if (path.endsWith('/permission')) { const level = (state.permissions ?? {})[path.split('/').at(-2)]; if (level === undefined) { process.stderr.write('gh: Not Found (HTTP 404)\\n'); process.exit(1) } said(level) }",
   "  if (args.includes('--jq=.body')) { const comment = state.comments.find((one) => one.id === Number(path.split('/').at(-1))); if (state.readFails) process.exit(1); if (!comment) { process.stderr.write('gh: Not Found (HTTP 404)\\n'); process.exit(1) } said(comment.body) }",
   "  if (state.printed !== undefined && option('method')) said(state.printed)",
   "  if (state.patchFails && option('method') === 'PATCH') { process.stderr.write('gh: Server Error (HTTP 500)\\n'); process.exit(1) }",
@@ -544,4 +545,16 @@ test('a pull request the run opened is read back by its number through gh pr vie
   assert.deepEqual(await host.readPullRequest(11), { ok: true, found: null })
   for (const number of [9, 10]) assert.deepEqual(await host.readPullRequest(number), { ok: false, reason: `gh could not read pull request #${number} of github.example.com/acme/payment` })
   assert.deepEqual(await repository(t, { remote: null }).codeHost().readPullRequest(7), { ok: false, reason: 'the working copy has no Git remote whose URL names a host and a repository' })
+})
+
+test('the access of a reply\'s author is the one the forge gives them on the repository of origin, read when the reply is; a login that is none is never sent', async (t) => {
+  const { forge, codeHost } = repository(t)
+  forge.set({ permissions: { maintainer: 'write', reader: 'read' } })
+
+  assert.deepEqual([await codeHost().permissionOf('maintainer'), await codeHost().permissionOf('reader'), await codeHost().permissionOf('stranger')], ['write', 'read', null])
+  assert.deepEqual(forge.calls().filter(([command]) => command === 'api'), ['maintainer', 'reader', 'stranger'].map((login) => ['api', '--hostname=github.example.com', '--jq=.permission', `repos/acme/payment/collaborators/${login}/permission`]))
+
+  const before = forge.calls().length
+  assert.equal(await codeHost().permissionOf('x; rm -rf /'), null)
+  assert.equal(forge.calls().length, before)
 })

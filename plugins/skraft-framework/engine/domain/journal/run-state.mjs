@@ -239,9 +239,10 @@ const asked = (run, event) => {
 /**
  * Who may answer a question: a host's dialog or a button a person pressed in its pane (`host`), a
  * typed `skraft decide` (`decide`), a person confirming in Copilot's dialog (`host-confirmed`), a
- * person confirming at an interactive terminal prompt (`cli-tty`). Decide records no other provenance.
+ * person confirming at an interactive terminal prompt (`cli-tty`), a reply in a comment from someone the forge
+ * says may write to the repository (`pr-comment`, with its `author`). Decide records no other provenance.
  */
-export const HUMAN_PROVENANCES = Object.freeze(['host', 'decide', 'host-confirmed', 'cli-tty'])
+export const HUMAN_PROVENANCES = Object.freeze(['host', 'decide', 'host-confirmed', 'cli-tty', 'pr-comment'])
 
 /**
  * An environment question answered RETRY needs nothing more: the open step runs again. An
@@ -253,6 +254,7 @@ const answered = (run, event) => {
   const question = run.questions[event.key]
   question.answer = event.answer
   question.reason = event.reason
+  question.author = event.author ?? null
   if (question.kind === 'unforeseen' && event.answer.startsWith('RETRY')) retryIncident(run, question, event)
   if (question.kind === 'environment' && event.answer === 'RETRY') run.question = null
   if (instructionOf(question) !== null) untraverse(run, question.step)

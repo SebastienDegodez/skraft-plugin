@@ -69,7 +69,7 @@ One JSON object per line. Every event carries `type`, `at` (ISO-8601 UTC) and `p
 | `architecture.pass-completed` | the `architecture_pass` node of a design run | `step`, `visit`, `stories` (the numbers the pass designed), `next` (`NEXT` or `COMPLETE`) |
 | `step.started` | the pipeline, before an agent | `step`, `phase`, `agent`, `attempt`, `outputs`, `missing`, `assignment`, `host`; `sentBy` when sent back |
 | `step.recorded` | the pipeline, after the agent | `step`, `attempt`, `outcome`, `missing`, `failures`, `durationMs`, `cost`, `model`, `documents`; on the DISTILL and DELIVER nodes the scenarios and their oracles |
-| `question.asked`, `question.answered` | the pipeline, `skraft decide` | `key`, `kind`, `text`, `options`; `answer`, `reason`, `by` (`host`, `decide`, `host-confirmed`, `cli-tty`) |
+| `question.asked`, `question.answered` | the pipeline, `skraft decide` | `key`, `kind`, `text`, `options`; `answer`, `reason`, `by` (`host`, `decide`, `host-confirmed`, `cli-tty`, `pr-comment` with `author`) |
 | `phase.closed`, `run.finished`, `run.stopped` | the pipeline | `phase`; `status`, `code`, `reason` |
 | `run.refreshed` | a design run answered [`REFRESH`](./phases.md#refresh) | `key` (the question answered), `from` and `to` (the commits of the base branch the run left and took), `base` (the run's bases from then on: those of the working copy's repository on `to`) |
 | `review.lens`, `review.refuted`, `review.noted`, `review.cost` | a review node | `lens`, `verdict`, `findings`, `fingerprint`; the refuter's verdict per finding |

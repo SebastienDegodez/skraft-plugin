@@ -40,6 +40,7 @@ usage: skraft --version
        skraft report [--json]                                            time, cost and retries of each step of the active pipeline
        skraft decide [<key>] <answer> [--reason <text>]                answer the question the active pipeline waits on
        skraft publish                                                    push the branch and open or update the pull request of the completed run
+       skraft ci reply --author <login> --comment-file <path> [--json]   record a /skraft-answer comment a CI workflow read, when its author may write to the repository
        skraft draft [--json]                                             push the branch and open or update a draft pull request while a design waits on a person for stories its architect cannot design
        skraft journal show [--last <n>] [--json]                         the active pipeline's journal: the state of its chain, then its last steps and decisions
        skraft journal adopt [--pr <number>]                              sign a journal this machine cannot verify with a key of this machine (--pr: a pull request's review journal)
@@ -506,6 +507,21 @@ installed`, on Azure DevOps `az, the Azure CLI, is not installed`, `the azure-de
 of the Azure CLI is not installed; run az extension add --name azure-devops` or `az is not
 signed in to the Azure DevOps organization <organization URL>, …`, `HEAD is detached, on no branch to push`, `HEAD is on <branch>, the branch the
 pull request would merge into`, a base that names no branch, and so on.
+
+## `skraft ci reply --author <login> --comment-file <path> [--json]`
+
+**Effect.** For a CI workflow only, never offered to an agent: records the `/skraft-answer`
+comment the job saved at `--comment-file`, posted by `--author`. The comment answers the
+question the run waits on, or the one a key names first (`/skraft-answer light_design_review-1
+REVISE …`), as `skraft decide` reads it: one option in any case, a refusal followed
+by its corrections on its line or the next ones, or one JSON object
+`{"key":"…","answer":"…","reason":"…"}`. The engine then asks the forge the author's access to
+the repository: only `admin`, `maintain` or `write` is recorded, `by: "pr-comment"` with the
+author in the journal; Azure DevOps names no such access, so no reply is recorded there.
+
+**Output.** `skraft <run>: answered — <reason>`, code 0; `skraft <run>: refused (<code>) —
+<reason>`, code 1: `not-an-answer`, `comment-unreadable`, `not-a-writer`,
+`writer-unverifiable`, `invalid-answer`, `no-question`.
 
 ## `skraft draft [--json]`
 

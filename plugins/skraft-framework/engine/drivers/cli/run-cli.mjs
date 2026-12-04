@@ -4,6 +4,7 @@ import { createDesignRun } from '../../application/architecture/design-run-useca
 import { createQuestionComments } from '../../application/publish/question-comments-usecase.mjs'
 import { createObserve } from '../../application/pipeline/observe-usecase.mjs'
 import { createDecide } from '../../application/decisions/decide-usecase.mjs'
+import { createCommentAnswer } from '../../application/decisions/comment-answer-usecase.mjs'
 import { createConfigureComponents } from '../../application/config/configure-components-usecase.mjs'
 import { createPrecheck } from '../../application/pipeline/precheck-usecase.mjs'
 import { createDoctor } from '../../application/diagnostics/doctor-usecase.mjs'
@@ -25,13 +26,15 @@ import { serveMcp } from './mcp-server.mjs'
  * @typedef {{
  *   pluginVersion: () => string, workingCopyName: () => string, adapters: (agentHost?: import('../../domain/config/model-assignment.mjs').Host) => CliAdapters, command: () => string,
  *   confirm: (question: string) => Promise<boolean | null>, then?: import('./agent-loop.mjs').LoopThen,
+ *   readFile?: (path: string) => Promise<string | null>,
  *   loop?: Pick<import('./agent-loop.mjs').LoopDeps, 'host' | 'only'>,
  * } & Partial<import('./mcp-server.mjs').McpServices>} CliServices
  *   adapters: for the host whose agents the run starts, none to check for both; command: how an
  *   agent runs this command line, `node "<absolute path of skraft.mjs>"`; confirm: the person's
  *   yes to a question asked at the terminal, null when no one can type there; then: what a loop
  *   step names to run next, the command lines of `command` when absent; loop: the host that
- *   conducts the agent loop and the one kind of run it conducts there, Copilot and any run when absent.
+ *   conducts the agent loop and the one kind of run it conducts there, Copilot and any run when absent;
+ *   readFile: a file a CI workflow saved for a command (a reply's comment), null when it cannot be read.
  * @typedef {(args: string[], services: CliServices, console: Console) => Promise<number> | number} Command
  * @typedef {ReturnType<typeof createWorkflowCommands>} WorkflowCommands
  * @typedef {(commands: WorkflowCommands, request: { json: boolean, services: CliServices }, console: Console) => Promise<number>} WorkflowAction
@@ -360,6 +363,33 @@ const draft = async (args, services, console) => {
 }
 
 /**
+ * `ci <action>`: what a CI workflow asks of the engine. `ci reply`: a `/skraft-answer` comment its
+ * author posted, which the engine records only when it answers the question the run waits on and
+ * the forge says the author may write to the repository. No MCP tool offers it to a model.
+ * @param {string[]} args @param {CliServices} services @param {Console} console
+ */
+const ci = async (args, services, console) => {
+  const [action, ...rest] = args
+  const run = CI_ACTIONS.get(action)
+  return run === undefined ? usage(console) : run(rest, services, console)
+}
+
+/** @param {string[]} args @param {CliServices} services @param {Console} console */
+const ciReply = async (args, services, console) => {
+  const options = optionsOf(args, { values: ['--author', '--comment-file'], flags: ['--json'] })
+  if (options === undefined || typeof options['--author'] !== 'string' || typeof options['--comment-file'] !== 'string') return usage(console)
+  const body = (await services.readFile?.(options['--comment-file'])) ?? null
+  const outcome = body === null
+    ? { ok: false, slug: null, key: null, code: 'comment-unreadable', reason: 'the comment file cannot be read' }
+    : await createCommentAnswer(services.adapters()).answer({ author: options['--author'], body })
+  print(options['--json'] === true, outcome, ({ ok, slug, code, reason }) => [`${skraftOf(slug)}: ${ok ? 'answered' : 'refused'}${code ? ` (${code})` : ''} — ${reason}`], console)
+  return outcome.ok ? 0 : 1
+}
+
+/** @type {ReadonlyMap<string, Command>} */
+const CI_ACTIONS = new Map([['reply', ciReply]])
+
+/**
  * @param {boolean | null} confirmed null when no one can type at this terminal
  * @returns {import('../../application/ports/decision-confirmation.mjs').Confirmed}
  */
@@ -589,6 +619,7 @@ const TABLE = [
   ['report', report, [{ synopsis: '[--json]', summary: 'time, cost and retries of each step of the active pipeline' }]],
   ['decide', decide, [{ synopsis: '[<key>] <answer> [--reason <text>]', summary: 'answer the question the active pipeline waits on' }]],
   ['publish', publish, [{ summary: 'push the branch and open or update the pull request of the completed run' }]],
+  ['ci', ci, [{ synopsis: 'reply --author <login> --comment-file <path> [--json]', summary: 'record a /skraft-answer comment a CI workflow read, when its author may write to the repository' }]],
   ['draft', draft, [{ synopsis: '[--json]', summary: 'push the branch and open or update a draft pull request while a design waits on a person for stories its architect cannot design' }]],
   ['journal', journalCommand, [
     { synopsis: 'show [--last <n>] [--json]', summary: "the active pipeline's journal: the state of its chain, then its last steps and decisions" },

@@ -45,6 +45,7 @@ test('an unknown command or a malformed option prints the usage on stderr and ex
     'skraft report [--json]',
     'skraft decide [<key>] <answer> [--reason <text>]',
     'skraft publish',
+    'skraft ci reply --author <login> --comment-file <path> [--json]',
     'skraft draft [--json]',
     'skraft journal show [--last <n>] [--json]',
     'skraft journal adopt [--pr <number>]',
