@@ -16,7 +16,7 @@ const listed = async ({ deps, slug, journal }) =>
 /** @param {Context} context @returns {Promise<import('../pipeline/run-questions.mjs').Plan>} */
 export const askBlockedStories = async (context) => {
   const stories = await listed(context)
-  return stories.length === 0 ? { answered: { answer: CONTINUE, reason: NOTHING_BLOCKED } } : { text: blockedText(stories), subjects: [] }
+  return stories.length === 0 ? { answered: { answer: CONTINUE, reason: NOTHING_BLOCKED } } : { text: blockedText(stories), subjects: [], facts: { stories } }
 }
 
 /**

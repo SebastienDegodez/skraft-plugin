@@ -1,7 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { PUBLISHING } from '../design-run/support.mjs'
-import { BRIEF, delivered, lightDesigner, MAP, MERGED_MAP, story } from '../delivery-run/support.mjs'
+import { agent } from '../support/pipeline-host.mjs'
+import { architect, designHost, PUBLISHING } from '../design-run/support.mjs'
+import { BRIEF, delivered, deliveredToReview, lightDesigner, MAP, MERGED_MAP, story } from '../delivery-run/support.mjs'
 import { createQuestionComments } from '../../../../plugins/skraft-framework/engine/application/publish/question-comments-usecase.mjs'
 
 const NEW_ADR = 'docs/adr/adr-002-card-payments.md'
@@ -27,7 +28,8 @@ test('in CI a run asks each question in a comment of its own: on its issue befor
   const [onIssue, ...others] = questions(host.codeHost.comments)
   assert.deepEqual([asked, others, host.codeHost.pullRequests], [{ ok: true, slug: 'issue-42', on: 'issue', url: onIssue.url, code: null, reason: `asked on #42: ${onIssue.url}` }, [], []])
   assert.equal(onIssue.number, 42)
-  assert.ok(onIssue.body.startsWith('<!-- skraft:question:v1 branch=deliver/issue-42 key=design_wait-1 -->\n\n### A decision waits on you\n\nskraft waits on a person before it commits anything; answer in one comment on this issue.\n\n**The question**\n\n> Delivery of #42 waits for a design: '), onIssue.body)
+  assert.ok(onIssue.body.startsWith('<!-- skraft:question:v1 branch=deliver/issue-42 key=design_wait-1 -->\n\n### A decision waits on you\n\nskraft waits on a person before it commits anything; answer in one comment on this issue.\n\n**The question**\n\nThe delivery of #42 waits for a design: '), onIssue.body)
+  assert.match(onIssue.body, /^Run a design of #42 and merge its pull request, then answer RESUME\.$/m)
   assert.ok(onIssue.body.includes(['**Your answers**', '', '| Answer | Effect |', '| --- | --- |',
     '| `RESUME` | reads the merged base again, once a design run merged a brief for the story |', '| `CONTINUE` | delivers on a light design instead |', '| `STOP` | ends the run |', '',
     '**Reply in one comment:**', '```text', '/skraft-answer RESUME', '```', '', '<sub>Key: `design_wait-1`</sub>', ''].join('\n')), onIssue.body)
@@ -49,6 +51,8 @@ test('in CI a run asks each question in a comment of its own: on its issue befor
   const [onDraft] = questions(host.codeHost.pullRequestComments)
   assert.deepEqual([review.on, draft.draft, onDraft.number], ['pull-request', true, draft.number])
   assert.ok(onDraft.body.startsWith('<!-- skraft:question:v1 branch=deliver/issue-42 key=light_design_review-1 -->\n\n### A decision waits on you\n\nskraft waits on a person; answer in one comment on this pull request.\n'), onDraft.body)
+  assert.match(onDraft.body, /^The light design wrote `[^`]+\.md`\.$/m)
+  assert.ok(onDraft.body.includes('**ADRs it wrote**\n\n| ADR | Decision |\n| --- | --- |\n| docs/adr/adr-002-card-payments.md | Charge cards through the payment gateway |\n'), onDraft.body)
   assert.match(onDraft.body, /^REVISE takes your corrections after it, on its line or the next ones: `\/skraft-answer REVISE <your corrections>`\.$/m)
   const [answered] = questions(host.codeHost.comments)
   assert.ok(answered.body.startsWith('<!-- skraft:question:v1 branch=deliver/issue-42 key=design_wait-1 -->\n\n### Question answered\n\n**Recorded answer:** `CONTINUE`\n\n<details>\n<summary>The question as it was asked</summary>\n'), answered.body)
@@ -98,7 +102,7 @@ test('a new question mentions the assignees of where it is asked, else the owner
   assert.doesNotMatch(questions(nobody.host.codeHost.comments)[0].body, notify)
 })
 
-test('a story written in French is asked and answered in French, the engine\'s question quoted as it is', async () => {
+test('a story written in French is asked and answered in French, the facts of its question too', async () => {
   const french = story(42, { title: 'Paiement par carte', body: 'En tant que client, je veux voir le reçu de mon paiement dans la page de la commande afin de le garder.\nAC-1 : le reçu est visible.' })
   const delivery = await waitingDelivery('ci', { issue: french, files: { ...PUBLISHING.files, '.github/CODEOWNERS': '* @acme/platform\n' } })
   const { host } = delivery
@@ -106,7 +110,8 @@ test('a story written in French is asked and answered in French, the engine\'s q
   await delivery.follow()
 
   const [asked] = questions(host.codeHost.comments)
-  assert.ok(asked.body.startsWith('<!-- skraft:question:v1 branch=deliver/issue-42 key=design_wait-1 -->\n\n@acme/platform une décision attend votre réponse ci-dessous.\n\n### Une décision vous attend\n\nskraft attend une personne avant de committer quoi que ce soit ; répondez en un seul commentaire sur cette issue.\n\n**La question**\n\n> Delivery of #42 waits for a design: '), asked.body)
+  assert.ok(asked.body.startsWith('<!-- skraft:question:v1 branch=deliver/issue-42 key=design_wait-1 -->\n\n@acme/platform une décision attend votre réponse ci-dessous.\n\n### Une décision vous attend\n\nskraft attend une personne avant de committer quoi que ce soit ; répondez en un seul commentaire sur cette issue.\n\n**La question**\n\nLa livraison de #42 attend un design : '), asked.body)
+  assert.match(asked.body, /^Lancez un design de #42 et fusionnez sa pull request, puis répondez RESUME\.$/m)
   assert.ok(asked.body.includes('**Vos réponses**\n\n| Réponse | Effet |\n| --- | --- |\n| `RESUME` | relit la base fusionnée, une fois qu’un run de design a fusionné un brief pour la story |\n| `CONTINUE` | livre plutôt sur un design léger |\n| `STOP` | arrête le run |\n\n**Répondez en un seul commentaire :**\n```text\n/skraft-answer RESUME\n```\n\n<sub>Clé : `design_wait-1`</sub>\n'), asked.body)
 
   const [wait] = host.events().filter(({ type }) => type === 'question.asked')
@@ -114,4 +119,34 @@ test('a story written in French is asked and answered in French, the engine\'s q
   await delivery.run()
   await delivery.follow()
   assert.ok(questions(host.codeHost.comments)[0].body.includes('### Question répondue\n\n**Réponse enregistrée :** `CONTINUE`\n\n<details>\n<summary>La question telle qu’elle a été posée</summary>'))
+})
+
+/** The body of the comment that asks the question a run waits on now. @param {any} host */
+const lastAsked = (host) => [...host.codeHost.comments, ...host.codeHost.pullRequestComments].filter(({ body }) => body.startsWith('<!-- skraft:question:v1 ')).at(-1).body
+
+test('a question\'s comment lays out what it is about: the stories the architect cannot design, a blocked step and what it left, the scenarios to read', async () => {
+  const blockedStory = designHost(PUBLISHING)
+  await blockedStory.start({ issue: 42, mode: 'ci' })
+  blockedStory.host.agentRunner.behaviours.push(agent()(blockedStory.host), architect({ adrs: [], blocked: { 42: 'No one decided who owns a refund:\nthe shop or payments.' } })(blockedStory.host))
+  assert.equal((await blockedStory.run()).code, 'architecture-blocked')
+  await createQuestionComments(blockedStory.deps).follow()
+  assert.ok(lastAsked(blockedStory.host).includes('**The question**\n\nThe architect cannot design these stories:\n- #42: No one decided who owns a refund: the shop or payments.\n\nGo on without them, or stop.'), lastAsked(blockedStory.host))
+
+  const blockedStep = designHost(PUBLISHING)
+  await blockedStep.start({ issue: 42, mode: 'ci' })
+  blockedStep.host.agentRunner.behaviours.push(agent({ result: { status: 'blocked', summary: 'The story names no payment provider.' } })(blockedStep.host))
+  assert.equal((await blockedStep.run()).code, 'blocked')
+  await createQuestionComments(blockedStep.deps).follow()
+  assert.ok(lastAsked(blockedStep.host).includes('**The question**\n\n**What blocks `research`** — solution-researcher cannot go on.\n\n**What `research` left (1)**\n- The story names no payment provider.\n'), lastAsked(blockedStep.host))
+
+  const delivery = await deliveredToReview({ mode: 'ci', base: { [MAP]: '# Context map\n' }, before: [lightDesigner({ header: citing, files: { [NEW_ADR]: PROPOSED } })] })
+  const [review] = delivery.host.events().filter(({ type, kind }) => type === 'question.asked' && kind === 'light-design-review')
+  await delivery.decide({ key: review.key, answer: 'APPROVED' })
+  delivery.host.deps.human.scenarioReviews = [null]
+  assert.equal((await delivery.run()).code, 'scenario-review')
+  await createQuestionComments(delivery.deps).follow()
+  const scenarios = lastAsked(delivery.host)
+  assert.match(scenarios, /^\*\*The story's scenarios \(\d+\)\*\*\n\n\| # \| Scenario \| Component \| Tags \|\n\| --- \| --- \| --- \| --- \|\n\| S1 \| /m)
+  assert.match(scenarios, /^\*\*The order DELIVER makes them pass in\*\*\n1\. S1/m)
+  assert.match(scenarios, /^\*\*Their red:\*\* \S+ `test\(issue-42\): acceptance of the card payment` — `tests\/Acceptance\/CheckoutAcceptanceTests\.cs`$/m)
 })

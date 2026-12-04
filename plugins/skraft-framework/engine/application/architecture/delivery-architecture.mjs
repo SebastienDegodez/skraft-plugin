@@ -153,8 +153,10 @@ const citedAt = async ({ deps, snapshot }, cited) => {
  * What the delivery asks while it waits for a design: why the mode node could not rely on the base branch.
  * @param {Context} context @returns {Promise<Plan>}
  */
-export const askForDesign = async ({ journal, slug }) =>
-  ({ text: waitText({ issue: /** @type {number} */ (deriveRun(journal.events).story.issue), slug, why: whyWaiting(journal.events) }), subjects: [] })
+export const askForDesign = async ({ journal, slug }) => {
+  const facts = { issue: /** @type {number} */ (deriveRun(journal.events).story.issue), why: whyWaiting(journal.events) }
+  return { text: waitText({ ...facts, slug }), subjects: [], facts }
+}
 
 /** Why a delivery waits for a design a person asked for. @type {Record<string, string>} */
 const ASKED_BY_A_PERSON = { [REDESIGN]: REDESIGNED, [DESIGN]: DESIGN_ASKED }
@@ -171,7 +173,8 @@ const whyWaiting = (events) => {
  */
 export const askToKeep = async ({ journal }) => {
   const why = journal.events.findLast((event) => event.type === 'step.recorded' && event.answer === CHANGED)?.reason ?? NOT_READ
-  return { text: refreshText({ issue: /** @type {number} */ (deriveRun(journal.events).story.issue), why }), subjects: [] }
+  const facts = { issue: /** @type {number} */ (deriveRun(journal.events).story.issue), why }
+  return { text: refreshText(facts), subjects: [], facts }
 }
 
 /**

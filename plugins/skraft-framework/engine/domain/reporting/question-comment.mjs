@@ -1,5 +1,6 @@
 import { cell, code, inert, oneLine } from './markdown-safety.mjs'
 import { takesInstruction } from '../decisions/questions.mjs'
+import { factLines } from './question-facts.mjs'
 
 /**
  * The comment a CI run posts for each question it waits on: on its issue before it has committed
@@ -8,7 +9,8 @@ import { takesInstruction } from '../decisions/questions.mjs'
  * rewrites an earlier one; the engine rewrites one only to say it was answered. Each reads as a
  * person reads it: a title, the question, the answers and what each does, then the reply to copy.
  *
- * @typedef {{ key: string, kind: import('../decisions/questions.mjs').QuestionKind, text: string, options: readonly string[], refusals?: readonly string[] }} PostedQuestion
+ * @typedef {{ key: string, kind: import('../decisions/questions.mjs').QuestionKind, text: string, options: readonly string[], refusals?: readonly string[], facts?: object, block?: object }} PostedQuestion
+ *   facts, block: what the question is about, laid out instead of its text when the journal holds them
  * @typedef {{ branch: string } & PostedQuestion} RunQuestion
  *   branch: the branch of the run that asks it
  * @typedef {'issue' | 'pull-request'} Place
@@ -48,6 +50,7 @@ const ANSWER_LENGTH = 500
  */
 const WORDS = Object.freeze({
   en: Object.freeze({
+    language: 'en',
     decision: 'A decision waits on you', instruction: 'The run waits on your instruction', answered: 'Question answered',
     intro: { issue: 'skraft waits on a person before it commits anything; answer in one comment on this issue.', 'pull-request': 'skraft waits on a person; answer in one comment on this pull request.' },
     questions: (/** @type {number} */ count) => `The architect's questions (${count})`, option: 'Option', choice: 'Choice', consequence: 'Consequence', assumed: 'assumed meanwhile',
@@ -72,6 +75,7 @@ const WORDS = Object.freeze({
     },
   }),
   fr: Object.freeze({
+    language: 'fr',
     decision: 'Une décision vous attend', instruction: 'Le run attend votre instruction', answered: 'Question répondue',
     intro: { issue: 'skraft attend une personne avant de committer quoi que ce soit ; répondez en un seul commentaire sur cette issue.', 'pull-request': 'skraft attend une personne ; répondez en un seul commentaire sur cette pull request.' },
     questions: (/** @type {number} */ count) => `Les questions de l’architecte (${count})`, option: 'Option', choice: 'Choix', consequence: 'Conséquence', assumed: 'supposée en attendant',
@@ -131,8 +135,8 @@ const openQuestion = (asked, words) => [
 /** One reply for all the questions. @param {any[]} questions @param {any} words */
 const questionsReply = (questions, words) => [`**${words.replyAll}**`, '```text', '/skraft-answer', ...questions.map(({ id }) => `${id}: ${words.optionOrWords}`), '```', '', words.ownWords]
 
-/** The question as asked, then its answers and what each does. @param {PostedQuestion} question @param {any} words */
-const askedLines = (question, words) => [`**${words.question}**`, '', ...quoted(question.text), '', ...answerTable(question, words)]
+/** The question as asked, what it is about laid out when the journal holds it, then its answers and what each does. @param {PostedQuestion} question @param {any} words */
+const askedLines = (question, words) => [`**${words.question}**`, '', ...(factLines(question, words.language) ?? quoted(question.text)), '', ...answerTable(question, words)]
 
 /** @param {string} text */
 const quoted = (text) => String(text).split('\n').filter((line) => line.trim() !== '').map((line) => `> ${inert(line.trim())}`)

@@ -1,6 +1,6 @@
 import { citedPaths, identityGaps, readBrief } from '../../domain/architecture/brief.mjs'
-import { APPROVED, assumptionsOf, corrections, DESIGN, LIGHT_DESIGN_FILE, lightDesignReasons, NO_PLAN, NOTHING_TO_READ, plannedStory, REVISE, reviewText, STOPPED_LIGHT } from '../../domain/architecture/light-design.mjs'
-import { adrNumber, adrStatus } from '../../domain/decisions/adr.mjs'
+import { APPROVED, assumedItems, assumptionsOf, corrections, DESIGN, LIGHT_DESIGN_FILE, lightDesignReasons, NO_PLAN, NOTHING_TO_READ, plannedStory, REVISE, reviewText, STOPPED_LIGHT } from '../../domain/architecture/light-design.mjs'
+import { adrNumber, adrStatus, field } from '../../domain/decisions/adr.mjs'
 import { STOP } from '../../domain/decisions/questions.mjs'
 import { deriveRun } from '../../domain/journal/run-state.mjs'
 import { issueOf } from '../../domain/pipeline/commits.mjs'
@@ -143,10 +143,19 @@ export const askLightReview = async (context) => {
   const design = await designOf(context.deps.workspace, plan, adrs)
   if (design === null) return { environment: `${plan.brief} holds no light brief to read; put the light design review after the light design` }
   const doubts = { reasons: lightDesignReasons(design), assumed: assumptionsOf(design.text), onMerge: modeOf(context.journal.events[0]) === CI }
-  if (adrs.length > 0 || doubts.reasons.length > 0 || doubts.assumed !== null) return { text: reviewText(plan, design.adrs, doubts), subjects: [plan.brief, ...adrs] }
+  if (adrs.length > 0 || doubts.reasons.length > 0 || doubts.assumed !== null) return { text: reviewText(plan, design.adrs, doubts), subjects: [plan.brief, ...adrs], facts: reviewFacts(plan, design, doubts.reasons) }
   await bindLight(context, plan)
   return { answered: { answer: APPROVED, reason: NOTHING_TO_READ } }
 }
+
+/**
+ * What the comment of a light design review lays out: its brief, each ADR's decision, what it
+ * assumed and what goes beyond a light design.
+ * @param {{ brief: string }} plan @param {{ text: string, adrs: Array<{ path: string, text: string }> }} design @param {string[]} reasons
+ */
+const reviewFacts = ({ brief }, { text, adrs }, reasons) => ({
+  brief, adrs: adrs.map(({ path, text: adr }) => ({ path, decision: field(adr, 'decision') })), assumptions: assumedItems(text), reasons,
+})
 
 /**
  * The brief and the ADRs the light design wrote, as the working copy holds them; null without a brief that reads.

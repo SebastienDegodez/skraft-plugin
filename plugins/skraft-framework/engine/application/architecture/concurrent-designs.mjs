@@ -29,7 +29,7 @@ const beside = async ({ deps, slug, config }, own) => {
   const others = await deps.architectureRepository.concurrent({ own: designBranch(slug), base: config.baseBranch ?? DEFAULT_BASE_BRANCH })
   if (!others.ok) return { environment: clause(others.reason) }
   const shared = overlaps(own, others.branches)
-  return shared.length === 0 ? { answered: { answer: CONTINUE, reason: NONE_SHARED } } : { text: concurrentText(shared), subjects: [] }
+  return shared.length === 0 ? { answered: { answer: CONTINUE, reason: NONE_SHARED } } : { text: concurrentText(shared), subjects: [], facts: { overlaps: shared } }
 }
 
 /**

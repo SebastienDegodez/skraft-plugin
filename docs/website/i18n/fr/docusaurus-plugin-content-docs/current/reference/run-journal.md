@@ -69,7 +69,7 @@ Un objet JSON par ligne. Chaque événement porte `type`, `at` (ISO-8601 UTC) et
 | `architecture.pass-completed` | le nœud `architecture_pass` d'un run de design | `step`, `visit`, `stories` (les numéros que la passe a conçus), `next` (`NEXT` ou `COMPLETE`) |
 | `step.started` | le pipeline, avant un agent | `step`, `phase`, `agent`, `attempt`, `outputs`, `missing`, `assignment`, `host` ; `sentBy` quand l'étape est renvoyée |
 | `step.recorded` | le pipeline, après l'agent | `step`, `attempt`, `outcome`, `missing`, `failures`, `durationMs`, `cost`, `model`, `documents` ; sur les nœuds DISTILL et DELIVER, les scénarios et leurs oracles |
-| `question.asked`, `question.answered` | le pipeline, `skraft decide` | `key`, `kind`, `text`, `options` ; `answer`, `reason`, `by` (`host`, `decide`, `host-confirmed`, `cli-tty`, `pr-comment` avec `author`) |
+| `question.asked`, `question.answered` | le pipeline, `skraft decide` | `key`, `kind`, `text`, `options`, et ce dont parle la question quand son commentaire CI le détaille (`questions`, `facts`, `block`) ; `answer`, `reason`, `by` (`host`, `decide`, `host-confirmed`, `cli-tty`, `pr-comment` avec `author`, `interpreted` avec `author`) |
 | `phase.closed`, `run.finished`, `run.stopped` | le pipeline | `phase` ; `status`, `code`, `reason` |
 | `run.refreshed` | un run de design auquel on a répondu [`REFRESH`](./phases.md#refresh) | `key` (la question répondue), `from` et `to` (les commits de la branche de base que le run a quitté et pris), `base` (les bases du run à partir de là : celles du dépôt de la copie de travail sur `to`) |
 | `review.lens`, `review.refuted`, `review.noted`, `review.cost` | un nœud de revue | `lens`, `verdict`, `findings`, `fingerprint` ; le verdict du réfuteur par constat |

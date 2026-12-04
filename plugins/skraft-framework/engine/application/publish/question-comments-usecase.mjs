@@ -65,12 +65,17 @@ const consentedForge = async (deps, slug) => {
 
 /** @param {QuestionDeps} deps @param {OnForge} run @returns {Promise<QuestionOutcome>} */
 const askPending = async (deps, run) => {
-  const question = waitingOn(deriveRun(run.journal.events))
-  if (question === null) return outcome(true, run.slug, { reason: `${run.slug} waits on no person` })
+  const state = deriveRun(run.journal.events)
+  const waiting = waitingOn(state)
+  if (waiting === null) return outcome(true, run.slug, { reason: `${run.slug} waits on no person` })
+  const question = { ...waiting, ...laidOut(/** @type {any} */ (state.question)) }
   const posted = run.journal.events.find((event) => event.type === 'question.posted' && event.key === question.key)
   if (posted) return outcome(true, run.slug, { on: posted.on, url: posted.url, reason: `already asked: ${posted.url}` })
   return (await committed(deps, run.journal)) ? askOnDraft(deps, run, question) : askOnIssue(deps, run, question)
 }
+
+/** What the question is about, which its comment lays out: its facts, the block of its step. @param {{ facts?: object, block?: object }} asked */
+const laidOut = ({ facts, block }) => ({ ...(facts ? { facts } : {}), ...(block ? { block } : {}) })
 
 /** Whether the run's branch holds a commit past its base. @param {QuestionDeps} deps @param {OpenJournal} journal */
 const committed = async (deps, journal) => {

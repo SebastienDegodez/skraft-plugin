@@ -100,7 +100,7 @@ export const assumptionsOf = (text) => {
 }
 
 /** Each thing the light design assumed, as its brief's `## Assumptions` lists it; none when it assumed nothing. @param {string} text */
-const assumedItems = (text) => {
+export const assumedItems = (text) => {
   const section = sectionOf(text, 'Assumptions')
   const items = itemsOf(section)
   return items.length > 0 ? items : [section.replace(/\s+/g, ' ').trim()].filter((one) => one !== '' && !NONE.test(one))
