@@ -76,6 +76,17 @@ read what is designed so far. Only when they ask for it: `skraft_draft`, else `<
 opens or updates a draft pull request and answers no question: the question still waits, ask
 it. A refusal of the draft is told with its reason; the run stays paused.
 
+## 5. In CI
+
+When your task says `with mode ci`, a CI workflow runs you and no person reads your session:
+
+- Start with `mode: "ci"` added to the `skraft_design` arguments, else `--mode ci` added to
+  `<cli> design`.
+- At `waiting`, report the status, the code and the reason of the answer, and stop: the engine
+  asks the question in a comment and a reply resumes the run in a new job. Never ask a person,
+  never relay an answer, never call `skraft_answer`, `skraft_draft` or `<cli> decide`.
+- When your task says to resume the active design, skip the start and go to *The loop*.
+
 Start an agent only as a `dispatch` step lists it. Never run a skraft command or tool no step
 named except the ones this skill names, and never write or edit a file under
 `.copilot-tracking/` other than a `reply:` file the current step lists.
