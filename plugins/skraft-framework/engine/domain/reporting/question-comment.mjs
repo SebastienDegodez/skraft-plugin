@@ -28,6 +28,16 @@ const ASKED = /^<!-- skraft:question:v1 branch=(\S+) key=\S+ -->/
 /** The branch of the run that asked the last question among comments, oldest first; null when none is a question. @param {string[]} bodies */
 export const lastAskedBranch = (bodies) => bodies.map((body) => ASKED.exec(body)?.[1]).findLast((branch) => branch !== undefined) ?? null
 
+/**
+ * The owners of a CODEOWNERS catch-all rule: its last line whose pattern is `*`, as GitHub reads
+ * the last matching pattern; none without one.
+ * @param {string | null} text
+ */
+export const catchAllOwners = (text) => {
+  const rule = (text ?? '').split('\n').map((line) => line.trim()).filter((line) => line !== '' && !line.startsWith('#')).findLast((line) => line.split(/\s+/)[0] === '*')
+  return rule === undefined ? [] : rule.split(/\s+/).slice(1).filter((owner) => /^@[\w./-]+$/.test(owner))
+}
+
 /** The longest answer an answered comment quotes. */
 const ANSWER_LENGTH = 500
 
@@ -57,11 +67,12 @@ const EFFECTS = Object.freeze({
 const effectOf = (kind, answer) => EFFECTS[kind]?.[answer] ?? EFFECTS[answer] ?? ''
 
 /**
- * @param {RunQuestion} question @param {Place} on
+ * @param {RunQuestion} question @param {Place} on @param {string[]} [mentions] who is told a decision waits on them, `@login` or `@org/team`
  * @returns {string} the comment's Markdown
  */
-export const questionComment = (question, on) => [
-  questionMarker(question.branch, question.key), '', ...titleOf(question), '', INTRO[on], '',
+export const questionComment = (question, on, mentions = []) => [
+  questionMarker(question.branch, question.key), '', ...(mentions.length > 0 ? [`${mentions.join(' ')} a decision awaits your answer below.`, ''] : []),
+  ...titleOf(question), '', INTRO[on], '',
   ...askedLines(question), '', ...replyLines(question), '', footer(question.key), '',
 ].join('\n')
 

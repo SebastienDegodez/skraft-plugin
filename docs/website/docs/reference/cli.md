@@ -654,7 +654,8 @@ answer. A `next` while agents are handed over and not recorded is refused.
 In a run started with `--mode ci`, each step then asks the question the run waits on in a
 comment of its own: on the run's issue while its branch holds no commit past its base, the
 branch pushed first; else on its draft pull request, opened or brought up to date. The comment
-quotes the question, lists the answers and what each does, and gives the `/skraft-answer`
+mentions the assignees of the issue or pull request, else the owners of the `*` rule of
+`.github/CODEOWNERS`, quotes the question, lists the answers and what each does, and gives the `/skraft-answer`
 reply to copy; once the question is answered, its comment is rewritten to say what was
 recorded, the question folded. A question is asked once. The step then prints
 `question: <where, or why not>` before `then:`, and `--json` adds `asked` (`ok`, `on`:

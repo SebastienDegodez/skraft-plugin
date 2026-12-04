@@ -3,7 +3,7 @@ import { deriveRun } from '../../domain/journal/run-state.mjs'
 import { runBranch } from '../../domain/pipeline/ci-routes.mjs'
 import { kindOf } from '../../domain/pipeline/run-kind.mjs'
 import { CI, modeOf } from '../../domain/pipeline/run-mode.mjs'
-import { answeredComment, questionComment, questionMarker } from '../../domain/reporting/question-comment.mjs'
+import { answeredComment, catchAllOwners, questionComment, questionMarker } from '../../domain/reporting/question-comment.mjs'
 import { waitingOn } from '../../domain/reporting/run-status.mjs'
 import { keptScope } from '../architecture/kept-scope.mjs'
 import { loadConfig } from '../config/bases.mjs'
@@ -98,10 +98,22 @@ const askOnDraft = async (deps, run, question) => {
 
 /** @param {QuestionDeps} deps @param {OnForge} run @param {{ question: PostedQuestion, on: Place, number: number }} place */
 const post = async (deps, run, { question, on, number }) => {
-  const kept = await keep(deps, run, { on, number, key: question.key, url: null, body: questionComment({ ...question, branch: branchOf(run) }, on) })
+  const mentions = await mentionsFor(deps, run.codeHost, number)
+  const kept = await keep(deps, run, { on, number, key: question.key, url: null, body: questionComment({ ...question, branch: branchOf(run) }, on, mentions) })
   if (!kept.ok) return outcome(false, run.slug, { code: 'not-asked', reason: kept.reason })
   await run.journal.append('question.posted', { key: question.key, on, number, url: kept.url })
   return outcome(true, run.slug, { on, url: kept.url, reason: `asked on #${number}: ${kept.url}` })
+}
+
+/**
+ * Who a new question mentions so that a notification reaches them: the assignees of the issue or
+ * pull request it is asked on, else the owners of the working copy's CODEOWNERS catch-all.
+ * @param {QuestionDeps} deps @param {import('../ports/code-host.mjs').CodeHost} codeHost @param {number} number
+ */
+const mentionsFor = async (deps, codeHost, number) => {
+  const assigned = await codeHost.assignees(number)
+  if (assigned.length > 0) return assigned.map((login) => `@${login}`)
+  return catchAllOwners(await deps.workspace.read('.github/CODEOWNERS'))
 }
 
 /** Rewrites the comment of each question posted and answered since, once. @param {QuestionDeps} deps @param {OnForge} run */

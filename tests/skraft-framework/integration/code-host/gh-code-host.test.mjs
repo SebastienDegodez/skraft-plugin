@@ -54,6 +54,7 @@ const FAKE_GH = [
   "  const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3)",
   "  const path = args.at(-1)",
   "  if (path === 'user') said(state.login)",
+  "  if (args.includes('--jq=.assignees[].login')) { if (state.assigneesFail) process.exit(1); said((state.assignees ?? []).join('\\n')) }",
   "  if (path.endsWith('/actions/artifacts')) { const name = args.find((arg) => arg.startsWith('--raw-field=name=')).slice(17); said((state.artifacts ?? []).filter((one) => one.name === name).map((one) => JSON.stringify(one)).join('\\n')) }",
   "  if (path.endsWith('/permission')) { const level = (state.permissions ?? {})[path.split('/').at(-2)]; if (level === undefined) { process.stderr.write('gh: Not Found (HTTP 404)\\n'); process.exit(1) } said(level) }",
   "  if (args.includes('--jq=.body')) { const comment = state.comments.find((one) => one.id === Number(path.split('/').at(-1))); if (state.readFails) process.exit(1); if (!comment) { process.stderr.write('gh: Not Found (HTTP 404)\\n'); process.exit(1) } said(comment.body) }",
@@ -582,4 +583,14 @@ test('what CI kept under a name is listed with the workflow run that kept it, an
   assert.equal(readFileSync(join(folder, 'kept.txt'), 'utf8'), `run download 7 --repo=github.example.com/acme/payment --name=${name} --dir=${folder}`)
   forge.set({ downloadFails: true })
   assert.deepEqual(await codeHost().fetchKept({ job: 7, name, folder }), { ok: false, reason: `gh could not download ${name}, kept by workflow run 7, into ${folder}` })
+})
+
+test('the logins assigned to an issue are read on origin; none when gh cannot tell', async (t) => {
+  const { forge, codeHost } = repository(t)
+  forge.set({ assignees: ['alice', 'bob'] })
+
+  assert.deepEqual(await codeHost().assignees(42), ['alice', 'bob'])
+  assert.deepEqual(forge.calls().at(-1), ['api', '--hostname=github.example.com', '--jq=.assignees[].login', 'repos/acme/payment/issues/42'])
+  forge.set({ assigneesFail: true })
+  assert.deepEqual(await codeHost().assignees(42), [])
 })

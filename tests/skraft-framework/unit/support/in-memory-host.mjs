@@ -797,6 +797,8 @@ export class InMemoryCodeHost {
     if (this.fails.comments) return { ok: false, reason: this.fails.comments }
     return { ok: true, bodies: this.comments.filter((comment) => comment.number === number && !comment.foreign).map(({ body }) => body) }
   }
+  /** The logins assigned to an issue or a pull request. @param {number} number */
+  async assignees(number) { return this.assigned?.[number] ?? [] }
   /** The access a login has to the repository, as the forge tells it; null when it cannot tell. @param {string} login */
   async permissionOf(login) { this.calls.push(`permission ${login}`); return this.permissions?.[login] ?? null }
   async defaultBranch() { return this.default }
