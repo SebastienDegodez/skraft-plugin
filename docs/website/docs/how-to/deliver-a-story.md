@@ -67,7 +67,7 @@ The chat asks each question with the engine's exact text and options, and relays
 | --- | --- | --- |
 | `architecture-wait` | the delivery waits for a design; the text says why | `RESUME` once the design is merged: the run reads the base branch again; `CONTINUE`: a light design instead; `STOP` |
 | `architecture-refresh` | the issue changed since its brief was designed | `KEEP` the brief; `REDESIGN`: wait for a new design |
-| `light-design-review` | the light design wrote an ADR, assumed something or goes beyond a light design | `APPROVED`: its ADRs are ratified and DISTILL relies on it; `REVISE` with your corrections; `DESIGN`: wait for a design run; `STOP` |
+| `light-design-review` | the light design wrote an ADR, assumed something or goes beyond a light design | `APPROVED`: its ADRs are ratified (in CI, accepted for the merge of the pull request) and DISTILL relies on it; `REVISE` with your corrections; `DESIGN`: wait for a design run; `STOP` |
 | `scenario-review` | before DELIVER builds the scenarios | `APPROVED`; `REVISE`, with your corrections |
 | `blocked`, `environment` | an agent cannot go on, a loop reached its ceiling, or the machine cannot run a step | an instruction, `RETRY` or `STOP` |
 

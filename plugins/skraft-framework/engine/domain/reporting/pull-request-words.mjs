@@ -63,6 +63,7 @@ const EN = Object.freeze({
     heading: (passes, lenses, refuter) => `${passes} · lenses ${lenses} · refuter ${refuter}`,
   }),
   ratified: 'ratified in this run',
+  acceptedOnMerge: 'accepted only if this pull request merges',
   /** @param {number} issue @param {string | null} reason null: the issue was closed when the run started */
   leftOut: (issue, reason) => `Story #${issue} left out: ${reason ?? 'the issue is closed'}`,
   /** @param {string} path @param {number} kb @param {number} limit */
@@ -128,6 +129,7 @@ const FR = Object.freeze({
     heading: (passes, lenses, refuter) => `${passes} · lentilles ${lenses} · réfuteur ${refuter}`,
   }),
   ratified: 'ratifié dans ce run',
+  acceptedOnMerge: 'accepté seulement si cette pull request est fusionnée',
   /** @param {number} issue @param {string | null} reason */
   leftOut: (issue, reason) => `Story #${issue} écartée : ${reason ?? 'l’issue est fermée'}`,
   /** @param {string} path @param {number} kb @param {number} limit */

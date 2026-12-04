@@ -5,8 +5,9 @@ import { STOP } from '../../domain/decisions/questions.mjs'
 import { deriveRun } from '../../domain/journal/run-state.mjs'
 import { issueOf } from '../../domain/pipeline/commits.mjs'
 import { dayOf } from '../../domain/pipeline/outputs.mjs'
+import { CI, modeOf } from '../../domain/pipeline/run-mode.mjs'
 import { DEFAULT_BASE_BRANCH } from '../config/bases.mjs'
-import { proposedAdrs, ratify } from '../decisions/adr-ratification.mjs'
+import { acceptOnMerge, proposedAdrs, ratify } from '../decisions/adr-ratification.mjs'
 import { changedSinceBase } from '../pipeline/design-records.mjs'
 import { commitRefusal } from '../pipeline/refused-commits.mjs'
 import { regularFile } from '../shared/workspace-reading.mjs'
@@ -141,7 +142,7 @@ export const askLightReview = async (context) => {
   if (typeof adrs === 'string') return { environment: adrs }
   const design = await designOf(context.deps.workspace, plan, adrs)
   if (design === null) return { environment: `${plan.brief} holds no light brief to read; put the light design review after the light design` }
-  const doubts = { reasons: lightDesignReasons(design), assumed: assumptionsOf(design.text) }
+  const doubts = { reasons: lightDesignReasons(design), assumed: assumptionsOf(design.text), onMerge: modeOf(context.journal.events[0]) === CI }
   if (adrs.length > 0 || doubts.reasons.length > 0 || doubts.assumed !== null) return { text: reviewText(plan, design.adrs, doubts), subjects: [plan.brief, ...adrs] }
   await bindLight(context, plan)
   return { answered: { answer: APPROVED, reason: NOTHING_TO_READ } }
@@ -162,7 +163,7 @@ const designOf = async (workspace, plan, paths) => {
 }
 
 /**
- * Acts on a person's answer: APPROVED ratifies the ADRs the light design wrote and binds its brief,
+ * Acts on a person's answer: APPROVED ratifies the ADRs the light design wrote (in CI, accepts them on merge) and binds its brief,
  * REVISE sends it back with their corrections, DESIGN has the delivery wait for a design, STOP ends it.
  * @param {Context} context @param {import('../../domain/journal/run-state.mjs').AskedQuestion} asked @param {import('../../domain/journal/run-state.mjs').RunState} run
  * @returns {Promise<import('../pipeline/run-questions.mjs').Act>}
@@ -176,11 +177,19 @@ export const actOnLightReview = async (context, asked, run) => {
 /** @param {Context} context @param {import('../../domain/journal/run-state.mjs').AskedQuestion} asked @param {import('../../domain/journal/run-state.mjs').RunState} run */
 const approve = async (context, asked, run) => {
   const [, ...adrs] = asked.subjects
-  const commit = adrs.length === 0 ? { ok: true } : await ratify(context.deps, { adrs, day: dayOf(context.deps.clock.now()), issue: issueOf(run.story) })
+  const commit = adrs.length === 0 ? { ok: true } : await accepted(context, { adrs, issue: issueOf(run.story) })
   if (!commit.ok) return commitRefusal({ ...context, step: asked.step }, /** @type {any} */ (commit))
   await bindLight(context, /** @type {LightPlan} */ (await planOf(context.deps.files, context.slug)))
   return { failures: [] }
 }
+
+/**
+ * The ADRs a person approved, ratified now; in CI accepted for the merge of the pull request, which no one ratifies before.
+ * @param {Context} context @param {{ adrs: string[], issue: number | null }} approved
+ */
+const accepted = (context, { adrs, issue }) => (modeOf(context.journal.events[0]) === CI
+  ? acceptOnMerge(context.deps, { adrs, issue })
+  : ratify(context.deps, { adrs, day: dayOf(context.deps.clock.now()), issue }))
 
 /**
  * The light brief and what it cites, as the working copy holds them now, bound as the story's architecture.

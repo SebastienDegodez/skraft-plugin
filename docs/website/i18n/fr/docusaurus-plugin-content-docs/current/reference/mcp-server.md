@@ -48,8 +48,8 @@ JSON.
 | `skraft_doctor` | — | `doctor --json` | tout hôte |
 | `skraft_init` | `add?` (dossiers) | `init [--add <folder>]...` | tout hôte |
 | `skraft_start` | `slug`, `issue?`, `title?`, `base?`, `fromArtifacts?` | `init <slug> [--issue <n>] [--title <t>] [--base <ref>] [--from-artifacts]` | VS Code |
-| `skraft_design` | `issue` ou `epic`, exactement un | [`design (--issue <n> \| --epic <n>) --json`](./cli.md) | tout hôte |
-| `skraft_deliver` | `issue` | [`deliver --issue <n> --json`](./cli.md) | tout hôte |
+| `skraft_design` | `issue` ou `epic`, exactement un ; `mode` | [`design (--issue <n> \| --epic <n>) [--mode <m>] --json`](./cli.md) | tout hôte |
+| `skraft_deliver` | `issue` ; `mode` | [`deliver --issue <n> [--mode <m>] --json`](./cli.md) | tout hôte |
 | `skraft_next` | — | `next --json` | tout hôte ; hors de VS Code, une conception d'architecture ou la livraison d'une story seulement |
 | `skraft_record` | — | `record --json` | tout hôte ; hors de VS Code, une conception d'architecture ou la livraison d'une story seulement |
 | `skraft_draft` | — | [`draft --json`](./cli.md#skraft-draft---json) | tout hôte |

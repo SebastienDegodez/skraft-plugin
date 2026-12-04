@@ -46,8 +46,8 @@ answer, so a failing doctor still answers its JSON.
 | `skraft_doctor` | — | `doctor --json` | every host |
 | `skraft_init` | `add?` (folders) | `init [--add <folder>]...` | every host |
 | `skraft_start` | `slug`, `issue?`, `title?`, `base?`, `fromArtifacts?` | `init <slug> [--issue <n>] [--title <t>] [--base <ref>] [--from-artifacts]` | VS Code |
-| `skraft_design` | `issue` or `epic`, exactly one | [`design (--issue <n> \| --epic <n>) --json`](./cli.md) | every host |
-| `skraft_deliver` | `issue` | [`deliver --issue <n> --json`](./cli.md) | every host |
+| `skraft_design` | `issue` or `epic`, exactly one; `mode` | [`design (--issue <n> \| --epic <n>) [--mode <m>] --json`](./cli.md) | every host |
+| `skraft_deliver` | `issue`; `mode` | [`deliver --issue <n> [--mode <m>] --json`](./cli.md) | every host |
 | `skraft_next` | — | `next --json` | every host; outside VS Code, an architecture design or a story's delivery only |
 | `skraft_record` | — | `record --json` | every host; outside VS Code, an architecture design or a story's delivery only |
 | `skraft_draft` | — | [`draft --json`](./cli.md#skraft-draft---json) | every host |

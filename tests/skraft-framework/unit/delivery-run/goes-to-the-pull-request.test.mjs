@@ -4,35 +4,7 @@ import { agent, green } from '../support/pipeline-host.mjs'
 import { InMemoryGit } from '../support/in-memory-host.mjs'
 import { PUBLISHING } from '../design-run/support.mjs'
 import { createPublish } from '../../../../plugins/skraft-framework/engine/application/publish/publish-usecase.mjs'
-import { ARCHITECTURE_LINES, BRIEF, briefText, deliveryHost, headerOf, InMemoryArchitectureForge, InMemoryArchitectureRepository, LIGHT_BRIEF, lightDesigner, MAP, merged, STORY } from './support.mjs'
-
-/**
- * The delivery of story 42 on the brief merged for it, run to its pull request: DISTILL commits
- * the acceptance test red, DELIVER makes it green, every lens passes.
- * @param {{ base?: Record<string, string>, before?: Array<(host: any) => Function>, refuses?: string | null } & Parameters<typeof deliveryHost>[0]} [options]
- *   base: what the base branch holds; before: the agents that work before DISTILL; refuses: what Git answers the engine's commits once the run reaches its publish node
- */
-export const deliveredToReview = async ({ base = merged(), before = [], refuses = null, ...options } = {}) => {
-  const git = new InMemoryGit({ repositories: { '.': { mergeBases: { main: 'root-0' }, tracked: [] } } })
-  const delivery = deliveryHost({ forge: new InMemoryArchitectureForge({ issues: [STORY] }), repository: new InMemoryArchitectureRepository({ merged: base }), git, ...PUBLISHING, ...options })
-  await delivery.start({ issue: 42 })
-  const { host } = delivery
-  const append = host.tracking.append.bind(host.tracking)
-  // Git refuses the engine's commits once the run first reaches its publish node.
-  let refused = refuses === null
-  host.tracking.append = async (/** @type {string} */ slug, /** @type {string} */ line) => {
-    await append(slug, line)
-    const { type, step } = JSON.parse(line)
-    if (type !== 'step.started' || step !== 'publish' || refused) return
-    refused = true
-    host.git.commitFails = refuses
-  }
-  host.agentRunner.behaviours.push(...before.map((behaviour) => behaviour(host)),
-    agent({ work: ({ git: repository }) => repository.commit('test(issue-42): acceptance of the card payment', ['tests/Acceptance/CheckoutAcceptanceTests.cs'], 'Refs: #42') })(host),
-    agent({ work: green('issue-42', 'Checkout', 'Refs: #42') })(host),
-  )
-  return { ...delivery, outcome: await delivery.run() }
-}
+import { ARCHITECTURE_LINES, BRIEF, briefText, deliveredToReview, deliveryHost, headerOf, InMemoryArchitectureForge, InMemoryArchitectureRepository, LIGHT_BRIEF, lightDesigner, MAP, merged, STORY } from './support.mjs'
 
 test('a delivery publishes one pull request that delivers its story: a feature, citing the issue its merge closes', async () => {
   const { host, outcome } = await deliveredToReview()

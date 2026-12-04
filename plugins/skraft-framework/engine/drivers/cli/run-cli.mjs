@@ -202,10 +202,10 @@ const init = async ([slug, ...rest], services, console) => {
  * @param {string[]} args @param {CliServices} services @param {Console} console
  */
 const design = async (args, services, console) => {
-  const options = optionsOf(args, { values: ['--issue', '--epic'], flags: ['--json'] })
+  const options = optionsOf(args, { values: ['--issue', '--epic', '--mode'], flags: ['--json'] })
   const scope = options === undefined ? null : designScopeOf(options)
   if (options === undefined || scope === null) return usage(console)
-  const outcome = await createDesignRun(services.adapters()).start(scope)
+  const outcome = await createDesignRun(services.adapters()).start({ ...scope, ...modeOf(options) })
   print(options['--json'] === true, outcome, designLines, console)
   return outcome.status === 'ready' ? 0 : 1
 }
@@ -223,12 +223,15 @@ const designScopeOf = (options) => {
  * @param {string[]} args @param {CliServices} services @param {Console} console
  */
 const deliver = async (args, services, console) => {
-  const options = optionsOf(args, { values: ['--issue'], flags: ['--json'] })
+  const options = optionsOf(args, { values: ['--issue', '--mode'], flags: ['--json'] })
   if (options === undefined || !/^[1-9]\d*$/.test(String(options['--issue']))) return usage(console)
-  const outcome = await createDeliveryRun(services.adapters()).start({ issue: Number(options['--issue']) })
+  const outcome = await createDeliveryRun(services.adapters()).start({ issue: Number(options['--issue']), ...modeOf(options) })
   print(options['--json'] === true, outcome, designLines, console)
   return outcome.status === 'ready' ? 0 : 1
 }
+
+/** The mode `--mode` names, for the run to check; nothing without one. @param {Record<string, string | string[] | true>} options */
+const modeOf = (options) => (options['--mode'] === undefined ? {} : { mode: options['--mode'] })
 
 /** @param {import('../../application/architecture/design-run-usecase.mjs').DesignOutcome} outcome */
 const designLines = ({ status, slug, code, reason }) => [`${skraftOf(slug)}: ${status}${code ? ` (${code})` : ''} — ${reason}`]
@@ -570,8 +573,8 @@ const TABLE = [
     { synopsis: '[--add <folder>]...', summary: 'detect the components into skraft-config.json' },
     { synopsis: '<slug> [--issue <number>] [--title <text>] [--base <ref>] [--from-artifacts]', summary: 'start or resume a pipeline' },
   ]],
-  ['design', design, [{ synopsis: '(--issue <number> | --epic <number>) [--json]', summary: 'start or resume the architecture design of one story, or of the open stories of an epic' }]],
-  ['deliver', deliver, [{ synopsis: '--issue <number> [--json]', summary: 'start or resume the delivery of one story, on the architecture merged for it, else a light design of its own' }]],
+  ['design', design, [{ synopsis: '(--issue <number> | --epic <number>) [--mode interactive|ci] [--json]', summary: 'start or resume the architecture design of one story, or of the open stories of an epic' }]],
+  ['deliver', deliver, [{ synopsis: '--issue <number> [--mode interactive|ci] [--json]', summary: 'start or resume the delivery of one story, on the architecture merged for it, else a light design of its own' }]],
   ['status', status, [{ synopsis: '[--json]' }]],
   ['report', report, [{ synopsis: '[--json]', summary: 'time, cost and retries of each step of the active pipeline' }]],
   ['decide', decide, [{ synopsis: '[<key>] <answer> [--reason <text>]', summary: 'answer the question the active pipeline waits on' }]],

@@ -95,3 +95,13 @@ test('a delivery leaves from the brief a design run merged for its story, and an
     assert.match(pullRequest.body, /^Closes #42$/m)
   }
 })
+
+test('a delivery a CI workflow starts says so with --mode ci; a mode skraft does not know starts nothing', async () => {
+  const refused = workingCopy(merged(), { files: { [BRIEF]: briefText(headerOf()) } })
+  assert.deepEqual(await skraft(refused, 'deliver', '--issue', '42', '--mode', 'batch'), { code: 1, out: 'skraft: refused (invalid-mode) — Choose the mode interactive, or ci for a CI workflow.' })
+  assert.deepEqual(refused.host.events(), [])
+
+  const delivery = workingCopy(merged(), { files: { [BRIEF]: briefText(headerOf()) } })
+  assert.equal((await skraft(delivery, 'deliver', '--issue', '42', '--mode', 'ci')).code, 0)
+  assert.equal(delivery.host.events()[0].mode, 'ci')
+})

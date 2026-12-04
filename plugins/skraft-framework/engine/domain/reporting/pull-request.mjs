@@ -23,7 +23,7 @@ import { asksAction, reviewCount, stepHeading, stepTable } from './review-table.
  * @typedef {import('./run-facts.mjs').ReviewFacts} ReviewFacts
  * @typedef {{
  *   slug: string, kind: import('../pipeline/run-kind.mjs').RunKind, story: { issue?: number | null, title?: string | null } | null, link: string | null, prose: Prose | null,
- *   adrs: Array<{ path: string, number: number, title: string | null }>,
+ *   adrs: Array<{ path: string, number: number, title: string | null, onMerge?: boolean }>,
  *   excluded: Array<{ issue: number, reason: string | null }>,
  *   oversized: Array<{ path: string, kb: number }>,
  *   reds: RedCommit[], evidence: EvidenceFact[], review: ReviewFacts, status: string,
@@ -255,7 +255,7 @@ const reviewFold = (review, words) => ({ count: reviewCount(review, words), open
 const decisionLines = (facts) => {
   const words = wordsOf(facts)
   const lines = [
-    ...facts.adrs.map(({ path, number, title }) => `- ADR-${String(number).padStart(3, '0')}${title ? ` ${title}` : ''} (${code(path)}), ${words.ratified}`),
+    ...facts.adrs.map(({ path, number, title, onMerge }) => `- ADR-${String(number).padStart(3, '0')}${title ? ` ${title}` : ''} (${code(path)}), ${onMerge ? words.acceptedOnMerge : words.ratified}`),
     ...facts.excluded.map(({ issue, reason }) => `- ${words.leftOut(issue, reason === null ? null : inert(oneLine(reason)))}`),
     ...facts.oversized.map(({ path, kb }) => `- ${words.oversized(code(path), kb, SPLIT_AT_KB)}`),
   ]

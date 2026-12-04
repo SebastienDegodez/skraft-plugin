@@ -34,8 +34,8 @@ page écrit `skraft <commande>` : la commande qu'installe le paquet npm `@skraft
 usage: skraft --version
        skraft init [--add <folder>]...                                   detect the components into skraft-config.json
        skraft init <slug> [--issue <number>] [--title <text>] [--base <ref>] [--from-artifacts]   start or resume a pipeline
-       skraft design (--issue <number> | --epic <number>) [--json]       start or resume the architecture design of one story, or of the open stories of an epic
-       skraft deliver --issue <number> [--json]                          start or resume the delivery of one story, on the architecture merged for it, else a light design of its own
+       skraft design (--issue <number> | --epic <number>) [--mode interactive|ci] [--json]   start or resume the architecture design of one story, or of the open stories of an epic
+       skraft deliver --issue <number> [--mode interactive|ci] [--json]  start or resume the delivery of one story, on the architecture merged for it, else a light design of its own
        skraft status [--json]
        skraft report [--json]                                            time, cost and retries of each step of the active pipeline
        skraft decide [<key>] <answer> [--reason <text>]                answer the question the active pipeline waits on
@@ -150,7 +150,7 @@ du moteur sur stderr, code 1, par exemple :
 `init <slug>` ne lance aucun agent : c'est le mod, le workflow, le pilote SDK Copilot ou
 `skraft next` qui déroule le pipeline ([Hôtes](./hosts.md)).
 
-## `skraft design (--issue <number> | --epic <number>) [--json]`
+## `skraft design (--issue <number> | --epic <number>) [--mode interactive|ci] [--json]`
 
 **Effet.** Démarre la conception d'architecture d'une story (`--issue`), ou des stories
 ouvertes sous un epic (`--epic`), ou reprend celle que cette copie de travail a laissée. Le
@@ -167,6 +167,7 @@ précédent a laissé sur l'issue) et `components.json`.
 | --- | --- | --- |
 | `--issue <number>` | entier positif sans zéro initial | une issue ouverte (sur Azure DevOps, un work item d'un type story) ; exactement une option parmi `--issue` et `--epic`, sinon ligne mal formée (code 2) |
 | `--epic <number>` | entier positif sans zéro initial | les stories ouvertes trouvées dessous, à toute profondeur : sur GitHub les issues sans sous-issue, sur Azure DevOps les work items d'un type story ; les fermées sont laissées de côté |
+| `--mode interactive\|ci` | `interactive` (par défaut) ou `ci` | `ci` seulement dans un workflow de CI : `run.started` dit `mode: "ci"`, et personne n'est invité à ratifier les ADR `Proposed` que le run a écrits : ils sont acceptés sur sa branche (`ratified_by: "architecture PR merge"`, commit `docs(adr): accept on PR merge …`) et prennent effet à la fusion de sa pull request, qui les liste sous *Decisions applied* ; un ADR `Proposed` que le run n'a pas écrit pose toujours `adr-ratification` ; toute autre valeur est refusée (`invalid-mode`) |
 | `--json` | drapeau | imprime le résultat en JSON : `status`, `slug`, `phase` (`null`), `code`, `reason` |
 
 **Sortie.** Une ligne sur stdout, `skraft <run>: ready — <run> is the active design run`, code
@@ -193,7 +194,7 @@ context que le run modifie pose la question
 ou dont l'architecte liste des stories qu'il ne peut pas concevoir, reprend la branche de base
 quand on répond [`REFRESH`](./phases.md#refresh) à sa question.
 
-## `skraft deliver --issue <number> [--json]`
+## `skraft deliver --issue <number> [--mode interactive|ci] [--json]`
 
 **Effet.** Démarre la livraison d'une story, ou reprend celle que cette copie de travail a
 laissée. Le moteur lit l'issue sur la forge que nomme la copie de travail, nomme le run d'après
@@ -206,6 +207,7 @@ brief nomme le corps pour lequel il a été conçu.
 | Option | Valeur | Règle |
 | --- | --- | --- |
 | `--issue <number>` | entier positif sans zéro en tête | une issue ouverte d'une story (sur Azure DevOps, un work item d'un type de story) ; obligatoire, sinon ligne mal formée (code 2) |
+| `--mode interactive\|ci` | `interactive` (par défaut) ou `ci` | `ci` seulement dans un workflow de CI : `run.started` dit `mode: "ci"`, et `APPROVED` à `light-design-review` accepte les ADR du design léger sur la branche, pour prendre effet à la fusion de la pull request, au lieu de les ratifier ; toute autre valeur est refusée (`invalid-mode`) |
 | `--json` | drapeau | affiche le résultat en JSON : `status`, `slug`, `phase` (`null`), `code`, `reason` |
 
 **Sortie.** Une ligne sur stdout, `skraft <run>: ready — <run> is the active delivery run`,

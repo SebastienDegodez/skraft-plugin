@@ -6,6 +6,7 @@ import { forgeAdapters } from '../config/forge.mjs'
 import { loadWorkflow } from '../workflow/load-workflow.mjs'
 import { following } from '../workflow/run-workflow.mjs'
 import { PIPELINE } from '../../domain/pipeline/run-kind.mjs'
+import { INTERACTIVE, namedMode } from '../../domain/pipeline/run-mode.mjs'
 import { openJournal } from '../journal/run-journal.mjs'
 
 /**
@@ -23,8 +24,8 @@ import { openJournal } from '../journal/run-journal.mjs'
  *   files: Pick<import('../ports/tracking-files.mjs').TrackingFiles, 'list' | 'write'>,
  * } & import('../config/forge.mjs').ForgeDeps & import('../workflow/load-workflow.mjs').WorkflowDeps & Parameters<typeof openJournal>[0]} InitDeps
  * @typedef {import('../../domain/pipeline/run-kind.mjs').RunKind} RunKind
- * @typedef {{ slug: string, story: Story, base: unknown, fromArtifacts: boolean, kind: RunKind, issue: import('../ports/code-host.mjs').Issue | null }} StartRequest
- *   kind: what the run is, the workflow it follows; issue: the story's issue when the caller read it already, so that the forge is not asked twice
+ * @typedef {{ slug: string, story: Story, base: unknown, fromArtifacts: boolean, kind: RunKind, mode: import('../../domain/pipeline/run-mode.mjs').RunMode, issue: import('../ports/code-host.mjs').Issue | null }} StartRequest
+ *   kind: what the run is, the workflow it follows; mode: who drives it, a developer or a CI workflow; issue: the story's issue when the caller read it already, so that the forge is not asked twice
  * @typedef {Extract<Awaited<ReturnType<typeof loadWorkflow>>, { ok: true }>} LoadedWorkflow
  */
 
@@ -38,10 +39,10 @@ import { openJournal } from '../journal/run-journal.mjs'
  */
 export const createInit = (deps) => Object.freeze({
   /**
-   * @param {{ slug?: unknown, story?: Story, base?: unknown, fromArtifacts?: boolean, kind?: RunKind, issue?: StartRequest['issue'] }} request
+   * @param {{ slug?: unknown, story?: Story, base?: unknown, fromArtifacts?: boolean, kind?: RunKind, mode?: StartRequest['mode'], issue?: StartRequest['issue'] }} request
    * @returns {Promise<InitOutcome>}
    */
-  init: ({ slug, story = null, base = null, fromArtifacts = false, kind = PIPELINE, issue = null }) => init(deps, { slug, story, base, fromArtifacts, kind, issue }),
+  init: ({ slug, story = null, base = null, fromArtifacts = false, kind = PIPELINE, mode = INTERACTIVE, issue = null }) => init(deps, { slug, story, base, fromArtifacts, kind, mode, issue }),
 })
 
 /**
@@ -195,8 +196,8 @@ const findEntry = (workflow, artifacts, { slug, fromArtifacts }) => {
  * @param {{ workflow: LoadedWorkflow, bases: any, artifacts: string[], entry: string | null, issue: KeptIssue }} started
  *   artifacts: the DISCUSS ones, after the issue kept
  */
-const journalStart = async (journal, { slug, story, kind }, { workflow, bases, artifacts, entry, issue }) => {
-  await journal.append('run.started', { slug, story, ...namedKind(kind), workflow: workflow.name, base: bases, artifacts: [...issue.artifacts, ...artifacts], start: entry })
+const journalStart = async (journal, { slug, story, kind, mode }, { workflow, bases, artifacts, entry, issue }) => {
+  await journal.append('run.started', { slug, story, ...namedKind(kind), ...namedMode(mode), workflow: workflow.name, base: bases, artifacts: [...issue.artifacts, ...artifacts], start: entry })
   for (const phase of skippedPhases(workflow, entry)) await journal.append('phase.closed', { phase, skipped: 'from-artifacts' })
 }
 

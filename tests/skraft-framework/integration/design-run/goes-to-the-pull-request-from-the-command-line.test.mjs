@@ -56,11 +56,12 @@ test('a working copy with no skraft-config.json is designed from the command lin
   assert.throws(() => readFileSync(join(cwd, 'skraft-config.json')), /ENOENT/)
 })
 
-test('skraft design --json prints the outcome of the start, and its exit tells a start that is not ready', async (t) => {
+test('skraft design --json prints the outcome of the start, and its exit tells a start that is not ready; --mode ci starts the run of a CI workflow', async (t) => {
   const forge = repository(t)
   const { cwd } = forge
-  const ready = await skraft(cwd, ['design', '--issue', '42', '--json'])
+  const ready = await skraft(cwd, ['design', '--issue', '42', '--mode', 'ci', '--json'])
   assert.deepEqual([ready.status, JSON.parse(ready.stdout), ready.stderr], [0, { status: 'ready', slug: SLUG, phase: null, code: null, reason: `${SLUG} is the active design run` }, ''])
+  assert.equal(journal(cwd, SLUG)[0].mode, 'ci')
 
   const other = repository(t, { issues: {} })
   const refused = await skraft(other.cwd, ['design', '--issue', '42'])
@@ -84,7 +85,7 @@ test('skraft design takes one story or one epic, by its number', async (t) => {
   for (const args of [[], ['--issue', '42', '--epic', '7'], ['--issue', '0'], ['--issue', 'abc'], ['--epic', '-3'], ['--issue', '4.2'], ['--issue', '42', '--slug', 'x'], ['42']]) {
     const run = await skraft(cwd, ['design', ...args])
     assert.equal(run.status, 2, args.join(' '))
-    assert.match(run.stderr, /skraft design \(--issue <number> \| --epic <number>\) \[--json\]/, args.join(' '))
+    assert.match(run.stderr, /skraft design \(--issue <number> \| --epic <number>\) \[--mode interactive\|ci\] \[--json\]/, args.join(' '))
     assert.equal(run.stdout, '')
   }
   assert.throws(() => journal(cwd, SLUG), /ENOENT/)

@@ -1,6 +1,7 @@
 import { designBranch } from '../../domain/architecture/concurrent-designs.mjs'
 import { PASS_FILE, PASS_SIZE, passFile } from '../../domain/architecture/passes.mjs'
 import { DESIGN } from '../../domain/pipeline/run-kind.mjs'
+import { INTERACTIVE, isMode, MODE_REFUSAL } from '../../domain/pipeline/run-mode.mjs'
 import { openActiveRun } from '../pipeline/active-run.mjs'
 import { createInit } from '../pipeline/init-usecase.mjs'
 import { COMPONENTS_FILE, designComponents } from './design-components.mjs'
@@ -34,17 +35,23 @@ const PRIOR_RESEARCH_FILE = 'plans/prior-research.md'
  * @param {DesignDeps} deps
  */
 export const createDesignRun = (deps) => Object.freeze({
-  /** @param {import('./readiness.mjs').ScopeRequest} request @returns {Promise<DesignOutcome>} */
+  /** @param {DesignRequest} request @returns {Promise<DesignOutcome>} */
   start: (request) => start(deps, request),
 })
 
-/** @param {DesignDeps} deps @param {import('./readiness.mjs').ScopeRequest} request @returns {Promise<DesignOutcome>} */
+/**
+ * @typedef {import('./readiness.mjs').ScopeRequest & { mode?: unknown }} DesignRequest
+ *   mode: interactive (a developer, the default) or ci (a CI workflow)
+ */
+
+/** @param {DesignDeps} deps @param {DesignRequest} request @returns {Promise<DesignOutcome>} */
 const start = async (deps, request) => {
+  if (!isMode(request.mode ?? INTERACTIVE)) return refused(MODE_REFUSAL)
   const reach = await designReach(deps)
   return reach.ok ? startFrom({ ...deps, architectureForge: reach.architectureForge }, request, reach.base) : refused(reach)
 }
 
-/** @param {OnForge} deps @param {import('./readiness.mjs').ScopeRequest} request @param {string} base the branch the design leaves from @returns {Promise<DesignOutcome>} */
+/** @param {OnForge} deps @param {DesignRequest} request @param {string} base the branch the design leaves from @returns {Promise<DesignOutcome>} */
 const startFrom = async (deps, request, base) => {
   const scope = await checkScope(deps, request)
   if (!scope.ok) return refused(scope)
@@ -52,16 +59,16 @@ const startFrom = async (deps, request, base) => {
   if (!identity.ok) return refused(identity)
   const branched = await deps.architectureRepository.branch({ name: designBranch(identity.slug), existing: identity.existing, base })
   if (!branched.ok) return refused(branched)
-  return startScope(deps, identity.slug, scope)
+  return startScope(deps, { slug: identity.slug, mode: request.mode ?? INTERACTIVE }, scope)
 }
 
 /** @param {{ code: string | null, reason: string }} refusal @returns {DesignOutcome} */
 const refused = ({ code, reason }) => ({ status: 'refused', slug: null, phase: null, code, reason })
 
-/** @param {OnForge} deps @param {string} slug @param {Scope} scope @returns {Promise<DesignOutcome>} */
-const startScope = async (deps, slug, scope) => {
+/** @param {OnForge} deps @param {{ slug: string, mode: any }} run @param {Scope} scope @returns {Promise<DesignOutcome>} */
+const startScope = async (deps, { slug, mode }, scope) => {
   const { number, title } = scope.root
-  const initialised = await createInit(deps).init({ slug, story: { issue: number, title }, kind: DESIGN, issue: scope.root })
+  const initialised = await createInit(deps).init({ slug, story: { issue: number, title }, kind: DESIGN, mode, issue: scope.root })
   if (!initialised.ok) return refused(initialised)
   const opened = await openActiveRun(deps, slug)
   if (!opened.ok) return /** @type {DesignOutcome} */ (opened.outcome)

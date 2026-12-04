@@ -69,7 +69,7 @@ réponse ([Répondre à la question d'un run](./answer-a-question.mdx)).
 | --- | --- | --- |
 | `architecture-wait` | la livraison attend un design ; le texte dit pourquoi | `RESUME` une fois le design fusionné : le run relit la branche de base ; `CONTINUE` : un design léger à la place ; `STOP` |
 | `architecture-refresh` | l'issue a changé depuis la conception de son brief | `KEEP` le brief ; `REDESIGN` : attendre un nouveau design |
-| `light-design-review` | le design léger a écrit un ADR, supposé quelque chose ou dépasse un design léger | `APPROVED` : ses ADR sont ratifiés et DISTILL s'appuie dessus ; `REVISE` avec vos corrections ; `DESIGN` : attendre un run de design ; `STOP` |
+| `light-design-review` | le design léger a écrit un ADR, supposé quelque chose ou dépasse un design léger | `APPROVED` : ses ADR sont ratifiés (en CI, acceptés pour la fusion de la pull request) et DISTILL s'appuie dessus ; `REVISE` avec vos corrections ; `DESIGN` : attendre un run de design ; `STOP` |
 | `scenario-review` | avant que DELIVER construise les scénarios | `APPROVED` ; `REVISE`, avec vos corrections |
 | `blocked`, `environment` | un agent ne peut pas continuer, une boucle a atteint son plafond, ou la machine ne peut pas faire tourner une étape | une instruction, `RETRY` ou `STOP` |
 
