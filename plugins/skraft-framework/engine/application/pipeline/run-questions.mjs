@@ -8,6 +8,7 @@ import { issueOf } from '../../domain/pipeline/commits.mjs'
 import { dayOf } from '../../domain/pipeline/outputs.mjs'
 import { isFrontend, NO_FRONT_END } from '../../domain/reporting/visuals.mjs'
 import { proposedAdrs, ratify } from '../decisions/adr-ratification.mjs'
+import { acceptedInCi } from '../decisions/merge-acceptance.mjs'
 import { loadConfig } from '../config/bases.mjs'
 import { forgeMissing } from '../config/forge.mjs'
 import { leave } from './run-routes.mjs'
@@ -48,19 +49,20 @@ import { DESIGN, kindOf } from '../../domain/pipeline/run-kind.mjs'
  *   config: import('../../domain/config/skraft-config.mjs').SkraftConfig,
  *   loaded: { workflow: import('../../domain/workflow/workflow.mjs').Workflow },
  * }} Context
- * @typedef {{ answer: string, reason: string | null }} Answer
+ * @typedef {{ answer: string, reason: string | null, subjects?: string[] }} Answer
+ *   subjects: what the engine answered about, when it settled a question no one was asked
  * @typedef {{ answered: Answer } | { text: string, subjects: string[] } | { environment: string, incident?: import('../../domain/pipeline/incidents.mjs').Incident, incidents?: import('../../domain/pipeline/incidents.mjs').FailureIncident[] }} Plan
  *   answered: the question needs no human (nothing to ratify);
  *   environment: the machine cannot tell what to ask, or Git refused a commit the engine owes before it answers.
  * @typedef {{ failures: string[] } | { environment: string, incident?: import('../../domain/pipeline/incidents.mjs').Incident, incidents?: import('../../domain/pipeline/incidents.mjs').FailureIncident[] } | { stop: string, code?: string } | { refresh: true }} Act
  *   failures: what goes on to the node an answer leads to; stop: why the answer ends the run, code: the code it ends with when the answer is no STOP;
  *   refresh: the answer has a design run take its base branch again.
- * @typedef {{ plan: (context: Context) => Promise<Plan>, act: (context: Context, asked: AskedQuestion, run: RunState) => Promise<Act> }} Questionnaire
+ * @typedef {{ plan: (context: Context, next: WorkStep) => Promise<Plan>, act: (context: Context, asked: AskedQuestion, run: RunState) => Promise<Act> }} Questionnaire
  */
 
 /** @type {Questionnaire} */
 const RATIFICATION = {
-  plan: async ({ deps }) => adrPlan(await proposedAdrs(deps)),
+  plan: async (context, next) => adrPlan(context, next.node.id, await proposedAdrs(context.deps)),
   act: async ({ deps, journal, slug }, asked, run) => (asked.answer === 'RATIFIED'
     ? committed({ deps, journal, slug, step: asked.step }, await ratify(deps, { adrs: asked.subjects, day: dayOf(deps.clock.now()), issue: issueOf(run.story) }))
     : { failures: [`${asked.subjects.join(', ')}: ${asked.reason}`] }),
@@ -131,10 +133,11 @@ const QUESTIONNAIRES = Object.freeze({
   'light-design-review': LIGHT_DESIGN_REVIEW,
 })
 
-/** @param {string[] | string} adrs a string: why they cannot be listed @returns {Plan} */
-const adrPlan = (adrs) => {
+/** @param {Context} context @param {string} step @param {string[] | string} adrs a string: why they cannot be listed @returns {Promise<Plan>} */
+const adrPlan = async (context, step, adrs) => {
   if (typeof adrs === 'string') return { environment: adrs }
-  return adrs.length === 0 ? { answered: { answer: 'RATIFIED', reason: 'no Proposed ADR to ratify' } } : { text: ratificationText(adrs), subjects: adrs }
+  if (adrs.length === 0) return { answered: { answer: 'RATIFIED', reason: 'no Proposed ADR to ratify' } }
+  return (await acceptedInCi(context, step, adrs)) ?? { text: ratificationText(adrs), subjects: adrs }
 }
 
 /**
@@ -155,7 +158,7 @@ export const askStep = async (context, run, next) => {
   const asked = Object.values(run.questions).find(({ step, visit, kind }) => step === next.node.id && visit === next.visit && kind === next.node.question)
   if (asked?.answer) return settleAsk(context, run, next, asked)
   if (asked) return answerOrWait(context, asked, next.phase)
-  const plan = await QUESTIONNAIRES[/** @type {NodeQuestion} */ (next.node.question)].plan(context)
+  const plan = await QUESTIONNAIRES[/** @type {NodeQuestion} */ (next.node.question)].plan(context, next)
   if ('environment' in plan) return escalate(context, next, plan.environment, plan.incident, plan.incidents)
   if ('answered' in plan) return recordAsk(context, run, next, { ...plan.answered, outcome: 'skipped', failures: [] })
   return answerOrWait(context, await askQuestion(context, nodeQuestion(next), plan), next.phase)
@@ -275,11 +278,11 @@ const routeAnswer = (context, run, node, { answer, failures, stop, code = STOPPE
  * @param {Answer & { outcome: 'answered' | 'skipped', failures: string[], stop?: string, code?: string }} answered
  * @returns {Promise<null>}
  */
-const recordAsk = async (context, run, { node, visit }, { answer, reason, outcome, failures, stop, code }) => {
+const recordAsk = async (context, run, { node, visit }, { answer, reason, outcome, failures, stop, code, subjects }) => {
   const routed = routeAnswer(context, run, node, { answer, failures, stop, code })
   await context.journal.append('step.recorded', {
     step: node.id, visit, attempt: 1, outcome, answer, code: routed.code ?? null,
-    missing: [], failures, next: routed.next, ceiling: routed.ceiling, reason: routed.reason ?? reason, durationMs: 0,
+    missing: [], failures, next: routed.next, ceiling: routed.ceiling, reason: routed.reason ?? reason, durationMs: 0, ...(subjects ? { subjects } : {}),
   })
   context.deps.progress.log(`${context.slug}: ${node.id} ${answer}${reason ? ` (${reason})` : ''}`)
   return null

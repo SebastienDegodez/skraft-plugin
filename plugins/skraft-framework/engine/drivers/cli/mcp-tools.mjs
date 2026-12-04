@@ -30,6 +30,9 @@ const DESIGN_ONLY = 'For the session that follows the skraft-design skill only.'
 /** Who conducts a story's delivery on such a host: no workflow of its own does yet. */
 const DELIVERY_ONLY = 'For the session that follows the skraft-deliver skill only.'
 
+/** What the mode of a run's start tells the engine. */
+const MODE = 'interactive (the default) when a developer starts it; ci only when a CI workflow does: no one is asked to ratify the ADRs the run writes, its pull request merging accepts them'
+
 /** Who runs the loop of a design or a delivery on such a host. */
 const LOOP_ONLY = 'For the session that follows the skraft-design or the skraft-deliver skill only.'
 
@@ -96,24 +99,25 @@ export const TOOLS = Object.freeze([
     parameters: {
       issue: { kind: 'count', description: 'the issue of the story to design; never invent one' },
       epic: { kind: 'count', description: 'the epic whose open stories to design; never invent one' },
+      mode: { kind: 'string', description: MODE },
     },
     oneOf: ['issue', 'epic'], annotations: { ...LOCAL, openWorldHint: true },
     elsewhere: {
       title: 'Start or resume an architecture design',
       description: `${DESIGN_ONLY} Starts the architecture design of one story, or of the open stories of an epic, or resumes it; then call skraft_next. It delivers no story and runs no project command.`,
     },
-    argv: (args) => ['design', ...value('--issue', args.issue), ...value('--epic', args.epic), '--json'],
+    argv: (args) => ['design', ...value('--issue', args.issue), ...value('--epic', args.epic), ...value('--mode', args.mode), '--json'],
   }),
   tool({
     name: 'skraft_deliver', title: 'Start or resume a delivery',
     description: "For the Skraft - Orchestrator agent only. Starts the delivery of one story on the architecture merged for it, else on a light design of its own, or resumes it; then call skraft_next.",
-    parameters: { issue: { kind: 'count', description: 'the issue of the story to deliver; never invent one' } },
+    parameters: { issue: { kind: 'count', description: 'the issue of the story to deliver; never invent one' }, mode: { kind: 'string', description: MODE } },
     required: ['issue'], annotations: { ...LOCAL, openWorldHint: true },
     elsewhere: {
       title: 'Start or resume a delivery',
       description: `${DELIVERY_ONLY} Starts the delivery of one story on the architecture merged for it, else on a light design of its own, or resumes it; then call skraft_next.`,
     },
-    argv: (args) => ['deliver', ...value('--issue', args.issue), '--json'],
+    argv: (args) => ['deliver', ...value('--issue', args.issue), ...value('--mode', args.mode), '--json'],
   }),
   tool({
     name: 'skraft_next', title: 'Run the pipeline',

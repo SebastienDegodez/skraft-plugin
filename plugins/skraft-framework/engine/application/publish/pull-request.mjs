@@ -3,6 +3,7 @@ import { adrNumber, adrTitle } from '../../domain/decisions/adr.mjs'
 import { isShared, oversized } from '../../domain/architecture/layout.mjs'
 import { leftOutStories } from '../../domain/architecture/passes.mjs'
 import { deriveRun } from '../../domain/journal/run-state.mjs'
+import { CI, modeOf } from '../../domain/pipeline/run-mode.mjs'
 import { deliversStory, DESIGN, kindOf } from '../../domain/pipeline/run-kind.mjs'
 import { PULL_REQUEST_BODY_FILE, PULL_REQUEST_FILE, renderPullRequest } from '../../domain/reporting/pull-request.mjs'
 import { readProse } from '../../domain/reporting/pull-request-prose.mjs'
@@ -302,16 +303,33 @@ const proseOf = async ({ files }, slug, events) => {
 export const PR_WRITER = 'pr-writer'
 
 /**
- * The ADRs a human ratified in this run, with their number and title: RATIFIED answers only an ADR ratification.
+ * The ADRs a human ratified in this run, then those a CI run accepted for the merge of its pull
+ * request, with their number and title: RATIFIED answers only an ADR ratification.
  * @param {OnForge} deps @param {import('../../domain/journal/run-state.mjs').RunEvent[]} events
  */
 const ratifiedAdrs = async ({ workspace }, events) => {
-  const run = deriveRun(events)
-  const paths = Object.values(run.questions).filter(({ answer }) => answer === 'RATIFIED').flatMap(({ subjects }) => subjects)
   const adrs = []
-  for (const path of paths) adrs.push({ path, number: /** @type {number} */ (adrNumber(path)), title: adrTitle(/** @type {string} */ (await workspace.read(path))) })
+  for (const [path, onMerge] of decidedAdrs(events)) adrs.push({ path, number: /** @type {number} */ (adrNumber(path)), title: adrTitle(/** @type {string} */ (await workspace.read(path))), onMerge })
   return adrs
 }
+
+/**
+ * Each ADR decided in the run, and whether the merge of its pull request accepts it: those a
+ * person ratified, those a CI run accepted unasked, those of a light design a person approved.
+ * @param {import('../../domain/journal/run-state.mjs').RunEvent[]} events @returns {Array<[string, boolean]>}
+ */
+const decidedAdrs = (events) => {
+  const questions = Object.values(deriveRun(events).questions)
+  const onMerge = modeOf(events[0]) === CI
+  return [
+    ...questions.filter(({ answer }) => answer === 'RATIFIED').flatMap(({ subjects }) => subjects.map((path) => paired(path, false))),
+    ...events.filter(({ type, answer, subjects }) => type === 'step.recorded' && answer === 'RATIFIED' && subjects).flatMap(({ subjects }) => subjects.map((/** @type {string} */ path) => paired(path, true))),
+    ...questions.filter(({ kind, answer }) => kind === 'light-design-review' && answer === 'APPROVED').flatMap(({ subjects: [, ...adrs] }) => adrs.map((path) => paired(path, onMerge))),
+  ]
+}
+
+/** @param {string} path @param {boolean} onMerge @returns {[string, boolean]} */
+const paired = (path, onMerge) => [path, onMerge]
 
 /**
  * Pushes the branch, then opens its pull request, or updates the open one when its body changed;

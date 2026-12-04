@@ -31,6 +31,8 @@ test('each tool answers what its command line prints in the same folder, a faili
     ['skraft_precheck', {}, ['precheck', '--json']],
     ['skraft_draft', {}, ['draft', '--json']],
     ['skraft_deliver', { issue: 42 }, ['deliver', '--issue', '42', '--json']],
+    ['skraft_deliver', { issue: 42, mode: 'batch' }, ['deliver', '--issue', '42', '--mode', 'batch', '--json']],
+    ['skraft_design', { epic: 7, mode: 'batch' }, ['design', '--epic', '7', '--mode', 'batch', '--json']],
     ['skraft_workflow_check', {}, ['workflow', 'check', '--json']],
     ['skraft_workflow_diff', {}, ['workflow', 'diff', '--json']],
     ['skraft_workflow_check', { design: true }, ['workflow', 'check', 'design', '--json']],

@@ -60,7 +60,7 @@ One JSON object per line. Every event carries `type`, `at` (ISO-8601 UTC) and `p
 
 | `type` | Written by | Main fields |
 | --- | --- | --- |
-| `run.started` | init, `skraft design` | `slug`, `story`, `workflow`, `base` (`{ component, root, repository, ref, source, sha }` each); `kind: "design"` on a design run, absent on a pipeline's |
+| `run.started` | init, `skraft design` | `slug`, `story`, `workflow`, `base` (`{ component, root, repository, ref, source, sha }` each); `kind: "design"` on a design run, absent on a pipeline's; `mode: "ci"` on a run a CI workflow started, absent on a developer's |
 | `architecture.scope`, `architecture.bound` | `skraft design`, `skraft deliver` | `root` (the issue the run started from), `stories` (each with its `bodySha256`), `excluded` (the stories left out because closed); `artifacts`, the files handed to the agents: under `plans/`, and for a delivery under `architecture/` (a snapshot of each document bound, and `architecture/context.json`) and `plans/light-design.json` |
 | `architecture.accepted` | a delivery, when it binds a brief | `path` (the brief in the repository), `sha` (the base commit it was read at, `null` for a light design's), `status` (`merged` or `light`) |
 | `architecture.retired` | a delivery, before its pull request | `path`, the brief the engine removed from the branch |
@@ -88,7 +88,7 @@ A question is journaled when asked and when answered. With no answer the run wai
 
 | Question | Asked when | Answers |
 | --- | --- | --- |
-| `adr-ratification` | an ADR is `Proposed` | `RATIFIED` sets each to `Accepted` and commits alone; `REJECTED` runs DESIGN again |
+| `adr-ratification` | an ADR is `Proposed` | `RATIFIED` sets each to `Accepted` and commits alone; `REJECTED` runs DESIGN again. A CI run whose `Proposed` ADRs are all its own asks nothing: the engine accepts them for the merge of the pull request and records the step `RATIFIED` with their paths in `subjects` |
 | `scenario-review` | the DISTILL review approved | `APPROVED` starts DELIVER; `REVISE` runs DISTILL again with the corrections |
 | `environment` | a step cannot run on this machine ([below](#environment-question)) | `RETRY` or `ABORT` |
 | `blocked` | an agent is blocked or refused the same way twice, a loop reached its `max_visits`, a lens answered `inconclusive` | an instruction runs the node again on a new pass; `STOP` ends the run |

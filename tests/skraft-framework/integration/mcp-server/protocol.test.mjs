@@ -134,10 +134,10 @@ test('tools/list offers every command an agent may run, each with a closed input
     },
   })
   assert.deepEqual([byName.skraft_design.inputSchema.required, Object.entries(byName.skraft_design.inputSchema.properties).map(([key, { type, minimum }]) => [key, type, minimum])],
-    [[], [['issue', 'integer', 1], ['epic', 'integer', 1], ['workspace', 'string', undefined]]])
+    [[], [['issue', 'integer', 1], ['epic', 'integer', 1], ['mode', 'string', undefined], ['workspace', 'string', undefined]]])
   assert.deepEqual(byName.skraft_design.annotations, { title: 'Start or resume an architecture design', readOnlyHint: false, destructiveHint: false, openWorldHint: true })
   assert.deepEqual([byName.skraft_deliver.inputSchema.required, Object.entries(byName.skraft_deliver.inputSchema.properties).map(([key, { type, minimum }]) => [key, type, minimum])],
-    [['issue'], [['issue', 'integer', 1], ['workspace', 'string', undefined]]])
+    [['issue'], [['issue', 'integer', 1], ['mode', 'string', undefined], ['workspace', 'string', undefined]]])
   assert.deepEqual(byName.skraft_deliver.annotations, { title: 'Start or resume a delivery', readOnlyHint: false, destructiveHint: false, openWorldHint: true })
   assert.deepEqual([byName.skraft_draft.inputSchema.required, Object.keys(byName.skraft_draft.inputSchema.properties)], [[], ['workspace']])
   assert.deepEqual(byName.skraft_draft.annotations, { title: 'Publish a draft pull request', readOnlyHint: false, destructiveHint: false, openWorldHint: true })

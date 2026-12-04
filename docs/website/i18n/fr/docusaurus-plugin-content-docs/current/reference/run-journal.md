@@ -60,7 +60,7 @@ Un objet JSON par ligne. Chaque événement porte `type`, `at` (ISO-8601 UTC) et
 
 | `type` | Écrit par | Champs principaux |
 | --- | --- | --- |
-| `run.started` | init, `skraft design` | `slug`, `story`, `workflow`, `base` (`{ component, root, repository, ref, source, sha }` chacune) ; `kind: "design"` pour un run de design, absent pour un pipeline |
+| `run.started` | init, `skraft design` | `slug`, `story`, `workflow`, `base` (`{ component, root, repository, ref, source, sha }` chacune) ; `kind: "design"` pour un run de design, absent pour un pipeline ; `mode: "ci"` pour un run qu'un workflow de CI a démarré, absent pour celui d'un développeur |
 | `architecture.scope`, `architecture.bound` | `skraft design`, `skraft deliver` | `root` (l'issue d'où le run est parti), `stories` (chacune avec son `bodySha256`), `excluded` (les stories laissées de côté parce que fermées) ; `artifacts`, les fichiers donnés aux agents : sous `plans/`, et pour une livraison sous `architecture/` (un instantané de chaque document lié, et `architecture/context.json`) et `plans/light-design.json` |
 | `architecture.accepted` | une livraison, quand elle lie un brief | `path` (le brief dans le dépôt), `sha` (le commit de base où il a été lu, `null` pour celui d'un design léger), `status` (`merged` ou `light`) |
 | `architecture.retired` | une livraison, avant sa pull request | `path`, le brief que le moteur a retiré de la branche |
@@ -88,7 +88,7 @@ Une question est journalisée quand elle est posée et quand elle reçoit sa ré
 
 | Question | Posée quand | Réponses |
 | --- | --- | --- |
-| `adr-ratification` | un ADR est `Proposed` | `RATIFIED` passe chacun à `Accepted` et commite seul ; `REJECTED` relance DESIGN |
+| `adr-ratification` | un ADR est `Proposed` | `RATIFIED` passe chacun à `Accepted` et commite seul ; `REJECTED` relance DESIGN. Un run de CI dont tous les ADR `Proposed` sont les siens ne demande rien : le moteur les accepte pour la fusion de la pull request et consigne le pas `RATIFIED` avec leurs chemins dans `subjects` |
 | `scenario-review` | la revue DISTILL a approuvé | `APPROVED` lance DELIVER ; `REVISE` relance DISTILL avec les corrections |
 | `environment` | une étape ne peut pas tourner sur cette machine ([ci-dessous](#environment-question)) | `RETRY` ou `ABORT` |
 | `blocked` | un agent est bloqué ou refusé deux fois de la même façon, une boucle a atteint son `max_visits`, une lentille a répondu `inconclusive` | une instruction relance le nœud sur une nouvelle passe ; `STOP` termine le run |

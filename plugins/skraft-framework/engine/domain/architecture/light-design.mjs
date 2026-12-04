@@ -118,15 +118,21 @@ const fitting = (items) => {
 /**
  * What a person reads of a light design: what it wrote, what it assumed, what takes it beyond a light design.
  * @param {LightPlan} plan @param {LightDesign['adrs']} adrs
- * @param {{ reasons: string[], assumed: string | null }} doubts
+ * @param {{ reasons: string[], assumed: string | null, onMerge?: boolean }} doubts onMerge: APPROVED has the ADRs accepted for the merge of the pull request (CI)
  */
-export const reviewText = (plan, adrs, { reasons, assumed }) => [
+export const reviewText = (plan, adrs, { reasons, assumed, onMerge = false }) => [
   `The light design of #${plan.issue} wrote ${plan.brief}${adrsWritten(adrs)}.`,
   ...(assumed === null ? [] : [`Where the story leaves a choice open, it assumed: ${assumed} ${REVISE} with your answer when one is wrong.`]),
   ...(reasons.length === 0 ? [] : [`It goes beyond a light design: ${reasons.join('; ')}; ${DESIGN} is advised.`]),
-  `${APPROVED} ${adrs.length === 0 ? 'goes on' : 'ratifies them and goes on'} to DISTILL; ${REVISE} sends the light design back with your corrections; `
+  `${APPROVED} ${approves(adrs.length, onMerge)} to DISTILL; ${REVISE} sends the light design back with your corrections; `
     + `${DESIGN} pauses the delivery until a design run merges a brief for the story (skraft design --issue ${plan.issue}); STOP ends the delivery.`,
 ].join(' ')
+
+/** What APPROVED does of the ADRs the light design wrote. @param {number} count @param {boolean} onMerge */
+const approves = (count, onMerge) => {
+  if (count === 0) return 'goes on'
+  return onMerge ? 'has them accepted when the pull request merges and goes on' : 'ratifies them and goes on'
+}
 
 /** The ADRs the light design wrote, each with its decision; nothing when it wrote none. @param {LightDesign['adrs']} adrs */
 const adrsWritten = (adrs) => {

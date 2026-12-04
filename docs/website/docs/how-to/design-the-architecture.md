@@ -81,7 +81,7 @@ The chat asks each question with the engine's exact text and options, and relays
 | Question | When | Answers |
 | --- | --- | --- |
 | `architecture-blocked` | the architect lists stories it cannot design before a person decides something; the text names each story with the architect's reason | `CONTINUE`: the run goes on without them, and a later run designs them once refined; `REFRESH`; `STOP` |
-| `adr-ratification` | the review approved a design that holds `Proposed` ADRs | `RATIFIED`; `REJECTED`, with a reason the architect gets |
+| `adr-ratification` | the review approved a design that holds `Proposed` ADRs; in CI (`--mode ci`), only when one of them is not the run's own | `RATIFIED`; `REJECTED`, with a reason the architect gets |
 | `architecture-concurrent` | another `design/*` branch of `origin` changes a bounded context this design changes | `CONTINUE`: the design is published beside them; `STOP`: design again once they are merged |
 | `blocked` | an agent cannot go on, or a loop reached its ceiling | an instruction, `REFRESH` or `STOP` |
 

@@ -34,8 +34,8 @@ page writes `skraft <command>`: the command the npm package `@skraft/cli` instal
 usage: skraft --version
        skraft init [--add <folder>]...                                   detect the components into skraft-config.json
        skraft init <slug> [--issue <number>] [--title <text>] [--base <ref>] [--from-artifacts]   start or resume a pipeline
-       skraft design (--issue <number> | --epic <number>) [--json]       start or resume the architecture design of one story, or of the open stories of an epic
-       skraft deliver --issue <number> [--json]                          start or resume the delivery of one story, on the architecture merged for it, else a light design of its own
+       skraft design (--issue <number> | --epic <number>) [--mode interactive|ci] [--json]   start or resume the architecture design of one story, or of the open stories of an epic
+       skraft deliver --issue <number> [--mode interactive|ci] [--json]  start or resume the delivery of one story, on the architecture merged for it, else a light design of its own
        skraft status [--json]
        skraft report [--json]                                            time, cost and retries of each step of the active pipeline
        skraft decide [<key>] <answer> [--reason <text>]                answer the question the active pipeline waits on
@@ -150,7 +150,7 @@ message on stderr, code 1, for example:
 `init <slug>` starts no agent: the mod, the workflow, the Copilot SDK driver or `skraft next`
 runs the pipeline ([Hosts](./hosts.md)).
 
-## `skraft design (--issue <number> | --epic <number>) [--json]`
+## `skraft design (--issue <number> | --epic <number>) [--mode interactive|ci] [--json]`
 
 **Effect.** Starts the architecture design of one story (`--issue`), or of the open stories
 under an epic (`--epic`), or resumes the one this working copy left. The engine reads the
@@ -167,6 +167,7 @@ most), `prior-research.md` (the research comment an earlier run left on the issu
 | --- | --- | --- |
 | `--issue <number>` | positive integer with no leading zero | an open issue (on Azure DevOps, a work item of a story type); exactly one of `--issue` and `--epic`, otherwise malformed line (code 2) |
 | `--epic <number>` | positive integer with no leading zero | the open stories found under it, however deep: on GitHub the issues that have no sub-issue, on Azure DevOps the work items of a story type; closed ones are left out |
+| `--mode interactive\|ci` | `interactive` (default) or `ci` | `ci` only in a CI workflow: `run.started` says `mode: "ci"`, and no one is asked to ratify the `Proposed` ADRs the run wrote: they are accepted on its branch (`ratified_by: "architecture PR merge"`, commit `docs(adr): accept on PR merge …`) and take effect when its pull request merges, which lists them under *Decisions applied*; a `Proposed` ADR the run did not write still asks `adr-ratification`; any other value is refused (`invalid-mode`) |
 | `--json` | flag | prints the outcome as JSON: `status`, `slug`, `phase` (`null`), `code`, `reason` |
 
 **Output.** One line on stdout, `skraft <run>: ready — <run> is the active design run`, code
@@ -192,7 +193,7 @@ asks the [`architecture-concurrent`](./phases.md#human-questions) question. A de
 agent blocks, or whose architect lists stories it cannot design, takes the base branch again
 when its question is answered [`REFRESH`](./phases.md#refresh).
 
-## `skraft deliver --issue <number> [--json]`
+## `skraft deliver --issue <number> [--mode interactive|ci] [--json]`
 
 **Effect.** Starts the delivery of one story, or resumes the one this working copy left. The
 engine reads the issue on the forge the working copy names, names the run after it (`issue-42`,
@@ -205,6 +206,7 @@ designed for.
 | Option | Value | Rule |
 | --- | --- | --- |
 | `--issue <number>` | positive integer with no leading zero | an open issue of a story (on Azure DevOps, a work item of a story type); required, otherwise malformed line (code 2) |
+| `--mode interactive\|ci` | `interactive` (default) or `ci` | `ci` only in a CI workflow: `run.started` says `mode: "ci"`, and `APPROVED` at `light-design-review` accepts the light design's ADRs on the branch, to take effect when the pull request merges, in place of ratifying them; any other value is refused (`invalid-mode`) |
 | `--json` | flag | prints the outcome as JSON: `status`, `slug`, `phase` (`null`), `code`, `reason` |
 
 **Output.** One line on stdout, `skraft <run>: ready — <run> is the active delivery run`, code

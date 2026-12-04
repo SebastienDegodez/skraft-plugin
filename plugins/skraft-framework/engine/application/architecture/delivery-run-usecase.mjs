@@ -1,5 +1,6 @@
 import { deliveryBranch } from '../../domain/architecture/merged-architecture.mjs'
 import { DELIVERY } from '../../domain/pipeline/run-kind.mjs'
+import { INTERACTIVE, isMode, MODE_REFUSAL } from '../../domain/pipeline/run-mode.mjs'
 import { openActiveRun } from '../pipeline/active-run.mjs'
 import { createInit } from '../pipeline/init-usecase.mjs'
 import { designReach } from './design-reach.mjs'
@@ -26,18 +27,19 @@ import { runIdentity } from './run-identity.mjs'
  * @param {DeliveryDeps} deps
  */
 export const createDeliveryRun = (deps) => Object.freeze({
-  /** @param {{ issue?: unknown }} request @returns {Promise<DeliveryOutcome>} */
+  /** @param {{ issue?: unknown, mode?: unknown }} request mode: interactive (a developer, the default) or ci (a CI workflow) @returns {Promise<DeliveryOutcome>} */
   start: (request) => start(deps, request),
 })
 
-/** @param {DeliveryDeps} deps @param {{ issue?: unknown }} request @returns {Promise<DeliveryOutcome>} */
-const start = async (deps, { issue }) => {
+/** @param {DeliveryDeps} deps @param {{ issue?: unknown, mode?: unknown }} request @returns {Promise<DeliveryOutcome>} */
+const start = async (deps, { issue, mode = INTERACTIVE }) => {
   if (!Number.isSafeInteger(issue) || /** @type {number} */ (issue) <= 0) return refused({ code: 'invalid-issue', reason: 'Choose a positive story issue number.' })
+  if (!isMode(mode)) return refused(MODE_REFUSAL)
   const reach = await designReach(deps, DELIVERY)
-  return reach.ok ? startFrom({ ...deps, architectureForge: reach.architectureForge }, /** @type {number} */ (issue), reach.base) : refused(reach)
+  return reach.ok ? startFrom({ ...deps, architectureForge: reach.architectureForge, mode }, /** @type {number} */ (issue), reach.base) : refused(reach)
 }
 
-/** @param {OnForge} deps @param {number} number @param {string} base the branch the delivery leaves from @returns {Promise<DeliveryOutcome>} */
+/** @param {OnForge & { mode: any }} deps @param {number} number @param {string} base the branch the delivery leaves from @returns {Promise<DeliveryOutcome>} */
 const startFrom = async (deps, number, base) => {
   const read = await deps.architectureForge.read(number)
   if (!read.ok) return refused(read)
@@ -51,9 +53,9 @@ const startFrom = async (deps, number, base) => {
 /** @param {{ code: string | null, reason: string }} refusal @returns {DeliveryOutcome} */
 const refused = ({ code, reason }) => ({ status: 'refused', slug: null, phase: null, code, reason })
 
-/** @param {OnForge} deps @param {string} slug @param {ScopeIssue} issue @returns {Promise<DeliveryOutcome>} */
+/** @param {OnForge & { mode: any }} deps @param {string} slug @param {ScopeIssue} issue @returns {Promise<DeliveryOutcome>} */
 const startStory = async (deps, slug, issue) => {
-  const initialised = await createInit(deps).init({ slug, story: { issue: issue.number, title: issue.title }, kind: DELIVERY, issue })
+  const initialised = await createInit(deps).init({ slug, story: { issue: issue.number, title: issue.title }, kind: DELIVERY, mode: deps.mode, issue })
   return initialised.ok ? keepStory(deps, slug, issue) : refused(initialised)
 }
 

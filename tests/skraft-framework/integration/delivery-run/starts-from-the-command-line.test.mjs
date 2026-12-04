@@ -28,7 +28,7 @@ test('skraft deliver takes the number of one story', async (t) => {
   for (const args of [[], ['--epic', '7'], ['--issue', '0'], ['--issue', 'abc'], ['--issue', '4.2'], ['--issue', '42', '--epic', '7'], ['42']]) {
     const run = await skraft(cwd, ['deliver', ...args])
     assert.equal(run.status, 2, args.join(' '))
-    assert.match(run.stderr, /skraft deliver --issue <number> \[--json\]/, args.join(' '))
+    assert.match(run.stderr, /skraft deliver --issue <number> \[--mode interactive\|ci\] \[--json\]/, args.join(' '))
     assert.equal(run.stdout, '')
   }
   assert.throws(() => journal(cwd, SLUG), /ENOENT/)
