@@ -169,7 +169,7 @@ test('the stories an architect cannot design wait for the base branch too: REFRE
   assert.equal(outcome.status, 'done', outcome.reason)
   // The run starts over in one journal line, which ends the step of the question too: the architect of the new pass lists no story, and no one is asked again.
   const story = host.events().filter(({ type, step }) => type === 'run.refreshed' || (type === 'step.recorded' && step === 'blocked_stories'))
-  assert.deepEqual(story.map(({ type, key, visit, outcome: ended, answer, next }) => (type === 'run.refreshed' ? [type, key] : [visit, ended, answer, next])), [['run.refreshed', 'blocked_stories-1'], [2, 'skipped', 'CONTINUE', 'design_review']])
+  assert.deepEqual(story.map(({ type, key, visit, outcome: ended, answer, next }) => (type === 'run.refreshed' ? [type, key] : [visit, ended, answer, next])), [['run.refreshed', 'blocked_stories-1'], [2, 'skipped', 'CONTINUE', 'open_questions']])
   assert.equal(eventsOf(host, 'question.asked').length, 2)
   assert.deepEqual(shown, ['- [ ] blocked_stories — architecture-blocked', '| design | DESIGN | 1 | 1 | 0 | 0 s | - | done |', '| blocked_stories | DESIGN | 1 | 1 | 0 | 0 s | - | refreshed |'])
   assert.deepEqual(eventsOf(host, 'architecture.excluded'), [])

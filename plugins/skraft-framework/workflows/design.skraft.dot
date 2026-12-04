@@ -18,6 +18,7 @@ digraph design {
     design_review [shape=tripleoctagon, mandatory=true]
   }
   blocked_stories [shape=hexagon, question="architecture-blocked"]
+  open_questions [shape=hexagon, question="architecture-questions"]
   adr      [shape=hexagon, question="adr-ratification"]
   architecture_pass [shape=hexagon, question="architecture-pass"]
   concurrent_designs [shape=hexagon, question="architecture-concurrent"]
@@ -26,7 +27,9 @@ digraph design {
   exit     [shape=Msquare]
 
   start -> research -> design -> blocked_stories
-  blocked_stories -> design_review_lenses [label="CONTINUE"]
+  blocked_stories -> open_questions [label="CONTINUE"]
+  open_questions -> design_review_lenses [label="NONE"]
+  open_questions -> design [label="ANSWERED", max_visits=2]
   design_review_lenses -> design_review_consistency -> design_review_refuter
   design_review_lenses -> design_review_architecture_compliance -> design_review_refuter
   design_review_lenses -> design_review_fitness -> design_review_refuter

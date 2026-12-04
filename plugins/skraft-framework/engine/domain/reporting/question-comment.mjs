@@ -50,6 +50,8 @@ const WORDS = Object.freeze({
   en: Object.freeze({
     decision: 'A decision waits on you', instruction: 'The run waits on your instruction', answered: 'Question answered',
     intro: { issue: 'skraft waits on a person before it commits anything; answer in one comment on this issue.', 'pull-request': 'skraft waits on a person; answer in one comment on this pull request.' },
+    questions: (/** @type {number} */ count) => `The architect's questions (${count})`, option: 'Option', choice: 'Choice', consequence: 'Consequence', assumed: 'assumed meanwhile',
+    replyAll: 'Reply in one comment, one line per question:', optionOrWords: '<option or your words>', ownWords: 'Your own words answer too, such as `Q1: B everywhere`.',
     question: 'The question', answers: 'Your answers', answer: 'Answer', effect: 'Effect', reply: 'Reply in one comment:',
     yourInstruction: 'your instruction, in your own words', instructionExample: '<your instruction>', askedAsIs: 'The question as it was asked',
     recorded: 'Recorded answer:', recordedFrom: (/** @type {string} */ author) => `Recorded answer, from ${author}:`, key: (/** @type {string} */ key) => `Key: ${key}`,
@@ -72,6 +74,8 @@ const WORDS = Object.freeze({
   fr: Object.freeze({
     decision: 'Une décision vous attend', instruction: 'Le run attend votre instruction', answered: 'Question répondue',
     intro: { issue: 'skraft attend une personne avant de committer quoi que ce soit ; répondez en un seul commentaire sur cette issue.', 'pull-request': 'skraft attend une personne ; répondez en un seul commentaire sur cette pull request.' },
+    questions: (/** @type {number} */ count) => `Les questions de l’architecte (${count})`, option: 'Option', choice: 'Choix', consequence: 'Conséquence', assumed: 'supposée en attendant',
+    replyAll: 'Répondez en un seul commentaire, une ligne par question :', optionOrWords: '<option ou vos mots>', ownWords: 'Vos propres mots répondent aussi, par exemple `Q1: B partout`.',
     question: 'La question', answers: 'Vos réponses', answer: 'Réponse', effect: 'Effet', reply: 'Répondez en un seul commentaire :',
     yourInstruction: 'votre instruction, avec vos mots', instructionExample: '<votre instruction>', askedAsIs: 'La question telle qu’elle a été posée',
     recorded: 'Réponse enregistrée :', recordedFrom: (/** @type {string} */ author) => `Réponse enregistrée, de ${author} :`, key: (/** @type {string} */ key) => `Clé : ${key}`,
@@ -108,10 +112,24 @@ export const questionComment = (question, on, { mentions = [], language = 'en' }
   const words = wordsOf(language)
   return [
     questionMarker(question.branch, question.key), '', ...(mentions.length > 0 ? [words.notify(mentions.join(' ')), ''] : []),
-    `### ${takesInstruction(question.kind) ? words.instruction : words.decision}`, '', words.intro[on], '',
-    ...askedLines(question, words), '', ...replyLines(question, words), '', footer(question.key, words), '',
+    ...bodyOf(question, words, on), '', footer(question.key, words), '',
   ].join('\n')
 }
+
+/** The title, what is asked and the reply to copy, by what the question holds. @param {any} question @param {any} words @param {Place} on */
+const bodyOf = (question, words, on) => (Array.isArray(question.questions)
+  ? [`### ${words.questions(question.questions.length)}`, '', words.intro[on], '', ...question.questions.flatMap((asked) => openQuestion(asked, words)), ...questionsReply(question.questions, words)]
+  : [`### ${takesInstruction(question.kind) ? words.instruction : words.decision}`, '', words.intro[on], '', ...askedLines(question, words), '', ...replyLines(question, words)])
+
+/** One of the architect's questions: its story and criterion, then its options, the assumed one marked. @param {any} asked @param {any} words */
+const openQuestion = (asked, words) => [
+  `#### ${cell(asked.id)} · #${asked.issue} · ${cell(asked.criterion)}`, '', inert(oneLine(asked.question)), '',
+  `| ${words.option} | ${words.choice} | ${words.consequence} |`, '| --- | --- | --- |',
+  ...asked.options.map((/** @type {any} */ option) => `| ${code(option.id)}${option.id === asked.assumption ? ` *(${words.assumed})*` : ''} | ${cell(option.label)} | ${cell(option.consequence)} |`), '',
+]
+
+/** One reply for all the questions. @param {any[]} questions @param {any} words */
+const questionsReply = (questions, words) => [`**${words.replyAll}**`, '```text', '/skraft-answer', ...questions.map(({ id }) => `${id}: ${words.optionOrWords}`), '```', '', words.ownWords]
 
 /** The question as asked, then its answers and what each does. @param {PostedQuestion} question @param {any} words */
 const askedLines = (question, words) => [`**${words.question}**`, '', ...quoted(question.text), '', ...answerTable(question, words)]

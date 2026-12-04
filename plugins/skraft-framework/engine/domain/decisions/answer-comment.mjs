@@ -1,6 +1,7 @@
 /**
  * A reply posted in a comment: `/skraft-answer`, then the answer as a person writes it:
  * - one word or line for a question with options, `continue`;
+ * - one line per open question of the architect, `Q1: B`, `q2 = keep the basket`;
  * - a key first names the question it answers, `/skraft-answer light_design_review-1 REVISE …`;
  * - or one JSON object, `{"key":"…","answer":"…","reason":"…"}`;
  * - a refusal such as REVISE takes its reason after it, on its line or the next ones.
@@ -40,13 +41,24 @@ const wordsReply = (rest) => {
   return KEY.test(first) && others.length > 0 ? { ok: true, key: first, answer: others.join(' ') } : { ok: true, key: null, answer: words }
 }
 
+/** A line that answers one of the architect's open questions: its id, then what the person chose or wrote. */
+const QUESTION_LINE = /^(Q\d+)\b\s*[:=-]?\s*(.+)$/i
+
+/** One line per open question, as one JSON object the question reads; null when a line names none. @param {string} rest @returns {CommentReading | null} */
+const questionLines = (rest) => {
+  const answers = rest.split('\n').map((line) => line.trim()).filter((line) => line !== '').map((line) => QUESTION_LINE.exec(line))
+  if (answers.some((match) => match === null)) return null
+  return { ok: true, key: null, answer: JSON.stringify(Object.fromEntries(answers.map((match) => [/** @type {RegExpExecArray} */ (match)[1].toUpperCase(), /** @type {RegExpExecArray} */ (match)[2].trim()]))) }
+}
+
 /** @param {unknown} body the comment as the forge gives it @returns {CommentReading} */
 export const readAnswerComment = (body) => {
   const text = typeof body === 'string' ? body.replaceAll('\r\n', '\n').trim() : ''
   if (text !== COMMAND && !/^\/skraft-answer\s/.test(text)) return { ok: false, reason: NOT_A_REPLY }
   const rest = text.slice(COMMAND.length).trim()
   if (rest === '') return { ok: false, reason: NOT_A_REPLY }
-  return rest.startsWith('{') ? jsonReply(rest) : wordsReply(rest)
+  if (rest.startsWith('{')) return jsonReply(rest)
+  return questionLines(rest) ?? wordsReply(rest)
 }
 
 /** The option a reply opens with, as a person writes it: in any case, a mark after it. @param {string} answer */

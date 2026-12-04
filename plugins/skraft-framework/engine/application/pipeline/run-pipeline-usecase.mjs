@@ -28,6 +28,8 @@ import { designCheckpoint } from '../architecture/checkpoint.mjs'
 import { REFRESH } from '../../domain/architecture/refresh.mjs'
 import { designPass, PASS_FILE } from '../../domain/architecture/passes.mjs'
 import { BLOCKED_FILE } from '../../domain/architecture/blocked-stories.mjs'
+import { OPEN_QUESTIONS_FILE } from '../../domain/architecture/open-questions.mjs'
+import { CI, modeOf } from '../../domain/pipeline/run-mode.mjs'
 import { passLines } from '../../domain/architecture/pass-brief.mjs'
 import { COMPONENTS_FILE } from '../architecture/design-components.mjs'
 import { policyLines } from '../../domain/config/infrastructure-policy.mjs'
@@ -706,7 +708,8 @@ const briefOf = (context, run, next, job) => ({
 /** What a design run adds for the agent that keeps the DESIGN records of its pass; nothing in any other brief. @param {Context} context @param {Job} job */
 const briefPass = ({ deps, slug, journal }, { role }) => {
   if (!role.records || designPass(journal.events) === null) return {}
-  return { pass: passLines({ slug, pass: deps.files.location(slug, PASS_FILE), components: deps.files.location(slug, COMPONENTS_FILE), blocked: deps.files.location(slug, BLOCKED_FILE) }) }
+  const questions = modeOf(journal.events[0]) === CI ? deps.files.location(slug, OPEN_QUESTIONS_FILE) : null
+  return { pass: passLines({ slug, pass: deps.files.location(slug, PASS_FILE), components: deps.files.location(slug, COMPONENTS_FILE), blocked: deps.files.location(slug, BLOCKED_FILE), questions }) }
 }
 
 /**
