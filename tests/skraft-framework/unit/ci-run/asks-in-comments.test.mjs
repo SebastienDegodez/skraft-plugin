@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { PUBLISHING } from '../design-run/support.mjs'
-import { BRIEF, delivered, lightDesigner, MAP, MERGED_MAP } from '../delivery-run/support.mjs'
+import { BRIEF, delivered, lightDesigner, MAP, MERGED_MAP, story } from '../delivery-run/support.mjs'
 import { createQuestionComments } from '../../../../plugins/skraft-framework/engine/application/publish/question-comments-usecase.mjs'
 
 const NEW_ADR = 'docs/adr/adr-002-card-payments.md'
@@ -96,4 +96,22 @@ test('a new question mentions the assignees of where it is asked, else the owner
   const nobody = await waitingDelivery('ci')
   await nobody.follow()
   assert.doesNotMatch(questions(nobody.host.codeHost.comments)[0].body, notify)
+})
+
+test('a story written in French is asked and answered in French, the engine\'s question quoted as it is', async () => {
+  const french = story(42, { title: 'Paiement par carte', body: 'En tant que client, je veux voir le reçu de mon paiement dans la page de la commande afin de le garder.\nAC-1 : le reçu est visible.' })
+  const delivery = await waitingDelivery('ci', { issue: french, files: { ...PUBLISHING.files, '.github/CODEOWNERS': '* @acme/platform\n' } })
+  const { host } = delivery
+
+  await delivery.follow()
+
+  const [asked] = questions(host.codeHost.comments)
+  assert.ok(asked.body.startsWith('<!-- skraft:question:v1 branch=deliver/issue-42 key=design_wait-1 -->\n\n@acme/platform une décision attend votre réponse ci-dessous.\n\n### Une décision vous attend\n\nskraft attend une personne avant de committer quoi que ce soit ; répondez en un seul commentaire sur cette issue.\n\n**La question**\n\n> Delivery of #42 waits for a design: '), asked.body)
+  assert.ok(asked.body.includes('**Vos réponses**\n\n| Réponse | Effet |\n| --- | --- |\n| `RESUME` | relit la base fusionnée, une fois qu’un run de design a fusionné un brief pour la story |\n| `CONTINUE` | livre plutôt sur un design léger |\n| `STOP` | arrête le run |\n\n**Répondez en un seul commentaire :**\n```text\n/skraft-answer RESUME\n```\n\n<sub>Clé : `design_wait-1`</sub>\n'), asked.body)
+
+  const [wait] = host.events().filter(({ type }) => type === 'question.asked')
+  await delivery.decide({ key: wait.key, answer: 'CONTINUE' })
+  await delivery.run()
+  await delivery.follow()
+  assert.ok(questions(host.codeHost.comments)[0].body.includes('### Question répondue\n\n**Réponse enregistrée :** `CONTINUE`\n\n<details>\n<summary>La question telle qu’elle a été posée</summary>'))
 })

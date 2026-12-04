@@ -657,7 +657,7 @@ branch pushed first; else on its draft pull request, opened or brought up to dat
 mentions the assignees of the issue or pull request, else the owners of the `*` rule of
 `.github/CODEOWNERS`, quotes the question, lists the answers and what each does, and gives the `/skraft-answer`
 reply to copy; once the question is answered, its comment is rewritten to say what was
-recorded, the question folded. A question is asked once. The step then prints
+recorded, the question folded. A question is asked once, in the story's language (English or French), the engine's question quoted as it is written. The step then prints
 `question: <where, or why not>` before `then:`, and `--json` adds `asked` (`ok`, `on`:
 `issue` or `pull-request`, `url`, `code`, `reason`). Nothing is asked without
 `publish.pullRequest: true` (`publication-not-consented`), nor while the branch is not on the

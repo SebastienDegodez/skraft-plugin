@@ -675,7 +675,7 @@ ou mise à jour. Le commentaire mentionne les assignés de l'issue ou de la pull
 propriétaires de la règle `*` de `.github/CODEOWNERS`, cite la question, liste les réponses et l'effet de chacune, et
 donne la réponse `/skraft-answer` à copier ; une fois la question répondue, son commentaire est
 réécrit pour dire ce qui a été consigné, la question repliée. Une question n'est posée qu'une
-fois. Le pas affiche alors `question: <où, ou pourquoi pas>` avant `then:`, et `--json` ajoute
+fois, dans la langue de la story (anglais ou français), la question du moteur citée telle qu'il l'écrit. Le pas affiche alors `question: <où, ou pourquoi pas>` avant `then:`, et `--json` ajoute
 `asked` (`ok`, `on` : `issue` ou `pull-request`, `url`, `code`, `reason`). Rien n'est posé
 sans `publish.pullRequest: true` (`publication-not-consented`), ni tant que la branche n'est
 pas sur le remote (`not-pushed`). Le run d'un développeur n'est jamais interrogé en commentaire.
