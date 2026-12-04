@@ -248,8 +248,8 @@ parts:
       - id: run-a-story
         title_fr: "Mener une story"
         title_en: "Run a story"
-        intro_fr: "Lancer les gates, reprendre un run, répondre à ses questions, publier sa pull request."
-        intro_en: "Run the gates, resume a run, answer its questions, publish its pull request."
+        intro_fr: "Lancer les gates, reprendre un run, répondre à ses questions, le lancer en CI, publier sa pull request."
+        intro_en: "Run the gates, resume a run, answer its questions, run it in CI, publish its pull request."
         sidebar_position: 2
         pages:
           - id: design-the-architecture
@@ -301,6 +301,13 @@ parts:
             doc: how-to/answer-a-question
             purpose_fr: "Repondre a la question qu'un run attend depuis Claude Code (/skraft decide), Copilot (dialogue, skraft_decide) ou un terminal, et ce que devient un refus."
             purpose_en: "Answer the question a run waits on from Claude Code (/skraft decide), Copilot (dialog, skraft_decide) or a terminal, and what becomes of a refusal."
+          - id: run-in-ci
+            type: editorial
+            label_fr: "Lancer skraft en CI"
+            label_en: "Run skraft in CI"
+            doc: how-to/run-in-ci
+            purpose_fr: "Installer les workflows de design et de livraison sur GitHub Actions, definir leurs secrets, lancer un run, repondre a ses questions en commentaire, fusionner sa pull request."
+            purpose_en: "Install the design and delivery workflows on GitHub Actions, set their secrets, start a run, answer its questions in comments, merge its pull request."
           - id: publish-pull-request
             type: editorial
             label_fr: "Publier la pull request"
