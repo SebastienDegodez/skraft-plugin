@@ -677,9 +677,10 @@ delivery reads it. Codes: `invalid-request`, `config-invalid`, `forge-unavailabl
 ## `skraft ci consent` and `skraft ci launch …`
 
 **Effect.** For a CI workflow only. `ci consent` writes the publication consent
-(`publish.pullRequest: true`) and `configurationConfirmed: true` into the job's own
-`skraft-config.local.json`, read over the team's file: committing the workflow is the team's
-consent. It touches no tracked file; the workflow keeps the file out of Git through
+(`publish.pullRequest: true`), `publish.draft: false` and `configurationConfirmed: true` into the
+job's own `skraft-config.local.json`, read over the team's file: committing the workflow is the
+team's consent. A draft the run opened to ask a question is made ready for review once the run
+publishes. It touches no tracked file; the workflow keeps the file out of Git through
 `.git/info/exclude`.
 
 `ci launch` prints what the job starts the host with: the npm package to install on the first

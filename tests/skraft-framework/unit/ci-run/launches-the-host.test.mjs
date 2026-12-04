@@ -59,7 +59,7 @@ test('a CI job gives the publication consent for its repository in the job\'s ow
   assert.deepEqual(await createCiConsent(deps).consent(), { ok: true, reason: 'skraft-config.local.json consents to publish on this repository, and confirms its configuration' })
 
   const local = JSON.parse(/** @type {string} */ (await host.workspace.read('skraft-config.local.json')))
-  assert.deepEqual([local.publish.pullRequest, local.publish.questionVersions.pullRequest, local.configurationConfirmed], [true, 2, true])
+  assert.deepEqual([local.publish.pullRequest, local.publish.questionVersions.pullRequest, local.publish.draft, local.configurationConfirmed], [true, 2, false, true])
   assert.equal(await host.workspace.read('skraft-config.json'), team)
   assert.equal(await host.workspace.read('.gitignore'), null)
 })
