@@ -45,6 +45,8 @@ usage: skraft --version
        skraft ci check [--json]                                          fail a CI job whose run waits on a question no comment asks, or neither finished nor waits
        skraft ci keep                                                    push a CI run's branch and name what its job keeps for the next reply
        skraft ci restore --branch <branch>                               restore the run a reply resumes, kept at the newest commit of its branch
+       skraft ci consent                                                 consent to publish on this repository, in the CI job's own skraft-config.local.json
+       skraft ci launch --workflow design|delivery --kind start|resume --host claude|copilot [--issue <n>] [--epic <n>] --workspace <path> --plugin <path>   print the host a CI job starts: its npm package, its program, then its arguments
        skraft draft [--json]                                             push the branch and open or update a draft pull request while a design waits on a person for stories its architect cannot design
        skraft journal show [--last <n>] [--json]                         the active pipeline's journal: the state of its chain, then its last steps and decisions
        skraft journal adopt [--pr <number>]                              sign a journal this machine cannot verify with a key of this machine (--pr: a pull request's review journal)
@@ -588,6 +590,27 @@ personne a ajouté depuis), le dernier que la forge garde encore (`gh run downlo
 stdout ; code 1 avec `invalid-request`, `run-present`, `history-unreadable`,
 `kept-runs-unreadable`, `kept-run-expired` (démarrer un nouveau run de l'issue), `no-kept-run`,
 `download-failed`, `kept-run-unusable` (ce qui a été gardé n'est pas le run de la branche).
+
+## `skraft ci consent` et `skraft ci launch …`
+
+**Effet.** Pour un workflow de CI seulement. `ci consent` écrit le consentement de publication
+(`publish.pullRequest: true`) et `configurationConfirmed: true` dans le
+`skraft-config.local.json` du job, lu par-dessus le fichier de l'équipe : committer le workflow
+est le consentement de l'équipe. Il ne touche aucun fichier suivi ; le workflow tient le fichier
+hors de Git par `.git/info/exclude`.
+
+`ci launch` affiche ce avec quoi le job démarre l'hôte : le paquet npm à installer en première
+ligne, puis le programme, puis un argument par ligne. L'hôte est `claude` (Claude Code 2.1.332,
+`--plugin-dir`, `--permission-mode acceptEdits`, les outils du serveur MCP `skraft` et une liste
+fixe d'autres) ou `copilot` (Copilot CLI 1.0.115, `--allow-tool=skraft` et une liste fixe) ;
+jamais un programme qu'un projet nomme. Le prompt tient sur une ligne : la skill du run
+(`skraft-design`, `skraft-deliver`) avec `mode ci` pour un démarrage, `skraft_next` pour une
+reprise, puis la règle de la CI : ne jamais répondre à une question, rendre compte et s'arrêter
+quand le moteur attend. Une livraison reprise peut aussi supprimer des fichiers suivis avec
+`git rm`. Un démarrage est refusé tant que le remote porte la branche d'un run de la même issue
+(`run-exists`) ; une reprise, sauf si le run restauré est du type du workflow
+(`not-this-workflow`) et sur sa branche (`not-on-run-branch`). Rien n'est affiché sur stdout pour
+un refus, code 1.
 
 ## `skraft draft [--json]`
 
