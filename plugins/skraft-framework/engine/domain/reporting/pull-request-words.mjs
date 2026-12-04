@@ -69,6 +69,12 @@ const EN = Object.freeze({
   /** @param {string} path @param {number} kb @param {number} limit */
   oversized: (path, kb, limit) => `${path} is ${kb} KB, past the ${limit} KB a shared document keeps: split it`,
   /** @param {string} node @param {string} reason */
+  /** @param {string} key @param {string} answer @param {string | null} author */
+  answeredDecision: (key, answer, author) => `Answered${author === null ? '' : ` by ${author}`} (key ${key}): ${answer}`,
+  /** @param {string} author @param {string} answers */
+  replyRead: (author, answers) => `@${author}'s reply, as the engine read it: ${answers}. The design went on with it; correct it in the review of this pull request if it is not what was meant`,
+  /** @param {string} author @param {string} reason */
+  replyUnread: (author, reason) => `@${author}'s reply could not be read: ${reason}. Reply again with one line per question, such as Q1: B`,
   noDecision: 'None recorded: no ADR was ratified in this run.',
   noRed: 'None recorded: no red commit was accepted in this run.',
   redHeader: '| Commit | Subject |',
@@ -134,6 +140,9 @@ const FR = Object.freeze({
   leftOut: (issue, reason) => `Story #${issue} écartée : ${reason ?? 'l’issue est fermée'}`,
   /** @param {string} path @param {number} kb @param {number} limit */
   oversized: (path, kb, limit) => `${path} fait ${kb} Ko, au-delà des ${limit} Ko d’un document partagé : découpez-le`,
+  answeredDecision: (key, answer, author) => `Répondu${author === null ? '' : ` par ${author}`} (clé ${key}) : ${answer}`,
+  replyRead: (author, answers) => `Réponse de @${author}, telle que le moteur l’a lue : ${answers}. Le design a continué avec elle ; corrigez-la dans la revue de cette PR si ce n’est pas ce qui était voulu`,
+  replyUnread: (author, reason) => `La réponse de @${author} n’a pas pu être lue : ${reason}. Répondez de nouveau avec une ligne par question, par exemple Q1: B`,
   noDecision: 'Aucune consignée : aucun ADR n\'a été ratifié dans ce run.',
   noRed: 'Aucune consignée : aucun commit red n\'a été accepté dans ce run.',
   redHeader: '| Commit | Sujet |',
