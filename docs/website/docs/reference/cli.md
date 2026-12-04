@@ -45,6 +45,7 @@ usage: skraft --version
        skraft ci check [--json]                                          fail a CI job whose run waits on a question no comment asks, or neither finished nor waits
        skraft ci keep                                                    push a CI run's branch and name what its job keeps for the next reply
        skraft ci restore --branch <branch>                               restore the run a reply resumes, kept at the newest commit of its branch
+       skraft ci install [--check] [--force] [--json]                   write the plugin's CI workflows into .github/workflows/, and list the secrets and variables they read
        skraft ci consent                                                 consent to publish on this repository, in the CI job's own skraft-config.local.json
        skraft ci launch --workflow design|delivery --kind start|resume --host claude|copilot [--issue <n>] [--epic <n>] --workspace <path> --plugin <path>   print the host a CI job starts: its npm package, its program, then its arguments
        skraft draft [--json]                                             push the branch and open or update a draft pull request while a design waits on a person for stories its architect cannot design
@@ -579,6 +580,18 @@ since), the latest the forge still holds (`gh run download`). One line on stdout
 `invalid-request`, `run-present`, `history-unreadable`, `kept-runs-unreadable`,
 `kept-run-expired` (start a new run of the issue), `no-kept-run`, `download-failed`,
 `kept-run-unusable` (what was kept is not the run of the branch).
+
+## `skraft ci install [--check] [--force] [--json]`
+
+**Effect.** Writes the plugin's two GitHub Actions workflows into the project, word for word:
+`.github/workflows/skraft-design.yml` (a design, launched by hand with an issue or an epic) and
+`.github/workflows/skraft-deliver.yml` (a delivery, launched with a story). Both resume their
+own runs on a `/skraft-answer` comment. A file the project holds as the plugin ships it, line
+endings aside, is left alone (`kept`); one it changed is left as it is (`changed`, code 1)
+unless `--force` replaces it. `--check` writes nothing and fails on a missing or changed file.
+Every outcome lists the secrets (`SKRAFT_JOURNAL_KEY`, one for both workflows;
+`ANTHROPIC_API_KEY`; optional `SKRAFT_FORGE_TOKEN`) and the variables (`SKRAFT_HOST`,
+`SKRAFT_PLUGIN_REF`, `SKRAFT_PLUGIN_REPOSITORY`) they read.
 
 ## `skraft ci consent` and `skraft ci launch …`
 

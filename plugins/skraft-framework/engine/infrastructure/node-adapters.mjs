@@ -18,6 +18,7 @@ import { createGitArchitectureRepository } from './source-control/git-architectu
 import { createForges } from './code-host/forges.mjs'
 import { createAgentCatalog } from './agents/agent-catalog.mjs'
 import { createPluginWorkflows } from './workflows/plugin-workflows.mjs'
+import { createPluginCiWorkflows } from './workflows/plugin-ci-workflows.mjs'
 import { createNodeCommandRunner, createNodeExecutables } from './process/node-processes.mjs'
 import { createCopilotSdkLocator } from './copilot/copilot-sdk-locator.mjs'
 import { createProgramLauncher } from './process/program-launcher.mjs'
@@ -82,6 +83,7 @@ const trackedState = (files, cwd) => {
 const pluginContent = (files, { pluginRoot, cwd, agentHost }) => ({
   templates: createPluginTemplates({ files, pluginRoot }),
   workflowSource: createPluginWorkflows({ files, pluginRoot }),
+  ciWorkflows: createPluginCiWorkflows({ files, pluginRoot }),
   agentCatalog: createAgentCatalog({ files, pluginRoot, root: cwd, host: agentHost }),
 })
 
