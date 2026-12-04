@@ -83,6 +83,7 @@ const whereTo = (commandRunner) => ({
   repository: () => repositoryOf(commandRunner),
   currentBranch: () => currentBranch(commandRunner),
   permissionOf: (login) => permissionOf(commandRunner, login),
+  ownIssueComments: (number) => ownIssueComments(commandRunner, number),
   defaultBranch: () => defaultBranch(commandRunner),
 })
 
@@ -206,6 +207,23 @@ const permissionOf = async (commandRunner, login) => {
   if (repository === null) return null
   const answer = await run(commandRunner, ['gh', 'api', `--hostname=${repository.host}`, '--jq=.permission', `repos/${repository.repository}/collaborators/${login}/permission`])
   return succeeded(answer) ? answer.stdout.trim() || null : null
+}
+
+/**
+ * The bodies of the comments the signed-in user wrote on an issue of origin, oldest first: the
+ * questions a CI run asked there, which no one else's comment stands in for.
+ * @param {CommandRunner} commandRunner @param {number} number
+ * @returns {Promise<{ ok: true, bodies: string[] } | { ok: false, reason: string }>}
+ */
+const ownIssueComments = async (commandRunner, number) => {
+  const remote = await remoteOf(commandRunner)
+  if (remote === null) return { ok: false, reason: 'the working copy has no Git remote whose URL names a host and a repository' }
+  const forge = { commandRunner, remote }
+  const login = await signedIn(forge)
+  const listed = login === null ? null : await api(forge, `issues/${number}/comments`, ['--paginate', '--jq=.[]'])
+  const comments = listed !== null && succeeded(listed) ? readJsonLines(listed.stdout) : null
+  if (comments === null) return { ok: false, reason: `gh could not list the comments of issue #${number}` }
+  return { ok: true, bodies: comments.filter((comment) => comment.user?.login === login).map((comment) => String(comment.body)) }
 }
 
 /** `https://host/owner/repo(.git)`, `ssh://git@host:22/owner/repo.git`. */

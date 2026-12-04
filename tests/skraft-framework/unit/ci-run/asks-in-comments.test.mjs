@@ -15,7 +15,7 @@ const waitingDelivery = async (mode, options = {}) => {
   return { ...delivery, follow: () => createQuestionComments(delivery.deps).follow() }
 }
 
-const QUESTION = /^<!-- skraft:question:v1 key=(\S+) -->$/m
+const QUESTION = /^<!-- skraft:question:v1 branch=deliver\/issue-42 key=(\S+) -->$/m
 const questions = (comments) => comments.filter(({ body }) => QUESTION.test(body))
 
 test('in CI a run asks each question in a comment of its own: on its issue before it commits anything, then on its draft pull request, and marks each answered once it is', async () => {
@@ -27,7 +27,7 @@ test('in CI a run asks each question in a comment of its own: on its issue befor
   const [onIssue, ...others] = questions(host.codeHost.comments)
   assert.deepEqual([asked, others, host.codeHost.pullRequests], [{ ok: true, slug: 'issue-42', on: 'issue', url: onIssue.url, code: null, reason: `asked on #42: ${onIssue.url}` }, [], []])
   assert.equal(onIssue.number, 42)
-  assert.ok(onIssue.body.startsWith('<!-- skraft:question:v1 key=design_wait-1 -->\n\n### A decision waits on you\n\nskraft waits on a person before it commits anything; answer in one comment on this issue.\n\n**The question**\n\n> Delivery of #42 waits for a design: '), onIssue.body)
+  assert.ok(onIssue.body.startsWith('<!-- skraft:question:v1 branch=deliver/issue-42 key=design_wait-1 -->\n\n### A decision waits on you\n\nskraft waits on a person before it commits anything; answer in one comment on this issue.\n\n**The question**\n\n> Delivery of #42 waits for a design: '), onIssue.body)
   assert.ok(onIssue.body.includes(['**Your answers**', '', '| Answer | Effect |', '| --- | --- |',
     '| `RESUME` | reads the merged base again, once a design run merged a brief for the story |', '| `CONTINUE` | delivers on a light design instead |', '| `STOP` | ends the run |', '',
     '**Reply in one comment:**', '```text', '/skraft-answer RESUME', '```', '', '<sub>Key: `design_wait-1`</sub>', ''].join('\n')), onIssue.body)
@@ -48,10 +48,10 @@ test('in CI a run asks each question in a comment of its own: on its issue befor
   const [draft] = host.codeHost.pullRequests
   const [onDraft] = questions(host.codeHost.pullRequestComments)
   assert.deepEqual([review.on, draft.draft, onDraft.number], ['pull-request', true, draft.number])
-  assert.ok(onDraft.body.startsWith('<!-- skraft:question:v1 key=light_design_review-1 -->\n\n### A decision waits on you\n\nskraft waits on a person; answer in one comment on this pull request.\n'), onDraft.body)
+  assert.ok(onDraft.body.startsWith('<!-- skraft:question:v1 branch=deliver/issue-42 key=light_design_review-1 -->\n\n### A decision waits on you\n\nskraft waits on a person; answer in one comment on this pull request.\n'), onDraft.body)
   assert.match(onDraft.body, /^REVISE takes your corrections after it, on its line or the next ones: `\/skraft-answer REVISE <your corrections>`\.$/m)
   const [answered] = questions(host.codeHost.comments)
-  assert.ok(answered.body.startsWith('<!-- skraft:question:v1 key=design_wait-1 -->\n\n### Question answered\n\n**Recorded answer:** `CONTINUE`\n\n<details>\n<summary>The question as it was asked</summary>\n'), answered.body)
+  assert.ok(answered.body.startsWith('<!-- skraft:question:v1 branch=deliver/issue-42 key=design_wait-1 -->\n\n### Question answered\n\n**Recorded answer:** `CONTINUE`\n\n<details>\n<summary>The question as it was asked</summary>\n'), answered.body)
   assert.doesNotMatch(answered.body, /\/skraft-answer/)
   assert.deepEqual(host.events().filter(({ type }) => type === 'question.marked').map(({ key }) => key), ['design_wait-1'])
 })

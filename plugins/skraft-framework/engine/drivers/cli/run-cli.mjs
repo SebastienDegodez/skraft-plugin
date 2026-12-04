@@ -6,6 +6,7 @@ import { createObserve } from '../../application/pipeline/observe-usecase.mjs'
 import { createDecide } from '../../application/decisions/decide-usecase.mjs'
 import { createCommentAnswer } from '../../application/decisions/comment-answer-usecase.mjs'
 import { createCiCheck } from '../../application/publish/ci-check-usecase.mjs'
+import { createCiScope } from '../../application/publish/ci-scope-usecase.mjs'
 import { createConfigureComponents } from '../../application/config/configure-components-usecase.mjs'
 import { createPrecheck } from '../../application/pipeline/precheck-usecase.mjs'
 import { createDoctor } from '../../application/diagnostics/doctor-usecase.mjs'
@@ -396,8 +397,36 @@ const ciCheck = async (args, services, console) => {
   return outcome.ok ? 0 : 1
 }
 
+const SCOPE_VALUES = ['--workflow', '--event', '--issue', '--epic', '--author', '--number', '--comment-file']
+
+/**
+ * `ci scope`: what the event that woke a CI workflow asks of it, decided before anything is
+ * installed. stdout holds only the step's outputs, one `name=value` per line for $GITHUB_OUTPUT;
+ * the reason goes to stderr; a scope the workflow cannot decide exits 1.
+ * @param {string[]} args @param {CliServices} services @param {Console} console
+ */
+const ciScope = async (args, services, console) => {
+  const options = optionsOf(args, { values: SCOPE_VALUES, flags: ['--pull-request'] })
+  if (options === undefined || options['--workflow'] === undefined || options['--event'] === undefined) return usage(console)
+  const outcome = await createCiScope(services.adapters()).scope(await scopeEvent(options, services))
+  for (const line of outputLines(outcome)) console.out(line)
+  console.err(`skraft ci scope: ${outcome.code ?? 'run'} — ${outcome.reason}`)
+  return outcome.ok ? 0 : 1
+}
+
+/** The scope as a step's outputs, an absent value empty. @param {import('../../application/publish/ci-scope-usecase.mjs').CiScopeOutcome} outcome */
+const outputLines = ({ run, kind, branch, lane }) => [`run=${run}`, `kind=${kind ?? ''}`, `branch=${branch ?? ''}`, `lane=${lane ?? ''}`]
+
+/** The event as the scope reads it, the comment read from the file the job saved. @param {Record<string, string | string[] | true>} options @param {CliServices} services */
+const scopeEvent = async (options, services) => {
+  const file = options['--comment-file']
+  const body = typeof file === 'string' ? await services.readFile?.(file) : undefined
+  const number = /^[1-9]\d*$/.test(String(options['--number'])) ? Number(options['--number']) : undefined
+  return { workflow: options['--workflow'], event: options['--event'], issue: options['--issue'], epic: options['--epic'], author: options['--author'], number, body, pullRequest: options['--pull-request'] === true }
+}
+
 /** @type {ReadonlyMap<string, Command>} */
-const CI_ACTIONS = new Map([['reply', ciReply], ['check', ciCheck]])
+const CI_ACTIONS = new Map([['reply', ciReply], ['check', ciCheck], ['scope', ciScope]])
 
 /**
  * @param {boolean | null} confirmed null when no one can type at this terminal
@@ -631,6 +660,7 @@ const TABLE = [
   ['publish', publish, [{ summary: 'push the branch and open or update the pull request of the completed run' }]],
   ['ci', ci, [
     { synopsis: 'reply --author <login> --comment-file <path> [--json]', summary: 'record a /skraft-answer comment a CI workflow read, when its author may write to the repository' },
+    { synopsis: 'scope --workflow design|delivery --event <name> [--issue <n>] [--epic <n>] [--author <login> --number <n> --comment-file <path> [--pull-request]]', summary: 'decide what a CI event asks: start a run, resume the one a reply answers, or nothing' },
     { synopsis: 'check [--json]', summary: 'fail a CI job whose run waits on a question no comment asks, or neither finished nor waits' },
   ]],
   ['draft', draft, [{ synopsis: '[--json]', summary: 'push the branch and open or update a draft pull request while a design waits on a person for stories its architect cannot design' }]],

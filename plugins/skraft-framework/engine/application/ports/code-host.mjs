@@ -56,6 +56,7 @@
  *   repository: () => Promise<{ host: string, repository: string } | null>,
  *   currentBranch: () => Promise<string | null>,
  *   permissionOf: (login: string) => Promise<string | null>,
+ *   ownIssueComments: (number: number) => Promise<{ ok: true, bodies: string[] } | { ok: false, reason: string }>,
  *   defaultBranch: () => Promise<string | null>,
  *   push: (branch: string) => Promise<Done>,
  *   localTip: (branch: string) => Promise<string | null>,
@@ -78,6 +79,7 @@
  *   screenshotsBlocked: () => Promise<string | null>,
  *   attachLimit?: number,
  * }} CodeHost
+ *   ownIssueComments: the bodies of the comments the signed-in user wrote on the issue, oldest first;
  *   permissionOf: the access the forge gives that login to the repository (`admin`, `maintain`, `write`, `triage`, `read`…), null when it cannot tell;
  *   unavailable: why no pull request can be opened from here (no remote, no forge client, not
  *   signed in), null when one can. remotes: the names of the repository's remotes. repository:
