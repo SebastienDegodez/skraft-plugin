@@ -41,6 +41,7 @@ usage: skraft --version
        skraft decide [<key>] <answer> [--reason <text>]                answer the question the active pipeline waits on
        skraft publish                                                    push the branch and open or update the pull request of the completed run
        skraft ci reply --author <login> --comment-file <path> [--json]   record a /skraft-answer comment a CI workflow read, when its author may write to the repository
+       skraft ci scope --workflow design|delivery --event <name> [--issue <n>] [--epic <n>] [--author <login> --number <n> --comment-file <path> [--pull-request]]   decide what a CI event asks: start a run, resume the one a reply answers, or nothing
        skraft ci check [--json]                                          fail a CI job whose run waits on a question no comment asks, or neither finished nor waits
        skraft draft [--json]                                             push the branch and open or update a draft pull request while a design waits on a person for stories its architect cannot design
        skraft journal show [--last <n>] [--json]                         the active pipeline's journal: the state of its chain, then its last steps and decisions
@@ -523,6 +524,25 @@ author in the journal; Azure DevOps names no such access, so no reply is recorde
 **Output.** `skraft <run>: answered — <reason>`, code 0; `skraft <run>: refused (<code>) —
 <reason>`, code 1: `not-an-answer`, `comment-unreadable`, `not-a-writer`,
 `writer-unverifiable`, `invalid-answer`, `no-question`.
+
+## `skraft ci scope --workflow design|delivery --event <name> …`
+
+**Effect.** For a CI workflow only, before anything is installed: what the event that woke the
+workflow asks of it. A launch by hand (`workflow_dispatch`) starts a run of the issue it names
+(`--issue`), or for `design` of an epic (`--epic`). A comment (`issue_comment`) that is a
+`/skraft-answer` reply, from someone the forge says may write to the repository, resumes the run
+it answers when that run is the workflow's kind: on a pull request, the run whose branch it
+brings (`design/<run>` or `deliver/<run>`), never one from a fork; on an issue, the run that
+asked the last question there, which its comment's marker names
+(`<!-- skraft:question:v1 branch=<branch> key=<key> -->`), among the comments of the user the
+forge client is signed in as. Anything else runs nothing and fails no job.
+
+**Output.** stdout holds only the step's outputs, for `$GITHUB_OUTPUT`: `run=true|false`,
+`kind=start|resume|`, `branch=` (the run's branch to check out, empty for a start), `lane=`
+(the branch of the run, in which one job works at a time). stderr holds
+`skraft ci scope: <code or run> — <reason>`. Code 1 when the workflow cannot decide:
+`invalid-request`, `unknown-event`, `unknown-workflow`, `writer-unverifiable`,
+`pull-request-unreadable`, `comments-unreadable`, `config-invalid`.
 
 ## `skraft ci check [--json]`
 

@@ -1,5 +1,7 @@
 import { CONFIG_FILE } from '../../domain/config/skraft-config.mjs'
 import { deriveRun } from '../../domain/journal/run-state.mjs'
+import { runBranch } from '../../domain/pipeline/ci-routes.mjs'
+import { kindOf } from '../../domain/pipeline/run-kind.mjs'
 import { CI, modeOf } from '../../domain/pipeline/run-mode.mjs'
 import { answeredComment, questionComment, questionMarker } from '../../domain/reporting/question-comment.mjs'
 import { waitingOn } from '../../domain/reporting/run-status.mjs'
@@ -96,7 +98,7 @@ const askOnDraft = async (deps, run, question) => {
 
 /** @param {QuestionDeps} deps @param {OnForge} run @param {{ question: PostedQuestion, on: Place, number: number }} place */
 const post = async (deps, run, { question, on, number }) => {
-  const kept = await keep(deps, run, { on, number, key: question.key, url: null, body: questionComment(question, on) })
+  const kept = await keep(deps, run, { on, number, key: question.key, url: null, body: questionComment({ ...question, branch: branchOf(run) }, on) })
   if (!kept.ok) return outcome(false, run.slug, { code: 'not-asked', reason: kept.reason })
   await run.journal.append('question.posted', { key: question.key, on, number, url: kept.url })
   return outcome(true, run.slug, { on, url: kept.url, reason: `asked on #${number}: ${kept.url}` })
@@ -109,18 +111,21 @@ const markAnswered = async (deps, run) => {
   const posted = run.journal.events.filter(({ type, key }) => type === 'question.posted' && questions[key]?.answer && !marked.has(key))
   for (const { key, on, number, url } of posted) {
     const asked = questions[key]
-    const kept = await keep(deps, run, { on, number, key, url, body: answeredComment(asked, String(asked.answer), asked.author ?? null) })
+    const kept = await keep(deps, run, { on, number, key, url, body: answeredComment({ ...asked, branch: branchOf(run) }, String(asked.answer), asked.author ?? null) })
     if (kept.ok) await run.journal.append('question.marked', { key, url: kept.url })
   }
 }
+
+/** The branch of the run, which its question comments name. @param {{ slug: string, journal: OpenJournal }} run */
+const branchOf = ({ slug, journal }) => runBranch(kindOf(journal.events[0]), slug)
 
 /**
  * Posts or rewrites the comment of one question, on the issue or the pull request.
  * @param {QuestionDeps} deps @param {OnForge} run @param {{ on: Place, number: number, key: string, url: string | null, body: string }} comment
  */
-const keep = async (deps, { slug, codeHost }, { on, number, key, url, body }) => {
+const keep = async (deps, { slug, journal, codeHost }, { on, number, key, url, body }) => {
   await deps.files.write(slug, 'publish/question.md', body)
   await deps.files.write(slug, 'publish/question.json', JSON.stringify({ text: body }))
-  const request = { number, marker: questionMarker(key), url, body, bodyFile: deps.files.location(slug, 'publish/question.md'), requestFile: deps.files.location(slug, 'publish/question.json') }
+  const request = { number, marker: questionMarker(branchOf({ slug, journal }), key), url, body, bodyFile: deps.files.location(slug, 'publish/question.md'), requestFile: deps.files.location(slug, 'publish/question.json') }
   return on === 'pull-request' ? codeHost.keepPullRequestComment(request) : codeHost.keepIssueComment(request)
 }

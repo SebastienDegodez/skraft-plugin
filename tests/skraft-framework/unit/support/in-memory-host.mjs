@@ -771,6 +771,12 @@ export class InMemoryCodeHost {
   async remotes() { return this.remoteNames }
   async repository() { return this.named }
   async currentBranch() { return this.branch }
+  /** The bodies of the comments the signed-in user wrote on an issue, oldest first. @param {number} number */
+  async ownIssueComments(number) {
+    this.calls.push(`comments #${number}`)
+    if (this.fails.comments) return { ok: false, reason: this.fails.comments }
+    return { ok: true, bodies: this.comments.filter((comment) => comment.number === number && !comment.foreign).map(({ body }) => body) }
+  }
   /** The access a login has to the repository, as the forge tells it; null when it cannot tell. @param {string} login */
   async permissionOf(login) { this.calls.push(`permission ${login}`); return this.permissions?.[login] ?? null }
   async defaultBranch() { return this.default }

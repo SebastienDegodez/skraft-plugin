@@ -9,13 +9,24 @@ import { takesInstruction } from '../decisions/questions.mjs'
  * person reads it: a title, the question, the answers and what each does, then the reply to copy.
  *
  * @typedef {{ key: string, kind: import('../decisions/questions.mjs').QuestionKind, text: string, options: readonly string[], refusals?: readonly string[] }} PostedQuestion
+ * @typedef {{ branch: string } & PostedQuestion} RunQuestion
+ *   branch: the branch of the run that asks it
  * @typedef {'issue' | 'pull-request'} Place
  */
 
 const MARKER = 'skraft:question:v1'
 
-/** The marker of the comment of one question. @param {string} key */
-export const questionMarker = (key) => `<!-- ${MARKER} key=${key} -->`
+/**
+ * The marker of the comment of one question of a run: the run's branch, by which a reply on an
+ * issue finds the run it resumes, then the question's key.
+ * @param {string} branch @param {string} key
+ */
+export const questionMarker = (branch, key) => `<!-- ${MARKER} branch=${branch} key=${key} -->`
+
+const ASKED = /^<!-- skraft:question:v1 branch=(\S+) key=\S+ -->/
+
+/** The branch of the run that asked the last question among comments, oldest first; null when none is a question. @param {string[]} bodies */
+export const lastAskedBranch = (bodies) => bodies.map((body) => ASKED.exec(body)?.[1]).findLast((branch) => branch !== undefined) ?? null
 
 /** The longest answer an answered comment quotes. */
 const ANSWER_LENGTH = 500
@@ -46,11 +57,11 @@ const EFFECTS = Object.freeze({
 const effectOf = (kind, answer) => EFFECTS[kind]?.[answer] ?? EFFECTS[answer] ?? ''
 
 /**
- * @param {PostedQuestion} question @param {Place} on
+ * @param {RunQuestion} question @param {Place} on
  * @returns {string} the comment's Markdown
  */
 export const questionComment = (question, on) => [
-  questionMarker(question.key), '', ...titleOf(question), '', INTRO[on], '',
+  questionMarker(question.branch, question.key), '', ...titleOf(question), '', INTRO[on], '',
   ...askedLines(question), '', ...replyLines(question), '', footer(question.key), '',
 ].join('\n')
 
@@ -81,10 +92,10 @@ const footer = (key) => `<sub>Key: ${code(key)}</sub>`
 /**
  * The comment of a question once answered: the answer the run recorded and who gave it, then the
  * question as it was asked, folded, without the reply it asked for.
- * @param {PostedQuestion} question @param {string} answer @param {string | null} author the forge login of who answered, when the journal holds it
+ * @param {RunQuestion} question @param {string} answer @param {string | null} author the forge login of who answered, when the journal holds it
  */
 export const answeredComment = (question, answer, author) => [
-  questionMarker(question.key), '', '### Question answered', '',
+  questionMarker(question.branch, question.key), '', '### Question answered', '',
   `**${author === null ? 'Recorded answer:' : `Recorded answer, from ${cell(author)}:`}** ${code(shortened(answer))}`, '',
   '<details>', '<summary>The question as it was asked</summary>', '', ...askedLines(question), '', '</details>', '', footer(question.key), '',
 ].join('\n')

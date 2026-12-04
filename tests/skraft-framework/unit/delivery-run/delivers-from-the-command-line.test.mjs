@@ -115,5 +115,5 @@ test('a step of a CI delivery that waits on a person says where its question is 
   const [comment] = delivery.host.codeHost.comments
   assert.equal(step.code, 0)
   assert.match(step.out, new RegExp(`^question: asked on #42: ${comment.url.replaceAll('.', '\\.')}$`, 'm'))
-  assert.match(comment.body, /^<!-- skraft:question:v1 key=design_wait-1 -->$/m)
+  assert.match(comment.body, /^<!-- skraft:question:v1 branch=deliver\/issue-42 key=design_wait-1 -->$/m)
 })

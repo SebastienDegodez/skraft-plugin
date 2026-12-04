@@ -558,3 +558,12 @@ test('the access of a reply\'s author is the one the forge gives them on the rep
   assert.equal(await codeHost().permissionOf('x; rm -rf /'), null)
   assert.equal(forge.calls().length, before)
 })
+
+test('the comments a CI run asked on an issue are the signed-in user\'s, oldest first, whoever else wrote there; a list gh cannot give is said', async (t) => {
+  const { forge, codeHost } = repository(t)
+  forge.set({ comments: [{ id: 1, number: 42, login: 'sebastien', body: 'first' }, { id: 2, number: 42, login: 'someone-else', body: 'not mine' }, { id: 3, number: 42, login: 'sebastien', body: 'second' }] })
+
+  assert.deepEqual(await codeHost().ownIssueComments(42), { ok: true, bodies: ['first', 'second'] })
+  forge.set({ listFails: true })
+  assert.deepEqual(await codeHost().ownIssueComments(42), { ok: false, reason: 'gh could not list the comments of issue #42' })
+})
