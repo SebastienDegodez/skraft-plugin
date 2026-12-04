@@ -27,7 +27,7 @@ export const createAzCodeHost = ({ commandRunner }) => Object.freeze({
   ...pullRequestsOf(commandRunner),
   ...comments(commandRunner),
   issue: (number) => workItem(commandRunner, number),
-  mergeMessages: async () => ({ ok: false, reason: 'The messages a merge keeps are read on GitHub only.' }),
+  ...GITHUB_ONLY,
   // Azure Repos links `#N`; `Fixes #N` also completes the work item when the pull request merges.
   storyLink: (issue, closes) => `${closes ? 'Fixes ' : ''}#${issue}`,
   // Azure DevOps refuses a pull request description past 4,000 characters.
@@ -109,6 +109,18 @@ const whereTo = (commandRunner) => ({
   keptRuns: async () => ({ ok: false, reason: 'a CI workflow of skraft runs on GitHub: Azure DevOps keeps no run of it' }),
   fetchKept: async () => ({ ok: false, reason: 'a CI workflow of skraft runs on GitHub: Azure DevOps keeps no run of it' }),
   defaultBranch: () => defaultBranch(commandRunner),
+})
+
+/** @param {string} reason */
+const refusing = (reason) => async () => ({ ok: /** @type {const} */ (false), reason })
+
+/** What skraft reads on GitHub alone: the messages a merge keeps, and what the conductor reads and starts. */
+const GITHUB_ONLY = Object.freeze({
+  mergeMessages: refusing('The messages a merge keeps are read on GitHub only.'),
+  boardCards: refusing('A board is read on GitHub only.'),
+  ancestors: refusing('The parents of an issue are read on GitHub only.'),
+  workflowRunsSince: refusing('The runs of a workflow are read on GitHub only.'),
+  startWorkflow: refusing('A workflow is started on GitHub only.'),
 })
 
 /**

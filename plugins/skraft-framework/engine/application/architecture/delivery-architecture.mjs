@@ -94,8 +94,11 @@ const withoutDesign = async (context) => {
   await keepArchitecture(context, WITHOUT_BRIEF, [[LIGHT_DESIGN_FILE, `${JSON.stringify(plan, null, 2)}\n`]])
 }
 
-/** @param {Context['deps']} deps @param {string} base @param {Story} story @returns {Promise<Held>} */
-const heldFor = async (deps, base, story) => {
+/**
+ * What the base branch holds for a story, as origin has it: a delivery reads it before it binds a brief, the conductor before it launches one.
+ * @param {Pick<Context['deps'], 'architectureRepository' | 'sourceControl' | 'hasher'>} deps @param {string} base @param {Pick<Story, 'number' | 'forge' | 'repository' | 'bodySha256'>} story @returns {Promise<Held>}
+ */
+export const heldFor = async (deps, base, story) => {
   const snapshot = await deps.architectureRepository.snapshot({ base })
   if (!snapshot.ok) return { unreadable: snapshot.reason }
   const briefs = snapshot.paths.filter((path) => isBriefPath(path, story.number))

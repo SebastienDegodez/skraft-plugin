@@ -45,12 +45,14 @@ usage: skraft --version
        skraft ci check [--json]                                          fail a CI job whose run waits on a question no comment asks, or neither finished nor waits
        skraft ci keep                                                    push a CI run's branch and name what its job keeps for the next reply
        skraft ci restore --branch <branch>                               restore the run a reply resumes, kept at the newest commit of its branch
-       skraft ci install [pr-checks] [--check] [--force] [--json]       write the plugin's CI workflows into .github/workflows/ (pr-checks: the checks of every pull request, which call no model), and list the secrets and variables they read
+       skraft ci install [pr-checks | conductor] [--check] [--force] [--json]   write the plugin's CI workflows into .github/workflows/ (pr-checks: the checks of every pull request; conductor: the conductor of a board; neither calls a model), and list the secrets and variables they read
        skraft ci consent                                                 consent to publish on this repository, in the CI job's own skraft-config.local.json
        skraft ci launch --workflow design|delivery --kind start|resume --host claude|copilot [--issue <n>] [--epic <n>] --workspace <path> --plugin <path>   print the host a CI job starts: its npm package, its program, then its arguments
        skraft ci tests --base <branch> [--json]                          run each component's test command on a pull request, then on its base with the tests it changes: they should pass here and fail there
        skraft ci scenarios --base <branch> [--json]                      list the scenarios, Then steps and Examples rows a pull request removes or changes, as a Markdown summary
        skraft ci messages --pull-request <n> [--json]                    judge each message the merge of a pull request keeps by the commit convention, as a Markdown summary
+       skraft ci conduct [--mode shadow|act] [--paused true|false] [--daily-launches <n>] [--running-runs <n>] [--json]   say what each card in Ready on a board of the repository asks to launch, and launch it in act mode, within the guard rails
+       skraft ci design-state --issue <n> [--json]                       tell where the design of an issue stands: delivered, in-progress, designed, stale or absent
        skraft draft [--json]                                             push the branch and open or update a draft pull request while a design waits on a person for stories its architect cannot design
        skraft journal show [--last <n>] [--json]                         the active pipeline's journal: the state of its chain, then its last steps and decisions
        skraft journal adopt [--pr <number>]                              sign a journal this machine cannot verify with a key of this machine (--pr: a pull request's review journal)
@@ -648,6 +650,44 @@ message (le titre de la pull request, ou celui de son unique commit quand le dé
 rebase ou un commit de fusion garde chaque commit. Chacun suit `type(scope): sujet`, et un
 `feat` ou un `fix` cite son issue (`#12`, `GH-12` ou son URL). Un message qui y manque échoue
 (code 1, `messages-not-kept-right`). GitHub seulement ; `pull-request-unreadable` sinon.
+
+## `skraft ci install conductor [--check] [--force] [--json]`
+
+**Effet.** Écrit le workflow du conducteur, `.github/workflows/skraft-conductor.yml`, mot pour
+mot, comme pour les runs. Il se lance à la main seulement (`workflow_dispatch`), n'appelle aucun
+modèle et ne déplace aucune carte. Il lit le secret `SKRAFT_BOARD_TOKEN` (un jeton qui lit les
+boards ; celui du workflow n'en lit aucun) et les variables `SKRAFT_CONDUCTOR_MODE`,
+`SKRAFT_CONDUCTOR_PAUSED`, `SKRAFT_CONDUCTOR_DAILY_LAUNCHES`, `SKRAFT_CONDUCTOR_RUNNING_RUNS`,
+`SKRAFT_PLUGIN_REF` et `SKRAFT_PLUGIN_REPOSITORY`.
+
+## `skraft ci conduct [--mode shadow|act] [--paused true|false] [--daily-launches <n>] [--running-runs <n>] [--json]`
+
+**Effet.** Lit chaque carte de la colonne `Ready` d'un board (projet) du dépôt et où en est son
+design (`ci design-state`), puis décide : une story est livrée
+(`skraft-deliver.yml -f issue=<n>`), avec un design léger quand elle n'en a pas ; une issue qui a
+des stories est conçue (`skraft-design.yml -f epic=<n>`) tant qu'une de ses stories ouvertes n'a
+pas de design ou en a un périmé. Le champ `Design` d'une carte change cela : `full` conçoit une
+story d'abord, `light` ne conçoit aucune epic, toute autre valeur bloque la carte. Une carte
+attend tant qu'un design ou une livraison d'elle est en cours, qu'une issue qui la bloque est
+ouverte, ou qu'une livraison d'un de ses contextes métier tourne. En `shadow`, le défaut, rien
+n'est lancé ; en `act`, chaque lancement part avec `gh workflow run`. Un lancement au-delà d'un
+garde-fou est retenu : une pause, les lancements d'une journée (5 par défaut), les runs en même
+temps (2). Chaque option prend la variable du dépôt telle quelle ; vide garde le défaut. stdout
+porte le résumé en Markdown. Codes : `invalid-request` (la variable nommée, sa valeur jamais
+répétée), `config-invalid`, `forge-unavailable`, `board-unreadable`, `branches-unreadable`,
+`runs-unreadable`, `cards-unread`, `launches-failed`. GitHub seulement.
+
+## `skraft ci design-state --issue <n> [--json]`
+
+**Effet.** Dit où en est le design d'une issue, sans rien écrire : `delivered` (fermée),
+`in-progress` (un run de design d'elle ou d'un parent est sur le distant sans que sa pull request
+soit fusionnée, ou son brief est sur une branche non fusionnée), `designed` (son brief fusionné
+lit l'issue telle qu'elle est), `stale` (un brief fusionné sur lequel la livraison ne peut pas
+s'appuyer tel quel), `absent`. Une issue qui a des stories est aussi conçue que la moins conçue de
+ses stories ouvertes. Le brief fusionné est lu comme la livraison le lit. Codes :
+`invalid-request`, `config-invalid`, `forge-unavailable`, `forge-unreadable`,
+`branches-unreadable`, `hierarchy-unreadable`, `pull-request-unreadable`,
+`architecture-unreadable`.
 
 ## `skraft ci consent` et `skraft ci launch …`
 
