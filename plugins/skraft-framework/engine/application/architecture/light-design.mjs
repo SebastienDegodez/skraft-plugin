@@ -7,11 +7,11 @@ import { issueOf } from '../../domain/pipeline/commits.mjs'
 import { dayOf } from '../../domain/pipeline/outputs.mjs'
 import { CI, modeOf } from '../../domain/pipeline/run-mode.mjs'
 import { DEFAULT_BASE_BRANCH } from '../config/bases.mjs'
-import { acceptOnMerge, proposedAdrs, ratify } from '../decisions/adr-ratification.mjs'
-import { changedSinceBase } from '../pipeline/design-records.mjs'
+import { acceptOnMerge, ratify } from '../decisions/adr-ratification.mjs'
 import { commitRefusal } from '../pipeline/refused-commits.mjs'
 import { regularFile } from '../shared/workspace-reading.mjs'
 import { keepArchitecture } from './delivery-architecture.mjs'
+import { planOf, writtenAdrs, writtenBy } from './light-design-files.mjs'
 
 /**
  * A delivery's light design: the checks of the brief its light designer leaves, and the review that
@@ -21,32 +21,8 @@ import { keepArchitecture } from './delivery-architecture.mjs'
  * @typedef {import('../../domain/architecture/brief.mjs').Brief} Brief
  * @typedef {import('../pipeline/run-questions.mjs').Context} Context
  * @typedef {import('../pipeline/run-questions.mjs').Plan} Plan
- * @typedef {ReadonlyArray<{ repository: string, sha: string }>} Base
+ * @typedef {import('./light-design-files.mjs').Base} Base
  */
-
-/** The plan of the run's light design; null when the run wrote none. @param {Context['deps']['files']} files @param {string} slug @returns {Promise<LightPlan | null>} */
-const planOf = async (files, slug) => {
-  const text = await files.read(slug, LIGHT_DESIGN_FILE)
-  return text === null ? null : JSON.parse(text)
-}
-
-/**
- * What the light design wrote: the files the run changed, and among them the ADRs of the working
- * copy still Proposed; a string says why the machine cannot tell.
- * @param {any} deps @param {Base} base @returns {Promise<{ changed: string[], adrs: string[] } | string>}
- */
-const writtenBy = async (deps, base) => {
-  const changed = await changedSinceBase(deps, base)
-  if (typeof changed === 'string') return changed
-  const proposed = await proposedAdrs(deps)
-  return typeof proposed === 'string' ? proposed : { changed, adrs: proposed.filter((path) => changed.includes(path)) }
-}
-
-/** The ADRs the light design wrote; a string says why the machine cannot tell. @param {any} deps @param {Base} base */
-const writtenAdrs = async (deps, base) => {
-  const written = await writtenBy(deps, base)
-  return typeof written === 'string' ? written : written.adrs
-}
 
 /**
  * Why the brief a light designer's attempt left sends it back: none at the plan's path, unreadable,

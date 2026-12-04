@@ -1,4 +1,4 @@
-import { citedPaths, designsStory, isBriefPath, normalBody, readBrief } from '../../domain/architecture/brief.mjs'
+import { briefFolder, citedPaths, designsStory, isBriefPath, normalBody, readBrief } from '../../domain/architecture/brief.mjs'
 import { ABSENT, BOUND, BRIEF, boundFiles, CHANGED, citedProblem, CONTINUE, issueChanged, KEEP, REDESIGN, REDESIGNED, refreshText, FOREIGN, INVALID, NO_BRIEF, NO_DELIVERY, NOT_READ, NOT_SEARCHED, SEVERAL, STOPPED_WAITING, UNMERGED, WAIT, WAIT_QUESTION, waitText, WITHOUT_BRIEF } from '../../domain/architecture/merged-architecture.mjs'
 import { DESIGN, DESIGN_ASKED, LIGHT_DESIGN_FILE, lightPlan } from '../../domain/architecture/light-design.mjs'
 import { STOP } from '../../domain/decisions/questions.mjs'
@@ -6,6 +6,7 @@ import { deriveRun } from '../../domain/journal/run-state.mjs'
 import { DELIVERY, kindOf } from '../../domain/pipeline/run-kind.mjs'
 import { DEFAULT_BASE_BRANCH } from '../config/bases.mjs'
 import { keptScope } from './kept-scope.mjs'
+import { dropLightDesign } from './light-design-files.mjs'
 
 /**
  * The architecture a delivery run delivers its story on, read on the base branch as origin holds
@@ -30,16 +31,18 @@ const clause = (reason) => reason.replace(/\.$/, '')
  * Reads what the base branch holds for the story, and answers where the delivery goes: BRIEF with
  * the brief bound, ABSENT without one, WAIT with one it cannot rely on, or with none once the
  * delivery waited for one, CHANGED with one designed before its issue changed that no person kept.
- * @param {Context} context @returns {Promise<Plan>}
+ * @param {Context} context @param {{ node: { id: string } }} next the mode node
+ * @returns {Promise<Plan>}
  */
-export const bindArchitecture = async (context) => {
+export const bindArchitecture = async (context, next) => {
   const story = deliveredStory(context.journal)
   if (story === null) return { environment: NO_DELIVERY }
-  const held = await heldFor(context.deps, context.config.baseBranch ?? DEFAULT_BASE_BRANCH, story)
+  const held = await heldFor(context.deps, context.config.baseBranch ?? DEFAULT_BASE_BRANCH, story, briefFolder(context.slug))
   if ('unreadable' in held) return { environment: clause(held.unreadable) }
   if ('unreliable' in held) return answered(WAIT, held.unreliable)
-  if ('changed' in held) return changedBrief(context, held.changed)
-  return 'merged' in held ? bound(context, held.merged, BRIEF, BOUND) : withoutBrief(context)
+  const at = { ...context, step: next.node.id }
+  if ('changed' in held) return changedBrief(at, held.changed)
+  return 'merged' in held ? bound(at, held.merged) : withoutBrief(context)
 }
 
 /** The story a delivery run kept when it started, null for a run of another kind. @param {Context['journal']} journal @returns {Story | null} */
@@ -58,10 +61,10 @@ const withoutBrief = async (context) => {
 /**
  * A brief designed before its issue changed is bound once a person kept it, by the reading of the
  * base branch that follows their answer only.
- * @param {Context} context @param {Architecture} architecture @returns {Promise<Plan>}
+ * @param {Context & { step: string }} context @param {Architecture} architecture @returns {Promise<Plan>}
  */
 const changedBrief = async (context, architecture) => (keptChange(context.journal.events)
-  ? bound(context, architecture, BRIEF, BOUND)
+  ? bound(context, architecture)
   : answered(CHANGED, issueChanged(/** @type {string} */ (architecture.brief))))
 
 /** Whether the last step the run recorded is a person's KEEP of a brief whose issue changed: only that question offers it. @param {Context['journal']['events']} events */
@@ -70,10 +73,15 @@ const keptChange = (events) => events.findLast((event) => event.type === 'step.r
 /** @param {Context['journal']} journal */
 const waited = (journal) => journal.events.some((event) => event.type === 'question.asked' && event.kind === WAIT_QUESTION)
 
-/** @param {Context} context @param {Architecture} architecture @param {string} answer @param {string} reason @returns {Promise<Plan>} */
-const bound = async (context, architecture, answer, reason) => {
+/**
+ * The brief a design run merged, bound; the light design it replaces leaves the branch first.
+ * @param {Context & { step: string }} context @param {Architecture} architecture @returns {Promise<Plan>}
+ */
+const bound = async (context, architecture) => {
+  const refused = await dropLightDesign(context, context.step)
+  if (refused !== null) return refused
   await keepArchitecture(context, architecture)
-  return answered(answer, reason)
+  return answered(BRIEF, BOUND)
 }
 
 /**
@@ -96,23 +104,26 @@ const withoutDesign = async (context) => {
 
 /**
  * What the base branch holds for a story, as origin has it: a delivery reads it before it binds a brief, the conductor before it launches one.
- * @param {Pick<Context['deps'], 'architectureRepository' | 'sourceControl' | 'hasher'>} deps @param {string} base @param {Pick<Story, 'number' | 'forge' | 'repository' | 'bodySha256'>} story @returns {Promise<Held>}
+ * @param {Pick<Context['deps'], 'architectureRepository' | 'sourceControl' | 'hasher'>} deps @param {string} base @param {Pick<Story, 'number' | 'forge' | 'repository' | 'bodySha256'>} story
+ * @param {string | null} [own] the folder of the delivery's own light brief, which is no design waiting to merge
+ * @returns {Promise<Held>}
  */
-export const heldFor = async (deps, base, story) => {
+export const heldFor = async (deps, base, story, own = null) => {
   const snapshot = await deps.architectureRepository.snapshot({ base })
   if (!snapshot.ok) return { unreadable: snapshot.reason }
   const briefs = snapshot.paths.filter((path) => isBriefPath(path, story.number))
   if (briefs.length > 1) return { unreliable: SEVERAL }
-  return briefs.length === 0 ? notMerged(deps, snapshot.sha, story.number) : briefAt(deps, snapshot, briefs[0], story)
+  return briefs.length === 0 ? notMerged(deps, snapshot.sha, story.number, own) : briefAt(deps, snapshot, briefs[0], story)
 }
 
 /**
  * A story the base branch holds no brief of: one the working copy or a design branch holds is a
  * design no one merged yet, else the story has none.
- * @param {Context['deps']} deps @param {string} sha the commit of the base branch @param {number} issue @returns {Promise<Held>}
+ * @param {Context['deps']} deps @param {string} sha the commit of the base branch @param {number} issue @param {string | null} own the folder of the delivery's own light brief
+ * @returns {Promise<Held>}
  */
-const notMerged = async (deps, sha, issue) => {
-  const names = (/** @type {string[]} */ paths) => paths.some((path) => isBriefPath(path, issue))
+const notMerged = async (deps, sha, issue, own) => {
+  const names = (/** @type {string[]} */ paths) => paths.some((path) => isBriefPath(path, issue) && (own === null || !path.startsWith(`${own}/`)))
   const local = await deps.sourceControl.files('.')
   if (local === null) return { unreadable: NOT_SEARCHED }
   if (names(local)) return { unreliable: UNMERGED }

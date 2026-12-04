@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { agent } from '../support/pipeline-host.mjs'
 import { BUILT_IN_DELIVERY } from '../support/in-memory-host.mjs'
-import { bound, CONTEXT, contextOf, delivered, dispatched, headerOf, ISSUE_FILE, LIGHT_BRIEF, LIGHT_PLAN, lightDesigner, MAP, readFirst, settled, story, waitQuestion } from './support.mjs'
+import { bound, CONTEXT, contextOf, delivered, dispatched, headerOf, ISSUE_FILE, LIGHT_BRIEF, LIGHT_PLAN, lightDesigner, MAP, merged, readFirst, settled, story, waitQuestion } from './support.mjs'
 
 /** The base branch holds no brief of the story: only its context map. */
 const NO_BRIEF = { [MAP]: '# Context map\n' }
@@ -180,6 +180,27 @@ test('a light design that goes beyond one advises a design: DESIGN has the deliv
   const stopped = await answered(delivery, 'STOP')
 
   assert.deepEqual([stopped.status, bound(host).length, dispatched(host)], ['blocked', 1, ['light-designer']])
+})
+
+test('a delivery that waits for the design a person asked at its light design binds the brief merged since, and drops its light brief and the ADRs no one ratified from its branch', async () => {
+  const delivery = await delivered(NO_BRIEF, { agents: [lightDesigner({ header: citing, files: { [NEW_ADR]: PROPOSED } })] })
+  const { host, repository } = delivery
+  assert.equal((await answered(delivery, 'DESIGN')).code, 'architecture-wait')
+
+  // No design is merged yet: the delivery's own light brief is no design waiting to merge.
+  const still = await answered(delivery, 'RESUME')
+
+  assert.equal(still.code, 'architecture-wait')
+  assert.deepEqual(settled(host, 'architecture_mode').at(-1).slice(1, 3), ['WAIT', 'No architecture brief is merged for this story.'])
+
+  repository.merged = merged()
+  await answered(delivery, 'RESUME')
+
+  const dropped = host.git.engineCommits.find(({ message }) => message.startsWith('docs(issue-42): drop the light design'))
+  assert.deepEqual([dropped?.message, dropped?.paths], ['docs(issue-42): drop the light design the merged brief replaces\n\nRefs: #42', [LIGHT_BRIEF, NEW_ADR]])
+  assert.deepEqual(settled(host, 'architecture_mode').at(-1).slice(1), ['BRIEF', 'The engine bound the architecture brief merged for this story.', 'distill'])
+  assert.equal((await contextOf(delivery)).mode, 'merged')
+  assert.deepEqual(dispatched(host), ['light-designer', 'acceptance-designer'])
 })
 
 test('each thing that takes a light design beyond one is named to the person who reads it', async () => {
