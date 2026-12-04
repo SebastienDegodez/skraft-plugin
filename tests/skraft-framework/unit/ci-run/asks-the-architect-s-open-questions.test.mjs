@@ -72,3 +72,43 @@ test('in a comment the open questions read as a table of options, the assumed on
   const [answered] = host.events().filter(({ type }) => type === 'question.answered')
   assert.deepEqual([answered.answer, answered.reason, answered.author], ['ANSWERED', 'Q1 (#42 AC-1): B — Through the page', 'maintainer'])
 })
+
+/** An interpreter that answers with that text. @param {string} text */
+const interpreter = (text) => () => async () => ({ ok: true, text })
+
+test('a reply in a writer\'s own words is kept for the reply interpreter, whose reading answers every question once the run resumes', async () => {
+  const design = await designed('ci')
+  const { host, deps, run } = design
+  host.codeHost.permissions = { maintainer: 'write' }
+
+  assert.deepEqual(await createCommentAnswer(deps).answer({ author: 'maintainer', body: '/skraft-answer Prove the receipt on the page itself.' }),
+    { ok: true, slug: 'issue-42', key: 'open_questions-1', code: 'reply-to-interpret', reason: 'open_questions-1: the reply interpreter reads the reply when the run resumes' })
+  host.agentRunner.behaviours.splice(0, 0, interpreter('Q1 is about the page.\n```json\n{"Q1": "b"}\n```')(host))
+  const done = await run()
+
+  assert.equal(done.status, 'done', done.reason)
+  const [dispatch] = host.agentRunner.dispatches.filter(({ agent: name }) => name === 'reply-interpreter')
+  assert.match(dispatch.prompt, /^> Prove the receipt on the page itself\.$/m)
+  assert.match(dispatch.prompt, /^- Q1: How is the receipt proved in this slice\?$/m)
+  const [answered] = host.events().filter(({ type }) => type === 'question.answered')
+  assert.deepEqual([answered.answer, answered.reason, answered.by, answered.author], ['ANSWERED', 'Q1 (#42 AC-1): B — Through the page', 'interpreted', 'maintainer'])
+})
+
+test('a reply the interpreter cannot read, or reads as a STOP, answers nothing: the question still waits on a person', async () => {
+  for (const text of ['```json\n{"unclear": "Q1: the reply names no way to prove the receipt"}\n```', '```json\n"STOP"\n```', 'I cannot tell.']) {
+    const design = await designed('ci')
+    const { host, deps, run } = design
+    host.codeHost.permissions = { maintainer: 'write' }
+    await createCommentAnswer(deps).answer({ author: 'maintainer', body: '/skraft-answer do what you think is best' })
+    host.agentRunner.behaviours.splice(0, 0, interpreter(text)(host))
+
+    const still = await run()
+
+    assert.equal(still.code, 'architecture-questions', text)
+    assert.deepEqual(host.events().filter(({ type }) => type === 'question.answered'), [])
+    assert.equal(host.events().filter(({ type }) => type === 'reply.uninterpretable').length, 1, text)
+    // The same reply is never read twice.
+    await run()
+    assert.equal(host.agentRunner.dispatches.filter(({ agent: name }) => name === 'reply-interpreter').length, 1)
+  }
+})
