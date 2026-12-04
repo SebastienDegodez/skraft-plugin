@@ -572,6 +572,11 @@ export class InMemoryGit {
     if (committed.ok) this.retired.push(...paths.map((path) => tidy(`${dir}/${path}`)))
     return committed
   }
+  /** Bundles the commits of a branch no remote holds into a file; records each. @param {string} dir @param {string} path @param {string} branch */
+  async bundle(dir, path, branch) {
+    (this.bundles ??= []).push({ dir, path, branch })
+    return { ok: true }
+  }
   async commitFiles(dir, paths, message) {
     if (this.commitFails !== null) return { ok: false, error: this.commitFails, output: `${this.commitFails}\nhusky - pre-commit script failed (code 1)\n` }
     this.engineCommits.push({ dir, paths, message })
