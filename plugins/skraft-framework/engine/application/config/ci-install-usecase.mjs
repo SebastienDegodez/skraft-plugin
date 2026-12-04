@@ -30,7 +30,7 @@ const install = async (deps, request) => {
     if (shipped === null) return told(set, false, 'no-workflow', [], 'the plugin ships no CI workflow: nothing is installed')
     files.push({ file: workflowPath(name), state: await placed(deps.workspace, { name, shipped }, request) })
   }
-  return verdict(set, files, request.set === 'pr-checks' ? ' pr-checks' : '')
+  return verdict(set, files, request.set === undefined || request.set === 'runs' ? '' : ` ${request.set}`)
 }
 
 /** @param {string} text */

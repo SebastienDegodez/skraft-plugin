@@ -111,6 +111,25 @@ no model and write nothing on the forge; each job's summary says what it found.
 - Every message the merge keeps follows the commit convention, and a `feat` or a `fix` cites its
   issue.
 
+## 7. Let a conductor launch the runs of a board (optional)
+
+```console
+$ skraft ci install conductor
+```
+
+The command writes `.github/workflows/skraft-conductor.yml`. Run it by hand (Actions tab, or
+`gh workflow run skraft-conductor.yml`): it reads each card a person moved to `Ready` on a board
+of the repository, and where its design stands, then says in the job's summary what it would
+launch: a design for an epic whose open stories have no design, a delivery for a story. Set the
+secret `SKRAFT_BOARD_TOKEN` to a token that reads the boards.
+
+- Shadow is the default: nothing is launched or moved. Read a few summaries before you set the
+  variable `SKRAFT_CONDUCTOR_MODE` to `act`.
+- Acting, it starts each workflow with `gh workflow run`, within its guard rails:
+  `SKRAFT_CONDUCTOR_PAUSED`, `SKRAFT_CONDUCTOR_DAILY_LAUNCHES` (5 by default) and
+  `SKRAFT_CONDUCTOR_RUNNING_RUNS` (2). It never moves a card and never merges.
+- A card's `Design` field (`auto`, `full`, `light`) changes what it launches for that card.
+
 ## Troubleshooting
 
 | What you see | What to do |

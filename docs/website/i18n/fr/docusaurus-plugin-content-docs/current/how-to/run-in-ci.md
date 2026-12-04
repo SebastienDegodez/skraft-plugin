@@ -116,6 +116,25 @@ qu'il a trouvé.
 - Chaque message que la fusion garde suit la convention de commit, et un `feat` ou un `fix` cite
   son issue.
 
+## 7. Laisser un conducteur lancer les runs d'un board (facultatif)
+
+```console
+$ skraft ci install conductor
+```
+
+La commande écrit `.github/workflows/skraft-conductor.yml`. Lancez-le à la main (onglet Actions,
+ou `gh workflow run skraft-conductor.yml`) : il lit chaque carte qu'une personne a déplacée dans
+`Ready` sur un board du dépôt, et où en est son design, puis dit dans le résumé du job ce qu'il
+lancerait : un design pour une epic dont les stories ouvertes n'en ont pas, une livraison pour une
+story. Mettez dans le secret `SKRAFT_BOARD_TOKEN` un jeton qui lit les boards.
+
+- Le mode fantôme (`shadow`) est le défaut : rien n'est lancé ni déplacé. Lisez quelques résumés
+  avant de mettre la variable `SKRAFT_CONDUCTOR_MODE` à `act`.
+- En `act`, il lance chaque workflow avec `gh workflow run`, dans ses garde-fous :
+  `SKRAFT_CONDUCTOR_PAUSED`, `SKRAFT_CONDUCTOR_DAILY_LAUNCHES` (5 par défaut) et
+  `SKRAFT_CONDUCTOR_RUNNING_RUNS` (2). Il ne déplace jamais une carte et ne fusionne jamais.
+- Le champ `Design` d'une carte (`auto`, `full`, `light`) change ce qu'il lance pour elle.
+
 ## Dépannage
 
 | Ce que vous voyez | Que faire |

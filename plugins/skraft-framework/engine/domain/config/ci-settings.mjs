@@ -1,7 +1,8 @@
 /**
  * What a project holds to run skraft in CI: the workflow files, the same in every project, and
- * the secrets and variables they read, which are all a project chooses. Two sets: the runs (a
- * design's then a delivery's) and the checks of every pull request, which call no model.
+ * the secrets and variables they read, which are all a project chooses. Three sets: the runs (a
+ * design's then a delivery's), the checks of every pull request, which call no model, and the
+ * conductor, which launches the runs the cards of a board ask, with no model either.
  */
 
 /** Where a project holds a workflow, from the root of its working copy. @param {string} name */
@@ -27,10 +28,32 @@ export const VARIABLES = Object.freeze([
 ])
 
 /** The variables that say where the plugin is taken from. */
-const PLUGIN_SOURCE = Object.freeze(VARIABLES.filter(({ name }) => name.startsWith('SKRAFT_PLUGIN_')))
+export const PLUGIN_SOURCE = Object.freeze(VARIABLES.filter(({ name }) => name.startsWith('SKRAFT_PLUGIN_')))
+
+/** The variables that set the conductor's mode, its pause and its ceilings, each one empty for its default. */
+export const MODE = 'SKRAFT_CONDUCTOR_MODE'
+export const PAUSED = 'SKRAFT_CONDUCTOR_PAUSED'
+export const CEILINGS = Object.freeze({
+  dailyLaunches: Object.freeze({ variable: 'SKRAFT_CONDUCTOR_DAILY_LAUNCHES', byDefault: 5 }),
+  runningRuns: Object.freeze({ variable: 'SKRAFT_CONDUCTOR_RUNNING_RUNS', byDefault: 2 }),
+})
+
+/** What the conductor's workflow reads. */
+const CONDUCTOR = Object.freeze({
+  secrets: Object.freeze([
+    setting('SKRAFT_BOARD_TOKEN', true, 'a token that reads the boards (projects) the issues are cards of, and the repository\'s issues and pull requests: the workflow\'s own token reads no board'),
+  ]),
+  variables: Object.freeze([
+    setting(MODE, false, 'act: the conductor launches what the cards in Ready ask; shadow, the default: it only says what it would'),
+    setting(PAUSED, false, 'true: the conductor launches nothing, and still says what it would'),
+    setting(CEILINGS.dailyLaunches.variable, false, `the designs and deliveries started in a day (UTC), whoever starts them, from 1 to 100; ${CEILINGS.dailyLaunches.byDefault} by default`),
+    setting(CEILINGS.runningRuns.variable, false, `the designs and deliveries going at once, from 1 to 100; ${CEILINGS.runningRuns.byDefault} by default`),
+    ...PLUGIN_SOURCE,
+  ]),
+})
 
 /**
- * @typedef {'runs' | 'pr-checks'} WorkflowSet
+ * @typedef {'runs' | 'pr-checks' | 'conductor'} WorkflowSet
  * @typedef {{ files: readonly string[], secrets: readonly Setting[], variables: readonly Setting[] }} WorkflowFiles
  *   files: as the plugin ships them, under its `ci/` folder
  */
@@ -39,4 +62,5 @@ const PLUGIN_SOURCE = Object.freeze(VARIABLES.filter(({ name }) => name.startsWi
 export const CI_WORKFLOW_SETS = Object.freeze({
   'runs': Object.freeze({ files: Object.freeze(['skraft-design.yml', 'skraft-deliver.yml']), secrets: SECRETS, variables: VARIABLES }),
   'pr-checks': Object.freeze({ files: Object.freeze(['skraft-pr-tests.yml', 'skraft-pr-messages.yml']), secrets: Object.freeze([]), variables: PLUGIN_SOURCE }),
+  'conductor': Object.freeze({ files: Object.freeze(['skraft-conductor.yml']), ...CONDUCTOR }),
 })

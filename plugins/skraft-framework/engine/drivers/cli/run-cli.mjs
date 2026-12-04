@@ -15,6 +15,8 @@ import { createCiInstall } from '../../application/config/ci-install-usecase.mjs
 import { createWeakenedScenarios } from '../../application/review/weakened-scenarios-usecase.mjs'
 import { createKeptMessages } from '../../application/review/kept-messages-usecase.mjs'
 import { createPullRequestTests } from '../../application/review/pull-request-tests-usecase.mjs'
+import { createConductor } from '../../application/architecture/conduct-usecase.mjs'
+import { createDesignState } from '../../application/architecture/design-state-usecase.mjs'
 import { createConfigureComponents } from '../../application/config/configure-components-usecase.mjs'
 import { createPrecheck } from '../../application/pipeline/precheck-usecase.mjs'
 import { createDoctor } from '../../application/diagnostics/doctor-usecase.mjs'
@@ -480,13 +482,13 @@ const ciLaunch = async (args, services, console) => {
 const ciConsent = async (args, services, console) => (args.length > 0 ? usage(console) : answer(await createCiConsent(services.adapters()).consent(), console))
 
 /**
- * `ci install [pr-checks] [--check] [--force] [--json]`: the plugin's two CI workflows of the runs,
- * or of the checks of every pull request, in the project, word for word, and the secrets and
- * variables they read.
+ * `ci install [pr-checks | conductor] [--check] [--force] [--json]`: the plugin's CI workflows of the
+ * runs, of the checks of every pull request, or of the conductor, in the project, word for word,
+ * and the secrets and variables they read.
  * @param {string[]} args @param {CliServices} services @param {Console} console
  */
 const ciInstall = async (args, services, console) => {
-  const set = args[0] === 'pr-checks' ? 'pr-checks' : 'runs'
+  const set = ['pr-checks', 'conductor'].includes(args[0]) ? args[0] : 'runs'
   const options = optionsOf(set === 'runs' ? args : args.slice(1), { flags: ['--check', '--force', '--json'] })
   if (options === undefined) return usage(console)
   const outcome = await createCiInstall(services.adapters()).install({ check: options['--check'] === true, force: options['--force'] === true, set })
@@ -541,6 +543,36 @@ const ciTests = async (args, services, console) => {
 }
 
 /**
+ * `ci conduct [--mode shadow|act] [--paused true|false] [--daily-launches <n>] [--running-runs <n>] [--json]`:
+ * what each card in Ready on a board of the repository asks, and, acting, its launch; each
+ * option as the repository's variable gives it, empty for its default. stdout holds the summary.
+ * @param {string[]} args @param {CliServices} services @param {Console} console
+ */
+const ciConduct = async (args, services, console) => {
+  const options = optionsOf(args, { values: [...CONDUCTOR_OPTIONS.keys()], flags: ['--json'] })
+  if (options === undefined) return usage(console)
+  const request = Object.fromEntries([...CONDUCTOR_OPTIONS].filter(([option]) => option in options).map(([option, key]) => [key, options[option]]))
+  return checked(options['--json'] === true, await createConductor(services.adapters()).survey(request), console)
+}
+
+/** The conductor's options, by the key of its request. */
+const CONDUCTOR_OPTIONS = new Map([['--mode', 'mode'], ['--paused', 'paused'], ['--daily-launches', 'dailyLaunches'], ['--running-runs', 'runningRuns']])
+
+/**
+ * `ci design-state --issue <n> [--json]`: where the design of an issue stands, for a conductor to
+ * read before it starts a design or a delivery; nothing is written.
+ * @param {string[]} args @param {CliServices} services @param {Console} console
+ */
+const ciDesignState = async (args, services, console) => {
+  const options = optionsOf(args, { values: ['--issue'], flags: ['--json'] })
+  const issue = options?.['--issue']
+  if (options === undefined || typeof issue !== 'string' || !/^[1-9][0-9]*$/.test(issue)) return usage(console)
+  const outcome = await createDesignState(services.adapters()).of({ issue: Number(issue) })
+  print(options['--json'] === true, outcome, (state) => [state.ok ? `#${state.issue}: ${state.state} — ${state.reason}` : `skraft: ${state.code} — ${state.reason}`], console)
+  return outcome.ok ? 0 : 1
+}
+
+/**
  * A check of a pull request that calls no model: its summary on stdout, its verdict on stderr.
  * @param {boolean} json @param {{ ok: boolean, code?: string, reason?: string, summary?: string }} outcome @param {Console} console
  */
@@ -551,7 +583,7 @@ const checked = (json, outcome, console) => {
 }
 
 /** @type {ReadonlyMap<string, Command>} */
-const CI_ACTIONS = new Map([['reply', ciReply], ['check', ciCheck], ['scope', ciScope], ['keep', ciKeep], ['restore', ciRestore], ['launch', ciLaunch], ['consent', ciConsent], ['install', ciInstall], ['tests', ciTests], ['scenarios', ciScenarios], ['messages', ciMessages]])
+const CI_ACTIONS = new Map([['reply', ciReply], ['check', ciCheck], ['scope', ciScope], ['keep', ciKeep], ['restore', ciRestore], ['launch', ciLaunch], ['consent', ciConsent], ['install', ciInstall], ['tests', ciTests], ['scenarios', ciScenarios], ['messages', ciMessages], ['conduct', ciConduct], ['design-state', ciDesignState]])
 
 /**
  * @param {boolean | null} confirmed null when no one can type at this terminal
@@ -789,12 +821,14 @@ const TABLE = [
     { synopsis: 'check [--json]', summary: 'fail a CI job whose run waits on a question no comment asks, or neither finished nor waits' },
     { synopsis: 'keep', summary: 'push a CI run\'s branch and name what its job keeps for the next reply' },
     { synopsis: 'restore --branch <branch>', summary: 'restore the run a reply resumes, kept at the newest commit of its branch' },
-    { synopsis: 'install [pr-checks] [--check] [--force] [--json]', summary: 'write the plugin\'s CI workflows into .github/workflows/ (pr-checks: the checks of every pull request, which call no model), and list the secrets and variables they read' },
+    { synopsis: 'install [pr-checks | conductor] [--check] [--force] [--json]', summary: 'write the plugin\'s CI workflows into .github/workflows/ (pr-checks: the checks of every pull request; conductor: the conductor of a board; neither calls a model), and list the secrets and variables they read' },
     { synopsis: 'consent', summary: 'consent to publish on this repository, in the CI job\'s own skraft-config.local.json' },
     { synopsis: 'launch --workflow design|delivery --kind start|resume --host claude|copilot [--issue <n>] [--epic <n>] --workspace <path> --plugin <path>', summary: 'print the host a CI job starts: its npm package, its program, then its arguments' },
     { synopsis: 'tests --base <branch> [--json]', summary: 'run each component\'s test command on a pull request, then on its base with the tests it changes: they should pass here and fail there' },
     { synopsis: 'scenarios --base <branch> [--json]', summary: 'list the scenarios, Then steps and Examples rows a pull request removes or changes, as a Markdown summary' },
     { synopsis: 'messages --pull-request <n> [--json]', summary: 'judge each message the merge of a pull request keeps by the commit convention, as a Markdown summary' },
+    { synopsis: 'conduct [--mode shadow|act] [--paused true|false] [--daily-launches <n>] [--running-runs <n>] [--json]', summary: 'say what each card in Ready on a board of the repository asks to launch, and launch it in act mode, within the guard rails' },
+    { synopsis: 'design-state --issue <n> [--json]', summary: 'tell where the design of an issue stands: delivered, in-progress, designed, stale or absent' },
   ]],
   ['draft', draft, [{ synopsis: '[--json]', summary: 'push the branch and open or update a draft pull request while a design waits on a person for stories its architect cannot design' }]],
   ['journal', journalCommand, [
