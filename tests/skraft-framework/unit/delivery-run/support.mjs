@@ -62,12 +62,12 @@ const STOPS = { result: { status: 'blocked', summary: 'stop here' } }
  * @param {{ unread?: { code: string, reason: string } | null, pending?: string[] | { code: string, reason: string }, tracked?: string[] | null } & Parameters<typeof deliveryHost>[0]} [options]
  *   pending: what the design branches change that the base branch does not hold yet; tracked: the files of the working copy, null when Git cannot list them;
  *   agents: the agents that work before the first one that stops; others: the other open design branches, each with what it changes;
- *   issue: story 42 as the forge gives it
+ *   issue: story 42 as the forge gives it; mode: the mode it is started in, a developer's unless given
  */
-export const delivered = async (base, { unread = null, pending = [], tracked = [], agents = [], others = [], issue = STORY, ...options } = {}) => {
+export const delivered = async (base, { unread = null, pending = [], tracked = [], agents = [], others = [], issue = STORY, mode = undefined, ...options } = {}) => {
   const git = new InMemoryGit({ repositories: { '.': { mergeBases: { main: 'root-0', develop: 'root-0' }, tracked } } })
   const delivery = deliveryHost({ forge: new InMemoryArchitectureForge({ issues: [issue] }), repository: new InMemoryArchitectureRepository({ merged: base, unread, pending, others }), git, ...options })
-  await delivery.start({ issue: 42 })
+  await delivery.start({ issue: 42, ...(mode === undefined ? {} : { mode }) })
   delivery.host.agentRunner.behaviours.push(...agents.map((behaviour) => behaviour(delivery.host)), agent(STOPS)(delivery.host))
   return { ...delivery, outcome: await delivery.run() }
 }

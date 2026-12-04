@@ -545,6 +545,17 @@ Copilot workflow writes, without the models and costs the loop cannot know.
 Each brief ends with a one-time token the reply must end with: a reply without it is no
 answer. A `next` while agents are handed over and not recorded is refused.
 
+In a run started with `--mode ci`, each step then asks the question the run waits on in a
+comment of its own: on the run's issue while its branch holds no commit past its base, the
+branch pushed first; else on its draft pull request, opened or brought up to date. The comment
+quotes the question, lists the answers and what each does, and gives the `/skraft-answer`
+reply to copy; once the question is answered, its comment is rewritten to say what was
+recorded, the question folded. A question is asked once. The step then prints
+`question: <where, or why not>` before `then:`, and `--json` adds `asked` (`ok`, `on`:
+`issue` or `pull-request`, `url`, `code`, `reason`). Nothing is asked without
+`publish.pullRequest: true` (`publication-not-consented`), nor while the branch is not on the
+remote (`not-pushed`). A developer's run is never asked in a comment.
+
 **Text output** — the first line, then the agents, then the command to run:
 
 ```

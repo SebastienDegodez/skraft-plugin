@@ -557,6 +557,17 @@ Chaque brief se termine par un jeton à usage unique par lequel la réponse doit
 réponse sans lui ne compte pas. Un `next` alors que des agents confiés ne sont pas enregistrés
 est refusé.
 
+Dans un run démarré avec `--mode ci`, chaque pas pose ensuite la question que le run attend
+dans un commentaire à part : sur l'issue du run tant que sa branche ne porte aucun commit
+au-delà de sa base, la branche poussée d'abord ; sinon sur sa pull request brouillon, ouverte
+ou mise à jour. Le commentaire cite la question, liste les réponses et l'effet de chacune, et
+donne la réponse `/skraft-answer` à copier ; une fois la question répondue, son commentaire est
+réécrit pour dire ce qui a été consigné, la question repliée. Une question n'est posée qu'une
+fois. Le pas affiche alors `question: <où, ou pourquoi pas>` avant `then:`, et `--json` ajoute
+`asked` (`ok`, `on` : `issue` ou `pull-request`, `url`, `code`, `reason`). Rien n'est posé
+sans `publish.pullRequest: true` (`publication-not-consented`), ni tant que la branche n'est
+pas sur le remote (`not-pushed`). Le run d'un développeur n'est jamais interrogé en commentaire.
+
 **Sortie texte** — la première ligne, puis les agents, puis la commande à lancer :
 
 ```

@@ -105,3 +105,15 @@ test('a delivery a CI workflow starts says so with --mode ci; a mode skraft does
   assert.equal((await skraft(delivery, 'deliver', '--issue', '42', '--mode', 'ci')).code, 0)
   assert.equal(delivery.host.events()[0].mode, 'ci')
 })
+
+test('a step of a CI delivery that waits on a person says where its question is asked: in a comment on the story, before the delivery commits anything', async () => {
+  const delivery = workingCopy({ [MAP]: '# Context map\n' }, { repository: new InMemoryArchitectureRepository({ merged: { [MAP]: '# Context map\n' }, pending: [BRIEF] }) })
+  assert.equal((await skraft(delivery, 'deliver', '--issue', '42', '--mode', 'ci')).code, 0)
+
+  const step = await skraft(delivery, 'next')
+
+  const [comment] = delivery.host.codeHost.comments
+  assert.equal(step.code, 0)
+  assert.match(step.out, new RegExp(`^question: asked on #42: ${comment.url.replaceAll('.', '\\.')}$`, 'm'))
+  assert.match(comment.body, /^<!-- skraft:question:v1 key=design_wait-1 -->$/m)
+})

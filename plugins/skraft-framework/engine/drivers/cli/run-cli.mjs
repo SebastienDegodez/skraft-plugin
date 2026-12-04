@@ -1,6 +1,7 @@
 import { createInit } from '../../application/pipeline/init-usecase.mjs'
 import { createDeliveryRun } from '../../application/architecture/delivery-run-usecase.mjs'
 import { createDesignRun } from '../../application/architecture/design-run-usecase.mjs'
+import { createQuestionComments } from '../../application/publish/question-comments-usecase.mjs'
 import { createObserve } from '../../application/pipeline/observe-usecase.mjs'
 import { createDecide } from '../../application/decisions/decide-usecase.mjs'
 import { createConfigureComponents } from '../../application/config/configure-components-usecase.mjs'
@@ -377,16 +378,25 @@ const confirmedOf = (confirmed) => {
 const loopStep = (step) => async (args, services, console) => {
   const options = optionsOf(args, { flags: ['--json'] })
   if (options === undefined) return usage(console)
-  const loop = createAgentLoop({ ...services.loop, adapters: services.adapters(services.loop?.host ?? 'copilot'), then: thenOf(services), log: console.err })
-  const done = await loop[step]()
+  const adapters = services.adapters(services.loop?.host ?? 'copilot')
+  const loop = createAgentLoop({ ...services.loop, adapters, then: thenOf(services), log: console.err })
+  const done = withAsked(await loop[step](), await createQuestionComments(adapters).follow())
   print(options['--json'] === true, done, loopLines, console)
   return done.status === 'blocked' || done.status === 'refused' ? 1 : 0
 }
 
-/** @param {import('./agent-loop.mjs').LoopStep} step */
-const loopLines = ({ status, slug, phase, code, reason, dispatches, then }) => [
+/**
+ * A step of a CI run, with where the question it waits on is asked, or why it is not; a
+ * developer's step as it is.
+ * @param {import('./agent-loop.mjs').LoopStep} step @param {import('../../application/publish/question-comments-usecase.mjs').QuestionOutcome} asked
+ */
+const withAsked = (step, asked) => (asked.ok && asked.on === null ? step : { ...step, asked })
+
+/** @param {import('./agent-loop.mjs').LoopStep & { asked?: { reason: string } }} step */
+const loopLines = ({ status, slug, phase, code, reason, dispatches, then, asked }) => [
   `${skraftOf(slug)}: ${status}${code ? ` (${code})` : ''}${phase ? ` in ${phase}` : ''} — ${reason}`,
   ...dispatches.flatMap(dispatchLines),
+  ...(asked === undefined ? [] : [`question: ${asked.reason}`]),
   ...(then === null ? [] : [`then: ${then}`]),
 ]
 

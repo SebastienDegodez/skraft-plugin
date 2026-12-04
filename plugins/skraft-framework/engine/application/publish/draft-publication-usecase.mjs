@@ -1,6 +1,7 @@
 import { CONFIG_FILE } from '../../domain/config/skraft-config.mjs'
 import { deriveRun } from '../../domain/journal/run-state.mjs'
 import { kindOf } from '../../domain/pipeline/run-kind.mjs'
+import { CI, modeOf } from '../../domain/pipeline/run-mode.mjs'
 import { draftAllowed, draftRefusal } from '../../domain/reporting/draft-publication.mjs'
 import { loadConfig } from '../config/bases.mjs'
 import { JournalConflict } from '../journal/run-journal.mjs'
@@ -33,7 +34,7 @@ const publishDraft = async (deps) => {
   const opened = await openActiveRun(deps, null)
   if (!opened.ok) return refused(opened.outcome.slug, /** @type {string} */ (opened.outcome.code), opened.outcome.reason)
   const { slug, journal } = opened
-  if (!draftAllowed(deriveRun(journal.events))) return refused(slug, 'draft-not-allowed', draftRefusal(slug))
+  if (!draftAllowed(deriveRun(journal.events), modeOf(journal.events[0]) === CI)) return refused(slug, 'draft-not-allowed', draftRefusal(slug))
   return consented(following(deps, kindOf(journal.events[0])), { slug, journal })
 }
 
