@@ -12,6 +12,9 @@ import { createCiRestore } from '../../application/publish/ci-restore-usecase.mj
 import { createCiLaunch } from '../../application/publish/ci-launch-usecase.mjs'
 import { createCiConsent } from '../../application/config/ci-consent-usecase.mjs'
 import { createCiInstall } from '../../application/config/ci-install-usecase.mjs'
+import { createWeakenedScenarios } from '../../application/review/weakened-scenarios-usecase.mjs'
+import { createKeptMessages } from '../../application/review/kept-messages-usecase.mjs'
+import { createPullRequestTests } from '../../application/review/pull-request-tests-usecase.mjs'
 import { createConfigureComponents } from '../../application/config/configure-components-usecase.mjs'
 import { createPrecheck } from '../../application/pipeline/precheck-usecase.mjs'
 import { createDoctor } from '../../application/diagnostics/doctor-usecase.mjs'
@@ -34,6 +37,7 @@ import { serveMcp } from './mcp-server.mjs'
  *   pluginVersion: () => string, workingCopyName: () => string, adapters: (agentHost?: import('../../domain/config/model-assignment.mjs').Host) => CliAdapters, command: () => string,
  *   confirm: (question: string) => Promise<boolean | null>, then?: import('./agent-loop.mjs').LoopThen,
  *   readFile?: (path: string) => Promise<string | null>,
+ *   testLog?: { write: (text: string) => void },
  *   loop?: Pick<import('./agent-loop.mjs').LoopDeps, 'host' | 'only'>,
  * } & Partial<import('./mcp-server.mjs').McpServices>} CliServices
  *   adapters: for the host whose agents the run starts, none to check for both; command: how an
@@ -42,6 +46,7 @@ import { serveMcp } from './mcp-server.mjs'
  *   step names to run next, the command lines of `command` when absent; loop: the host that
  *   conducts the agent loop and the one kind of run it conducts there, Copilot and any run when absent;
  *   readFile: a file a CI workflow saved for a command (a reply's comment), null when it cannot be read.
+ *   testLog: where `ci tests` writes the output of the test commands as it comes (stderr).
  * @typedef {(args: string[], services: CliServices, console: Console) => Promise<number> | number} Command
  * @typedef {ReturnType<typeof createWorkflowCommands>} WorkflowCommands
  * @typedef {(commands: WorkflowCommands, request: { json: boolean, services: CliServices }, console: Console) => Promise<number>} WorkflowAction
@@ -475,14 +480,16 @@ const ciLaunch = async (args, services, console) => {
 const ciConsent = async (args, services, console) => (args.length > 0 ? usage(console) : answer(await createCiConsent(services.adapters()).consent(), console))
 
 /**
- * `ci install [--check] [--force] [--json]`: the plugin's two CI workflows in the project, word
- * for word, and the secrets and variables they read.
+ * `ci install [pr-checks] [--check] [--force] [--json]`: the plugin's two CI workflows of the runs,
+ * or of the checks of every pull request, in the project, word for word, and the secrets and
+ * variables they read.
  * @param {string[]} args @param {CliServices} services @param {Console} console
  */
 const ciInstall = async (args, services, console) => {
-  const options = optionsOf(args, { flags: ['--check', '--force', '--json'] })
+  const set = args[0] === 'pr-checks' ? 'pr-checks' : 'runs'
+  const options = optionsOf(set === 'runs' ? args : args.slice(1), { flags: ['--check', '--force', '--json'] })
   if (options === undefined) return usage(console)
-  const outcome = await createCiInstall(services.adapters()).install({ check: options['--check'] === true, force: options['--force'] === true })
+  const outcome = await createCiInstall(services.adapters()).install({ check: options['--check'] === true, force: options['--force'] === true, set })
   print(options['--json'] === true, outcome, installLines, console)
   return outcome.ok ? 0 : 1
 }
@@ -494,8 +501,57 @@ const installLines = ({ reason, files, secrets, variables }) => [
   ...variables.map(({ name, purpose }) => `variable ${name} (optional): ${purpose}`),
 ]
 
+/**
+ * `ci scenarios --base <branch> [--json]`: the scenarios a pull request weakens, compared with the
+ * branch it merges into. stdout holds the summary in Markdown, for $GITHUB_STEP_SUMMARY; a
+ * weakened scenario fails nothing, an unreadable base exits 1.
+ * @param {string[]} args @param {CliServices} services @param {Console} console
+ */
+const ciScenarios = async (args, services, console) => {
+  const options = optionsOf(args, { values: ['--base'], flags: ['--json'] })
+  if (options === undefined || typeof options['--base'] !== 'string') return usage(console)
+  return checked(options['--json'] === true, await createWeakenedScenarios(services.adapters()).check({ base: options['--base'] }), console)
+}
+
+/**
+ * `ci messages --pull-request <n> [--json]`: each message the merge of a pull request keeps, judged
+ * by the commit convention. stdout holds the summary in Markdown; a message that breaks it exits 1.
+ * @param {string[]} args @param {CliServices} services @param {Console} console
+ */
+const ciMessages = async (args, services, console) => {
+  const options = optionsOf(args, { values: ['--pull-request'], flags: ['--json'] })
+  const pull = options?.['--pull-request']
+  if (options === undefined || typeof pull !== 'string' || !/^[1-9][0-9]*$/.test(pull)) return usage(console)
+  return checked(options['--json'] === true, await createKeptMessages(services.adapters()).check({ pullRequest: Number(pull) }), console)
+}
+
+/**
+ * `ci tests --base <branch> [--json]`: each component's test command run on the pull request, then
+ * on its base with the tests it changes; they should pass here and fail there. The commands'
+ * output goes to stderr as it comes; stdout holds the summary in Markdown. A workflow runs it,
+ * never an agent (AGENTS.md).
+ * @param {string[]} args @param {CliServices} services @param {Console} console
+ */
+const ciTests = async (args, services, console) => {
+  const options = optionsOf(args, { values: ['--base'], flags: ['--json'] })
+  if (options === undefined || typeof options['--base'] !== 'string') return usage(console)
+  const adapters = services.adapters()
+  const testLog = services.testLog ?? { write: () => {} }
+  return checked(options['--json'] === true, await createPullRequestTests({ ...adapters, launcher: adapters.repl.launcher, testLog }).check({ base: options['--base'] }), console)
+}
+
+/**
+ * A check of a pull request that calls no model: its summary on stdout, its verdict on stderr.
+ * @param {boolean} json @param {{ ok: boolean, code?: string, reason?: string, summary?: string }} outcome @param {Console} console
+ */
+const checked = (json, outcome, console) => {
+  print(json, outcome, ({ summary }) => (typeof summary === 'string' ? [summary] : []), console)
+  if (!json) console.err(outcome.ok ? 'skraft: passed' : `skraft: failed (${outcome.code}) — ${outcome.reason}`)
+  return outcome.ok ? 0 : 1
+}
+
 /** @type {ReadonlyMap<string, Command>} */
-const CI_ACTIONS = new Map([['reply', ciReply], ['check', ciCheck], ['scope', ciScope], ['keep', ciKeep], ['restore', ciRestore], ['launch', ciLaunch], ['consent', ciConsent], ['install', ciInstall]])
+const CI_ACTIONS = new Map([['reply', ciReply], ['check', ciCheck], ['scope', ciScope], ['keep', ciKeep], ['restore', ciRestore], ['launch', ciLaunch], ['consent', ciConsent], ['install', ciInstall], ['tests', ciTests], ['scenarios', ciScenarios], ['messages', ciMessages]])
 
 /**
  * @param {boolean | null} confirmed null when no one can type at this terminal
@@ -733,9 +789,12 @@ const TABLE = [
     { synopsis: 'check [--json]', summary: 'fail a CI job whose run waits on a question no comment asks, or neither finished nor waits' },
     { synopsis: 'keep', summary: 'push a CI run\'s branch and name what its job keeps for the next reply' },
     { synopsis: 'restore --branch <branch>', summary: 'restore the run a reply resumes, kept at the newest commit of its branch' },
-    { synopsis: 'install [--check] [--force] [--json]', summary: 'write the plugin\'s CI workflows into .github/workflows/, and list the secrets and variables they read' },
+    { synopsis: 'install [pr-checks] [--check] [--force] [--json]', summary: 'write the plugin\'s CI workflows into .github/workflows/ (pr-checks: the checks of every pull request, which call no model), and list the secrets and variables they read' },
     { synopsis: 'consent', summary: 'consent to publish on this repository, in the CI job\'s own skraft-config.local.json' },
     { synopsis: 'launch --workflow design|delivery --kind start|resume --host claude|copilot [--issue <n>] [--epic <n>] --workspace <path> --plugin <path>', summary: 'print the host a CI job starts: its npm package, its program, then its arguments' },
+    { synopsis: 'tests --base <branch> [--json]', summary: 'run each component\'s test command on a pull request, then on its base with the tests it changes: they should pass here and fail there' },
+    { synopsis: 'scenarios --base <branch> [--json]', summary: 'list the scenarios, Then steps and Examples rows a pull request removes or changes, as a Markdown summary' },
+    { synopsis: 'messages --pull-request <n> [--json]', summary: 'judge each message the merge of a pull request keeps by the commit convention, as a Markdown summary' },
   ]],
   ['draft', draft, [{ synopsis: '[--json]', summary: 'push the branch and open or update a draft pull request while a design waits on a person for stories its architect cannot design' }]],
   ['journal', journalCommand, [

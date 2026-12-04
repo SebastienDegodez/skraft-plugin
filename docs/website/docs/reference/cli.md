@@ -45,9 +45,12 @@ usage: skraft --version
        skraft ci check [--json]                                          fail a CI job whose run waits on a question no comment asks, or neither finished nor waits
        skraft ci keep                                                    push a CI run's branch and name what its job keeps for the next reply
        skraft ci restore --branch <branch>                               restore the run a reply resumes, kept at the newest commit of its branch
-       skraft ci install [--check] [--force] [--json]                   write the plugin's CI workflows into .github/workflows/, and list the secrets and variables they read
+       skraft ci install [pr-checks] [--check] [--force] [--json]       write the plugin's CI workflows into .github/workflows/ (pr-checks: the checks of every pull request, which call no model), and list the secrets and variables they read
        skraft ci consent                                                 consent to publish on this repository, in the CI job's own skraft-config.local.json
        skraft ci launch --workflow design|delivery --kind start|resume --host claude|copilot [--issue <n>] [--epic <n>] --workspace <path> --plugin <path>   print the host a CI job starts: its npm package, its program, then its arguments
+       skraft ci tests --base <branch> [--json]                          run each component's test command on a pull request, then on its base with the tests it changes: they should pass here and fail there
+       skraft ci scenarios --base <branch> [--json]                      list the scenarios, Then steps and Examples rows a pull request removes or changes, as a Markdown summary
+       skraft ci messages --pull-request <n> [--json]                    judge each message the merge of a pull request keeps by the commit convention, as a Markdown summary
        skraft draft [--json]                                             push the branch and open or update a draft pull request while a design waits on a person for stories its architect cannot design
        skraft journal show [--last <n>] [--json]                         the active pipeline's journal: the state of its chain, then its last steps and decisions
        skraft journal adopt [--pr <number>]                              sign a journal this machine cannot verify with a key of this machine (--pr: a pull request's review journal)
@@ -592,6 +595,46 @@ unless `--force` replaces it. `--check` writes nothing and fails on a missing or
 Every outcome lists the secrets (`SKRAFT_JOURNAL_KEY`, one for both workflows;
 `ANTHROPIC_API_KEY`; optional `SKRAFT_FORGE_TOKEN`) and the variables (`SKRAFT_HOST`,
 `SKRAFT_PLUGIN_REF`, `SKRAFT_PLUGIN_REPOSITORY`) they read.
+
+## `skraft ci install pr-checks [--check] [--force] [--json]`
+
+**Effect.** Writes the plugin's two workflows of the checks of every pull request, word for
+word, as for the runs: `.github/workflows/skraft-pr-tests.yml` (`ci scenarios`, then
+`ci tests`) and `.github/workflows/skraft-pr-messages.yml` (`ci messages`, also on every edit of
+the title). They call no model and write nothing on the forge. They read no secret; the
+variables `SKRAFT_PLUGIN_REF` and `SKRAFT_PLUGIN_REPOSITORY` only.
+
+## `skraft ci tests --base <branch> [--json]`
+
+**Effect.** For each component of `skraft-config.json` whose tests folders (`paths.tests`) the
+pull request changes, runs its `commands.test` on the pull request, then on the base (where the
+pull request forks from `origin/<branch>`, checked out in a worktree under
+`.copilot-tracking/skraft-pr-tests/base` with the pull request's files of those folders). The
+tests should pass here and fail there; only the exit code is read, so a test that does not
+compile on the base fails there as a failing test does. Each run lasts 60 minutes at most. The
+commands' output goes to stderr as it comes; stdout holds the summary in Markdown. Verdicts:
+`proved`, `passes-on-base`, `fails-here`, `not-run` (code 1, `tests-not-proved`), `no-tests`,
+`not-examined` (no test command, a root outside the repository, or tests that share a folder
+with the sources). Other codes: `invalid-request`, `config-invalid`, `base-unreadable` (fetch
+the base: `fetch-depth: 0`). It is the one project command skraft starts without an agent: a
+workflow runs it, never an agent.
+
+## `skraft ci scenarios --base <branch> [--json]`
+
+**Effect.** Compares each scenario of the `.feature` files the pull request changes or deletes
+with the base's: a scenario removed, a `Then` removed or changed, a row of `Examples` removed or
+changed is listed in the summary for a person to judge. It fails nothing. Only English Gherkin is
+read; a file in another language is named, not compared. Codes: `invalid-request`,
+`base-unreadable`, `scenarios-unreadable`.
+
+## `skraft ci messages --pull-request <n> [--json]`
+
+**Effect.** Reads the pull request, its commits and the repository's merge settings with `gh`,
+and judges each message the merge keeps, by every way the repository allows: a squash keeps one
+message (the pull request's title, or its one commit's when the repository says so), a rebase or
+a merge commit keeps every commit. Each follows `type(scope): subject`, and a `feat` or a `fix`
+cites its issue (`#12`, `GH-12` or its URL). A message that breaks it fails (code 1,
+`messages-not-kept-right`). GitHub only; `pull-request-unreadable` otherwise.
 
 ## `skraft ci consent` and `skraft ci launch …`
 

@@ -61,6 +61,7 @@
  *   keptRuns: (name: string) => Promise<{ ok: true, kept: Array<{ job: number, at: string, expired: boolean }> } | { ok: false, reason: string }>,
  *   fetchKept: (request: { job: number, name: string, folder: string }) => Promise<{ ok: true } | { ok: false, reason: string }>,
  *   defaultBranch: () => Promise<string | null>,
+ *   mergeMessages: (number: number) => Promise<({ ok: true } & import('../../domain/review/kept-messages.mjs').PullRequest) | { ok: false, reason: string }>,
  *   push: (branch: string) => Promise<Done>,
  *   localTip: (branch: string) => Promise<string | null>,
  *   remoteTip: (branch: string) => Promise<{ ok: true, sha: string | null } | { ok: false, reason: string }>,
@@ -82,6 +83,7 @@
  *   screenshotsBlocked: () => Promise<string | null>,
  *   attachLimit?: number,
  * }} CodeHost
+ *   mergeMessages: a pull request of the repository, its commits and the ways the repository merges, read for the check of what its merge keeps;
  *   keptRuns: what CI jobs kept under that name, expired ones included; fetchKept: one of them, unpacked into the folder;
  *   ownIssueComments: the bodies of the comments the signed-in user wrote on the issue, oldest first;
  *   assignees: the logins assigned to the issue or pull request of that number, none when the forge cannot tell;
