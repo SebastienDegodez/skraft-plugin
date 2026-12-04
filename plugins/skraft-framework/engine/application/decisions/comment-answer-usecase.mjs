@@ -1,0 +1,48 @@
+import { readAnswerComment, readWords } from '../../domain/decisions/answer-comment.mjs'
+import { writerAccess } from '../../domain/decisions/writer-access.mjs'
+import { deriveRun } from '../../domain/journal/run-state.mjs'
+import { loadConfig } from '../config/bases.mjs'
+import { forgeAdapters } from '../config/forge.mjs'
+import { openActiveRun } from '../pipeline/active-run.mjs'
+import { createDecide } from './decide-usecase.mjs'
+
+/**
+ * @typedef {import('./decide-usecase.mjs').DecideDeps & Parameters<typeof loadConfig>[0] & import('../config/forge.mjs').ForgeDeps} CommentAnswerDeps
+ * @typedef {import('./decide-usecase.mjs').DecideOutcome} CommentAnswerOutcome
+ */
+
+/**
+ * Comment answer — records a `/skraft-answer` reply a CI workflow read in a comment, without a
+ * model: the comment is a reply, it answers the question the run waits on (or the one its key
+ * names) as `decide` reads an answer, and its author has write access to the repository as the
+ * forge answers when the reply is read. Anything else records nothing.
+ * @param {CommentAnswerDeps} deps
+ */
+export const createCommentAnswer = (deps) => Object.freeze({
+  /** @param {{ body: unknown, author: string }} request @returns {Promise<CommentAnswerOutcome>} */
+  answer: (request) => answerComment(deps, request),
+})
+
+/** @param {CommentAnswerDeps} deps @param {{ body: unknown, author: string }} request @returns {Promise<CommentAnswerOutcome>} */
+const answerComment = async (deps, { body, author }) => {
+  const reply = readAnswerComment(body)
+  if (!reply.ok) return { ok: false, slug: null, key: null, code: 'not-an-answer', reason: reply.reason }
+  const loaded = await loadConfig(deps)
+  if (!loaded.ok) return { ok: false, slug: null, key: reply.key, code: 'config-invalid', reason: loaded.reason }
+  const { codeHost } = await forgeAdapters(deps, loaded.config.forge)
+  const confirmation = { by: 'pr-comment', author, confirm: async () => writerAccess(author, await codeHost.permissionOf(author)) }
+  return createDecide({ ...deps, confirmation }).decide(await withReason(deps, reply))
+}
+
+/**
+ * A reply as the question it answers reads it: a refusal apart from its corrections; the JSON form as written.
+ * @param {CommentAnswerDeps} deps @param {{ key: string | null, answer: string, reason?: string }} reply
+ */
+const withReason = async (deps, { key, answer, reason }) => {
+  if (reason !== undefined) return { key, answer, reason }
+  const opened = await openActiveRun(deps, null)
+  if (!opened.ok) return { key, answer }
+  const run = deriveRun(opened.journal.events)
+  const question = key === null ? run.question : run.questions[key] ?? null
+  return question === null ? { key, answer } : { key, ...readWords(question, answer) }
+}

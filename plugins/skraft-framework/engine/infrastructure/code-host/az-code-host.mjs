@@ -101,6 +101,8 @@ const whereTo = (commandRunner) => ({
   remotes: async () => lines((await run(commandRunner, ['git', 'remote'])).stdout),
   repository: async () => null,
   currentBranch: () => currentBranch(commandRunner),
+  // Azure DevOps names no access level a reply's author can be checked against: no reply is recorded there.
+  permissionOf: async () => null,
   defaultBranch: () => defaultBranch(commandRunner),
 })
 

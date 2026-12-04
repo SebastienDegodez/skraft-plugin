@@ -40,6 +40,7 @@ usage: skraft --version
        skraft report [--json]                                            time, cost and retries of each step of the active pipeline
        skraft decide [<key>] <answer> [--reason <text>]                answer the question the active pipeline waits on
        skraft publish                                                    push the branch and open or update the pull request of the completed run
+       skraft ci reply --author <login> --comment-file <path> [--json]   record a /skraft-answer comment a CI workflow read, when its author may write to the repository
        skraft draft [--json]                                             push the branch and open or update a draft pull request while a design waits on a person for stories its architect cannot design
        skraft journal show [--last <n>] [--json]                         the active pipeline's journal: the state of its chain, then its last steps and decisions
        skraft journal adopt [--pr <number>]                              sign a journal this machine cannot verify with a key of this machine (--pr: a pull request's review journal)
@@ -514,6 +515,22 @@ CLI is not installed; run az extension add --name azure-devops` ou `az is not si
 Azure DevOps organization <URL de l'organisation>, …`,
 `HEAD is detached, on no branch to push`, `HEAD is on <branche>, the branch the pull request
 would merge into`, une base qui ne nomme aucune branche, etc.
+
+## `skraft ci reply --author <login> --comment-file <path> [--json]`
+
+**Effet.** Pour un workflow de CI seulement, jamais offert à un agent : consigne le commentaire
+`/skraft-answer` que le job a enregistré dans `--comment-file`, posté par `--author`. Le
+commentaire répond à la question que le run attend, ou à celle qu'une clé nomme en premier
+(`/skraft-answer light_design_review-1 REVISE …`), comme `skraft decide` la lit : une
+option, en majuscules ou non, un refus suivi de ses corrections sur sa ligne ou les suivantes, ou
+un objet JSON `{"key":"…","answer":"…","reason":"…"}`. Le moteur demande ensuite à la forge
+l'accès de l'auteur au dépôt : seuls `admin`, `maintain` ou `write` sont consignés, `by:
+"pr-comment"` avec l'auteur dans le journal ; Azure DevOps ne nomme pas un tel accès, aucune
+réponse n'y est donc consignée.
+
+**Sortie.** `skraft <run>: answered — <raison>`, code 0 ; `skraft <run>: refused (<code>) —
+<raison>`, code 1 : `not-an-answer`, `comment-unreadable`, `not-a-writer`,
+`writer-unverifiable`, `invalid-answer`, `no-question`.
 
 ## `skraft draft [--json]`
 

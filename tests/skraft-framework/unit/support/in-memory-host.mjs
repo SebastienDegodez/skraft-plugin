@@ -771,6 +771,8 @@ export class InMemoryCodeHost {
   async remotes() { return this.remoteNames }
   async repository() { return this.named }
   async currentBranch() { return this.branch }
+  /** The access a login has to the repository, as the forge tells it; null when it cannot tell. @param {string} login */
+  async permissionOf(login) { this.calls.push(`permission ${login}`); return this.permissions?.[login] ?? null }
   async defaultBranch() { return this.default }
   async push(branch) {
     this.calls.push(`push ${branch}`)
