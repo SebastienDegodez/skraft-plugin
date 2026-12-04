@@ -11,6 +11,7 @@ import { createCiKeep } from '../../application/publish/ci-keep-usecase.mjs'
 import { createCiRestore } from '../../application/publish/ci-restore-usecase.mjs'
 import { createCiLaunch } from '../../application/publish/ci-launch-usecase.mjs'
 import { createCiConsent } from '../../application/config/ci-consent-usecase.mjs'
+import { createCiInstall } from '../../application/config/ci-install-usecase.mjs'
 import { createConfigureComponents } from '../../application/config/configure-components-usecase.mjs'
 import { createPrecheck } from '../../application/pipeline/precheck-usecase.mjs'
 import { createDoctor } from '../../application/diagnostics/doctor-usecase.mjs'
@@ -473,8 +474,28 @@ const ciLaunch = async (args, services, console) => {
 /** `ci consent`: the job's publication consent, in its own skraft-config.local.json. @param {string[]} args @param {CliServices} services @param {Console} console */
 const ciConsent = async (args, services, console) => (args.length > 0 ? usage(console) : answer(await createCiConsent(services.adapters()).consent(), console))
 
+/**
+ * `ci install [--check] [--force] [--json]`: the plugin's two CI workflows in the project, word
+ * for word, and the secrets and variables they read.
+ * @param {string[]} args @param {CliServices} services @param {Console} console
+ */
+const ciInstall = async (args, services, console) => {
+  const options = optionsOf(args, { flags: ['--check', '--force', '--json'] })
+  if (options === undefined) return usage(console)
+  const outcome = await createCiInstall(services.adapters()).install({ check: options['--check'] === true, force: options['--force'] === true })
+  print(options['--json'] === true, outcome, installLines, console)
+  return outcome.ok ? 0 : 1
+}
+
+/** @param {import('../../application/config/ci-install-usecase.mjs').CiInstallOutcome} outcome */
+const installLines = ({ reason, files, secrets, variables }) => [
+  reason, ...files.map(({ file, state }) => `${file}: ${state}`),
+  ...secrets.map(({ name, required, purpose }) => `secret ${name}${required ? '' : ' (optional)'}: ${purpose}`),
+  ...variables.map(({ name, purpose }) => `variable ${name} (optional): ${purpose}`),
+]
+
 /** @type {ReadonlyMap<string, Command>} */
-const CI_ACTIONS = new Map([['reply', ciReply], ['check', ciCheck], ['scope', ciScope], ['keep', ciKeep], ['restore', ciRestore], ['launch', ciLaunch], ['consent', ciConsent]])
+const CI_ACTIONS = new Map([['reply', ciReply], ['check', ciCheck], ['scope', ciScope], ['keep', ciKeep], ['restore', ciRestore], ['launch', ciLaunch], ['consent', ciConsent], ['install', ciInstall]])
 
 /**
  * @param {boolean | null} confirmed null when no one can type at this terminal
@@ -712,6 +733,7 @@ const TABLE = [
     { synopsis: 'check [--json]', summary: 'fail a CI job whose run waits on a question no comment asks, or neither finished nor waits' },
     { synopsis: 'keep', summary: 'push a CI run\'s branch and name what its job keeps for the next reply' },
     { synopsis: 'restore --branch <branch>', summary: 'restore the run a reply resumes, kept at the newest commit of its branch' },
+    { synopsis: 'install [--check] [--force] [--json]', summary: 'write the plugin\'s CI workflows into .github/workflows/, and list the secrets and variables they read' },
     { synopsis: 'consent', summary: 'consent to publish on this repository, in the CI job\'s own skraft-config.local.json' },
     { synopsis: 'launch --workflow design|delivery --kind start|resume --host claude|copilot [--issue <n>] [--epic <n>] --workspace <path> --plugin <path>', summary: 'print the host a CI job starts: its npm package, its program, then its arguments' },
   ]],

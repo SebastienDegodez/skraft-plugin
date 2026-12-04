@@ -45,6 +45,7 @@ usage: skraft --version
        skraft ci check [--json]                                          fail a CI job whose run waits on a question no comment asks, or neither finished nor waits
        skraft ci keep                                                    push a CI run's branch and name what its job keeps for the next reply
        skraft ci restore --branch <branch>                               restore the run a reply resumes, kept at the newest commit of its branch
+       skraft ci install [--check] [--force] [--json]                   write the plugin's CI workflows into .github/workflows/, and list the secrets and variables they read
        skraft ci consent                                                 consent to publish on this repository, in the CI job's own skraft-config.local.json
        skraft ci launch --workflow design|delivery --kind start|resume --host claude|copilot [--issue <n>] [--epic <n>] --workspace <path> --plugin <path>   print the host a CI job starts: its npm package, its program, then its arguments
        skraft draft [--json]                                             push the branch and open or update a draft pull request while a design waits on a person for stories its architect cannot design
@@ -590,6 +591,19 @@ personne a ajouté depuis), le dernier que la forge garde encore (`gh run downlo
 stdout ; code 1 avec `invalid-request`, `run-present`, `history-unreadable`,
 `kept-runs-unreadable`, `kept-run-expired` (démarrer un nouveau run de l'issue), `no-kept-run`,
 `download-failed`, `kept-run-unusable` (ce qui a été gardé n'est pas le run de la branche).
+
+## `skraft ci install [--check] [--force] [--json]`
+
+**Effet.** Écrit dans le projet les deux workflows GitHub Actions du plugin, mot pour mot :
+`.github/workflows/skraft-design.yml` (un design, lancé à la main avec une issue ou une epic) et
+`.github/workflows/skraft-deliver.yml` (une livraison, lancée avec une story). Tous deux
+reprennent leurs propres runs sur un commentaire `/skraft-answer`. Un fichier que le projet tient
+tel que le plugin le livre, fins de ligne mises à part, est laissé tel quel (`kept`) ; un fichier
+qu'il a modifié est laissé tel quel (`changed`, code 1) sauf si `--force` le remplace. `--check`
+n'écrit rien et échoue sur un fichier absent ou modifié. Chaque résultat liste les secrets
+(`SKRAFT_JOURNAL_KEY`, un pour les deux workflows ; `ANTHROPIC_API_KEY` ; `SKRAFT_FORGE_TOKEN`
+facultatif) et les variables (`SKRAFT_HOST`, `SKRAFT_PLUGIN_REF`, `SKRAFT_PLUGIN_REPOSITORY`)
+qu'ils lisent.
 
 ## `skraft ci consent` et `skraft ci launch …`
 

@@ -50,6 +50,7 @@ test('an unknown command or a malformed option prints the usage on stderr and ex
     'skraft ci check [--json]',
     'skraft ci keep',
     'skraft ci restore --branch <branch>',
+    'skraft ci install [--check] [--force] [--json]',
     'skraft ci consent',
     'skraft ci launch --workflow design|delivery --kind start|resume --host claude|copilot [--issue <n>] [--epic <n>] --workspace <path> --plugin <path>',
     'skraft draft [--json]',
