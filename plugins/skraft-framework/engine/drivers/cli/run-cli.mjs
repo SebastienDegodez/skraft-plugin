@@ -8,6 +8,7 @@ import { createCommentAnswer } from '../../application/decisions/comment-answer-
 import { createCiCheck } from '../../application/publish/ci-check-usecase.mjs'
 import { createCiScope } from '../../application/publish/ci-scope-usecase.mjs'
 import { createCiKeep } from '../../application/publish/ci-keep-usecase.mjs'
+import { createCiRestore } from '../../application/publish/ci-restore-usecase.mjs'
 import { createConfigureComponents } from '../../application/config/configure-components-usecase.mjs'
 import { createPrecheck } from '../../application/pipeline/precheck-usecase.mjs'
 import { createDoctor } from '../../application/diagnostics/doctor-usecase.mjs'
@@ -440,8 +441,17 @@ const ciKeep = async (args, services, console) => {
   return outcome.ok ? 0 : 1
 }
 
+/** `ci restore --branch <branch>`: the run a reply resumes, back in the tracking folder of a fresh runner. @param {string[]} args @param {CliServices} services @param {Console} console */
+const ciRestore = async (args, services, console) => {
+  const options = optionsOf(args, { values: ['--branch'] })
+  if (options === undefined || typeof options['--branch'] !== 'string') return usage(console)
+  const outcome = await createCiRestore(services.adapters()).restore({ branch: options['--branch'] })
+  console.out(`${skraftOf(outcome.slug)}: ${outcome.ok ? 'restored' : 'refused'}${outcome.code ? ` (${outcome.code})` : ''} — ${outcome.reason}`)
+  return outcome.ok ? 0 : 1
+}
+
 /** @type {ReadonlyMap<string, Command>} */
-const CI_ACTIONS = new Map([['reply', ciReply], ['check', ciCheck], ['scope', ciScope], ['keep', ciKeep]])
+const CI_ACTIONS = new Map([['reply', ciReply], ['check', ciCheck], ['scope', ciScope], ['keep', ciKeep], ['restore', ciRestore]])
 
 /**
  * @param {boolean | null} confirmed null when no one can type at this terminal
@@ -678,6 +688,7 @@ const TABLE = [
     { synopsis: 'scope --workflow design|delivery --event <name> [--issue <n>] [--epic <n>] [--author <login> --number <n> --comment-file <path> [--pull-request]]', summary: 'decide what a CI event asks: start a run, resume the one a reply answers, or nothing' },
     { synopsis: 'check [--json]', summary: 'fail a CI job whose run waits on a question no comment asks, or neither finished nor waits' },
     { synopsis: 'keep', summary: 'push a CI run\'s branch and name what its job keeps for the next reply' },
+    { synopsis: 'restore --branch <branch>', summary: 'restore the run a reply resumes, kept at the newest commit of its branch' },
   ]],
   ['draft', draft, [{ synopsis: '[--json]', summary: 'push the branch and open or update a draft pull request while a design waits on a person for stories its architect cannot design' }]],
   ['journal', journalCommand, [

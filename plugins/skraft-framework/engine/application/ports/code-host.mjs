@@ -57,6 +57,8 @@
  *   currentBranch: () => Promise<string | null>,
  *   permissionOf: (login: string) => Promise<string | null>,
  *   ownIssueComments: (number: number) => Promise<{ ok: true, bodies: string[] } | { ok: false, reason: string }>,
+ *   keptRuns: (name: string) => Promise<{ ok: true, kept: Array<{ job: number, at: string, expired: boolean }> } | { ok: false, reason: string }>,
+ *   fetchKept: (request: { job: number, name: string, folder: string }) => Promise<{ ok: true } | { ok: false, reason: string }>,
  *   defaultBranch: () => Promise<string | null>,
  *   push: (branch: string) => Promise<Done>,
  *   localTip: (branch: string) => Promise<string | null>,
@@ -79,6 +81,7 @@
  *   screenshotsBlocked: () => Promise<string | null>,
  *   attachLimit?: number,
  * }} CodeHost
+ *   keptRuns: what CI jobs kept under that name, expired ones included; fetchKept: one of them, unpacked into the folder;
  *   ownIssueComments: the bodies of the comments the signed-in user wrote on the issue, oldest first;
  *   permissionOf: the access the forge gives that login to the repository (`admin`, `maintain`, `write`, `triage`, `read`…), null when it cannot tell;
  *   unavailable: why no pull request can be opened from here (no remote, no forge client, not

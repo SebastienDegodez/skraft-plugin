@@ -25,3 +25,9 @@ export const workflowOf = (branch) => {
 
 /** The kind of run a workflow starts. @param {CiWorkflow} workflow */
 export const kindOfWorkflow = (workflow) => (workflow === 'design' ? DESIGN : DELIVERY)
+
+/** The run a branch is the work of, by its slug; null for any other branch. @param {string} branch */
+export const runOnBranch = (branch) => (workflowOf(branch) === null ? null : branch.slice(branch.indexOf('/') + 1))
+
+/** What a CI job keeps a run under: its slug and the commit its branch was at. @param {string} slug @param {string} sha */
+export const keptName = (slug, sha) => `skraft-${slug}-at-${sha}`

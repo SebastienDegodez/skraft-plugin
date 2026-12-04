@@ -19,7 +19,7 @@ export const createGitSourceControl = ({ commandRunner }) => Object.freeze({
   isAncestor: (/** @type {string} */ dir, /** @type {string} */ ancestor, /** @type {string} */ descendant) => isAncestor(gitThrough(commandRunner), dir, { ancestor, descendant }),
   commitFiles: (/** @type {string} */ dir, /** @type {string[]} */ paths, /** @type {string} */ message) => commitFiles(commandRunner, dir, { paths, message }),
   retireFiles: (/** @type {string} */ dir, /** @type {string[]} */ paths, /** @type {string} */ message) => retireFiles(commandRunner, dir, { paths, message }),
-  bundle: (/** @type {string} */ dir, /** @type {string} */ path, /** @type {string} */ branch) => bundle(commandRunner, dir, { path, branch }),
+  ...branchHistory(commandRunner),
   commitCopies: (/** @type {string} */ dir, /** @type {Copy[]} */ copies, /** @type {string} */ message) => commitCopies(commandRunner, dir, { copies, message }),
   refusedImages: (/** @type {string} */ dir, /** @type {Array<{ from: string, within: string }>} */ files) => refusedOf(commandRunner, dir, files),
 })
@@ -175,6 +175,24 @@ const retireFiles = async (commandRunner, dir, { paths, message }) => {
   const removed = await git(['rm', '--quiet', '--', ...paths])
   if (!succeeded(removed)) return failed('git rm', removed)
   return commitStaged(git, paths, message)
+}
+
+/**
+ * What a CI job reads of a run's branch: its commits, and those no remote holds, bundled.
+ * @param {CommandRunner} commandRunner
+ */
+const branchHistory = (commandRunner) => ({
+  bundle: (/** @type {string} */ dir, /** @type {string} */ path, /** @type {string} */ branch) => bundle(commandRunner, dir, { path, branch }),
+  lineage: (/** @type {string} */ dir, /** @type {string} */ branch, /** @type {number} */ limit) => lineage(commandRunner, dir, { branch, limit }),
+})
+
+/**
+ * The commits of a local branch, newest first, at most limit; null for a branch the working copy lacks.
+ * @param {CommandRunner} commandRunner @param {string} dir @param {{ branch: string, limit: number }} request
+ */
+const lineage = async (commandRunner, dir, { branch, limit }) => {
+  const listed = await commandRunner.run({ argv: ['git', 'rev-list', `--max-count=${limit}`, `refs/heads/${branch}`, '--'], cwd: dir })
+  return succeeded(listed) ? listed.stdout.split('\n').map((line) => line.trim()).filter((line) => line !== '') : null
 }
 
 /**

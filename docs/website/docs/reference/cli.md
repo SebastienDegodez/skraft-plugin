@@ -44,6 +44,7 @@ usage: skraft --version
        skraft ci scope --workflow design|delivery --event <name> [--issue <n>] [--epic <n>] [--author <login> --number <n> --comment-file <path> [--pull-request]]   decide what a CI event asks: start a run, resume the one a reply answers, or nothing
        skraft ci check [--json]                                          fail a CI job whose run waits on a question no comment asks, or neither finished nor waits
        skraft ci keep                                                    push a CI run's branch and name what its job keeps for the next reply
+       skraft ci restore --branch <branch>                               restore the run a reply resumes, kept at the newest commit of its branch
        skraft draft [--json]                                             push the branch and open or update a draft pull request while a design waits on a person for stories its architect cannot design
        skraft journal show [--last <n>] [--json]                         the active pipeline's journal: the state of its chain, then its last steps and decisions
        skraft journal adopt [--pr <number>]                              sign a journal this machine cannot verify with a key of this machine (--pr: a pull request's review journal)
@@ -566,6 +567,16 @@ and fail nothing.
 
 **Output.** stdout holds only `name=<name>` and `path=<tracking folder>`, both empty when
 nothing is kept, for `$GITHUB_OUTPUT`; stderr holds `skraft ci keep: <code or kept> — <reason>`.
+
+## `skraft ci restore --branch <branch>`
+
+**Effect.** For a CI workflow only, in the job of a reply, on the run's branch checked out:
+restores into an empty tracking folder the run kept by `skraft ci keep` at the newest of the
+last 20 commits of the branch that has one (the tip, or a commit under what a person added
+since), the latest the forge still holds (`gh run download`). One line on stdout; code 1 with
+`invalid-request`, `run-present`, `history-unreadable`, `kept-runs-unreadable`,
+`kept-run-expired` (start a new run of the issue), `no-kept-run`, `download-failed`,
+`kept-run-unusable` (what was kept is not the run of the branch).
 
 ## `skraft draft [--json]`
 

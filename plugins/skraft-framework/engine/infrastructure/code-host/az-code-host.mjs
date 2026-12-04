@@ -104,6 +104,8 @@ const whereTo = (commandRunner) => ({
   // Azure DevOps names no access level a reply's author can be checked against: no reply is recorded there.
   permissionOf: async () => null,
   ownIssueComments: async () => ({ ok: false, reason: 'a CI workflow of skraft runs on GitHub: Azure DevOps lists no question to answer' }),
+  keptRuns: async () => ({ ok: false, reason: 'a CI workflow of skraft runs on GitHub: Azure DevOps keeps no run of it' }),
+  fetchKept: async () => ({ ok: false, reason: 'a CI workflow of skraft runs on GitHub: Azure DevOps keeps no run of it' }),
   defaultBranch: () => defaultBranch(commandRunner),
 })
 
