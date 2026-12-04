@@ -7,6 +7,7 @@ import { createDecide } from '../../application/decisions/decide-usecase.mjs'
 import { createCommentAnswer } from '../../application/decisions/comment-answer-usecase.mjs'
 import { createCiCheck } from '../../application/publish/ci-check-usecase.mjs'
 import { createCiScope } from '../../application/publish/ci-scope-usecase.mjs'
+import { createCiKeep } from '../../application/publish/ci-keep-usecase.mjs'
 import { createConfigureComponents } from '../../application/config/configure-components-usecase.mjs'
 import { createPrecheck } from '../../application/pipeline/precheck-usecase.mjs'
 import { createDoctor } from '../../application/diagnostics/doctor-usecase.mjs'
@@ -425,8 +426,22 @@ const scopeEvent = async (options, services) => {
   return { workflow: options['--workflow'], event: options['--event'], issue: options['--issue'], epic: options['--epic'], author: options['--author'], number, body, pullRequest: options['--pull-request'] === true }
 }
 
+/**
+ * `ci keep`: the run's branch pushed and the name its tracking folder is kept under, for the
+ * job's upload step: stdout holds only `name=` and `path=`, empty when nothing is kept.
+ * @param {string[]} args @param {CliServices} services @param {Console} console
+ */
+const ciKeep = async (args, services, console) => {
+  if (args.length > 0) return usage(console)
+  const outcome = await createCiKeep(services.adapters()).keep()
+  console.out(`name=${outcome.name ?? ''}`)
+  console.out(`path=${outcome.folder ?? ''}`)
+  console.err(`skraft ci keep: ${outcome.code ?? 'kept'} — ${outcome.reason}`)
+  return outcome.ok ? 0 : 1
+}
+
 /** @type {ReadonlyMap<string, Command>} */
-const CI_ACTIONS = new Map([['reply', ciReply], ['check', ciCheck], ['scope', ciScope]])
+const CI_ACTIONS = new Map([['reply', ciReply], ['check', ciCheck], ['scope', ciScope], ['keep', ciKeep]])
 
 /**
  * @param {boolean | null} confirmed null when no one can type at this terminal
@@ -662,6 +677,7 @@ const TABLE = [
     { synopsis: 'reply --author <login> --comment-file <path> [--json]', summary: 'record a /skraft-answer comment a CI workflow read, when its author may write to the repository' },
     { synopsis: 'scope --workflow design|delivery --event <name> [--issue <n>] [--epic <n>] [--author <login> --number <n> --comment-file <path> [--pull-request]]', summary: 'decide what a CI event asks: start a run, resume the one a reply answers, or nothing' },
     { synopsis: 'check [--json]', summary: 'fail a CI job whose run waits on a question no comment asks, or neither finished nor waits' },
+    { synopsis: 'keep', summary: 'push a CI run\'s branch and name what its job keeps for the next reply' },
   ]],
   ['draft', draft, [{ synopsis: '[--json]', summary: 'push the branch and open or update a draft pull request while a design waits on a person for stories its architect cannot design' }]],
   ['journal', journalCommand, [

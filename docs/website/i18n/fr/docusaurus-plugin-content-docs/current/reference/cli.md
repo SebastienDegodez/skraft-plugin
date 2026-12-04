@@ -43,6 +43,7 @@ usage: skraft --version
        skraft ci reply --author <login> --comment-file <path> [--json]   record a /skraft-answer comment a CI workflow read, when its author may write to the repository
        skraft ci scope --workflow design|delivery --event <name> [--issue <n>] [--epic <n>] [--author <login> --number <n> --comment-file <path> [--pull-request]]   decide what a CI event asks: start a run, resume the one a reply answers, or nothing
        skraft ci check [--json]                                          fail a CI job whose run waits on a question no comment asks, or neither finished nor waits
+       skraft ci keep                                                    push a CI run's branch and name what its job keeps for the next reply
        skraft draft [--json]                                             push the branch and open or update a draft pull request while a design waits on a person for stories its architect cannot design
        skraft journal show [--last <n>] [--json]                         the active pipeline's journal: the state of its chain, then its last steps and decisions
        skraft journal adopt [--pr <number>]                              sign a journal this machine cannot verify with a key of this machine (--pr: a pull request's review journal)
@@ -563,6 +564,19 @@ terminé, et sur un run qui attend une question qu'un commentaire pose (`questio
 sur un run ni terminé ni en attente d'une personne (`run-incomplete`), et quand la copie de
 travail ne porte aucun run, pour qu'une question ne se perde jamais derrière un job affiché comme
 réussi.
+
+## `skraft ci keep`
+
+**Effet.** Pour un workflow de CI seulement, sa dernière étape quelle que soit la fin du job :
+pousse la branche d'un run démarré avec `--mode ci` (jamais en force), et nomme ce que le job
+garde pour la réponse qui le reprendra : le dossier de suivi, sous `skraft-<run>-at-<sha>`, le
+commit où en est la branche, pour que le job de la réponse restaure l'état qui va avec ses
+commits. Les commits que le remote ne prend pas sont mis dans `<run>/ci-commits.bundle` et le job
+échoue (`push-failed`). Le run d'un développeur (`not-a-ci-run`) et un job qui n'a démarré aucun
+run (`no-active-run`) ne gardent rien et ne font rien échouer.
+
+**Sortie.** stdout ne porte que `name=<nom>` et `path=<dossier de suivi>`, vides quand rien
+n'est gardé, pour `$GITHUB_OUTPUT` ; stderr porte `skraft ci keep: <code ou kept> — <raison>`.
 
 ## `skraft draft [--json]`
 

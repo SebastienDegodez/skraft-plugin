@@ -21,6 +21,7 @@
  *   filesAt: (dir: string, sha: string) => Promise<string[] | null>,
  *   commitFiles: (dir: string, paths: string[], message: string) => Promise<{ ok: true } | { ok: false, error: string, output: string }>,
  *   retireFiles: (dir: string, paths: string[], message: string) => Promise<{ ok: true } | { ok: false, error: string, output: string }>,
+ *   bundle: (dir: string, path: string, branch: string) => Promise<{ ok: boolean }>,
  *   commitCopies: (dir: string, copies: Array<{ from: string, to: string, within: string }>, message: string) => Promise<{ ok: true } | { ok: false, error: string, refused?: string[] }>,
  *   refusedImages: (dir: string, files: Array<{ from: string, within: string }>) => Promise<string[]>,
  * }} SourceControl

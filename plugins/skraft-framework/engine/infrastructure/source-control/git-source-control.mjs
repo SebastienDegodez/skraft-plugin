@@ -19,6 +19,7 @@ export const createGitSourceControl = ({ commandRunner }) => Object.freeze({
   isAncestor: (/** @type {string} */ dir, /** @type {string} */ ancestor, /** @type {string} */ descendant) => isAncestor(gitThrough(commandRunner), dir, { ancestor, descendant }),
   commitFiles: (/** @type {string} */ dir, /** @type {string[]} */ paths, /** @type {string} */ message) => commitFiles(commandRunner, dir, { paths, message }),
   retireFiles: (/** @type {string} */ dir, /** @type {string[]} */ paths, /** @type {string} */ message) => retireFiles(commandRunner, dir, { paths, message }),
+  bundle: (/** @type {string} */ dir, /** @type {string} */ path, /** @type {string} */ branch) => bundle(commandRunner, dir, { path, branch }),
   commitCopies: (/** @type {string} */ dir, /** @type {Copy[]} */ copies, /** @type {string} */ message) => commitCopies(commandRunner, dir, { copies, message }),
   refusedImages: (/** @type {string} */ dir, /** @type {Array<{ from: string, within: string }>} */ files) => refusedOf(commandRunner, dir, files),
 })
@@ -175,6 +176,13 @@ const retireFiles = async (commandRunner, dir, { paths, message }) => {
   if (!succeeded(removed)) return failed('git rm', removed)
   return commitStaged(git, paths, message)
 }
+
+/**
+ * The commits of a branch that no remote-tracking branch holds, in one bundle file.
+ * @param {CommandRunner} commandRunner @param {string} dir @param {{ path: string, branch: string }} request
+ */
+const bundle = async (commandRunner, dir, { path, branch }) =>
+  ({ ok: succeeded(await commandRunner.run({ argv: ['git', 'bundle', 'create', path, `refs/heads/${branch}`, '--not', '--remotes'], cwd: dir })) })
 
 /**
  * @typedef {{ from: string, to: string, within: string }} Copy
