@@ -5,6 +5,7 @@ import { createQuestionComments } from '../../application/publish/question-comme
 import { createObserve } from '../../application/pipeline/observe-usecase.mjs'
 import { createDecide } from '../../application/decisions/decide-usecase.mjs'
 import { createCommentAnswer } from '../../application/decisions/comment-answer-usecase.mjs'
+import { createCiCheck } from '../../application/publish/ci-check-usecase.mjs'
 import { createConfigureComponents } from '../../application/config/configure-components-usecase.mjs'
 import { createPrecheck } from '../../application/pipeline/precheck-usecase.mjs'
 import { createDoctor } from '../../application/diagnostics/doctor-usecase.mjs'
@@ -386,8 +387,17 @@ const ciReply = async (args, services, console) => {
   return outcome.ok ? 0 : 1
 }
 
+/** `ci check`: what the job ends on, failed while the run waits on a question no comment asks. @param {string[]} args @param {CliServices} services @param {Console} console */
+const ciCheck = async (args, services, console) => {
+  const options = optionsOf(args, { flags: ['--json'] })
+  if (options === undefined) return usage(console)
+  const outcome = await createCiCheck(services.adapters()).check()
+  print(options['--json'] === true, outcome, ({ ok, slug, code, reason }) => [`${skraftOf(slug)}: ${ok ? 'passed' : 'failed'}${code ? ` (${code})` : ''} — ${reason}`], console)
+  return outcome.ok ? 0 : 1
+}
+
 /** @type {ReadonlyMap<string, Command>} */
-const CI_ACTIONS = new Map([['reply', ciReply]])
+const CI_ACTIONS = new Map([['reply', ciReply], ['check', ciCheck]])
 
 /**
  * @param {boolean | null} confirmed null when no one can type at this terminal
@@ -619,7 +629,10 @@ const TABLE = [
   ['report', report, [{ synopsis: '[--json]', summary: 'time, cost and retries of each step of the active pipeline' }]],
   ['decide', decide, [{ synopsis: '[<key>] <answer> [--reason <text>]', summary: 'answer the question the active pipeline waits on' }]],
   ['publish', publish, [{ summary: 'push the branch and open or update the pull request of the completed run' }]],
-  ['ci', ci, [{ synopsis: 'reply --author <login> --comment-file <path> [--json]', summary: 'record a /skraft-answer comment a CI workflow read, when its author may write to the repository' }]],
+  ['ci', ci, [
+    { synopsis: 'reply --author <login> --comment-file <path> [--json]', summary: 'record a /skraft-answer comment a CI workflow read, when its author may write to the repository' },
+    { synopsis: 'check [--json]', summary: 'fail a CI job whose run waits on a question no comment asks, or neither finished nor waits' },
+  ]],
   ['draft', draft, [{ synopsis: '[--json]', summary: 'push the branch and open or update a draft pull request while a design waits on a person for stories its architect cannot design' }]],
   ['journal', journalCommand, [
     { synopsis: 'show [--last <n>] [--json]', summary: "the active pipeline's journal: the state of its chain, then its last steps and decisions" },
