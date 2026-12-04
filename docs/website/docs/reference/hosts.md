@@ -408,6 +408,7 @@ host delivers a story through a workflow of its own yet.
 | Review a pull request | `/skraft review <number>` | `/skraft review <number>`, or the `skraft-review` workflow | `skraft review --pr` (loop) | `skraft review --pr` (loop) |
 | `/skraft` command available | yes (the mod) | yes, measured as `/skraft` in the SDK registry (CLI 1.0.105; menu not read) | wired, not measured under VS Code | wired, not measured under VS Code |
 | Engineering run available | yes | yes | wired, tested on a simulated host, not yet run for real (#222) | wired, tested on a simulated host, not yet run for real (#222) |
+| Design or delivery run | through the `skraft` MCP server (`skraft_design`, `skraft_deliver`, `skraft_next`) or `skraft next`; `/skraft` refuses to resume one (`run-not-conducted`) | the same; the `skraft-pipeline` workflow refuses to resume one (`run-not-conducted`) | `next` / `record` loop | yes |
 
 ## See also <!-- #see-also -->
 

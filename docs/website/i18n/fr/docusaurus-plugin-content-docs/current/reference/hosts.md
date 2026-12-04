@@ -415,6 +415,7 @@ aussi : la session qui suit la skill `skraft-deliver` la conduit, en commençant
 | Revue d'une pull request | `/skraft review <numéro>` | `/skraft review <numéro>`, ou le workflow `skraft-review` | `skraft review --pr` (boucle) | `skraft review --pr` (boucle) |
 | Commande `/skraft` disponible | oui (le mod) | oui, mesurée `/skraft` dans le registre du SDK (CLI 1.0.105 ; menu non lu) | branchée, non mesurée sous VS Code | branchée, non mesurée sous VS Code |
 | Run d'ingénierie disponible | oui | oui | branché, testé sur hôte simulé, pas encore lancé pour de vrai (#222) | branché, testé sur hôte simulé, pas encore lancé pour de vrai (#222) |
+| Run de design ou de livraison | par le serveur MCP `skraft` (`skraft_design`, `skraft_deliver`, `skraft_next`) ou `skraft next` ; `/skraft` refuse d'en reprendre un (`run-not-conducted`) | de même ; le workflow `skraft-pipeline` refuse d'en reprendre un (`run-not-conducted`) | boucle `next` / `record` | oui |
 
 ## Voir aussi <!-- #see-also -->
 

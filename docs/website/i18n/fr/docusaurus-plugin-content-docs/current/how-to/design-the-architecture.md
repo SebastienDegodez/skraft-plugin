@@ -59,6 +59,9 @@ laissées de côté. Le moteur crée la branche `design/issue-42` depuis la bran
 qu'`origin` l'a, et fait du run le run actif. Un démarrage qui n'est pas prêt imprime son code et
 sa raison ([`skraft design`](../reference/cli.md)) ; la même ligne reprend le run que cette copie
 de travail a laissé.
+La commande `/skraft` du mod Claude Code et le workflow Copilot ne conduisent aucun run de design :
+ils refusent de le reprendre (`run-not-conducted`) ; continuez avec `skraft next` ou l'outil
+`skraft_next`.
 
 ## 2. Laisser le run concevoir
 

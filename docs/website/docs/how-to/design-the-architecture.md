@@ -58,6 +58,8 @@ skraft issue-42: ready — issue-42 is the active design run
 engine creates the branch `design/issue-42` from the base branch as `origin` has it, and makes the
 run the active one. A start that is not ready prints its code and reason
 ([`skraft design`](../reference/cli.md)); the same line resumes the run this working copy left.
+The `/skraft` command of the Claude Code mod and the Copilot workflow conduct no design run: they
+refuse to resume one (`run-not-conducted`); go on with `skraft next` or the `skraft_next` tool.
 
 ## 2. Let the run design
 

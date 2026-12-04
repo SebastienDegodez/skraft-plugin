@@ -99,26 +99,40 @@ import { ownerOfCause } from '../../domain/pipeline/incidents.mjs'
  */
 export const createRunPipeline = (deps) => Object.freeze({
   /**
-   * @param {{ slug?: string | null, handedBack?: boolean, confirmConfiguration?: 'once' | 'always' }} [request] handedBack: the run takes back
+   * @param {{ slug?: string | null, handedBack?: boolean, confirmConfiguration?: 'once' | 'always', kinds?: readonly string[] }} [request] handedBack: the run takes back
    *   the agents it handed over (`skraft record`), and the lease it left with them; confirmConfiguration:
-   *   a person confirms the configuration before anything starts, once per working copy or at each start
+   *   a person confirms the configuration before anything starts, once per working copy or at each start;
+   *   kinds: the run kinds the host conducts, every kind when absent
    * @returns {Promise<RunOutcome>}
    */
-  run: async ({ slug: requested, handedBack = false, confirmConfiguration = null } = {}) => runActive(deps, { requested, handedBack, confirm: confirmConfiguration }),
+  run: async ({ slug: requested, handedBack = false, confirmConfiguration = null, kinds } = {}) => runActive(deps, { requested, handedBack, confirm: confirmConfiguration, kinds }),
 })
 
 /**
  * Opens the active run and runs it while this session holds its lease.
  * @param {PipelineDeps} deps
- * @param {{ requested: string | null | undefined, handedBack: boolean, confirm: import('./configuration-question.mjs').Confirm }} request
+ * @param {{ requested: string | null | undefined, handedBack: boolean, confirm: import('./configuration-question.mjs').Confirm, kinds?: readonly string[] }} request
  * @returns {Promise<RunOutcome>}
  */
-const runActive = async (deps, { requested, handedBack, confirm }) => {
+const runActive = async (deps, { requested, handedBack, confirm, kinds }) => {
   const opened = await openActiveRun(deps, requested)
   if (!opened.ok) return opened.outcome
+  const refused = notConducted(opened, kinds)
+  if (refused !== null) return refused
   const lock = await holdRun(deps, opened.slug, { handedBack })
   if (!lock.ok) return lock.outcome
   return runHeld(deps, { slug: opened.slug, journal: writingWhileHeld(opened.journal, lock.held, opened.slug, deps.progress), confirm }, { held: lock.held, handedBack })
+}
+
+/**
+ * The refusal of a run of a kind the host does not conduct, decided on the kind its journal opens
+ * with, before its lease is taken or anything of it is told; null when the host conducts it.
+ * @param {{ slug: string, journal: OpenJournal }} opened @param {readonly string[] | undefined} kinds @returns {RunOutcome | null}
+ */
+const notConducted = ({ slug, journal }, kinds) => {
+  const kind = kindOf(journal.events[0])
+  if (kinds === undefined || kinds.includes(kind)) return null
+  return { status: 'refused', slug, phase: null, code: 'run-not-conducted', reason: `${slug} is a ${kind} run: this host conducts only a ${kinds.join(' or a ')} run; go on with the skraft MCP server (skraft_next) or the command line (skraft next); nothing ran` }
 }
 
 /**
