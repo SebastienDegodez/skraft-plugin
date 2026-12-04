@@ -29,6 +29,7 @@ const servicesAt = (directory) => ({
   command: () => `node "${fileURLToPath(import.meta.url)}"`,
   confirm: terminalConfirm({ input: process.stdin, output: process.stderr, env: process.env }),
   readFile: async (/** @type {string} */ path) => savedFile(path),
+  testLog: { write: (/** @type {string} */ text) => process.stderr.write(text) },
 })
 
 /** Whether `directory` is the plugin folder or inside it, where a host may start the MCP server. @param {string} directory */

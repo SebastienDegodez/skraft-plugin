@@ -1,10 +1,8 @@
 /**
- * What a project holds to run skraft in CI: the two workflow files, the same in every project,
- * and the secrets and variables they read, which are all a project chooses.
+ * What a project holds to run skraft in CI: the workflow files, the same in every project, and
+ * the secrets and variables they read, which are all a project chooses. Two sets: the runs (a
+ * design's then a delivery's) and the checks of every pull request, which call no model.
  */
-
-/** The workflows as the plugin ships them, under its `ci/` folder, a design's then a delivery's. */
-export const CI_WORKFLOW_FILES = Object.freeze(['skraft-design.yml', 'skraft-deliver.yml'])
 
 /** Where a project holds a workflow, from the root of its working copy. @param {string} name */
 export const workflowPath = (name) => `.github/workflows/${name}`
@@ -27,3 +25,18 @@ export const VARIABLES = Object.freeze([
   setting('SKRAFT_PLUGIN_REF', false, 'the tag, branch or commit the plugin is taken at; main by default'),
   setting('SKRAFT_PLUGIN_REPOSITORY', false, 'the github.com repository the plugin is taken from, when it is a fork'),
 ])
+
+/** The variables that say where the plugin is taken from. */
+const PLUGIN_SOURCE = Object.freeze(VARIABLES.filter(({ name }) => name.startsWith('SKRAFT_PLUGIN_')))
+
+/**
+ * @typedef {'runs' | 'pr-checks'} WorkflowSet
+ * @typedef {{ files: readonly string[], secrets: readonly Setting[], variables: readonly Setting[] }} WorkflowFiles
+ *   files: as the plugin ships them, under its `ci/` folder
+ */
+
+/** @type {Readonly<Record<WorkflowSet, WorkflowFiles>>} */
+export const CI_WORKFLOW_SETS = Object.freeze({
+  'runs': Object.freeze({ files: Object.freeze(['skraft-design.yml', 'skraft-deliver.yml']), secrets: SECRETS, variables: VARIABLES }),
+  'pr-checks': Object.freeze({ files: Object.freeze(['skraft-pr-tests.yml', 'skraft-pr-messages.yml']), secrets: Object.freeze([]), variables: PLUGIN_SOURCE }),
+})

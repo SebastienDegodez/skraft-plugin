@@ -95,6 +95,27 @@ accepte. Sous **Decisions applied**, la pull request liste chaque ADR comme `acc
 cette pull request est fusionnée`, puis chaque question à laquelle une personne a répondu, qui a
 répondu, et comment chaque réponse écrite dans ses propres mots a été lue, ou pourquoi elle n'a pas pu l'être.
 
+## 6. Contrôler chaque pull request (facultatif)
+
+```console
+$ skraft ci install pr-checks
+```
+
+La commande écrit `.github/workflows/skraft-pr-tests.yml` et
+`.github/workflows/skraft-pr-messages.yml`. Ils tournent sur chaque pull request, de skraft ou
+non, n'appellent aucun modèle et n'écrivent rien sur la forge ; le résumé de chaque job dit ce
+qu'il a trouvé.
+
+- Les tests que la pull request modifie doivent échouer sur sa base et passer sur elle. Le
+  `commands.test` de chaque composant tourne deux fois, 60 minutes au plus chaque fois : sur un
+  dépôt privé, ce temps de runner est facturé à chaque push. Installez la chaîne d'outils du
+  projet dans une action locale, `.github/actions/skraft-toolchain/action.yml` ; le job la lance
+  quand elle existe.
+- Un scénario, un `Then` ou une ligne d'`Examples` que la pull request supprime ou modifie est
+  listé pour la personne qui relit. Rien n'échoue.
+- Chaque message que la fusion garde suit la convention de commit, et un `feat` ou un `fix` cite
+  son issue.
+
 ## Dépannage
 
 | Ce que vous voyez | Que faire |

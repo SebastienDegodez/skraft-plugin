@@ -92,6 +92,25 @@ them. Under **Decisions applied**, the pull request lists each ADR as `accepted 
 pull request merges`, then each question a person answered, who answered, and how each reply
 written in a person's own words was read, or why it could not be.
 
+## 6. Check every pull request (optional)
+
+```console
+$ skraft ci install pr-checks
+```
+
+The command writes `.github/workflows/skraft-pr-tests.yml` and
+`.github/workflows/skraft-pr-messages.yml`. They run on every pull request, skraft's or not, call
+no model and write nothing on the forge; each job's summary says what it found.
+
+- The tests the pull request changes must fail on its base and pass on it. Each component's
+  `commands.test` runs twice, 60 minutes at most each time: on a private repository, that is
+  billed runner time on every push. Install the project's toolchain in a local action,
+  `.github/actions/skraft-toolchain/action.yml`; the job runs it when it exists.
+- A scenario, a `Then` or a row of `Examples` the pull request removes or changes is listed for a
+  reviewer. It fails nothing.
+- Every message the merge keeps follows the commit convention, and a `feat` or a `fix` cites its
+  issue.
+
 ## Troubleshooting
 
 | What you see | What to do |

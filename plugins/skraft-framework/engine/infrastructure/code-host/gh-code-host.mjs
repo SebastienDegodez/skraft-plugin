@@ -1,5 +1,6 @@
 import { ANYWHERE, holdsMarker, OPENS } from '../../domain/pipeline/forge-comment.mjs'
 import { branchOnRemote } from './git-push.mjs'
+import { mergeMessagesOf } from './gh-merge-messages.mjs'
 
 /**
  * @typedef {import('../../domain/pipeline/forge-comment.mjs').MarkerAt} MarkerAt
@@ -25,6 +26,7 @@ export const createGhCodeHost = ({ commandRunner }) => Object.freeze({
   ...screenshotsOf(commandRunner),
   ...comments(commandRunner),
   issue: (number) => findIssue(commandRunner, number),
+  mergeMessages: async (/** @type {number} */ number) => mergeMessagesOf(commandRunner, await repositoryOf(commandRunner), number),
   storyLink: (issue, closes) => `${closes ? 'Closes' : 'Refs'} #${issue}`,
   ...LIMITS,
 })
