@@ -1,5 +1,7 @@
 import { createInit } from '../../application/pipeline/init-usecase.mjs'
 import { createRunPipeline } from '../../application/pipeline/run-pipeline-usecase.mjs'
+import { openActiveRun } from '../../application/pipeline/active-run.mjs'
+import { kindOf, PIPELINE } from '../../domain/pipeline/run-kind.mjs'
 import { createObserve } from '../../application/pipeline/observe-usecase.mjs'
 import { createDecide } from '../../application/decisions/decide-usecase.mjs'
 import { createReviewPullRequest } from '../../application/review/review-pull-request-usecase.mjs'
@@ -319,7 +321,7 @@ const runToEnd = async (driver, host, deps, slug) => {
   /** @type {{ outcome: RunOutcome | null, line: string }} */
   const ended = { outcome: null, line: '' }
   try {
-    ended.outcome = await pipelineOf(driver, host, deps, slug).run({ slug })
+    ended.outcome = await pipelineOf(driver, host, deps, slug).run({ slug, kinds: CONDUCTED })
     ended.line = outcomeText(ended.outcome)
   } catch {
     ended.line = `skraft ${slug}: error — ${UNEXPECTED_RUN}`
@@ -433,11 +435,24 @@ const startHeld = async (driver, host, { slug, story, base, fromArtifacts }) => 
   return launch(driver, host, deps, slug)
 }
 
-/** Without a slug: the active pipeline, or RunPipeline's answer when there is none. @param {DriverState} driver @param {ModHost} host @param {ModDeps} deps @returns {Promise<StartAnswer>} */
+/** The run kinds the mod conducts: a design or a delivery goes on through the skraft MCP server or the command line. */
+const CONDUCTED = Object.freeze([PIPELINE])
+
+/**
+ * Without a slug: the active pipeline, or RunPipeline's answer when there is none or when the mod
+ * does not conduct its kind, given at once.
+ * @param {DriverState} driver @param {ModHost} host @param {ModDeps} deps @returns {Promise<StartAnswer>}
+ */
 const resumeActive = async (driver, host, deps) => {
   const active = await deps.activePipeline.current()
-  if (active === null) return notLaunched(outcomeText(await pipelineOf(driver, host, deps, null).run({})))
+  if (active === null || !(await conducted(deps, active))) return notLaunched(outcomeText(await pipelineOf(driver, host, deps, null).run({ kinds: CONDUCTED })))
   return launch(driver, host, deps, active)
+}
+
+/** Whether the mod conducts the active run, by the kind its journal opens with; a journal that does not open says why itself. @param {ModDeps} deps @param {string} slug */
+const conducted = async (deps, slug) => {
+  const opened = await openActiveRun(deps, slug)
+  return !opened.ok || CONDUCTED.includes(kindOf(opened.journal.events[0]))
 }
 
 /** Clears the pane and drives the run in the background. @param {DriverState} driver @param {ModHost} host @param {ModDeps} deps @param {string} slug @returns {Promise<StartAnswer>} */
