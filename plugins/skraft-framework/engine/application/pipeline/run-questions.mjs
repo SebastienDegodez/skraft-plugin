@@ -53,8 +53,8 @@ import { DESIGN, kindOf } from '../../domain/pipeline/run-kind.mjs'
  * }} Context
  * @typedef {{ answer: string, reason: string | null, subjects?: string[] }} Answer
  *   subjects: what the engine answered about, when it settled a question no one was asked
- * @typedef {{ answered: Answer } | { text: string, subjects: string[], questions?: unknown[] } | { environment: string, incident?: import('../../domain/pipeline/incidents.mjs').Incident, incidents?: import('../../domain/pipeline/incidents.mjs').FailureIncident[] }} Plan
- *   answered: the question needs no human (nothing to ratify);
+ * @typedef {{ answered: Answer } | { text: string, subjects: string[], questions?: unknown[], facts?: object } | { environment: string, incident?: import('../../domain/pipeline/incidents.mjs').Incident, incidents?: import('../../domain/pipeline/incidents.mjs').FailureIncident[] }} Plan
+ *   answered: the question needs no human (nothing to ratify); facts: what the question is about, which its comment lays out;
  *   environment: the machine cannot tell what to ask, or Git refused a commit the engine owes before it answers.
  * @typedef {{ failures: string[] } | { environment: string, incident?: import('../../domain/pipeline/incidents.mjs').Incident, incidents?: import('../../domain/pipeline/incidents.mjs').FailureIncident[] } | { stop: string, code?: string } | { refresh: true }} Act
  *   failures: what goes on to the node an answer leads to; stop: why the answer ends the run, code: the code it ends with when the answer is no STOP;
@@ -103,7 +103,8 @@ const scenarioReviewPlan = async (context, { scenarios, nodes }) => {
   const features = namedFeatures(/** @type {string} */ (await context.deps.files.read(context.slug, plan)))
   const { skeleton, exemption, list, groups } = scenarios
   const log = redLogOf(context, writer)
-  return { text: scenarioReviewText({ scenarios: list, features, skeleton, exemption, oracle, groups, log }), subjects: oracle.files }
+  const facts = { scenarios: list, features, groups, exemption: skeleton === null ? exemption : null, red: { sha: oracle.sha, subject: oracle.subject, files: oracle.files }, log }
+  return { text: scenarioReviewText({ scenarios: list, features, skeleton, exemption, oracle, groups, log }), subjects: oracle.files, facts }
 }
 
 /** The engine ends a pass of a design run itself: no human answers, so no answer is acted on. @type {Questionnaire} */
@@ -184,15 +185,16 @@ const openAsk = async ({ journal }, next) => {
  * Journals a question about a node.
  * @param {Context} context
  * @param {{ kind: import('../../domain/decisions/questions.mjs').QuestionKind, step: string, visit: number }} about
- * @param {{ text: string, subjects: string[], questions?: unknown[] }} plan questions: the open questions an architect left, which a person answers together
+ * @param {{ text: string, subjects: string[], questions?: unknown[], facts?: object }} plan questions: the open questions an architect left, which a person answers together
  * @returns {Promise<AskedQuestion>}
  */
-export const askQuestion = (context, { kind, step, visit }, { text, subjects, questions }) =>
-  journalQuestion(context, questionOf(kind, nextKey(context.journal, step), text), { step, visit, subjects, ...(questions ? { questions } : {}) })
+export const askQuestion = (context, { kind, step, visit }, { text, subjects, questions, facts }) =>
+  journalQuestion(context, questionOf(kind, nextKey(context.journal, step), text), { step, visit, subjects, ...(questions ? { questions } : {}), ...(facts ? { facts } : {}) })
 
 /**
  * @param {Context} context @param {import('../../domain/decisions/questions.mjs').Question} question
- * @param {{ step: string, visit: number, subjects: string[], questions?: unknown[] }} about
+ * @param {{ step: string, visit: number, subjects: string[], questions?: unknown[], facts?: object, block?: object }} about
+ *   facts, block: what the question is about, which its comment lays out
  * @returns {Promise<AskedQuestion>}
  */
 const journalQuestion = async ({ journal }, question, about) => {
@@ -400,7 +402,8 @@ export const blockQuestion = async (context, run, next) => {
     const kind = acceptable(ceiling.findings) ? REVIEW_CEILING : BLOCKED
     return askQuestion(context, { kind, step, visit: run.nodes[step].visit }, { text: withReport(context, reviewCeilingText(ceiling), step), subjects: [] })
   }
-  return askAgentBlock(context, { step, visit: run.nodes[step].visit, subjects: [] }, blockText(blockOf(context, next, step)))
+  const block = blockOf(context, next, step)
+  return askAgentBlock(context, { step, visit: run.nodes[step].visit, subjects: [], block }, blockText(block))
 }
 
 /**
@@ -420,7 +423,7 @@ const askAgentBlock = (context, about, text) => {
  * @param {Context} context @param {AskedQuestion} answered
  * @returns {Promise<AskedQuestion>}
  */
-export const askRefreshConflict = (context, { step, visit }) => journalQuestion(context, offeringRefresh(questionOf(BLOCKED, nextKey(context.journal, step), conflictText(step))), { step, visit, subjects: [] })
+export const askRefreshConflict = (context, { step, visit }) => journalQuestion(context, offeringRefresh(questionOf(BLOCKED, nextKey(context.journal, step), conflictText(step))), { step, visit, subjects: [], facts: { refreshConflict: true } })
 
 /**
  * A design run answered REFRESH takes its base branch again, then goes on from its first step. A
