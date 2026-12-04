@@ -1,0 +1,111 @@
+---
+title: "Run skraft in CI"
+description: "Install the design and delivery workflows on GitHub Actions, start a run from an issue, answer its questions in comments, and merge its pull request."
+persona: tech-lead
+---
+
+# Run skraft in CI
+
+Let GitHub Actions run a design or a delivery, and let your team answer its questions in
+comments instead of a developer's host.
+
+A run started in CI runs with `mode ci`. It asks no one in a dialog. When it waits on a
+person, it posts the question in a comment of its own, stops, and keeps its state. A reply
+starts a new job that picks the same run up where it stopped.
+
+## Prerequisites
+
+- A GitHub repository. Azure DevOps records no reply, because it gives no access level for a
+  comment's author.
+- The plugin's `skraft` command in a terminal at the root of the working copy
+  ([Install skraft on a host](./install-on-a-host.mdx#skraft-command)).
+- A `skraft-config.json` committed on the default branch
+  ([Configure the components](./configure-components.md)).
+- For a delivery, the project's toolchain in a composite action,
+  `.github/actions/skraft-toolchain/action.yml`. The workflow runs it when the run's branch holds
+  it. The agents never install a toolchain.
+
+## 1. Install the workflows
+
+```console
+$ skraft ci install
+```
+
+The command writes `.github/workflows/skraft-design.yml` and
+`.github/workflows/skraft-deliver.yml` exactly as the plugin ships them, then lists the secrets
+and variables they read. Commit both files. Committing them is the team's consent to publish:
+each job writes that consent in its own `skraft-config.local.json`, which is never committed.
+
+Do not edit them. `skraft ci install --check` fails on a file that differs from the plugin's.
+Take the new version with `skraft ci install --force` after a plugin update.
+
+## 2. Set the secrets and variables
+
+| Name | Kind | Value |
+|---|---|---|
+| `SKRAFT_JOURNAL_KEY` | secret | 64 hexadecimal characters (`openssl rand -hex 32`), one for both workflows; the job that resumes checks the journal the paused job signed |
+| `ANTHROPIC_API_KEY` | secret | the key Claude Code runs with; not needed with `SKRAFT_HOST` set to `copilot` |
+| `SKRAFT_FORGE_TOKEN` | secret, optional | a token with contents, pull requests and issues `write` and actions `read`; a pull request opened with the workflow's own token starts none of your workflows |
+| `SKRAFT_HOST` | variable | `claude` (default) or `copilot` |
+| `SKRAFT_PLUGIN_REF` | variable | the tag, branch or commit of the plugin; `main` by default, pin a tag |
+| `SKRAFT_PLUGIN_REPOSITORY` | variable | the plugin's repository when you use a fork |
+
+## 3. Start a run
+
+In **Actions**, choose **skraft-design** or **skraft-deliver**, then **Run workflow**:
+
+- `skraft-design` takes a story issue or an epic;
+- `skraft-deliver` takes a story issue.
+
+A start is refused while the remote already holds the branch of a run of the same issue
+(`run-exists`).
+
+## 4. Answer its questions
+
+The run posts each question in its own comment, on the issue while its branch has no commit,
+then on its draft pull request. The comment mentions the issue's assignees, otherwise the
+catch-all owners of `.github/CODEOWNERS`, and is written in the story's language. It gives the
+answers and what each one does, then the reply to copy.
+
+Reply with one comment that starts with `/skraft-answer`:
+
+| Question | Reply |
+|---|---|
+| a choice | `/skraft-answer APPROVED` (any case) |
+| a refusal | `/skraft-answer REVISE mail the receipt from orders`, the corrections on the same line or the next ones |
+| a blocked step | `/skraft-answer` followed by your instruction |
+| the architect's open questions (design) | one line per question, `Q1: B`, the option's id or your own words |
+| a delivery waiting on a design | merge the design, then `/skraft-answer RESUME`; or `CONTINUE` for a light design |
+| the default branch moved | `/skraft-answer REFRESH` where it is offered |
+
+Only a person with `admin`, `maintain` or `write` access is recorded. Once a reply is recorded,
+the question's comment says what was recorded and who answered.
+
+A reply to the open questions written in your own words, without `Q1:` lines, is read by the
+`reply-interpreter` agent when the run resumes. It records the reading only if it answers every
+question. Otherwise the question still waits on you.
+
+## 5. Merge the pull request
+
+The ADRs a CI run writes are marked accepted on its branch: merging the pull request accepts
+them. Under **Decisions applied**, the pull request lists each ADR as `accepted only if this
+pull request merges`, then each question a person answered, who answered, and how each reply
+written in a person's own words was read, or why it could not be.
+
+## Troubleshooting
+
+| What you see | What to do |
+|---|---|
+| The job fails on `question-unasked` | The forge refused the comment, or the branch could not be pushed. Read the job's log, then start the run again. |
+| The job fails on `run-incomplete` | The run neither finished nor waits on a person. Read the run report the job kept. |
+| A reply starts no job, or the job runs nothing | The author lacks write access, the comment does not start with `/skraft-answer`, or it answers another workflow's run. |
+| `kept-run-expired` | GitHub no longer keeps the saved run. Start a new run of the issue. |
+| `push-failed` | The remote refused commits. They are kept in `ci-commits.bundle` in the run's saved state. |
+
+Every `skraft ci` command, with its codes: [CLI reference](../reference/cli.md).
+
+## Next steps <!-- #next-steps -->
+
+- [Design the architecture before delivery](./design-the-architecture.md)
+- [Deliver a story](./deliver-a-story.md)
+- [Answer a run's question](./answer-a-question.mdx)

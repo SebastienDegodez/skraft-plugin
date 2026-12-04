@@ -1,0 +1,114 @@
+---
+title: "Lancer skraft en CI"
+description: "Installer les workflows de design et de livraison sur GitHub Actions, lancer un run, répondre à ses questions en commentaire, fusionner sa pull request."
+persona: tech-lead
+---
+
+# Lancer skraft en CI
+
+Faire mener un design ou une livraison par GitHub Actions, et laisser l'équipe répondre à ses
+questions en commentaire plutôt que dans l'hôte d'un développeur.
+
+Un run lancé en CI tourne en `mode ci`. Il ne pose aucune question dans un dialogue. Quand il
+attend une personne, il pose la question dans un commentaire à part, s'arrête et garde son état.
+Une réponse lance un nouveau job qui reprend le même run là où il s'était arrêté.
+
+## Prérequis
+
+- Un dépôt GitHub. Azure DevOps n'enregistre aucune réponse, car il ne donne pas le niveau
+  d'accès de l'auteur d'un commentaire.
+- La commande `skraft` du plugin dans un terminal, à la racine de la copie de travail
+  ([Installer skraft sur un hôte](./install-on-a-host.mdx#skraft-command)).
+- Un `skraft-config.json` commité sur la branche par défaut
+  ([Configurer les composants](./configure-components.md)).
+- Pour une livraison, la chaîne d'outils du projet dans une action composite,
+  `.github/actions/skraft-toolchain/action.yml`. Le workflow la lance quand la branche du run la
+  contient. Les agents n'installent jamais de chaîne d'outils.
+
+## 1. Installer les workflows
+
+```console
+$ skraft ci install
+```
+
+La commande écrit `.github/workflows/skraft-design.yml` et
+`.github/workflows/skraft-deliver.yml` tels que le plugin les livre, puis liste les secrets et
+les variables qu'ils lisent. Commitez les deux fichiers. Les commiter vaut consentement de
+l'équipe à publier : chaque job écrit ce consentement dans son propre `skraft-config.local.json`,
+jamais commité.
+
+Ne les modifiez pas. `skraft ci install --check` échoue sur un fichier qui diffère de celui du
+plugin. Prenez la nouvelle version avec `skraft ci install --force` après une mise à jour du
+plugin.
+
+## 2. Définir les secrets et les variables
+
+| Nom | Type | Valeur |
+|---|---|---|
+| `SKRAFT_JOURNAL_KEY` | secret | 64 caractères hexadécimaux (`openssl rand -hex 32`), un seul pour les deux workflows ; le job qui reprend vérifie le journal que le job arrêté a signé |
+| `ANTHROPIC_API_KEY` | secret | la clé avec laquelle Claude Code tourne ; inutile quand `SKRAFT_HOST` vaut `copilot` |
+| `SKRAFT_FORGE_TOKEN` | secret, facultatif | un jeton avec contents, pull requests et issues en `write` et actions en `read` ; une pull request ouverte avec le jeton du workflow ne lance aucun de vos workflows |
+| `SKRAFT_HOST` | variable | `claude` (par défaut) ou `copilot` |
+| `SKRAFT_PLUGIN_REF` | variable | le tag, la branche ou le commit du plugin ; `main` par défaut, fixez un tag |
+| `SKRAFT_PLUGIN_REPOSITORY` | variable | le dépôt du plugin quand vous utilisez un fork |
+
+## 3. Lancer un run
+
+Dans **Actions**, choisissez **skraft-design** ou **skraft-deliver**, puis **Run workflow** :
+
+- `skraft-design` prend une issue de story ou un epic ;
+- `skraft-deliver` prend une issue de story.
+
+Un lancement est refusé tant que le remote contient déjà la branche d'un run de la même issue
+(`run-exists`).
+
+## 4. Répondre à ses questions
+
+Le run pose chaque question dans un commentaire à part, sur l'issue tant que sa branche n'a aucun
+commit, puis sur sa pull request en brouillon. Le commentaire mentionne les personnes assignées à
+l'issue, sinon les propriétaires par défaut de `.github/CODEOWNERS`, et il est écrit dans la
+langue de la story. Il donne les réponses possibles et l'effet de chacune, puis la réponse à
+copier.
+
+Répondez par un commentaire qui commence par `/skraft-answer` :
+
+| Question | Réponse |
+|---|---|
+| un choix | `/skraft-answer APPROVED` (casse indifférente) |
+| un refus | `/skraft-answer REVISE envoyer le reçu depuis orders`, les corrections sur la même ligne ou les suivantes |
+| une étape bloquée | `/skraft-answer` suivi de votre consigne |
+| les questions ouvertes de l'architecte (design) | une ligne par question, `Q1: B`, l'identifiant de l'option ou vos propres mots |
+| une livraison qui attend un design | fusionnez le design, puis `/skraft-answer RESUME` ; ou `CONTINUE` pour un design léger |
+| la branche par défaut a bougé | `/skraft-answer REFRESH` là où c'est proposé |
+
+Seule une personne avec un accès `admin`, `maintain` ou `write` est enregistrée. Une fois une
+réponse enregistrée, le commentaire de la question dit ce qui a été enregistré et qui a répondu.
+
+Une réponse aux questions ouvertes écrite dans vos propres mots, sans lignes `Q1:`, est lue par
+l'agent `reply-interpreter` à la reprise du run. Il n'enregistre sa lecture que si elle répond à
+toutes les questions. Sinon la question vous attend toujours.
+
+## 5. Fusionner la pull request
+
+Les ADR qu'un run CI écrit sont marqués acceptés sur sa branche : fusionner la pull request les
+accepte. Sous **Decisions applied**, la pull request liste chaque ADR comme `accepté seulement si
+cette pull request est fusionnée`, puis chaque question à laquelle une personne a répondu, qui a
+répondu, et comment chaque réponse écrite dans ses propres mots a été lue, ou pourquoi elle n'a pas pu l'être.
+
+## Dépannage
+
+| Ce que vous voyez | Que faire |
+|---|---|
+| Le job échoue sur `question-unasked` | La forge a refusé le commentaire, ou la branche n'a pas pu être poussée. Lisez le log du job, puis relancez le run. |
+| Le job échoue sur `run-incomplete` | Le run n'a ni fini ni n'attend une personne. Lisez le rapport du run que le job a gardé. |
+| Une réponse ne lance aucun job, ou le job ne fait rien | L'auteur n'a pas l'accès en écriture, le commentaire ne commence pas par `/skraft-answer`, ou il répond au run d'un autre workflow. |
+| `kept-run-expired` | GitHub ne garde plus l'état sauvegardé du run. Lancez un nouveau run de l'issue. |
+| `push-failed` | Le remote a refusé des commits. Ils sont gardés dans `ci-commits.bundle`, dans l'état sauvegardé du run. |
+
+Chaque commande `skraft ci`, avec ses codes : [Référence de la CLI](../reference/cli.md).
+
+## Étapes suivantes <!-- #next-steps -->
+
+- [Concevoir l'architecture avant la livraison](./design-the-architecture.md)
+- [Livrer une story](./deliver-a-story.md)
+- [Répondre à une question du run](./answer-a-question.mdx)

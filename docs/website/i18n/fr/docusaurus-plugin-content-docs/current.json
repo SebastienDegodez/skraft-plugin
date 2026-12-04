@@ -60,7 +60,7 @@
     "description": "The generated-index page title for category 'Run a story' in sidebar 'howTo'"
   },
   "sidebar.howTo.category.run-a-story.link.generated-index.description": {
-    "message": "Lancer les gates, reprendre un run, répondre à ses questions, publier sa pull request.",
+    "message": "Lancer les gates, reprendre un run, répondre à ses questions, le lancer en CI, publier sa pull request.",
     "description": "The generated-index page description for category 'Run a story' in sidebar 'howTo'"
   },
   "sidebar.howTo.category.review": {
@@ -170,6 +170,10 @@
   "sidebar.howTo.doc.how-to/answer-a-question": {
     "message": "Répondre à une question du run",
     "description": "The label for the doc item 'Answer a run's question' in sidebar 'howTo', linking to the doc how-to/answer-a-question"
+  },
+  "sidebar.howTo.doc.how-to/run-in-ci": {
+    "message": "Lancer skraft en CI",
+    "description": "The label for the doc item 'Run skraft in CI' in sidebar 'howTo', linking to the doc how-to/run-in-ci"
   },
   "sidebar.howTo.doc.how-to/publish-pull-request": {
     "message": "Publier la pull request",
