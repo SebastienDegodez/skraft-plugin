@@ -9,6 +9,8 @@ import { createCiCheck } from '../../application/publish/ci-check-usecase.mjs'
 import { createCiScope } from '../../application/publish/ci-scope-usecase.mjs'
 import { createCiKeep } from '../../application/publish/ci-keep-usecase.mjs'
 import { createCiRestore } from '../../application/publish/ci-restore-usecase.mjs'
+import { createCiLaunch } from '../../application/publish/ci-launch-usecase.mjs'
+import { createCiConsent } from '../../application/config/ci-consent-usecase.mjs'
 import { createConfigureComponents } from '../../application/config/configure-components-usecase.mjs'
 import { createPrecheck } from '../../application/pipeline/precheck-usecase.mjs'
 import { createDoctor } from '../../application/diagnostics/doctor-usecase.mjs'
@@ -450,8 +452,29 @@ const ciRestore = async (args, services, console) => {
   return outcome.ok ? 0 : 1
 }
 
+const LAUNCH_VALUES = ['--workflow', '--kind', '--host', '--issue', '--epic', '--workspace', '--plugin']
+
+/**
+ * `ci launch`: what a CI job starts the host with. stdout holds the npm package to install on
+ * its first line, then the program, then one argument per line; the reason goes to stderr.
+ * @param {string[]} args @param {CliServices} services @param {Console} console
+ */
+const ciLaunch = async (args, services, console) => {
+  const options = optionsOf(args, { values: LAUNCH_VALUES })
+  if (options === undefined) return usage(console)
+  const number = (/** @type {string} */ key) => (/^[1-9]\d*$/.test(String(options[key])) ? Number(options[key]) : options[key])
+  const request = { workflow: options['--workflow'], kind: options['--kind'], host: options['--host'], issue: number('--issue'), epic: number('--epic'), workspace: options['--workspace'], plugin: options['--plugin'] }
+  const outcome = await createCiLaunch(services.adapters()).launch(request)
+  if (outcome.ok) for (const line of [outcome.install, outcome.program, ...outcome.args]) console.out(String(line))
+  console.err(`skraft ci launch: ${outcome.code ?? 'ready'} — ${outcome.reason}`)
+  return outcome.ok ? 0 : 1
+}
+
+/** `ci consent`: the job's publication consent, in its own skraft-config.local.json. @param {string[]} args @param {CliServices} services @param {Console} console */
+const ciConsent = async (args, services, console) => (args.length > 0 ? usage(console) : answer(await createCiConsent(services.adapters()).consent(), console))
+
 /** @type {ReadonlyMap<string, Command>} */
-const CI_ACTIONS = new Map([['reply', ciReply], ['check', ciCheck], ['scope', ciScope], ['keep', ciKeep], ['restore', ciRestore]])
+const CI_ACTIONS = new Map([['reply', ciReply], ['check', ciCheck], ['scope', ciScope], ['keep', ciKeep], ['restore', ciRestore], ['launch', ciLaunch], ['consent', ciConsent]])
 
 /**
  * @param {boolean | null} confirmed null when no one can type at this terminal
@@ -689,6 +712,8 @@ const TABLE = [
     { synopsis: 'check [--json]', summary: 'fail a CI job whose run waits on a question no comment asks, or neither finished nor waits' },
     { synopsis: 'keep', summary: 'push a CI run\'s branch and name what its job keeps for the next reply' },
     { synopsis: 'restore --branch <branch>', summary: 'restore the run a reply resumes, kept at the newest commit of its branch' },
+    { synopsis: 'consent', summary: 'consent to publish on this repository, in the CI job\'s own skraft-config.local.json' },
+    { synopsis: 'launch --workflow design|delivery --kind start|resume --host claude|copilot [--issue <n>] [--epic <n>] --workspace <path> --plugin <path>', summary: 'print the host a CI job starts: its npm package, its program, then its arguments' },
   ]],
   ['draft', draft, [{ synopsis: '[--json]', summary: 'push the branch and open or update a draft pull request while a design waits on a person for stories its architect cannot design' }]],
   ['journal', journalCommand, [
