@@ -24,6 +24,7 @@ import { knownRecovery } from '../../domain/decisions/known-recoveries.mjs'
 import { completePass } from '../architecture/complete-pass.mjs'
 import { askBlockedStories, leaveOut } from '../architecture/blocked-stories.mjs'
 import { askOpenQuestions, designWithAnswers } from '../architecture/open-questions.mjs'
+import { interpretReply } from '../architecture/reply-interpreter.mjs'
 import { askConcurrentDesigns, publishBeside } from '../architecture/concurrent-designs.mjs'
 import { askForDesign, askToKeep, bindArchitecture, resumeOrDeliver } from '../architecture/delivery-architecture.mjs'
 import { actOnLightReview, askLightReview } from '../architecture/light-design.mjs'
@@ -158,6 +159,7 @@ export const askStep = async (context, run, next) => {
   await openAsk(context, next)
   const asked = Object.values(run.questions).find(({ step, visit, kind }) => step === next.node.id && visit === next.visit && kind === next.node.question)
   if (asked?.answer) return settleAsk(context, run, next, asked)
+  if (asked && (await interpretReply(context, asked))) return settleAsk(context, deriveRun(context.journal.events), next, deriveRun(context.journal.events).questions[asked.key])
   if (asked) return answerOrWait(context, asked, next.phase)
   const plan = await QUESTIONNAIRES[/** @type {NodeQuestion} */ (next.node.question)].plan(context, next)
   if ('environment' in plan) return escalate(context, next, plan.environment, plan.incident, plan.incidents)

@@ -31,7 +31,28 @@ const answerComment = async (deps, { body, author }) => {
   if (!loaded.ok) return { ok: false, slug: null, key: reply.key, code: 'config-invalid', reason: loaded.reason }
   const { codeHost } = await forgeAdapters(deps, loaded.config.forge)
   const confirmation = { by: 'pr-comment', author, confirm: async () => writerAccess(author, await codeHost.permissionOf(author)) }
-  return createDecide({ ...deps, confirmation }).decide(await withReason(deps, reply))
+  const decided = await createDecide({ ...deps, confirmation }).decide(await withReason(deps, reply))
+  return decided.code === 'invalid-answer' ? keptForInterpretation(deps, confirmation, { decided, author, body }) : decided
+}
+
+/** The most of a reply kept for its interpreter. */
+const REPLY_LIMIT = 4000
+
+/**
+ * A reply to the architect's open questions that no line maps: kept, once its author is confirmed
+ * a writer, for the interpreter the run dispatches when it resumes. A reply to any other question
+ * is refused as decide read it.
+ * @param {CommentAnswerDeps} deps @param {{ confirm: () => Promise<any> }} confirmation
+ * @param {{ decided: CommentAnswerOutcome, author: string, body: unknown }} received @returns {Promise<CommentAnswerOutcome>}
+ */
+const keptForInterpretation = async (deps, confirmation, { decided, author, body }) => {
+  const opened = await openActiveRun(deps, null)
+  const question = opened.ok ? deriveRun(opened.journal.events).questions[/** @type {string} */ (decided.key)] : undefined
+  if (!opened.ok || question?.kind !== 'architecture-questions' || question.answer !== null) return decided
+  const confirmed = await confirmation.confirm()
+  if (!confirmed.ok) return { ok: false, slug: opened.slug, key: question.key, code: confirmed.code, reason: confirmed.reason }
+  await opened.journal.append('reply.received', { key: question.key, author, text: String(body).replace(/^\s*\/skraft-answer\s*/, '').slice(0, REPLY_LIMIT) })
+  return { ok: true, slug: opened.slug, key: question.key, code: 'reply-to-interpret', reason: `${question.key}: the reply interpreter reads the reply when the run resumes` }
 }
 
 /**

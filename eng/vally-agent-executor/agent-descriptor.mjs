@@ -19,6 +19,7 @@ const AGENT_PATHS = new Map([
   ['solution-researcher', pluginAgent('solution-researcher')],
   ['solution-architect', pluginAgent('solution-architect')],
   ['light-designer', pluginAgent('light-designer')],
+  ['reply-interpreter', pluginAgent('reply-interpreter')],
   ['acceptance-designer', pluginAgent('acceptance-designer')],
   ['software-engineer', pluginAgent('software-engineer')],
   ['architecture-boundaries-lens', pluginAgent('reviewer-lenses/architecture-boundaries-lens')],

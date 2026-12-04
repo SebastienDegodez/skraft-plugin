@@ -127,7 +127,7 @@ const EVENT_TYPES = new Set([
   'question.asked', 'question.answered', 'review.lens', 'review.refuted', 'review.noted', 'review.cost', 'tdd.replay-slow', 'visuals.recorded',
   'publish.requested', 'pull-request.opened', 'pull-request.updated', 'pull-request.details-kept', 'pull-request.details-skipped', 'pull-request.screenshots-skipped', 'issue.commented', 'issue.comment-skipped', 'forge.write', 'pull-request.create-started', 'pull-request.ready', 'lease.reclaimed', ADOPTED,
   'architecture.scope', 'architecture.research-published', 'architecture.bound', 'architecture.excluded', 'architecture.pass-completed', 'run.refreshed',
-  'architecture.accepted', 'architecture.retired', 'question.posted', 'question.marked',
+  'architecture.accepted', 'architecture.retired', 'question.posted', 'question.marked', 'reply.received', 'reply.interpreted', 'reply.uninterpretable',
 ])
 
 /** @param {string} slug */
