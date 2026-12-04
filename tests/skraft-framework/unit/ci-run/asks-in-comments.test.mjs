@@ -81,3 +81,19 @@ test('in CI a question is not asked on the issue while the run\'s branch is not 
   delivery.host.codeHost.fails = {}
   assert.equal((await delivery.follow()).on, 'issue')
 })
+
+test('a new question mentions the assignees of where it is asked, else the owners of the CODEOWNERS catch-all, else no one', async () => {
+  const notify = /^(.+) a decision awaits your answer below\.$/m
+  const assigned = await waitingDelivery('ci')
+  assigned.host.codeHost.assigned = { 42: ['alice', 'bob'] }
+  await assigned.follow()
+  assert.equal(notify.exec(questions(assigned.host.codeHost.comments)[0].body)?.[1], '@alice @bob')
+
+  const owned = await waitingDelivery('ci', { files: { ...PUBLISHING.files, '.github/CODEOWNERS': '# owners\ndocs/ @acme/writers\n* @acme/platform @carol\n' } })
+  await owned.follow()
+  assert.equal(notify.exec(questions(owned.host.codeHost.comments)[0].body)?.[1], '@acme/platform @carol')
+
+  const nobody = await waitingDelivery('ci')
+  await nobody.follow()
+  assert.doesNotMatch(questions(nobody.host.codeHost.comments)[0].body, notify)
+})

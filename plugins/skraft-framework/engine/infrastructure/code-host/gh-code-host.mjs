@@ -83,6 +83,7 @@ const whereTo = (commandRunner) => ({
   repository: () => repositoryOf(commandRunner),
   currentBranch: () => currentBranch(commandRunner),
   permissionOf: (login) => permissionOf(commandRunner, login),
+  assignees: (number) => assignees(commandRunner, number),
   ownIssueComments: (number) => ownIssueComments(commandRunner, number),
   keptRuns: (name) => keptRuns(commandRunner, name),
   fetchKept: (request) => fetchKept(commandRunner, request),
@@ -226,6 +227,16 @@ const ownIssueComments = async (commandRunner, number) => {
   const comments = listed !== null && succeeded(listed) ? readJsonLines(listed.stdout) : null
   if (comments === null) return { ok: false, reason: `gh could not list the comments of issue #${number}` }
   return { ok: true, bodies: comments.filter((comment) => comment.user?.login === login).map((comment) => String(comment.body)) }
+}
+
+/**
+ * The logins assigned to an issue or a pull request of origin; none when gh cannot tell.
+ * @param {CommandRunner} commandRunner @param {number} number
+ */
+const assignees = async (commandRunner, number) => {
+  const remote = await remoteOf(commandRunner)
+  const read = remote === null ? null : await api({ commandRunner, remote }, `issues/${number}`, ['--jq=.assignees[].login'])
+  return read !== null && succeeded(read) ? read.stdout.split('\n').map((line) => line.trim()).filter((login) => LOGIN.test(login)) : []
 }
 
 /**
