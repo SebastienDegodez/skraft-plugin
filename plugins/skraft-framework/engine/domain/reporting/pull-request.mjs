@@ -26,6 +26,8 @@ import { asksAction, reviewCount, stepHeading, stepTable } from './review-table.
  *   adrs: Array<{ path: string, number: number, title: string | null, onMerge?: boolean }>,
  *   excluded: Array<{ issue: number, reason: string | null }>,
  *   oversized: Array<{ path: string, kb: number }>,
+ *   answered?: Array<{ key: string, answer: string, reason: string | null, author: string | null }>,
+ *   replies?: Array<{ author: string, answers: Record<string, string> | null, reason: string | null }>,
  *   reds: RedCommit[], evidence: EvidenceFact[], review: ReviewFacts, status: string,
  *   report: import('./run-report.mjs').RunReport, models: { families: string[], models: string[] },
  *   visuals: import('./visuals.mjs').Visuals | null,
@@ -258,9 +260,29 @@ const decisionLines = (facts) => {
     ...facts.adrs.map(({ path, number, title, onMerge }) => `- ADR-${String(number).padStart(3, '0')}${title ? ` ${title}` : ''} (${code(path)}), ${onMerge ? words.acceptedOnMerge : words.ratified}`),
     ...facts.excluded.map(({ issue, reason }) => `- ${words.leftOut(issue, reason === null ? null : inert(oneLine(reason)))}`),
     ...facts.oversized.map(({ path, kb }) => `- ${words.oversized(code(path), kb, SPLIT_AT_KB)}`),
+    ...(facts.answered ?? []).map((answered) => `- ${answeredLine(answered, words)}`),
+    ...(facts.replies ?? []).map((reply) => `- ${replyLine(reply, words)}`),
   ]
   return lines.length > 0 ? lines : [words.noDecision]
 }
+
+/** The longest answer a decision line quotes. */
+const ANSWER_LINE = 300
+
+/** Text on one line, inert, cut at ANSWER_LINE characters. @param {string} text */
+const shortLine = (text) => {
+  const line = inert(oneLine(text))
+  return line.length > ANSWER_LINE ? `${line.slice(0, ANSWER_LINE)}…` : line
+}
+
+/** A question a person answered: who, its key, the answer and what it says. @param {{ key: string, answer: string, reason: string | null, author: string | null }} answered @param {Words} words */
+const answeredLine = ({ key, answer, reason, author }, words) =>
+  words.answeredDecision(code(key), shortLine(reason === null ? answer : `${answer} — ${reason}`), author === null ? null : inert(oneLine(author)))
+
+/** A reply the interpreter read: what the engine took from it, or why it took nothing; the reply's words made inert. @param {{ author: string, answers: Record<string, string> | null, reason: string | null }} reply @param {Words} words */
+const replyLine = ({ author, answers, reason }, words) => (answers === null
+  ? words.replyUnread(inert(oneLine(author)), shortLine(reason ?? ''))
+  : words.replyRead(inert(oneLine(author)), shortLine(Object.entries(answers).map(([id, value]) => `${id}: ${value}`).join(', '))))
 
 /** @param {RedCommit[]} reds @param {Words} words */
 const redLines = (reds, words) => (reds.length === 0

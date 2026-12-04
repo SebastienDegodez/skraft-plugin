@@ -63,9 +63,10 @@ test('a run is started by a developer or in CI, and in no other mode', async () 
 })
 
 test('a delivery has the ADRs of its light design ratified by the person who approves it, or in CI accepted for the merge of its pull request, which says which', async () => {
-  for (const [mode, approves, commit, decided] of [
-    [undefined, 'ratifies them and goes on', 'docs(adr): ratify ADR-002', 'ratified in this run'],
-    ['ci', 'has them accepted when the pull request merges and goes on', 'docs(adr): accept on PR merge ADR-002', 'accepted only if this pull request merges'],
+  const answered = '\n- Answered (key `light_design_review-1`): APPROVED\n- Answered (key `scenario_review-1`): APPROVED'
+  for (const [mode, approves, commit, decided, people] of [
+    [undefined, 'ratifies them and goes on', 'docs(adr): ratify ADR-002', 'ratified in this run', ''],
+    ['ci', 'has them accepted when the pull request merges and goes on', 'docs(adr): accept on PR merge ADR-002', 'accepted only if this pull request merges', answered],
   ]) {
     const citing = (header) => ({ ...header, adrs: [NEW_ADR], criteria: [{ id: 'AC-1', components: ['api'], adrs: [NEW_ADR] }] })
     const delivery = await deliveredToReview({ mode, base: { [MAP]: '# Context map\n' }, before: [lightDesigner({ header: citing, files: { [NEW_ADR]: PROPOSED, [INDEX]: INDEX_TEXT } })] })
@@ -79,7 +80,7 @@ test('a delivery has the ADRs of its light design ratified by the person who app
     assert.equal(outcome.status, 'done', outcome.reason)
     assert.ok(host.git.engineCommits.some(({ message }) => message.split('\n')[0] === commit), String(mode))
     assert.match(/** @type {string} */ (await host.workspace.read(NEW_ADR)), /^status: Accepted$/m)
-    assert.equal(section(host.codeHost.pullRequests[0].body, 'Decisions applied'), `- ADR-002 Card payments (\`${NEW_ADR}\`), ${decided}`, String(mode))
+    assert.equal(section(host.codeHost.pullRequests[0].body, 'Decisions applied'), `- ADR-002 Card payments (\`${NEW_ADR}\`), ${decided}${people}`, String(mode))
   }
 })
 

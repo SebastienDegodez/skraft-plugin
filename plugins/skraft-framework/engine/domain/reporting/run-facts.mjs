@@ -2,6 +2,7 @@ import { groupFindings } from '../review/finding-groups.mjs'
 import { isMatrix } from '../pipeline/design-records.mjs'
 import { acceptedFindings } from './accepted-findings.mjs'
 import { reviewModels } from './agent-models.mjs'
+import { HUMAN_PROVENANCES } from '../journal/run-state.mjs'
 
 /**
  * The facts of a run a pull request description shows, read from its journal alone: the red
@@ -149,3 +150,24 @@ export const testPlanPaths = (events) => latestNamed(events, 'outputs', isTestPl
 
 /** The consistency matrices the last attempt that wrote one wrote. @param {RunEvent[]} events */
 export const matrixPaths = (events) => latestNamed(events, 'documents', isMatrix)
+
+/** A person answered: through a host, a comment, or in words the reply interpreter read. */
+const BY_PEOPLE = Object.freeze([...HUMAN_PROVENANCES, 'interpreted'])
+
+/**
+ * Each question a person answered in the run, in the order they answered, with who answered when
+ * the journal holds it.
+ * @param {RunEvent[]} events
+ * @returns {Array<{ key: string, answer: string, reason: string | null, author: string | null }>}
+ */
+export const answersOfPeople = (events) => events
+  .filter(({ type, by }) => type === 'question.answered' && BY_PEOPLE.includes(by))
+  .map(({ key, answer, reason = null, author = null }) => ({ key, answer: String(answer), reason, author }))
+
+/**
+ * Each reply the reply interpreter read, with what the engine took from it, else why it took nothing.
+ * @param {RunEvent[]} events @returns {Array<{ author: string, answers: Record<string, string> | null, reason: string | null }>}
+ */
+export const interpretedReplies = (events) => events
+  .filter(({ type }) => type === 'reply.interpreted' || type === 'reply.uninterpretable')
+  .map(({ author, answers = null, reason = null }) => ({ author, answers, reason }))

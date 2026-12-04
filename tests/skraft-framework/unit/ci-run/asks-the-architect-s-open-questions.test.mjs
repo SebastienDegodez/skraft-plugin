@@ -36,6 +36,7 @@ test('in CI the open questions the architect left wait on a person before the re
   assert.equal(architects(host).length, 2)
   assert.match(architects(host)[1].prompt, /Q1 \(#42 AC-1\): B — Through the page/)
   assert.equal(await host.tracking.read('issue-42', 'details/open-questions.json'), '[]')
+  assert.ok(host.codeHost.pullRequests.at(-1).body.includes('- Answered (key `open_questions-1`): ANSWERED — Q1 (#42 AC-1): B — Through the page\n'), host.codeHost.pullRequests.at(-1).body)
 })
 
 test('a developer\'s design asks no open question in a batch: its architect is asked to block a story instead', async () => {
@@ -111,4 +112,24 @@ test('a reply the interpreter cannot read, or reads as a STOP, answers nothing: 
     await run()
     assert.equal(host.agentRunner.dispatches.filter(({ agent: name }) => name === 'reply-interpreter').length, 1)
   }
+})
+
+test('the pull request of a CI design tells who answered what, and each reply the interpreter read or could not read', async () => {
+  const design = await designed('ci')
+  const { host, deps, run } = design
+  host.codeHost.permissions = { maintainer: 'write', reviewer: 'write' }
+  await createCommentAnswer(deps).answer({ author: 'reviewer', body: '/skraft-answer whatever suits' })
+  host.agentRunner.behaviours.splice(0, 0, interpreter('```json\n{"unclear": "Q1: no way to prove the receipt is named"}\n```')(host))
+  await run()
+  await createCommentAnswer(deps).answer({ author: 'maintainer', body: '/skraft-answer Prove it on the page.' })
+  host.agentRunner.behaviours.splice(0, 0, interpreter('```json\n{"Q1": "b"}\n```')(host))
+
+  assert.equal((await run()).status, 'done')
+
+  const decisions = host.codeHost.pullRequests.at(-1).body.split('\n').filter((line) => /^- (Answered|@)/.test(line))
+  assert.deepEqual(decisions, [
+    '- Answered by maintainer (key `open_questions-1`): ANSWERED — Q1 (#42 AC-1): B — Through the page',
+    '- @reviewer\'s reply could not be read: Q1: no way to prove the receipt is named. Reply again with one line per question, such as Q1: B',
+    '- @maintainer\'s reply, as the engine read it: Q1: b. The design went on with it; correct it in the review of this pull request if it is not what was meant',
+  ])
 })

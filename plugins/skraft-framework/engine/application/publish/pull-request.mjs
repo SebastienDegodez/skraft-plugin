@@ -7,7 +7,7 @@ import { CI, modeOf } from '../../domain/pipeline/run-mode.mjs'
 import { deliversStory, DESIGN, kindOf } from '../../domain/pipeline/run-kind.mjs'
 import { PULL_REQUEST_BODY_FILE, PULL_REQUEST_FILE, renderPullRequest } from '../../domain/reporting/pull-request.mjs'
 import { readProse } from '../../domain/reporting/pull-request-prose.mjs'
-import { qualityEvidence, matrixPaths, modelsOf, redCommits, reviewFacts, testPlanPaths } from '../../domain/reporting/run-facts.mjs'
+import { answersOfPeople, interpretedReplies, qualityEvidence, matrixPaths, modelsOf, redCommits, reviewFacts, testPlanPaths } from '../../domain/reporting/run-facts.mjs'
 import { runReport } from '../../domain/reporting/run-report.mjs'
 import { statusLine } from '../../domain/reporting/run-status.mjs'
 import { branchOf } from '../../domain/reporting/branches.mjs'
@@ -241,7 +241,18 @@ const journalFacts = (events, run, language) => ({
   status: statusLine(run, language),
   report: runReport(events),
   models: modelsOf(events),
+  ...answeredInCi(events),
 })
+
+/**
+ * What people answered in comments while a CI workflow drove the run, and how the engine read
+ * their replies: the pull request is where a reviewer finds them; nothing for a developer's run,
+ * whose answers its author gave.
+ * @param {import('../../domain/journal/run-state.mjs').RunEvent[]} events
+ */
+const answeredInCi = (events) => (modeOf(events[0]) === CI
+  ? { answered: answersOfPeople(events), replies: interpretedReplies(events) }
+  : { answered: [], replies: [] })
 
 /**
  * What the run's last visuals step recorded, each screenshot with where the pull request shows
