@@ -11,6 +11,7 @@ import { forgeAdapters } from '../config/forge.mjs'
 import { openActiveRun } from '../pipeline/active-run.mjs'
 import { createDraftPublication } from './draft-publication-usecase.mjs'
 import { pushedBranch } from './forge-writes.mjs'
+import { storyLanguage } from './story-language.mjs'
 
 /**
  * @typedef {import('./draft-publication-usecase.mjs').DraftPublicationDeps} QuestionDeps
@@ -98,8 +99,8 @@ const askOnDraft = async (deps, run, question) => {
 
 /** @param {QuestionDeps} deps @param {OnForge} run @param {{ question: PostedQuestion, on: Place, number: number }} place */
 const post = async (deps, run, { question, on, number }) => {
-  const mentions = await mentionsFor(deps, run.codeHost, number)
-  const kept = await keep(deps, run, { on, number, key: question.key, url: null, body: questionComment({ ...question, branch: branchOf(run) }, on, mentions) })
+  const told = { mentions: await mentionsFor(deps, run.codeHost, number), language: await languageOf(deps, run) }
+  const kept = await keep(deps, run, { on, number, key: question.key, url: null, body: questionComment({ ...question, branch: branchOf(run) }, on, told) })
   if (!kept.ok) return outcome(false, run.slug, { code: 'not-asked', reason: kept.reason })
   await run.journal.append('question.posted', { key: question.key, on, number, url: kept.url })
   return outcome(true, run.slug, { on, url: kept.url, reason: `asked on #${number}: ${kept.url}` })
@@ -123,10 +124,13 @@ const markAnswered = async (deps, run) => {
   const posted = run.journal.events.filter(({ type, key }) => type === 'question.posted' && questions[key]?.answer && !marked.has(key))
   for (const { key, on, number, url } of posted) {
     const asked = questions[key]
-    const kept = await keep(deps, run, { on, number, key, url, body: answeredComment({ ...asked, branch: branchOf(run) }, String(asked.answer), asked.author ?? null) })
+    const kept = await keep(deps, run, { on, number, key, url, body: answeredComment({ ...asked, branch: branchOf(run) }, String(asked.answer), asked.author ?? null, await languageOf(deps, run)) })
     if (kept.ok) await run.journal.append('question.marked', { key, url: kept.url })
   }
 }
+
+/** The story's language, which its question comments are written in. @param {QuestionDeps} deps @param {OnForge} run */
+const languageOf = (deps, run) => storyLanguage(deps, run.slug, deriveRun(run.journal.events))
 
 /** The branch of the run, which its question comments name. @param {{ slug: string, journal: OpenJournal }} run */
 const branchOf = ({ slug, journal }) => runBranch(kindOf(journal.events[0]), slug)

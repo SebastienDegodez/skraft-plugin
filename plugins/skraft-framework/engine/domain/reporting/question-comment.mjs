@@ -41,75 +41,113 @@ export const catchAllOwners = (text) => {
 /** The longest answer an answered comment quotes. */
 const ANSWER_LENGTH = 500
 
-const INTRO = Object.freeze({
-  issue: 'skraft waits on a person before it commits anything; answer in one comment on this issue.',
-  'pull-request': 'skraft waits on a person; answer in one comment on this pull request.',
+/**
+ * The words of a question comment, per story language. The engine's question is quoted as it
+ * wrote it.
+ * @typedef {import('./language.mjs').Language} Language
+ */
+const WORDS = Object.freeze({
+  en: Object.freeze({
+    decision: 'A decision waits on you', instruction: 'The run waits on your instruction', answered: 'Question answered',
+    intro: { issue: 'skraft waits on a person before it commits anything; answer in one comment on this issue.', 'pull-request': 'skraft waits on a person; answer in one comment on this pull request.' },
+    question: 'The question', answers: 'Your answers', answer: 'Answer', effect: 'Effect', reply: 'Reply in one comment:',
+    yourInstruction: 'your instruction, in your own words', instructionExample: '<your instruction>', askedAsIs: 'The question as it was asked',
+    recorded: 'Recorded answer:', recordedFrom: (/** @type {string} */ author) => `Recorded answer, from ${author}:`, key: (/** @type {string} */ key) => `Key: ${key}`,
+    notify: (/** @type {string} */ mentions) => `${mentions} a decision awaits your answer below.`,
+    refusal: (/** @type {string} */ refusal) => `${refusal} takes your corrections after it, on its line or the next ones: \`/skraft-answer ${refusal} <your corrections>\`.`,
+    effects: {
+      instruction: 'runs the step again, with what it left and your words',
+      REFRESH: 'takes the base branch as it is now and designs again from its first step, in this run',
+      STOP: 'ends the run', RETRY: 'tries the step again, once the machine is fixed', ABORT: 'ends the run',
+      'adr-ratification': { RATIFIED: 'marks the ADRs Accepted and goes on', REJECTED: 'sends the design back with your reason' },
+      'scenario-review': { APPROVED: 'DELIVER makes the scenarios pass', REVISE: 'sends DISTILL back with your corrections' },
+      'architecture-pass': { NEXT: 'designs the next pass', COMPLETE: 'ends the design with the passes done' },
+      'architecture-blocked': { CONTINUE: 'goes on without the blocked stories' },
+      'architecture-concurrent': { CONTINUE: 'publishes this design anyway' },
+      'architecture-wait': { RESUME: 'reads the merged base again, once a design run merged a brief for the story', CONTINUE: 'delivers on a light design instead' },
+      'light-design-review': { APPROVED: 'accepts its ADRs on the merge of the pull request and goes on to DISTILL', REVISE: 'sends the light design back with your corrections', DESIGN: 'pauses the delivery until a design run merges a brief for the story' },
+      'architecture-refresh': { KEEP: 'delivers on the merged brief as it is', REDESIGN: 'pauses the delivery for a new design of the story' },
+    },
+  }),
+  fr: Object.freeze({
+    decision: 'Une décision vous attend', instruction: 'Le run attend votre instruction', answered: 'Question répondue',
+    intro: { issue: 'skraft attend une personne avant de committer quoi que ce soit ; répondez en un seul commentaire sur cette issue.', 'pull-request': 'skraft attend une personne ; répondez en un seul commentaire sur cette pull request.' },
+    question: 'La question', answers: 'Vos réponses', answer: 'Réponse', effect: 'Effet', reply: 'Répondez en un seul commentaire :',
+    yourInstruction: 'votre instruction, avec vos mots', instructionExample: '<votre instruction>', askedAsIs: 'La question telle qu’elle a été posée',
+    recorded: 'Réponse enregistrée :', recordedFrom: (/** @type {string} */ author) => `Réponse enregistrée, de ${author} :`, key: (/** @type {string} */ key) => `Clé : ${key}`,
+    notify: (/** @type {string} */ mentions) => `${mentions} une décision attend votre réponse ci-dessous.`,
+    refusal: (/** @type {string} */ refusal) => `${refusal} prend vos corrections après lui, sur sa ligne ou les suivantes : \`/skraft-answer ${refusal} <vos corrections>\`.`,
+    effects: {
+      instruction: 'relance l’étape, avec ce qu’elle a laissé et vos mots',
+      REFRESH: 'reprend la branche de base telle qu’elle est et refait le design depuis sa première étape, dans ce run',
+      STOP: 'arrête le run', RETRY: 'relance l’étape, une fois la machine réparée', ABORT: 'arrête le run',
+      'adr-ratification': { RATIFIED: 'passe les ADR à Accepted et continue', REJECTED: 'renvoie le design avec votre raison' },
+      'scenario-review': { APPROVED: 'DELIVER fait passer les scénarios', REVISE: 'renvoie DISTILL avec vos corrections' },
+      'architecture-pass': { NEXT: 'conçoit la passe suivante', COMPLETE: 'termine le design avec les passes faites' },
+      'architecture-blocked': { CONTINUE: 'continue sans les stories bloquées' },
+      'architecture-concurrent': { CONTINUE: 'publie ce design quand même' },
+      'architecture-wait': { RESUME: 'relit la base fusionnée, une fois qu’un run de design a fusionné un brief pour la story', CONTINUE: 'livre plutôt sur un design léger' },
+      'light-design-review': { APPROVED: 'accepte ses ADR à la fusion de la pull request et passe à DISTILL', REVISE: 'renvoie le design léger avec vos corrections', DESIGN: 'met la livraison en pause jusqu’à ce qu’un run de design fusionne un brief pour la story' },
+      'architecture-refresh': { KEEP: 'livre sur le brief fusionné tel qu’il est', REDESIGN: 'met la livraison en pause pour un nouveau design de la story' },
+    },
+  }),
 })
 
-/** What an answer does, by the kind of question, else for any question. */
-const EFFECTS = Object.freeze({
-  instruction: 'runs the step again, with what it left and your words',
-  REFRESH: 'takes the base branch as it is now and designs again from its first step, in this run',
-  STOP: 'ends the run',
-  RETRY: 'tries the step again, once the machine is fixed',
-  ABORT: 'ends the run',
-  'adr-ratification': { RATIFIED: 'marks the ADRs Accepted and goes on', REJECTED: 'sends the design back with your reason' },
-  'scenario-review': { APPROVED: 'DELIVER makes the scenarios pass', REVISE: 'sends DISTILL back with your corrections' },
-  'architecture-pass': { NEXT: 'designs the next pass', COMPLETE: 'ends the design with the passes done' },
-  'architecture-blocked': { CONTINUE: 'goes on without the blocked stories' },
-  'architecture-concurrent': { CONTINUE: 'publishes this design anyway' },
-  'architecture-wait': { RESUME: 'reads the merged base again, once a design run merged a brief for the story', CONTINUE: 'delivers on a light design instead' },
-  'light-design-review': { APPROVED: 'accepts its ADRs on the merge of the pull request and goes on to DISTILL', REVISE: 'sends the light design back with your corrections', DESIGN: 'pauses the delivery until a design run merges a brief for the story' },
-  'architecture-refresh': { KEEP: 'delivers on the merged brief as it is', REDESIGN: 'pauses the delivery for a new design of the story' },
-})
+/** @param {Language} language */
+const wordsOf = (language) => WORDS[language] ?? WORDS.en
 
-/** @param {string} kind @param {string} answer */
-const effectOf = (kind, answer) => EFFECTS[kind]?.[answer] ?? EFFECTS[answer] ?? ''
+/** @param {any} words @param {string} kind @param {string} answer */
+const effectOf = (words, kind, answer) => words.effects[kind]?.[answer] ?? words.effects[answer] ?? ''
 
 /**
- * @param {RunQuestion} question @param {Place} on @param {string[]} [mentions] who is told a decision waits on them, `@login` or `@org/team`
+ * @param {RunQuestion} question @param {Place} on @param {{ mentions?: string[], language?: Language }} [told]
+ *   mentions: who is told a decision waits on them, `@login` or `@org/team`; language: the story's
  * @returns {string} the comment's Markdown
  */
-export const questionComment = (question, on, mentions = []) => [
-  questionMarker(question.branch, question.key), '', ...(mentions.length > 0 ? [`${mentions.join(' ')} a decision awaits your answer below.`, ''] : []),
-  ...titleOf(question), '', INTRO[on], '',
-  ...askedLines(question), '', ...replyLines(question), '', footer(question.key), '',
-].join('\n')
+export const questionComment = (question, on, { mentions = [], language = 'en' } = {}) => {
+  const words = wordsOf(language)
+  return [
+    questionMarker(question.branch, question.key), '', ...(mentions.length > 0 ? [words.notify(mentions.join(' ')), ''] : []),
+    `### ${takesInstruction(question.kind) ? words.instruction : words.decision}`, '', words.intro[on], '',
+    ...askedLines(question, words), '', ...replyLines(question, words), '', footer(question.key, words), '',
+  ].join('\n')
+}
 
-/** @param {PostedQuestion} question */
-const titleOf = ({ kind }) => [`### ${takesInstruction(kind) ? 'The run waits on your instruction' : 'A decision waits on you'}`]
-
-/** The question as asked, then its answers and what each does. @param {PostedQuestion} question */
-const askedLines = (question) => ['**The question**', '', ...quoted(question.text), '', ...answerTable(question)]
+/** The question as asked, then its answers and what each does. @param {PostedQuestion} question @param {any} words */
+const askedLines = (question, words) => [`**${words.question}**`, '', ...quoted(question.text), '', ...answerTable(question, words)]
 
 /** @param {string} text */
 const quoted = (text) => String(text).split('\n').filter((line) => line.trim() !== '').map((line) => `> ${inert(line.trim())}`)
 
-/** @param {PostedQuestion} question */
-const answerTable = ({ kind, options }) => [
-  '**Your answers**', '', '| Answer | Effect |', '| --- | --- |',
-  ...[...(takesInstruction(kind) ? ['instruction'] : []), ...new Set(options)].map((answer) => `| ${answer === 'instruction' ? 'your instruction, in your own words' : code(answer)} | ${cell(effectOf(kind, answer))} |`),
+/** @param {PostedQuestion} question @param {any} words */
+const answerTable = ({ kind, options }, words) => [
+  `**${words.answers}**`, '', `| ${words.answer} | ${words.effect} |`, '| --- | --- |',
+  ...[...(takesInstruction(kind) ? ['instruction'] : []), ...new Set(options)].map((answer) => `| ${answer === 'instruction' ? words.yourInstruction : code(answer)} | ${cell(effectOf(words, kind, answer))} |`),
 ]
 
-/** The reply to copy, and how a refusal takes its reason. @param {PostedQuestion} question */
-const replyLines = ({ kind, options, refusals = [] }) => [
-  '**Reply in one comment:**', '```text', `/skraft-answer ${takesInstruction(kind) ? '<your instruction>' : options[0]}`, '```',
-  ...refusals.map((refusal) => `\n${refusal} takes your corrections after it, on its line or the next ones: \`/skraft-answer ${refusal} <your corrections>\`.`),
+/** The reply to copy, and how a refusal takes its reason. @param {PostedQuestion} question @param {any} words */
+const replyLines = ({ kind, options, refusals = [] }, words) => [
+  `**${words.reply}**`, '```text', `/skraft-answer ${takesInstruction(kind) ? words.instructionExample : options[0]}`, '```',
+  ...refusals.map((refusal) => `\n${words.refusal(refusal)}`),
 ]
 
-/** @param {string} key */
-const footer = (key) => `<sub>Key: ${code(key)}</sub>`
+/** @param {string} key @param {any} words */
+const footer = (key, words) => `<sub>${words.key(code(key))}</sub>`
 
 /**
  * The comment of a question once answered: the answer the run recorded and who gave it, then the
  * question as it was asked, folded, without the reply it asked for.
  * @param {RunQuestion} question @param {string} answer @param {string | null} author the forge login of who answered, when the journal holds it
+ * @param {Language} [language]
  */
-export const answeredComment = (question, answer, author) => [
-  questionMarker(question.branch, question.key), '', '### Question answered', '',
-  `**${author === null ? 'Recorded answer:' : `Recorded answer, from ${cell(author)}:`}** ${code(shortened(answer))}`, '',
-  '<details>', '<summary>The question as it was asked</summary>', '', ...askedLines(question), '', '</details>', '', footer(question.key), '',
-].join('\n')
+export const answeredComment = (question, answer, author, language = 'en') => {
+  const words = wordsOf(language)
+  return [
+    questionMarker(question.branch, question.key), '', `### ${words.answered}`, '',
+    `**${author === null ? words.recorded : words.recordedFrom(cell(author))}** ${code(shortened(answer))}`, '',
+    '<details>', `<summary>${words.askedAsIs}</summary>`, '', ...askedLines(question, words), '', '</details>', '', footer(question.key, words), '',
+  ].join('\n')
+}
 
 /** @param {string} answer */
 const shortened = (answer) => {
