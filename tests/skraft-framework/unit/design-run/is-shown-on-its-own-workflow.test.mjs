@@ -19,11 +19,11 @@ test('a design run is shown on the design workflow: its phases, where it stands 
   assert.deepEqual([view.status, view.current, view.question.kind], ['waiting', { step: 'blocked_stories', phase: 'DESIGN', agent: null, question: 'architecture-blocked', visit: 1, attempt: 1 }, 'architecture-blocked'])
   assert.deepEqual(view.phases, [{ phase: 'RESEARCH', state: 'closed' }, { phase: 'DESIGN', state: 'open' }, { phase: 'PUBLISH', state: 'pending' }])
   assert.deepEqual(view.graph.nodes.map(where), [
-    ['research', 'done', 1], ['design', 'done', 1], ['blocked_stories', 'open', 1], ['design_review', 'pending', 0], ['adr', 'pending', 0],
+    ['research', 'done', 1], ['design', 'done', 1], ['blocked_stories', 'open', 1], ['open_questions', 'pending', 0], ['design_review', 'pending', 0], ['adr', 'pending', 0],
     ['architecture_pass', 'pending', 0], ['concurrent_designs', 'pending', 0], ['pr_writer', 'pending', 0], ['publish', 'pending', 0],
   ])
   assert.deepEqual(drawings.map(({ name, file, goal }) => [name, file, goal]), [['design', null, 'Design the architecture']])
-  assert.deepEqual(drawings[0].steps.map(where).slice(0, 4), [['research', 'done', 1], ['design', 'done', 1], ['blocked_stories', 'open', 1], ['design_review', 'pending', 0]])
+  assert.deepEqual(drawings[0].steps.map(where).slice(0, 4), [['research', 'done', 1], ['design', 'done', 1], ['blocked_stories', 'open', 1], ['open_questions', 'pending', 0]])
 })
 
 test('a working copy that ejected the design workflow is shown its own, named by its file', async () => {

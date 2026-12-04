@@ -23,6 +23,7 @@ import { recordJudgment } from '../decisions/decide-usecase.mjs'
 import { knownRecovery } from '../../domain/decisions/known-recoveries.mjs'
 import { completePass } from '../architecture/complete-pass.mjs'
 import { askBlockedStories, leaveOut } from '../architecture/blocked-stories.mjs'
+import { askOpenQuestions, designWithAnswers } from '../architecture/open-questions.mjs'
 import { askConcurrentDesigns, publishBeside } from '../architecture/concurrent-designs.mjs'
 import { askForDesign, askToKeep, bindArchitecture, resumeOrDeliver } from '../architecture/delivery-architecture.mjs'
 import { actOnLightReview, askLightReview } from '../architecture/light-design.mjs'
@@ -51,7 +52,7 @@ import { DESIGN, kindOf } from '../../domain/pipeline/run-kind.mjs'
  * }} Context
  * @typedef {{ answer: string, reason: string | null, subjects?: string[] }} Answer
  *   subjects: what the engine answered about, when it settled a question no one was asked
- * @typedef {{ answered: Answer } | { text: string, subjects: string[] } | { environment: string, incident?: import('../../domain/pipeline/incidents.mjs').Incident, incidents?: import('../../domain/pipeline/incidents.mjs').FailureIncident[] }} Plan
+ * @typedef {{ answered: Answer } | { text: string, subjects: string[], questions?: unknown[] } | { environment: string, incident?: import('../../domain/pipeline/incidents.mjs').Incident, incidents?: import('../../domain/pipeline/incidents.mjs').FailureIncident[] }} Plan
  *   answered: the question needs no human (nothing to ratify);
  *   environment: the machine cannot tell what to ask, or Git refused a commit the engine owes before it answers.
  * @typedef {{ failures: string[] } | { environment: string, incident?: import('../../domain/pipeline/incidents.mjs').Incident, incidents?: import('../../domain/pipeline/incidents.mjs').FailureIncident[] } | { stop: string, code?: string } | { refresh: true }} Act
@@ -128,7 +129,7 @@ const LIGHT_DESIGN_REVIEW = { plan: askLightReview, act: actOnLightReview }
 /** @type {Readonly<Record<NodeQuestion, Questionnaire>>} */
 const QUESTIONNAIRES = Object.freeze({
   'adr-ratification': RATIFICATION, 'scenario-review': SCENARIO_REVIEW, 'architecture-pass': ARCHITECTURE_PASS,
-  'architecture-blocked': ARCHITECTURE_BLOCKED, 'architecture-concurrent': ARCHITECTURE_CONCURRENT,
+  'architecture-blocked': ARCHITECTURE_BLOCKED, 'architecture-questions': { plan: askOpenQuestions, act: designWithAnswers }, 'architecture-concurrent': ARCHITECTURE_CONCURRENT,
   'architecture-mode': ARCHITECTURE_MODE, 'architecture-refresh': ARCHITECTURE_REFRESH, 'architecture-wait': ARCHITECTURE_WAIT,
   'light-design-review': LIGHT_DESIGN_REVIEW,
 })
@@ -181,14 +182,15 @@ const openAsk = async ({ journal }, next) => {
  * Journals a question about a node.
  * @param {Context} context
  * @param {{ kind: import('../../domain/decisions/questions.mjs').QuestionKind, step: string, visit: number }} about
- * @param {{ text: string, subjects: string[] }} plan
+ * @param {{ text: string, subjects: string[], questions?: unknown[] }} plan questions: the open questions an architect left, which a person answers together
  * @returns {Promise<AskedQuestion>}
  */
-export const askQuestion = (context, { kind, step, visit }, { text, subjects }) => journalQuestion(context, questionOf(kind, nextKey(context.journal, step), text), { step, visit, subjects })
+export const askQuestion = (context, { kind, step, visit }, { text, subjects, questions }) =>
+  journalQuestion(context, questionOf(kind, nextKey(context.journal, step), text), { step, visit, subjects, ...(questions ? { questions } : {}) })
 
 /**
  * @param {Context} context @param {import('../../domain/decisions/questions.mjs').Question} question
- * @param {{ step: string, visit: number, subjects: string[] }} about
+ * @param {{ step: string, visit: number, subjects: string[], questions?: unknown[] }} about
  * @returns {Promise<AskedQuestion>}
  */
 const journalQuestion = async ({ journal }, question, about) => {

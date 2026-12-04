@@ -139,9 +139,11 @@ export const briefText = (header) => `<!-- skraft-architecture-brief:v1\n${typeo
  * @param {{ adrs?: string[], passes?: number[], header?: (brief: any) => object | string, text?: (header: object | string) => string, also?: Record<string, string | null>, blocked?: Record<number, string> | string | null }} [options]
  *   passes: receives the size of each pass it worked; header: what it writes in place of the header the engine expects; text: the file it makes of that header;
  *   also: the other documents it writes, a null one being removed;
- *   blocked: the stories it cannot design, each with its reason, which it lists and writes no brief for; a string is the list as it writes it
+ *   blocked: the stories it cannot design, each with its reason, which it lists and writes no brief for; a string is the list as it writes it;
+ *   questions: the open questions it leaves in details/open-questions.json
  */
-export const architect = ({ adrs = [ACCEPTED_ADR], passes = [], header = (brief) => brief, text = briefText, also = {}, blocked = null } = {}) => agent({ work: async ({ workspace, git, tracking, slug }) => {
+export const architect = ({ adrs = [ACCEPTED_ADR], passes = [], header = (brief) => brief, text = briefText, also = {}, blocked = null, questions = null } = {}) => agent({ work: async ({ workspace, git, tracking, slug }) => {
+  if (questions !== null) await tracking.write(slug, 'details/open-questions.json', JSON.stringify(questions))
   const { stories } = JSON.parse(await tracking.read(slug, 'plans/architecture-pass.json'))
   passes.push(stories.length)
   if (blocked !== null) await tracking.write(slug, BLOCKED_FILE, typeof blocked === 'string' ? blocked : JSON.stringify(Object.entries(blocked).map(([issue, reason]) => ({ issue: Number(issue), reason }))))

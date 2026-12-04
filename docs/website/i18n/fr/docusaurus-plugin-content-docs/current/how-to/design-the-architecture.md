@@ -82,6 +82,7 @@ réponse ([Répondre à une question du run](./answer-a-question.mdx)).
 | Question | Quand | Réponses |
 | --- | --- | --- |
 | `architecture-blocked` | l'architecte liste des stories qu'il ne peut pas concevoir avant qu'une personne décide quelque chose ; le texte nomme chaque story avec la raison de l'architecte | `CONTINUE` : le run continue sans elles, et un run ultérieur les conçoit une fois affinées ; `REFRESH` ; `STOP` |
+| `architecture-questions` | en CI seulement : l'architecte a conçu avec une option supposée et liste le choix pour une personne | une réponse par question (`Q1: B`, ou vos mots) ; le design repasse une fois avec elles ; `STOP` |
 | `adr-ratification` | la revue a approuvé un design qui porte des ADR `Proposed` ; en CI (`--mode ci`), seulement quand l'un d'eux n'est pas du run | `RATIFIED` ; `REJECTED`, avec une raison que l'architecte reçoit |
 | `architecture-concurrent` | une autre branche `design/*` d'`origin` modifie un bounded context que ce design modifie | `CONTINUE` : le design est publié à côté d'elles ; `STOP` : concevoir à nouveau une fois ces branches fusionnées |
 | `blocked` | un agent ne peut pas continuer, ou une boucle a atteint son plafond | une consigne, `REFRESH` ou `STOP` |
