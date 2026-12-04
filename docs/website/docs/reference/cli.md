@@ -41,6 +41,7 @@ usage: skraft --version
        skraft decide [<key>] <answer> [--reason <text>]                answer the question the active pipeline waits on
        skraft publish                                                    push the branch and open or update the pull request of the completed run
        skraft ci reply --author <login> --comment-file <path> [--json]   record a /skraft-answer comment a CI workflow read, when its author may write to the repository
+       skraft ci check [--json]                                          fail a CI job whose run waits on a question no comment asks, or neither finished nor waits
        skraft draft [--json]                                             push the branch and open or update a draft pull request while a design waits on a person for stories its architect cannot design
        skraft journal show [--last <n>] [--json]                         the active pipeline's journal: the state of its chain, then its last steps and decisions
        skraft journal adopt [--pr <number>]                              sign a journal this machine cannot verify with a key of this machine (--pr: a pull request's review journal)
@@ -522,6 +523,15 @@ author in the journal; Azure DevOps names no such access, so no reply is recorde
 **Output.** `skraft <run>: answered — <reason>`, code 0; `skraft <run>: refused (<code>) —
 <reason>`, code 1: `not-an-answer`, `comment-unreadable`, `not-a-writer`,
 `writer-unverifiable`, `invalid-answer`, `no-question`.
+
+## `skraft ci check [--json]`
+
+**Effect.** For a CI workflow only: what the job ends on. It passes on a finished run, and on a
+run that waits on a question a comment asks (`question.posted`). It fails, code 1, on a run that
+waits on a question no comment asks (`question-unasked`: the forge refused the comment, or the
+branch could not be pushed), on a run that neither finished nor waits on a person
+(`run-incomplete`), and when the working copy holds no run, so that a question is never lost
+behind a job that reads as passed.
 
 ## `skraft draft [--json]`
 

@@ -41,6 +41,7 @@ usage: skraft --version
        skraft decide [<key>] <answer> [--reason <text>]                answer the question the active pipeline waits on
        skraft publish                                                    push the branch and open or update the pull request of the completed run
        skraft ci reply --author <login> --comment-file <path> [--json]   record a /skraft-answer comment a CI workflow read, when its author may write to the repository
+       skraft ci check [--json]                                          fail a CI job whose run waits on a question no comment asks, or neither finished nor waits
        skraft draft [--json]                                             push the branch and open or update a draft pull request while a design waits on a person for stories its architect cannot design
        skraft journal show [--last <n>] [--json]                         the active pipeline's journal: the state of its chain, then its last steps and decisions
        skraft journal adopt [--pr <number>]                              sign a journal this machine cannot verify with a key of this machine (--pr: a pull request's review journal)
@@ -531,6 +532,16 @@ réponse n'y est donc consignée.
 **Sortie.** `skraft <run>: answered — <raison>`, code 0 ; `skraft <run>: refused (<code>) —
 <raison>`, code 1 : `not-an-answer`, `comment-unreadable`, `not-a-writer`,
 `writer-unverifiable`, `invalid-answer`, `no-question`.
+
+## `skraft ci check [--json]`
+
+**Effet.** Pour un workflow de CI seulement : ce sur quoi le job se termine. Il passe sur un run
+terminé, et sur un run qui attend une question qu'un commentaire pose (`question.posted`). Il
+échoue, code 1, sur un run qui attend une question qu'aucun commentaire ne pose
+(`question-unasked` : la forge a refusé le commentaire, ou la branche n'a pas pu être poussée),
+sur un run ni terminé ni en attente d'une personne (`run-incomplete`), et quand la copie de
+travail ne porte aucun run, pour qu'une question ne se perde jamais derrière un job affiché comme
+réussi.
 
 ## `skraft draft [--json]`
 
