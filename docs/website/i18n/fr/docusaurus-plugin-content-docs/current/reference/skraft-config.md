@@ -70,7 +70,7 @@ flowchart TD
 | `components` | array d'objets | `[]` | chaque entrée est un composant (ci-dessous) |
 | `publish` | object | `{}` | voir [publish](#publish) |
 | `models` | object | les alias Claude Code du plugin par palier | famille de modèle → `tier` et, par hôte (`claude-code`, `copilot`), `{ "model": nom ou liste, "effort": niveau }` ; un nom est un seul mot de lettres, de chiffres, de `.`, `_` et `-`, une lettre ou un chiffre en tête, sans espace, et une liste compte au moins un nom (toute autre valeur est refusée : `models.<family>.<host>.model must be a model name or a non-empty list of model names, tried in order (…)`) ; voir [Choisir les modèles des agents](../how-to/choose-models.md) |
-| `assign` | object | lentilles `reviewer`, workers `implementer`, `solution-researcher` `researcher`, `solution-architect` `planner`, `pr-writer` `economy`, défaut `implementer` | `{ "default", "types", "agents" }` : une famille, `inherit`, ou `{ "family", "<hôte>": { "effort" } }` ; lu aussi dans `~/.skraft/config.json` et `skraft-config.local.json` |
+| `assign` | object | lentilles `reviewer`, workers `implementer`, la correction d'un agent de phase `standard` quand elle se classe sous sa propre famille, `solution-researcher` `researcher`, `solution-architect` `planner`, `pr-writer` `economy`, défaut `implementer` | `{ "default", "types", "agents" }` : une famille, `inherit`, ou `{ "family", "<hôte>": { "effort" } }` ; lu aussi dans `~/.skraft/config.json` et `skraft-config.local.json` |
 | `rank`, `workflow` | — | — | refusées : `rank is no key: …`, `workflow is no key: …` |
 | `configurationConfirmed` | booléen | `false` | dans `skraft-config.local.json` seulement (refusé dans ce fichier et dans `~/.skraft/config.json`). Écrit `true` par le moteur quand vous répondez START à *Démarrer ce run avec la configuration de cette copie de travail ?*, qu'un run Copilot pose avant sa première phase tant qu'il est absent, et de nouveau avec `configure: true`. L'onglet Configuration du canvas skraft modifie la forge, les composants et les consentements de ce fichier, et l'`assign` et les `models` de `skraft-config.local.json`, vérifiés comme un run les charge |
 | toute autre clé | quelconque | — | conservée telle quelle, jamais lue ni réécrite |
@@ -140,7 +140,7 @@ Docker or Podman runs`. Seul `skraft-config.json` porte `infrastructure`, comme 
 | --- | --- | --- | --- |
 | `pullRequest` | boolean | absent : un run qui publie est refusé, `/skraft-init` le demande | le run peut pousser sa branche, ouvrir ou mettre à jour sa pull request et tenir un commentaire de progression sur l'issue de sa story |
 | `visuals` | boolean | absent : un run qui publie des captures est refusé, `/skraft-init` le demande (seulement avec un front end) | le run peut montrer les captures d'un front end dans la pull request (version 2 de la question ; une acceptation de la version 1, qui nommait des vidéos, est redemandée) |
-| `draft` | boolean | `true` | une pull request ouverte par skraft est un brouillon |
+| `draft` | boolean | `true` | une pull request ouverte par skraft est un brouillon ; `false` l'ouvre prête à relire, et rend prêt un brouillon que le run a ouvert plus tôt |
 | `reviewComment` | boolean | absent : demandé une fois par dépôt | `skraft review --pr --publish` peut garder un commentaire sur la pull request revue ; écrit à la main dans le fichier de l'équipe, il l'emporte sur la réponse de chaque développeur, que le moteur garde dans son `~/.skraft/config.json` (`reviewComments`) |
 | `questionVersions` | object | `1` par clé | la version du texte de la question à laquelle chaque réponse a été donnée (`visuals`, `pullRequest`, `reviewComment`, entiers à partir de 1) ; une acceptation d'une version antérieure n'est pas réglée : le run est refusé jusqu'à ce que `/skraft-init` la repose |
 
@@ -196,9 +196,11 @@ est celle que `skraft doctor` donne sur sa ligne `forge`.
 Sur `github`, le moteur lit l'issue, y tient son commentaire, retrouve, ouvre et édite la pull
 request, et lit et commente la pull request en revue par `gh`, installé et connecté à l'hôte du
 dépôt. L'issue est lue sur le dépôt où `gh` la lit (son dépôt par défaut, sinon `upstream`, sinon
-`origin`) ; la pull request et le commentaire d'issue vont sur `origin`. La pull request est
-retrouvée avant d'en ouvrir une, seul votre propre commentaire est réécrit, et chaque raison est
-fixée par le moteur, jamais la sortie de `gh`. Le push reste `git`.
+`origin`) ; la pull request et le commentaire d'issue vont sur `origin`. Un run de conception
+tient son commentaire de recherche sur le dépôt où son issue est lue : dans le clone d'un fork,
+la prochaine conception de cette issue l'y retrouve. La pull request est retrouvée avant d'en
+ouvrir une, seul votre propre commentaire est réécrit, et chaque raison est fixée par le moteur,
+jamais la sortie de `gh`. Le push reste `git`.
 
 ### Azure DevOps par az <!-- #azure-devops-through-az -->
 

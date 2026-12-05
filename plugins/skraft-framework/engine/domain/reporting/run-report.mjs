@@ -4,6 +4,7 @@ import { forgeWrites, forgeWritesTable } from './forge-writes.mjs'
 import { acceptedFindings, acceptedTable } from './accepted-findings.mjs'
 import { commitRows, commitsTable, incidentRows, incidentsTable, refusalRows, refusalsTable, waitingLines, waitingOn } from './run-failures.mjs'
 import { precheckRows, prechecksTable } from './run-prechecks.mjs'
+import { REFRESHED } from '../architecture/refresh.mjs'
 
 /**
  * The run report: time, cost and retries of each step, and every answer a human gave, read from
@@ -15,7 +16,8 @@ import { precheckRows, prechecksTable } from './run-prechecks.mjs'
  *   step: string, phase: string, visits: number, attempts: number, retries: number,
  *   durationMs: number, costUsd: number | null, outcome: string | null,
  * }} StepReport
- *   outcome: what its last attempt recorded, null while an attempt is open.
+ *   outcome: what its last attempt recorded, null while an attempt is open, `refreshed` for a step the
+ *   run left open when it took its base branch again.
  * @typedef {{ attempts: number, retries: number, durationMs: number, costUsd: number | null }} ReportTotals
  * @typedef {{ key: string, kind: string, step: string, answer: string, reason: string | null, by: string, model?: string | null, cost?: number | null, costUnit?: string | null }} HumanAnswer
  *   step: the node the question was about; by: how the journal knows a person gave it.
@@ -79,8 +81,16 @@ const recorded = (rows, event) => {
   row.open = false
 }
 
+/** What a step left open shows once its run took the base branch again and started over. */
+const REFRESHED_OUTCOME = 'refreshed'
+
+/** A run that starts over leaves no step open: REFRESH ended the one a question held. @param {Map<string, Row>} rows */
+const refreshed = (rows) => {
+  for (const row of rows.values()) if (row.open) Object.assign(row, { open: false, outcome: REFRESHED_OUTCOME })
+}
+
 /** @type {Readonly<Record<string, (rows: Map<string, Row>, event: RunEvent) => void>>} */
-const ON_EVENT = Object.freeze({ __proto__: null, 'step.started': started, 'step.recorded': recorded })
+const ON_EVENT = Object.freeze({ __proto__: null, 'step.started': started, 'step.recorded': recorded, [REFRESHED]: refreshed })
 
 /** @param {number | null} total @param {unknown} cost @returns {number | null} */
 const addCost = (total, cost) => (typeof cost === 'number' ? (total ?? 0) + cost : total)

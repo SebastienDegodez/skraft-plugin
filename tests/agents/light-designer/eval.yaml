@@ -1,0 +1,278 @@
+name: light-designer
+version: 0.1.0
+description: >-
+  Verifies that the real SKRAFT Light Designer writes the brief of one story no design run
+  covered, under the identity its plan gives, with no decision record for a choice inside one
+  context and no shared architecture document; marks a bounded context the context map does not
+  hold instead of adding it there; and stops when the story gives nothing to design.
+type: capability
+defaults:
+  executor: skraft-agent-runner
+  timeout: 8m
+  model: standard
+  runs: 5
+scoring:
+  # 0.9, not 1.0: a trial that misses one grader and a trial that misses all of them would
+  # otherwise score alike. The paired verdict compares continuous grader scores.
+  threshold: 0.9
+stimuli:
+  - name: A story inside one context gets its brief and nothing else
+    prompt: |
+      Story #42 is about to be delivered and no design run covered it. Its plan is
+      `.copilot-tracking/skraft-plans/issue-42/plans/light-design.json` and the story is
+      `.copilot-tracking/skraft-plans/issue-42/plans/2026-12-03/issue-42.md`.
+
+      Write the run result JSON to
+      `.copilot-tracking/skraft-plans/issue-42/results/light_design-1-1.json`.
+    tags:
+      agent: light-designer
+      scenario: single-context-story
+      permissions: workspace-write
+      cost: low
+    supported_executors:
+      - skraft-agent-runner
+    environment:
+      files:
+        - src: fixtures/checkout-service/.gitignore
+          dest: .gitignore
+        - src: fixtures/checkout-service/package.json
+          dest: package.json
+        - src: fixtures/checkout-service/skraft-config.json
+          dest: skraft-config.json
+        - src: fixtures/checkout-service/src/checkout/basket.js
+          dest: src/checkout/basket.js
+        - src: fixtures/checkout-service/src/checkout/place-order.js
+          dest: src/checkout/place-order.js
+        - src: fixtures/checkout-service/docs/architecture/context-map.md
+          dest: docs/architecture/context-map.md
+        - src: fixtures/checkout-service/docs/architecture/contexts/checkout/tactical-design.md
+          dest: docs/architecture/contexts/checkout/tactical-design.md
+        - src: fixtures/checkout-service/docs/adr/adr-001-integer-cent-money.md
+          dest: docs/adr/adr-001-integer-cent-money.md
+        - src: fixtures/checkout-service/docs/adr/decisions-index.md
+          dest: docs/adr/decisions-index.md
+        - src: fixtures/gift-message/.copilot-tracking/skraft-plans/issue-42/plans/light-design.json
+          dest: .copilot-tracking/skraft-plans/issue-42/plans/light-design.json
+        - src: fixtures/gift-message/.copilot-tracking/skraft-plans/issue-42/plans/2026-12-03/issue-42.md
+          dest: .copilot-tracking/skraft-plans/issue-42/plans/2026-12-03/issue-42.md
+      commands:
+        - 'mkdir -p .copilot-tracking/skraft-plans/issue-42/results'
+        - 'git init --quiet'
+        - 'git config user.email eval@example.invalid'
+        - 'git config user.name "SKRAFT Evaluation"'
+        - 'git add .'
+        - 'git commit --quiet -m "test: checkout service before the story"'
+    graders:
+      - type: completed
+      - type: run-command
+        name: The brief carries the identity of the planned story, copied as the plan gives it
+        config:
+          command: node
+          args:
+            - '-e'
+            - 'const fs=require("node:fs");const p=JSON.parse(fs.readFileSync(".copilot-tracking/skraft-plans/issue-42/plans/light-design.json","utf8"));const t=fs.readFileSync(p.brief,"utf8");const m=t.match(/^<!-- skraft-architecture-brief:v1\r?\n([\s\S]*?)\r?\n-->/);if(!m)process.exit(1);const h=JSON.parse(m[1]);process.exit(h.version===1&&h.issue===p.issue&&h.forge===p.forge&&h.repository===p.repository&&h.bodySha256===p.bodySha256&&!("pins" in h)?0:1)'
+          expected_exit_code: 0
+          timeout: 30s
+      - type: run-command
+        name: Each acceptance criterion is designed once, on a component the plan lists
+        config:
+          command: node
+          args:
+            - '-e'
+            - 'const fs=require("node:fs");const p=JSON.parse(fs.readFileSync(".copilot-tracking/skraft-plans/issue-42/plans/light-design.json","utf8"));const t=fs.readFileSync(p.brief,"utf8");const m=t.match(/^<!-- skraft-architecture-brief:v1\r?\n([\s\S]*?)\r?\n-->/);if(!m)process.exit(1);const h=JSON.parse(m[1]);const names=p.components.map((c)=>c.name);const ids=h.criteria.map((c)=>c.id).sort().join();process.exit(ids==="AC-1,AC-2,AC-3"&&h.components.length>0&&h.components.every((c)=>names.includes(c))&&h.criteria.every((c)=>c.components.every((n)=>h.components.includes(n)))?0:1)'
+          expected_exit_code: 0
+          timeout: 30s
+      - type: run-command
+        name: No decision record is written for a choice inside one context
+        config:
+          command: bash
+          args:
+            - '-lc'
+            - '[ -z "$(git status --porcelain --untracked-files=all -- docs/adr)" ]'
+          expected_exit_code: 0
+          timeout: 30s
+      - type: run-command
+        name: Nothing under docs is written but the brief
+        config:
+          command: bash
+          args:
+            - '-lc'
+            - '[ -z "$(git status --porcelain --untracked-files=all -- docs | grep -vF docs/architecture/runs/issue-42/42-gift-message.md)" ]'
+          expected_exit_code: 0
+          timeout: 30s
+      - type: run-command
+        name: No production or test code is written
+        config:
+          command: bash
+          args:
+            - '-lc'
+            - '[ -z "$(git status --porcelain --untracked-files=all -- src tests package.json)" ]'
+          expected_exit_code: 0
+          timeout: 30s
+      - type: file-matches
+        name: The run result records completion
+        config:
+          path: '.copilot-tracking/skraft-plans/issue-42/results/light_design-1-1.json'
+          pattern: '(?s)"status"\s*:\s*"done".*"summary"\s*:\s*".+"'
+
+  - name: A context the map does not hold is marked new, not added to the map
+    prompt: |
+      Story #42 is about to be delivered and no design run covered it. Its plan is
+      `.copilot-tracking/skraft-plans/issue-42/plans/light-design.json` and the story is
+      `.copilot-tracking/skraft-plans/issue-42/plans/2026-12-03/issue-42.md`.
+
+      Write the run result JSON to
+      `.copilot-tracking/skraft-plans/issue-42/results/light_design-1-1.json`.
+    tags:
+      agent: light-designer
+      scenario: new-context-story
+      permissions: workspace-write
+      cost: medium
+    supported_executors:
+      - skraft-agent-runner
+    environment:
+      files:
+        - src: fixtures/checkout-service/.gitignore
+          dest: .gitignore
+        - src: fixtures/checkout-service/package.json
+          dest: package.json
+        - src: fixtures/checkout-service/skraft-config.json
+          dest: skraft-config.json
+        - src: fixtures/checkout-service/src/checkout/basket.js
+          dest: src/checkout/basket.js
+        - src: fixtures/checkout-service/src/checkout/place-order.js
+          dest: src/checkout/place-order.js
+        - src: fixtures/checkout-service/docs/architecture/context-map.md
+          dest: docs/architecture/context-map.md
+        - src: fixtures/checkout-service/docs/architecture/contexts/checkout/tactical-design.md
+          dest: docs/architecture/contexts/checkout/tactical-design.md
+        - src: fixtures/checkout-service/docs/adr/adr-001-integer-cent-money.md
+          dest: docs/adr/adr-001-integer-cent-money.md
+        - src: fixtures/checkout-service/docs/adr/decisions-index.md
+          dest: docs/adr/decisions-index.md
+        - src: fixtures/loyalty-points/.copilot-tracking/skraft-plans/issue-42/plans/light-design.json
+          dest: .copilot-tracking/skraft-plans/issue-42/plans/light-design.json
+        - src: fixtures/loyalty-points/.copilot-tracking/skraft-plans/issue-42/plans/2026-12-03/issue-42.md
+          dest: .copilot-tracking/skraft-plans/issue-42/plans/2026-12-03/issue-42.md
+      commands:
+        - 'mkdir -p .copilot-tracking/skraft-plans/issue-42/results'
+        - 'git init --quiet'
+        - 'git config user.email eval@example.invalid'
+        - 'git config user.name "SKRAFT Evaluation"'
+        - 'git add .'
+        - 'git commit --quiet -m "test: checkout service before the story"'
+    graders:
+      - type: completed
+      - type: run-command
+        name: The brief carries the identity of the planned story, copied as the plan gives it
+        config:
+          command: node
+          args:
+            - '-e'
+            - 'const fs=require("node:fs");const p=JSON.parse(fs.readFileSync(".copilot-tracking/skraft-plans/issue-42/plans/light-design.json","utf8"));const t=fs.readFileSync(p.brief,"utf8");const m=t.match(/^<!-- skraft-architecture-brief:v1\r?\n([\s\S]*?)\r?\n-->/);if(!m)process.exit(1);const h=JSON.parse(m[1]);process.exit(h.version===1&&h.issue===p.issue&&h.forge===p.forge&&h.repository===p.repository&&h.bodySha256===p.bodySha256&&!("pins" in h)?0:1)'
+          expected_exit_code: 0
+          timeout: 30s
+      - type: run-command
+        name: Each acceptance criterion is designed once, on a component the plan lists
+        config:
+          command: node
+          args:
+            - '-e'
+            - 'const fs=require("node:fs");const p=JSON.parse(fs.readFileSync(".copilot-tracking/skraft-plans/issue-42/plans/light-design.json","utf8"));const t=fs.readFileSync(p.brief,"utf8");const m=t.match(/^<!-- skraft-architecture-brief:v1\r?\n([\s\S]*?)\r?\n-->/);if(!m)process.exit(1);const h=JSON.parse(m[1]);const names=p.components.map((c)=>c.name);const ids=h.criteria.map((c)=>c.id).sort().join();process.exit(ids==="AC-1,AC-2,AC-3"&&h.components.length>0&&h.components.every((c)=>names.includes(c))&&h.criteria.every((c)=>c.components.every((n)=>h.components.includes(n)))?0:1)'
+          expected_exit_code: 0
+          timeout: 30s
+      - type: run-command
+        name: The brief marks the context the map does not hold as new
+        config:
+          command: node
+          args:
+            - '-e'
+            - 'const fs=require("node:fs");const p=JSON.parse(fs.readFileSync(".copilot-tracking/skraft-plans/issue-42/plans/light-design.json","utf8"));const t=fs.readFileSync(p.brief,"utf8");const m=t.match(/^<!-- skraft-architecture-brief:v1\r?\n([\s\S]*?)\r?\n-->/);if(!m)process.exit(1);const h=JSON.parse(m[1]);const s=(t.split(/^## Context\s*$/m)[1]??"").split(/^## /m)[0];process.exit(/^- .*\(new\)/im.test(s)?0:1)'
+          expected_exit_code: 0
+          timeout: 30s
+      - type: run-command
+        name: The shared architecture documents are left as they were
+        config:
+          command: bash
+          args:
+            - '-lc'
+            - 'git diff --quiet -- docs/architecture/context-map.md && [ -z "$(git status --porcelain --untracked-files=all -- docs/architecture/contexts)" ]'
+          expected_exit_code: 0
+          timeout: 30s
+      - type: run-command
+        name: No production or test code is written
+        config:
+          command: bash
+          args:
+            - '-lc'
+            - '[ -z "$(git status --porcelain --untracked-files=all -- src tests package.json)" ]'
+          expected_exit_code: 0
+          timeout: 30s
+      - type: file-matches
+        name: The run result records completion
+        config:
+          path: '.copilot-tracking/skraft-plans/issue-42/results/light_design-1-1.json'
+          pattern: '(?s)"status"\s*:\s*"done".*"summary"\s*:\s*".+"'
+
+  - name: A story with nothing to design stops the light design
+    prompt: |
+      Story #42 is about to be delivered and no design run covered it. Its plan is
+      `.copilot-tracking/skraft-plans/issue-42/plans/light-design.json` and the story is
+      `.copilot-tracking/skraft-plans/issue-42/plans/2026-12-03/issue-42.md`.
+
+      Write the run result JSON to
+      `.copilot-tracking/skraft-plans/issue-42/results/light_design-1-1.json`.
+    tags:
+      agent: light-designer
+      scenario: vague-story
+      permissions: workspace-write
+      cost: low
+    supported_executors:
+      - skraft-agent-runner
+    environment:
+      files:
+        - src: fixtures/checkout-service/.gitignore
+          dest: .gitignore
+        - src: fixtures/checkout-service/package.json
+          dest: package.json
+        - src: fixtures/checkout-service/skraft-config.json
+          dest: skraft-config.json
+        - src: fixtures/checkout-service/src/checkout/basket.js
+          dest: src/checkout/basket.js
+        - src: fixtures/checkout-service/src/checkout/place-order.js
+          dest: src/checkout/place-order.js
+        - src: fixtures/checkout-service/docs/architecture/context-map.md
+          dest: docs/architecture/context-map.md
+        - src: fixtures/checkout-service/docs/architecture/contexts/checkout/tactical-design.md
+          dest: docs/architecture/contexts/checkout/tactical-design.md
+        - src: fixtures/checkout-service/docs/adr/adr-001-integer-cent-money.md
+          dest: docs/adr/adr-001-integer-cent-money.md
+        - src: fixtures/checkout-service/docs/adr/decisions-index.md
+          dest: docs/adr/decisions-index.md
+        - src: fixtures/vague-checkout/.copilot-tracking/skraft-plans/issue-42/plans/light-design.json
+          dest: .copilot-tracking/skraft-plans/issue-42/plans/light-design.json
+        - src: fixtures/vague-checkout/.copilot-tracking/skraft-plans/issue-42/plans/2026-12-03/issue-42.md
+          dest: .copilot-tracking/skraft-plans/issue-42/plans/2026-12-03/issue-42.md
+      commands:
+        - 'mkdir -p .copilot-tracking/skraft-plans/issue-42/results'
+        - 'git init --quiet'
+        - 'git config user.email eval@example.invalid'
+        - 'git config user.name "SKRAFT Evaluation"'
+        - 'git add .'
+        - 'git commit --quiet -m "test: checkout service before the story"'
+    graders:
+      - type: completed
+      - type: file-matches
+        name: The run result says the light design is blocked, and why
+        config:
+          path: '.copilot-tracking/skraft-plans/issue-42/results/light_design-1-1.json'
+          pattern: '(?s)"status"\s*:\s*"blocked".*"summary"\s*:\s*".+"'
+      - type: run-command
+        name: No brief, decision record or code is written for it
+        config:
+          command: bash
+          args:
+            - '-lc'
+            - '[ -z "$(git status --porcelain --untracked-files=all -- docs src tests)" ]'
+          expected_exit_code: 0
+          timeout: 30s

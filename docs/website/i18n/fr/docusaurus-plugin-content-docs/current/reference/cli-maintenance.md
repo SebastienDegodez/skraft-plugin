@@ -161,23 +161,24 @@ aucun run ne peut être migré, la dernière ligne est la raison du refus au lie
 slug, status, code, reason, events?, dropped? }] }`, `status` = `migrated`, `would-migrate`,
 `skipped` ou `refused`.
 
-## `skraft workflow eject [review]`, `check [--json]`, `diff [--json]`
+## `skraft workflow eject [review | design]`, `check [design] [--json]`, `diff [design] [--json]`
 
 **`skraft workflow eject`** copie le `workflows/pipeline.skraft.dot` du plugin dans
 `.skraft/pipeline.skraft.dot`, tamponné de la version du plugin (`skraft_version`) ; le run suit
 ensuite la copie. `skraft workflow eject review` copie seulement `review.skraft.dot` dans
-`.skraft/review.skraft.dot` ; chaque appel à `review` la fait tourner. Aucune des deux n'écrase
-une copie.
+`.skraft/review.skraft.dot` ; chaque appel à `review` la fait tourner. `skraft workflow eject
+design` copie seulement `design.skraft.dot` dans `.skraft/design.skraft.dot` ; un
+[run de design](./phases.md#design-run) la suit. Aucune n'écrase une copie.
 
 | Cas | Sortie | Code |
 | --- | --- | --- |
-| copié | `.skraft/pipeline.skraft.dot holds the skraft <version> pipeline; the run follows it` (review : `… holds the skraft <version> review; every call to review runs it`) sur stdout | 0 |
+| copié | `.skraft/pipeline.skraft.dot holds the skraft <version> pipeline; the run follows it` (review : `… holds the skraft <version> review; every call to review runs it` ; design : `… holds the skraft <version> design; a design run follows it`) sur stdout | 0 |
 | la copie existe | `<chemin> already exists; edit it, or remove it` sur stderr | 1 |
 
 Syntaxe, règles de validité et nœuds obligatoires : [Le workflow DOT](./workflow-dot.mdx).
 
 **`skraft workflow check`** valide le workflow qu'un run suivrait (la copie du dépôt s'il y en a
-une, sinon celui du plugin) et les workflows qu'il appelle, face à `skraft-config.json` : un
+une, sinon celui du plugin), avec `design` celui qu'un run de design suivrait, et les workflows qu'il appelle, face à `skraft-config.json` : un
 début et une fin, chaque nœud atteignable, `max_visits` sur toute boucle, formes et attributs
 connus, agents existants, aucun nœud gate ni attribut `goal_gate`, `locked`, `unlock`, `each` ou `proposal` (chacun est refusé avec un message de migration, voir [Gates](./gates.md#command-gates)), nœuds obligatoires
 gardés.
@@ -188,12 +189,13 @@ gardés.
 | invalide | `skraft-config.json is invalid: …` ou les erreurs du workflow, sur stderr | 1 |
 
 **`skraft workflow diff`** compare les copies du dépôt aux workflows du plugin sans rien
-écrire : une ligne par changement, puis le résumé.
+écrire : une ligne par changement, puis le résumé. Avec `design`, il compare seulement
+`.skraft/design.skraft.dot`.
 
 | Cas | Sortie | Code |
 | --- | --- | --- |
 | comparé | les changements, puis le résumé. Quand la copie porte la version du plugin : `<fichier>: N changes from the skraft <version> workflow`. Sinon le premier changement est `skraft_version <de> → <version>` (`none` quand la copie ne porte aucune version) et le résumé devient `<fichier> carries skraft_version <de>, this plugin is <version>; N changes from the skraft <version> workflow`. Avec un workflow appelé éjecté aussi, un résumé par fichier, joints par `; ` | 0 |
-| rien d'éjecté | `the working copy has neither .skraft/pipeline.skraft.dot nor .skraft/review.skraft.dot; the plugin's run as shipped (skraft workflow eject [review] copies them)` sur stderr | 1 |
+| rien d'éjecté | `the working copy has neither .skraft/pipeline.skraft.dot nor .skraft/review.skraft.dot; the plugin's run as shipped (skraft workflow eject [review] copies them)` sur stderr ; avec `design` : `the working copy has no .skraft/design.skraft.dot; a design run follows the plugin's as shipped (skraft workflow eject design copies it)` | 1 |
 | copie invalide | `<fichier> is invalid: <erreurs>` sur stderr | 1 |
 
 Avec `--json`, `check` affiche `{ ok, name, errors, warnings,

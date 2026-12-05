@@ -29,8 +29,14 @@ test('each tool answers what its command line prints in the same folder, a faili
     ['skraft_journal', { last: 1 }, ['journal', 'show', '--last', '1', '--json']],
     ['skraft_doctor', {}, ['doctor', '--json']],
     ['skraft_precheck', {}, ['precheck', '--json']],
+    ['skraft_draft', {}, ['draft', '--json']],
+    ['skraft_deliver', { issue: 42 }, ['deliver', '--issue', '42', '--json']],
+    ['skraft_deliver', { issue: 42, mode: 'batch' }, ['deliver', '--issue', '42', '--mode', 'batch', '--json']],
+    ['skraft_design', { epic: 7, mode: 'batch' }, ['design', '--epic', '7', '--mode', 'batch', '--json']],
     ['skraft_workflow_check', {}, ['workflow', 'check', '--json']],
     ['skraft_workflow_diff', {}, ['workflow', 'diff', '--json']],
+    ['skraft_workflow_check', { design: true }, ['workflow', 'check', 'design', '--json']],
+    ['skraft_workflow_diff', { design: true }, ['workflow', 'diff', 'design', '--json']],
     ['skraft_migrate', {}, ['migrate', '--dry-run', '--json']],
   ]) {
     const result = await host.call(name, args)
@@ -68,17 +74,23 @@ test('in a repository skraft has never seen, the doctor fails on its configurati
   await host.close()
 })
 
-test('skraft_workflow_eject copies the pipeline into the repository, and the review workflow alone when asked', async (t) => {
+test('skraft_workflow_eject copies the pipeline into the repository, and the review or the design workflow alone when asked, never both in one call', async (t) => {
   const { cwd } = pipelineRepository(t)
   const host = mcpHost({ workingDirectory: cwd })
 
   const ejected = await host.call('skraft_workflow_eject')
   const review = await host.call('skraft_workflow_eject', { review: true })
+  const both = await host.call('skraft_workflow_eject', { review: true, design: true })
+  const design = await host.call('skraft_workflow_eject', { design: true })
+  const checked = await host.call('skraft_workflow_check', { design: true })
 
   assert.equal(ejected.isError, false)
   assert.equal(existsSync(join(cwd, '.skraft', 'pipeline.skraft.dot')), true)
   assert.equal(review.isError, false)
   assert.equal(existsSync(join(cwd, '.skraft', 'review.skraft.dot')), true)
+  assert.deepEqual([both.isError, texts(both)], [true, ['skraft_workflow_eject takes at most one of the arguments review, design']])
+  assert.deepEqual([design.isError, texts(design)], [false, ['.skraft/design.skraft.dot holds the skraft in-process design; a design run follows it']])
+  assert.equal(JSON.parse(texts(checked)[0]).name, '.skraft/design.skraft.dot')
   await host.close()
 })
 
@@ -137,6 +149,29 @@ test('an agent of the host conducts a story to the end through the tools alone, 
   assert.deepEqual(journal(cwd, SLUG).filter(({ type }) => type === 'question.answered').map(({ by }) => by), ['decide', 'decide'])
   assert.equal(journal(cwd, SLUG).at(-1).type, 'run.finished')
   await host.close()
+})
+
+test('on a host that runs the pipeline itself, skraft_next and skraft_record refuse the pipeline of a story, the agents VS Code was handed included, and leave it as it stands for VS Code', async (t) => {
+  const { cwd } = pipelineRepository(t)
+  const code = mcpHost({ roots: [cwd] })
+  await code.initialize()
+  await code.call('skraft_start', { slug: SLUG })
+  const handed = await code.json('skraft_next')
+  const before = journal(cwd, SLUG).length
+  const refusal = { status: 'refused', slug: SLUG, phase: null, code: 'run-not-conducted', reason: `${SLUG} is a pipeline run: the agent loop conducts only a design or a delivery run on this host; nothing ran`, dispatches: [], then: null }
+
+  for (const client of ['claude-code', 'GitHub Copilot CLI', 'Cursor', null]) {
+    const host = mcpHost({ roots: [cwd], client })
+    await host.initialize()
+
+    assert.deepEqual([await host.json('skraft_next'), await host.json('skraft_record')], [refusal, refusal], String(client))
+    await host.close()
+  }
+
+  const again = await code.json('skraft_next')
+  assert.equal(journal(cwd, SLUG).length, before)
+  assert.deepEqual([handed.status, again.status, again.code, again.dispatches], ['dispatch', 'refused', 'not-recorded', handed.dispatches])
+  await code.close()
 })
 
 test('with several roots, then names the workspace the call was made in', async (t) => {

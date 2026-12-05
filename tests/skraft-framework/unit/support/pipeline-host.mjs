@@ -2,7 +2,7 @@
 // LLM is a scripted behaviour per dispatch that writes what an agent would write.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { answerYaml, withContext } from './answer-yaml.mjs'
+import { answerYaml, citedBy, refuterAnswer, withContext } from './answer-yaml.mjs'
 import { writeDeliveryTrace, writeRedTrace } from './delivery-trace.mjs'
 import { createInit } from '../../../../plugins/skraft-framework/engine/application/pipeline/init-usecase.mjs'
 import { createObserve } from '../../../../plugins/skraft-framework/engine/application/pipeline/observe-usecase.mjs'
@@ -334,17 +334,16 @@ export const refutes = (verdict, reason = `${verdict} by the patch`) => answerYa
 
 /**
  * Answers lenses and the refuter from queues: `byLens[name]` for the lens `<name>-lens`,
- * `refuter` for the finding checks, in dispatch order; what a queue does not script passes or
- * is confirmed.
+ * `refuter` for the finding checks, in dispatch order, one verdict per finding of a check of
+ * several; what a queue does not script passes or is confirmed.
  * @param {Record<string, Array<string | object>> & { refuter?: Array<string | object> }} byLens
  */
 export const lenses = (byLens) => {
   const queues = Object.fromEntries(Object.entries(byLens).map(([name, answers]) => [name, [...answers]]))
   return (dispatch) => {
     const name = dispatch.agent === 'finding-refuter' ? 'refuter' : dispatch.agent.replace(/-lens$/, '')
-    const next = queues[name]?.shift()
-    if (next !== undefined) return next
-    return name === 'refuter' ? refutes('confirmed') : says(name, 'pass')
+    if (name === 'refuter') return refuterAnswer(queues.refuter ?? [], citedBy(dispatch), refutes('confirmed'))
+    return queues[name]?.shift() ?? says(name, 'pass')
   }
 }
 

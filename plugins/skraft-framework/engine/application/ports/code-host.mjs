@@ -4,9 +4,9 @@
  *
  * @typedef {{ number: number, url: string }} PullRequest
  * @typedef {PullRequest & { state: 'open' | 'closed' | 'merged', body: string }} FoundPullRequest
- * @typedef {FoundPullRequest & { head: string, fromFork: boolean }} ReadPullRequest
+ * @typedef {FoundPullRequest & { head: string, fromFork: boolean, draft: boolean }} ReadPullRequest
  *   body: the whole description; head: its source branch, as the forge names it; fromFork: it comes from a fork of the
- *   remote's repository, not from the repository itself.
+ *   remote's repository, not from the repository itself; draft: it is a draft still.
  * @typedef {{ path: string, alt: string, reference: string }} Attachment
  *   path: a file of the working copy, relative to it; alt: its alt text, made safe to publish;
  *   reference: how the body refers to it, relative to the folder of the body's file, where the
@@ -50,19 +50,35 @@
  *   uploads with the comment, each reference to one rewritten (gh pr comment --attach); a request
  *   with any is always posted as a new comment, whatever url says, and the caller empties the one
  *   it kept before.
+ * @typedef {{ issue: number, statuses: string[], design: string, blockedBy: number[] }} BoardCard
+ * @typedef {{ created: string, running: boolean, title: string }} WorkflowRun when the run was created, as
+ *   an ISO date in UTC, whether it is still going (queued, waiting or in progress), and the title its workflow gives it
  * @typedef {{
  *   unavailable: () => Promise<string | null>,
  *   remotes: () => Promise<string[]>,
  *   repository: () => Promise<{ host: string, repository: string } | null>,
  *   currentBranch: () => Promise<string | null>,
+ *   permissionOf: (login: string) => Promise<string | null>,
+ *   assignees: (number: number) => Promise<string[]>,
+ *   ownersFile: string | null,
+ *   ownIssueComments: (number: number) => Promise<{ ok: true, bodies: string[] } | { ok: false, reason: string }>,
+ *   keptRuns: (name: string) => Promise<{ ok: true, kept: Array<{ job: number, at: string, expired: boolean }> } | { ok: false, reason: string }>,
+ *   fetchKept: (request: { job: number, name: string, folder: string }) => Promise<{ ok: true } | { ok: false, reason: string }>,
  *   defaultBranch: () => Promise<string | null>,
+ *   boardCards: () => Promise<{ ok: true, cards: BoardCard[] } | { ok: false, reason: string }>,
+ *   ancestors: (number: number) => Promise<{ ok: true, ancestors: number[] } | { ok: false, reason: string }>,
+ *   workflowRunsSince: (workflow: string, day: string) => Promise<{ ok: true, runs: WorkflowRun[] } | { ok: false, reason: string }>,
+ *   startWorkflow: (workflow: string, input: string) => Promise<{ ok: true } | { ok: false, reason: string }>,
+ *   mergeMessages: (number: number) => Promise<({ ok: true } & import('../../domain/review/kept-messages.mjs').PullRequest) | { ok: false, reason: string }>,
  *   push: (branch: string) => Promise<Done>,
  *   localTip: (branch: string) => Promise<string | null>,
  *   remoteTip: (branch: string) => Promise<{ ok: true, sha: string | null } | { ok: false, reason: string }>,
+ *   remoteBranches: (prefix: string) => Promise<{ ok: true, branches: string[] } | { ok: false, reason: string }>,
  *   findPullRequest: (head: string) => Promise<{ ok: true, found: FoundPullRequest | null } | { ok: false, reason: string }>,
  *   readPullRequest: (number: number) => Promise<{ ok: true, found: ReadPullRequest | null } | { ok: false, reason: string }>,
  *   create: (request: PullRequestRequest) => Promise<({ ok: true, note?: string } & PullRequest) | Failed>,
  *   edit: (request: { number: number, bodyFile: string, body: string, attachments: Attachment[] }) => Promise<Done>,
+ *   markReady: (number: number) => Promise<Done>,
  *   keepIssueComment: (request: IssueCommentRequest) => Promise<{ ok: true, url: string } | Failed>,
  *   keepPullRequestComment: (request: PullRequestCommentRequest) => Promise<{ ok: true, url: string } | Failed>,
  *   readComment: (url: string) => Promise<CommentReading>,
@@ -76,6 +92,20 @@
  *   screenshotsBlocked: () => Promise<string | null>,
  *   attachLimit?: number,
  * }} CodeHost
+ *   boardCards: every open issue of the repository, with the column (the `Status` field) it is in on
+ *   each board it is a card of: none for an issue on no board, an empty text for a card in no
+ *   column; design: its Design field on a board it is in Ready on, empty when it has none there;
+ *   blockedBy: the issues still open it is blocked by (GitHub only, for the conductor);
+ *   ancestors: the issues above an issue, nearest first, none for an issue that is no sub-issue (GitHub only);
+ *   workflowRunsSince: the runs of a workflow file of the repository created on that day (YYYY-MM-DD) or
+ *   after, none for a workflow the repository does not hold; startWorkflow: a run of a workflow file
+ *   with one input, `name=value` (GitHub only);
+ *   mergeMessages: a pull request of the repository, its commits and the ways the repository merges, read for the check of what its merge keeps;
+ *   keptRuns: what CI jobs kept under that name, expired ones included; fetchKept: one of them, unpacked into the folder;
+ *   ownIssueComments: the bodies of the comments the signed-in user wrote on the issue, oldest first;
+ *   assignees: the logins assigned to the issue or pull request of that number, none when the forge cannot tell;
+ *   ownersFile: the file of the working copy whose catch-all names the repository's owners, as the forge reads it; null on a forge that reads none;
+ *   permissionOf: the access the forge gives that login to the repository (`admin`, `maintain`, `write`, `triage`, `read`…), null when it cannot tell;
  *   unavailable: why no pull request can be opened from here (no remote, no forge client, not
  *   signed in), null when one can. remotes: the names of the repository's remotes. repository:
  *   the host and `<owner>/<repo>` the remote pull requests go to names, null when it names none. currentBranch: the branch HEAD is on, null when HEAD is
@@ -83,12 +113,13 @@
  *   tell. push: the branch to the same branch of the remote, never forced. localTip: the commit
  *   the branch points at in the working copy, null when it has none. remoteTip: the commit the
  *   branch points at where it is pushed, as `git ls-remote` reads it, null when the remote has no
- *   such branch. findPullRequest: the
+ *   such branch. remoteBranches: the branches of that remote whose name starts so, as `git ls-remote`
+ *   lists them where a push goes; none is no failure. findPullRequest: the
  *   latest pull request whose head is that branch, open, closed or merged, with its body; null
  *   when there is none; its body may be cut (Azure DevOps lists 400 characters of a description).
  *   readPullRequest: the pull request of that number, its description whole; null when the forge
  *   has none. create: opens one; note: a fixed line on what it could not do (link the issue).
- *   edit: replaces the body of one. keepIssueComment: rewrites the comment at url; without one, or
+ *   edit: replaces the body of one. markReady: makes a draft one ready for review. keepIssueComment: rewrites the comment at url; without one, or
  *   when it is gone, the signed-in user's latest comment of that issue holding the marker; without
  *   one either, posts a new comment. Gives the URL of the comment kept. issue: the issue of that
  *   number on the repository gh would pick in a clone of a fork, its body as written; failed when

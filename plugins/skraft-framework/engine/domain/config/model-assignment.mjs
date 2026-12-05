@@ -6,7 +6,8 @@
  *
  * @typedef {'claude-code' | 'copilot'} Host
  * @typedef {'economy' | 'standard' | 'frontier' | 'premium'} Tier
- * @typedef {'phase' | 'lens' | 'refuter' | 'worker'} AgentType
+ * @typedef {'phase' | 'lens' | 'refuter' | 'worker' | 'rework'} AgentType
+ *   rework: no agent's type, the family a phase agent fixes its work on (assignRework).
  * @typedef {'low' | 'medium' | 'high' | 'xhigh' | 'max'} Effort
  * @typedef {{ model?: string[], effort?: Effort }} HostSetting model: tried in order, the same effort for each
  * @typedef {{ tier?: Tier } & Partial<Record<Host, HostSetting>>} FamilySettings
@@ -15,7 +16,7 @@
  *   family: a family or `inherit`, null when the rule only sets an effort.
  * @typedef {{ default: string | null, types: Partial<Record<AgentType, Rule>>, agents: Record<string, Rule> }} Assign
  * @typedef {{ models: Models, assign: Assign }} ModelSettings
- * @typedef {'agent' | 'workflow' | 'type' | 'default' | 'escalation' | 'host'} FamilySource
+ * @typedef {'agent' | 'workflow' | 'type' | 'default' | 'escalation' | 'rework' | 'host'} FamilySource
  * @typedef {{ family: string | null, source: FamilySource }} Assignment family null: the host decides
  * @typedef {{ agent: string, type: AgentType, workflowFamily?: string | null }} AgentRef
  *   workflowFamily: what an ejected workflow names for it (`model=`, `@<family>`, `refuter=`).
@@ -26,7 +27,7 @@ export const HOSTS = Object.freeze(/** @type {Host[]} */ (['claude-code', 'copil
 export const TIERS = Object.freeze(/** @type {Tier[]} */ (['economy', 'standard', 'frontier', 'premium']))
 /** The strongest tier an escalation reaches: premium only by an explicit assignment. */
 const ESCALATION_CEILING = TIERS.indexOf('frontier')
-export const AGENT_TYPES = Object.freeze(/** @type {AgentType[]} */ (['phase', 'lens', 'refuter', 'worker']))
+export const AGENT_TYPES = Object.freeze(/** @type {AgentType[]} */ (['phase', 'lens', 'refuter', 'worker', 'rework']))
 export const EFFORTS = Object.freeze(/** @type {Effort[]} */ (['low', 'medium', 'high', 'xhigh', 'max']))
 /** The roles and the tier each one runs on unless `models.<role>.tier` says otherwise. */
 export const ROLES = Object.freeze(/** @type {Readonly<Record<string, Tier>>} */ ({ reviewer: 'economy', researcher: 'economy', implementer: 'standard', planner: 'frontier' }))
@@ -47,7 +48,7 @@ export const PLUGIN_DEFAULTS = Object.freeze({
   },
   assign: {
     default: 'implementer',
-    types: { lens: 'reviewer', worker: 'implementer' },
+    types: { lens: 'reviewer', worker: 'implementer', rework: 'standard' },
     agents: { 'solution-researcher': 'researcher', 'solution-architect': 'planner', 'pr-writer': 'economy' },
   },
 })
@@ -82,6 +83,21 @@ export const assignRefuter = (ref, escalated, settings) => {
   const named = firstNamed(namedFamilies(ref, settings))
   return named === undefined ? { family: escalated, source: 'escalation' } : assignmentOf(named)
 }
+
+/**
+ * What a phase agent fixes its work on: the family of `assign.types.rework` when it ranks below the
+ * agent's own, else the agent's own; an agent left to the host ranks below every family and stays
+ * there (#669).
+ * @param {Assignment} own what its first pass runs on @param {ModelSettings} settings @returns {Assignment}
+ */
+export const assignRework = (own, settings) => {
+  const family = ownOf(settings.assign.types, 'rework')?.family
+  if (family == null || family === INHERIT) return own
+  return rankOf(family, settings.models) < rankOf(own.family, settings.models) ? { family, source: 'rework' } : own
+}
+
+/** @param {string | null} family @param {Models} models @returns {number} its tier's rank, -1 for no family */
+const rankOf = (family, models) => TIERS.indexOf(/** @type {Tier} */ (tierOf(/** @type {string} */ (family), models)))
 
 /** @typedef {[FamilySource, string | null | undefined]} Named */
 

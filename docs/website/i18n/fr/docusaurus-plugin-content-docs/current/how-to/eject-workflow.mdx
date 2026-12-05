@@ -21,6 +21,7 @@ gardez-la à jour avec le plugin.
 |---|---|---|
 | le pipeline (phases, revues DESIGN et DISTILL, DELIVER et sa revue, publication) | `skraft workflow eject` | `.skraft/pipeline.skraft.dot` |
 | la revue DELIVER, aussi lancée par `skraft review --pr` | `skraft workflow eject review` | `.skraft/review.skraft.dot` |
+| le [run de design](../reference/phases.md#design-run) (`skraft design`) : sa recherche, son design, sa revue et sa publication | `skraft workflow eject design` | `.skraft/design.skraft.dot` |
 
 ```text
 .skraft/pipeline.skraft.dot holds the skraft 2.0.0-alpha.19 pipeline; the run follows it
@@ -49,12 +50,18 @@ Le pipeline ne contient aucun nœud gate : l'ingénieur logiciel lance les gates
 des revues, l'appel `deliver_review` et, dans la revue, `verdict`, `test_integrity` et
 `architecture_boundaries` sont obligatoires : aucune copie ne peut les retirer ni les contourner.
 
+Dans `.skraft/delivery.skraft.dot`, ne renvoyez le run vers `light_design` qu'avant la réponse
+APPROVED de `light_design_review` : le moteur ne vérifie pas qu'un ADR approuvé là reste inchangé,
+et le light designer peut le réécrire à un passage suivant.
+
 ## 3. Valider et comparer
 
 ```console
 $ skraft workflow check
 $ skraft workflow diff
 ```
+
+Pour la copie du run de design, ajoutez `design` : `skraft workflow check design`, `skraft workflow diff design`.
 
 Résultat attendu, pour une boucle qui tolère plus de reprises :
 

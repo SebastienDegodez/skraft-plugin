@@ -34,7 +34,7 @@ The description is written in the story's language. What decides shows under a h
 
 ### Title and first line <!-- #title-and-link -->
 
-- **Holds**: the title is the pr-writer's summary, else the story's title, else the slug, cut to 72 characters with `…`; the first line is `Refs #<issue>`, `Closes #<issue>` when the pull request targets the default branch. On Azure DevOps the line is `#<issue>`, `Fixes #<issue>` on the default branch.
+- **Holds**: the title follows the commit convention, as a merge may keep it in the history: the pr-writer's summary, else the story's title, else the slug, typed `feat: … (#<issue>)` unless the summary already is a conventional subject (`fix(checkout): …`), the whole cut to 72 characters with `…`; the first line is `Refs #<issue>`, `Closes #<issue>` when the pull request targets the default branch. On Azure DevOps the line is `#<issue>`, `Fixes #<issue>` on the default branch.
 - **Shown**: first line of the body, above every section.
 - **Written by**: the pr-writer agent for the summary; the engine for the line.
 - **Read it to**: know which story the pull request answers and whether merging closes it.
@@ -59,6 +59,9 @@ The description is written in the story's language. What decides shows under a h
 ### Decisions applied <!-- #decisions -->
 
 - **Holds**: `- ADR-00N <title> (<path>), ratified in this run`; else `None recorded: no ADR was ratified in this run.`
+  An architecture design adds the stories it does not design, `- Story #<n> left out: the issue is closed` or
+  `- Story #<n> left out: <the architect's reason>`, then each shared architecture document it changed that
+  is longer than 15 KB: ``- `<path>` is <n> KB, past the 15 KB a shared document keeps: split it``.
 - **Shown**: under its heading.
 - **Written by**: the engine, from the run's journal.
 - **Read it to**: see the architecture decisions the code follows.

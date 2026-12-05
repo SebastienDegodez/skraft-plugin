@@ -69,7 +69,7 @@ flowchart TD
 | `components` | array of objects | `[]` | each entry is a component (below) |
 | `publish` | object | `{}` | see [publish](#publish) |
 | `models` | object | the plugin's Claude Code aliases per tier | model family → `tier` and, per host (`claude-code`, `copilot`), `{ "model": name or list, "effort": level }`; a name is one word of letters, digits, `.`, `_` and `-`, a letter or a digit first, no space, and a list holds at least one (any other value is refused: `models.<family>.<host>.model must be a model name or a non-empty list of model names, tried in order (…)`); see [Choose the agents' models](../how-to/choose-models.md) |
-| `assign` | object | lenses `reviewer`, workers `implementer`, `solution-researcher` `researcher`, `solution-architect` `planner`, `pr-writer` `economy`, default `implementer` | `{ "default", "types", "agents" }`: a family, `inherit`, or `{ "family", "<host>": { "effort" } }`; also read from `~/.skraft/config.json` and `skraft-config.local.json` |
+| `assign` | object | lenses `reviewer`, workers `implementer`, a phase agent's rework `standard` when that ranks below its own family, `solution-researcher` `researcher`, `solution-architect` `planner`, `pr-writer` `economy`, default `implementer` | `{ "default", "types", "agents" }`: a family, `inherit`, or `{ "family", "<host>": { "effort" } }`; also read from `~/.skraft/config.json` and `skraft-config.local.json` |
 | `rank`, `workflow` | — | — | refused: `rank is no key: …`, `workflow is no key: …` |
 | `configurationConfirmed` | boolean | `false` | in `skraft-config.local.json` only (refused in this file and in `~/.skraft/config.json`). Written `true` by the engine when you answer START to *Start this run with the configuration of this working copy?*, which a Copilot run asks before its first phase while it is absent, and again with `configure: true`. The Configuration tab of the skraft canvas edits the forge, the components and the consents of this file and the `assign` and `models` of `skraft-config.local.json`, checked as a run loads them |
 | any other key | any | — | kept as is, never read or rewritten |
@@ -137,7 +137,7 @@ Docker or Podman runs`. Only `skraft-config.json` holds `infrastructure`, as eve
 | --- | --- | --- | --- |
 | `pullRequest` | boolean | absent: a run that publishes is refused, `/skraft-init` asks for it | the run may push its branch, open or update its pull request and keep a progress comment on its story's issue |
 | `visuals` | boolean | absent: a run that publishes screenshots is refused, `/skraft-init` asks for it (only with a front end) | the run may show a front end's screenshots in the pull request (question version 2; an acceptance of version 1, which named videos, is asked again) |
-| `draft` | boolean | `true` | a pull request skraft opens is a draft |
+| `draft` | boolean | `true` | a pull request skraft opens is a draft; `false` opens it ready for review, and makes ready a draft the run opened earlier |
 | `reviewComment` | boolean | absent: asked once per repository | `skraft review --pr --publish` may keep one comment on the pull request it reviews; written by hand in the team's file, it wins over each developer's answer, which the engine keeps in their `~/.skraft/config.json` (`reviewComments`) |
 | `questionVersions` | object | `1` per key | the version of the question's text each answer was given to (`visuals`, `pullRequest`, `reviewComment`, whole numbers from 1); an acceptance of an earlier version is not settled: the run is refused until `/skraft-init` asks again |
 
@@ -192,6 +192,8 @@ On `github`, the engine reads the issue, keeps its comment, finds, opens and edi
 request, and reads and comments the pull request under review through `gh`, installed and
 signed in to the repository's host. Issues are read on the repository `gh` reads them on (its
 default, else `upstream`, else `origin`); pull requests and the issue comment go to `origin`.
+A design run keeps its research comment on the repository its issue is read on, so that in a
+clone of a fork the next design of that issue finds it there.
 The pull request is found before one is opened, only your own comment is rewritten, and every
 reason is fixed by the engine, never `gh`'s output. The push stays `git`.
 

@@ -21,12 +21,13 @@ What each phase of the shipped workflow produces:
 | File | Role | Read from |
 | --- | --- | --- |
 | `pipeline.skraft.dot` | the pipeline of a run (`digraph skraft`) | the working copy's `.skraft/pipeline.skraft.dot` when it exists, else the plugin's `workflows/pipeline.skraft.dot` |
+| `design.skraft.dot` | the workflow of a [design run](./phases.md#design-run) (`digraph design`) | `.skraft/design.skraft.dot` when it exists, else the plugin's `workflows/design.skraft.dot` |
 | `review.skraft.dot` | the review the `deliver_review` node calls and `skraft review --pr` runs (`digraph review`) | `.skraft/review.skraft.dot` when it exists, else the plugin's `workflows/review.skraft.dot` |
 | `<name>.skraft.dot` | any workflow a call node names (`workflow="<name>"`) | `.skraft/<name>.skraft.dot`, else the plugin's `workflows/<name>.skraft.dot`; found nowhere: workflow refused |
 
 | Rule | Detail |
 | --- | --- |
-| Copy | `skraft workflow eject` writes `.skraft/pipeline.skraft.dot`, `skraft workflow eject review` writes `.skraft/review.skraft.dot`; an existing copy is never overwritten |
+| Copy | `skraft workflow eject` writes `.skraft/pipeline.skraft.dot`, `skraft workflow eject review` writes `.skraft/review.skraft.dot`, `skraft workflow eject design` writes `.skraft/design.skraft.dot`; an existing copy is never overwritten |
 | Version | each copy gets `skraft_version="<plugin version>"` in its `graph [...]` |
 | Configuration | `skraft-config.json` names no workflow: a `workflow` key is refused (`workflow is no key: …`) |
 | Writing | no agent may write in `.skraft/` |
@@ -66,7 +67,7 @@ digraph skraft {
 | `note` | lens node | `lens` | `model`, `when`, `mandatory` | exactly one, to the refuter |
 | `octagon` | review refuter | — | `mandatory` | exactly one, to the fan-in |
 | `tripleoctagon` | review fan-in | — | `model`, `refuter`, `mandatory` | one `APPROVED` (an unlabeled edge is `APPROVED`), at most one `NEEDS_REWORK` |
-| `hexagon` | question to a human | `question` | — | one per answer; at most one unlabeled, which stands for every answer but a refusal; a refusal has its own edge; `STOP` of a question that takes an instruction has no edge (it ends the run), and an instruction takes the edge of the first option |
+| `hexagon` | question to a human | `question` | — | one per answer; at most one unlabeled, which stands for every answer but a refusal; a refusal has its own edge; `STOP` has no edge (it ends the run), nor has `REFRESH` (a design run starts over), and an instruction takes the edge of the first option |
 | `house` | workflow call | `workflow` | `mandatory`, `with_<input>` | as a fan-in: one `APPROVED`, at most one `NEEDS_REWORK` |
 
 Attributes common to every shape: `label`, `shape`, `phase`. Any other attribute is refused
@@ -88,7 +89,7 @@ Attributes common to every shape: `label`, `shape`, `phase`. Any other attribute
 | `when` (publication) | `frontend` | skips the node when no component is a front end |
 | `lens` | kebab-case name | the lens `<name>` is the agent `<name>-lens`; at most once per review |
 | `when` (lens) | `mock`, `contract` or `delivery` | see [Conditional lenses](#conditional-lenses) |
-| `question` | `adr-ratification` or `scenario-review` | see [Phases](./phases.md#human-questions) |
+| `question` | `adr-ratification`, `scenario-review`, or, in a design workflow, `architecture-blocked` (the stories the architect cannot design: `CONTINUE` leaves them out, `REFRESH` takes the base branch again, `STOP` ends the run; the engine answers `CONTINUE` itself when there is none), `architecture-concurrent` (the other open design branches of `origin` that change a bounded context the run changes: `CONTINUE` publishes beside them, `STOP` ends the run; the engine answers `CONTINUE` itself when there is none) and `architecture-pass`, which the engine always answers itself: `NEXT` while stories are left to design, `COMPLETE` once none is; in a delivery workflow, `architecture-mode`, which the engine always answers itself (`BRIEF`, `ABSENT`, `WAIT`, `CHANGED`), `architecture-refresh` (`KEEP`, `REDESIGN`), `architecture-wait` (`RESUME`, `CONTINUE`, `STOP`) and `light-design-review` (`APPROVED`, `REVISE`, `DESIGN`, `STOP`), see [The delivery run](./phases.md#delivery-run) | see [Phases](./phases.md#human-questions) |
 | `workflow` | kebab-case base name (`review`) | the called workflow |
 | `with_<input>` | `base`, `head`, `story`, `documents`, `components` or `trace` | binds the called workflow's input `<input>` to this value of the run |
 | `mandatory` | `true` | see [Mandatory nodes](#mandatory-nodes); `mandatory=false` is refused |

@@ -1,6 +1,7 @@
 import { createInit } from '../../application/pipeline/init-usecase.mjs'
 import { createRunPipeline } from '../../application/pipeline/run-pipeline-usecase.mjs'
 import { openActiveRun } from '../../application/pipeline/active-run.mjs'
+import { PIPELINE } from '../../domain/pipeline/run-kind.mjs'
 import { createNodeAdapters } from '../../infrastructure/node-adapters.mjs'
 import { createCtxAgentRunner } from './ctx-agent-runner.mjs'
 import { createCtxHuman } from './ctx-human.mjs'
@@ -176,7 +177,7 @@ const run = (ctx, adapters, { pluginRoot, agentIds, dialog, confirm, slug }) => 
   agentRunner: createCtxAgentRunner({ ctx, pluginRoot, agentIds }),
   human: createCtxHuman({ ctx, dialog }),
   progress: createCtxProgress({ ctx }),
-}).run({ ...(slug ? { slug } : {}), confirmConfiguration: confirm })
+}).run({ ...(slug ? { slug } : {}), confirmConfiguration: confirm, kinds: [PIPELINE] })
 
 /** @param {unknown} issue @param {unknown} title */
 const storyOf = (issue, title) => {

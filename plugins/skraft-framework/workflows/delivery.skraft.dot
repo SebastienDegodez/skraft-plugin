@@ -1,0 +1,66 @@
+// The skraft delivery run: one story delivered as one pull request, from its acceptance tests to its review.
+// A delivery run follows this workflow instead of the pipeline; `skraft workflow eject delivery` copies it into
+// .skraft/delivery.skraft.dot, to add agents, lenses or questions. Its nodes read as the pipeline's do.
+// architecture_mode reads what the base branch holds for the story, and the engine answers it itself:
+// BRIEF with the brief a design run merged, ABSENT without one, WAIT with one the delivery cannot rely on.
+// design_wait then asks a person: RESUME reads the base branch again, CONTINUE delivers without a design.
+// CHANGED: the brief was designed before the story's issue changed; architecture_refresh asks a person:
+// KEEP reads the base branch again and binds that brief, REDESIGN waits for a new design.
+// Without a brief, light_design writes one; light_design_review shows it to a person when it wrote an ADR,
+// assumed something or goes beyond a light design, and the engine settles it otherwise.
+digraph delivery {
+  graph [version="2", goal="Deliver the story"]
+
+  start    [shape=Mdiamond]
+  architecture_mode [shape=hexagon, question="architecture-mode", phase="DESIGN"]
+  architecture_refresh [shape=hexagon, question="architecture-refresh"]
+  light_design [shape=box, agent="light-designer", phase="DESIGN"]
+  light_design_review [shape=hexagon, question="light-design-review"]
+  design_wait [shape=hexagon, question="architecture-wait"]
+  distill  [shape=box, agent="acceptance-designer", phase="DISTILL"]
+  subgraph cluster_distill_review {
+    label="DISTILL review"
+    distill_review_lenses [shape=component]
+    distill_review_coverage [shape=note, lens="coverage"]
+    distill_review_business_alignment [shape=note, lens="business-alignment"]
+    distill_review_testability [shape=note, lens="testability"]
+    distill_review_boundary_enforcement [shape=note, lens="boundary-enforcement"]
+    distill_review_refuter [shape=octagon, mandatory=true]
+    distill_review [shape=tripleoctagon, mandatory=true]
+  }
+  scenario_review [shape=hexagon, question="scenario-review"]
+  deliver  [shape=box, agent="software-engineer", phase="DELIVER"]
+  deliver_review [shape=house, workflow="review", mandatory=true]
+  visuals  [shape=parallelogram, publish="playwright-visuals", when="frontend"]
+  pr_writer [shape=box, agent="pr-writer", phase="PUBLISH"]
+  publish  [shape=parallelogram, publish="pull-request"]
+  exit     [shape=Msquare]
+
+  start -> architecture_mode
+  architecture_mode -> distill [label="BRIEF"]
+  architecture_mode -> light_design [label="ABSENT"]
+  architecture_mode -> design_wait [label="WAIT"]
+  architecture_mode -> architecture_refresh [label="CHANGED"]
+  architecture_refresh -> architecture_mode [label="KEEP", max_visits=50]
+  architecture_refresh -> design_wait [label="REDESIGN"]
+  design_wait -> architecture_mode [label="RESUME", max_visits=50]
+  design_wait -> light_design [label="CONTINUE"]
+  light_design -> light_design_review
+  light_design_review -> distill [label="APPROVED"]
+  light_design_review -> light_design [label="REVISE", max_visits=2]
+  light_design_review -> design_wait [label="DESIGN", max_visits=2]
+  distill -> distill_review_lenses
+  distill_review_lenses -> distill_review_coverage -> distill_review_refuter
+  distill_review_lenses -> distill_review_business_alignment -> distill_review_refuter
+  distill_review_lenses -> distill_review_testability -> distill_review_refuter
+  distill_review_lenses -> distill_review_boundary_enforcement -> distill_review_refuter
+  distill_review_refuter -> distill_review
+  distill_review -> distill [label="NEEDS_REWORK", max_visits=2]
+  distill_review -> scenario_review [label="APPROVED"]
+  scenario_review -> deliver [label="APPROVED"]
+  scenario_review -> distill [label="REVISE", max_visits=2]
+  deliver -> deliver_review
+  deliver_review -> deliver [label="NEEDS_REWORK", max_visits=2]
+  deliver_review -> visuals [label="APPROVED"]
+  visuals -> pr_writer -> publish -> exit
+}

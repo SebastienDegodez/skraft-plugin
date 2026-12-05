@@ -325,15 +325,19 @@ like a lens's.
 ### Refutation <!-- #refutation -->
 
 Findings of different lenses at the same `path:line` (the path normalized as the
-patch's: `./src\Checkout.cs:12` is `src/Checkout.cs:12`) with the same severity form one group.
-Each group of findings, of any severity, goes once to `finding-refuter`, its label and brief naming
-every lens of the group, with the inputs, skills and descriptor of those lenses (for an engine
-check, the skills and descriptor of the lens it reports for). It judges by the rule of the gate the
-finding cites, as the lens descriptor's gate table, those skills and their references state it; a rule no input states is no reason to refute, and makes
-the finding `unverifiable`. It answers `confirmed`,
-`refuted` (its `reason` cites the `path:line` it read) or `unverifiable`, and the answer applies
-to every finding of the group. A refuted finding does not count; an unverifiable one does, and
-so does a finding whose check was unreadable twice.
+patch's: `./src\Checkout.cs:12` is `src/Checkout.cs:12`) with the same severity form one group,
+which the verdict and the reports count once. The groups whose lenses are the same go to
+`finding-refuter` in one call: every finding of one lens together, and those several lenses give
+at one line together under those lenses. The label and the brief of a call cite each finding it
+checks, with the inputs, skills and descriptor of its lenses (for an engine check, the skills and
+descriptor of the lens it reports for), read once and not once per finding. The refuter judges each
+finding on its own, by the rule of the gate the finding cites, as the lens descriptor's gate table,
+those skills and their references state it; a rule no input states is no reason to refute, and makes
+the finding `unverifiable`. It answers `confirmed`, `refuted` (its `reason` cites the
+`path:line` it read) or `unverifiable`: one answer on one finding, one per finding under `checks`
+on several. A refuted finding does not count; an unverifiable one does, and so does a finding
+whose check was unreadable twice. An answer that does not name each finding of its call exactly
+once is unreadable for all of them.
 
 How each answer shows in a pull request: [From finding to status](./pull-request.md#finding-to-status).
 

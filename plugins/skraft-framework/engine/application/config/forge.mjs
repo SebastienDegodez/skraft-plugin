@@ -10,6 +10,7 @@ import { forgeOfRemote, forgeUnreachable } from '../../domain/config/forge.mjs'
  * @typedef {{
  *   codeHost: import('../ports/code-host.mjs').CodeHost,
  *   pullRequests: import('../ports/pull-requests.mjs').PullRequests,
+ *   architecture: import('../ports/architecture-forge.mjs').ArchitectureForge,
  * }} ForgeAdapters
  * @typedef {{
  *   forges: Partial<Record<Forge, ForgeAdapters>>,
@@ -54,7 +55,7 @@ export const forgeMissing = async (deps, named) => (await forgeAdapters(deps, na
  */
 const unreachable = (forge) => {
   const reason = forgeUnreachable(forge)
-  return { codeHost: nowhereCodeHost(reason), pullRequests: nowherePullRequests(reason) }
+  return { codeHost: nowhereCodeHost(reason), pullRequests: nowherePullRequests(reason), architecture: nowhereArchitecture(reason) }
 }
 
 /** What both ports answer of a forge skraft cannot reach. @param {string} reason */
@@ -72,9 +73,9 @@ const nowhereCodeHost = (reason) => Object.freeze({
   ...nowhere(reason),
   // Stryker disable next-line all: no run reaches them, every caller stops on unavailable() first
   remotes: async () => [], currentBranch: async () => null, defaultBranch: async () => null,
-  push: refusal(reason), findPullRequest: refusal(reason), create: refusal(reason), edit: refusal(reason), keepIssueComment: refusal(reason), keepPullRequestComment: refusal(reason),
+  push: refusal(reason), findPullRequest: refusal(reason), create: refusal(reason), edit: refusal(reason), markReady: refusal(reason), keepIssueComment: refusal(reason), keepPullRequestComment: refusal(reason),
   // Stryker disable next-line all: no run reaches them, every caller stops on unavailable() first
-  localTip: async () => null, remoteTip: refusal(reason), readComment: refusal(reason), readPullRequest: refusal(reason),
+  localTip: async () => null, remoteTip: refusal(reason), ...nowhereReads(reason), ownersFile: null,
   issue: async () => ({ read: /** @type {const} */ ('failed'), reason }),
   storyLink: () => null,
   // Stryker disable next-line all: a forge skraft cannot reach opens no pull request, whose body would be cut for it
@@ -87,6 +88,13 @@ const nowhereCodeHost = (reason) => Object.freeze({
   attachesFiles: false, fileUrl: async () => null, screenshotsBlocked: async () => reason,
 })
 
+/** What a run, a check or the conductor reads on a forge skraft cannot reach: each refused. @param {string} reason */
+const nowhereReads = (reason) => ({
+  readComment: refusal(reason), readPullRequest: refusal(reason),
+  mergeMessages: refusal(reason), remoteBranches: refusal(reason), boardCards: refusal(reason),
+  ancestors: refusal(reason), workflowRunsSince: refusal(reason), startWorkflow: refusal(reason),
+})
+
 /** @param {string} reason @returns {import('../ports/pull-requests.mjs').PullRequests} */
 const nowherePullRequests = (reason) => Object.freeze({
   ...nowhere(reason),
@@ -94,3 +102,11 @@ const nowherePullRequests = (reason) => Object.freeze({
   checkoutCommand: () => '', takesRequestFile: false,
   find: refusal(reason), keepComment: refusal(reason), readComment: refusal(reason),
 })
+
+/** @param {string} reason @returns {import('../ports/architecture-forge.mjs').ArchitectureForge} */
+const nowhereArchitecture = (reason) => {
+  // Stryker disable next-line all: no design reaches it, its start stops on unavailable() first
+  const unread = async () => ({ ok: /** @type {const} */ (false), code: 'forge-unreadable', reason })
+  // Stryker disable next-line all: a forge skraft cannot reach keeps no research
+  return Object.freeze({ read: unread, descendants: unread, research: unread, keepResearch: refusal(reason), readComment: refusal(reason), takesRequestFile: false })
+}

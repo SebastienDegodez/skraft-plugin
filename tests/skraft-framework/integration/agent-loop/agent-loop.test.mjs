@@ -12,6 +12,8 @@ import { conduct, loop, startAgents, tokenLineOf } from './simulated-conductor.m
 
 const RECORD = `${SKRAFT_COMMAND} record`
 const NEXT = `${SKRAFT_COMMAND} next`
+/** How long an agent works between next and record. */
+const WORKED_MS = 1_000
 
 /** What a journal says happened, without what differs between two runs: times, hashes, paths, models, costs, and who answered. */
 const facts = (events) => events
@@ -77,7 +79,7 @@ test('the loop runs the visuals node: a front end\'s light and dark screenshots 
   visualsKept(cwd, journal(cwd, SLUG))
 })
 
-test('a dispatch step gives each agent its prompt, its brief, its reply file and its model, then the record to run', async (t) => {
+test('a dispatch step gives each agent its prompt, its brief, its model and a reply file of its own for the host to create, then the record to run', async (t) => {
   const { cwd } = pipelineRepository(t)
   await skraft(cwd, ['init', SLUG])
   const loopFolder = join(trackingDir(cwd, SLUG), 'results', 'loop')
@@ -85,18 +87,19 @@ test('a dispatch step gives each agent its prompt, its brief, its reply file and
   const { exit, step, progress } = await loop(cwd, ['next'])
 
   const brief = join(loopFolder, 'dispatch-1.brief.md')
+  const [, token] = /skraft-reply: (\S+)\n$/.exec(readFileSync(brief, 'utf8'))
   assert.equal(exit, 0)
   assert.deepEqual(step, {
     status: 'dispatch', slug: SLUG, phase: 'RESEARCH', code: null,
     reason: 'start this agent, save each final reply as it is to its reply file, then record',
     dispatches: [{
-      agent: 'solution-researcher', model: null, brief, reply: join(loopFolder, 'dispatch-1.reply.md'),
+      agent: 'solution-researcher', model: null, brief, reply: join(loopFolder, `dispatch-1.${token}.reply.md`),
       prompt: `Your brief is the file ${brief}. Read it whole and do what it asks. Your last message is the reply it asks for.`,
     }],
     then: RECORD,
   })
   assert.match(readFileSync(brief, 'utf8'), /^## Skraft dispatch: solution-researcher \(RESEARCH\)\n[\s\S]+\n\n## Reply token\nEnd your reply with this line, as it is: skraft-reply: [0-9a-f-]{36}\n$/)
-  assert.equal(readFileSync(step.dispatches[0].reply, 'utf8'), '')
+  assert.equal(existsSync(step.dispatches[0].reply), false)
   assert.equal(progress, `phase RESEARCH\n${SLUG}: solution-researcher, attempt 1 — researcher · economy · model chosen by the host\n`)
   assert.deepEqual(journal(cwd, SLUG).map(({ type, step: id }) => `${type} ${id ?? ''}`.trim()), ['run.started', 'step.started research'])
 })
@@ -135,15 +138,19 @@ test('an agent that saved no reply and left its outputs to do pauses the run on 
   ])
 })
 
-test('an agent that did its work is judged on it, whatever its reply', async (t) => {
+test('an agent that did its work is judged on it, whatever its reply, and its step lasts as long as it worked, though record is another command than next', async (t) => {
   const { cwd } = pipelineRepository(t)
   await skraft(cwd, ['init', SLUG])
   startAgents((await loop(cwd, ['next'])).step, { act: (prompt) => { writesOnly()(briefOf(prompt)); return undefined } }, () => false)
+  // The agent works for a second after next has returned.
+  await new Promise((resolve) => { setTimeout(resolve, WORKED_MS) })
 
   const { step } = await loop(cwd, ['record'])
 
   assert.deepEqual(step.dispatches.map(({ agent }) => agent), ['solution-architect'])
-  assert.deepEqual(journal(cwd, SLUG).filter((event) => event.type === 'step.recorded').map(({ step: id, outcome }) => [id, outcome]), [['research', 'done']])
+  const recorded = journal(cwd, SLUG).filter((event) => event.type === 'step.recorded')
+  assert.deepEqual(recorded.map(({ step: id, outcome }) => [id, outcome]), [['research', 'done']])
+  assert.ok(recorded[0].durationMs >= WORKED_MS, `research lasted ${recorded[0].durationMs} ms`)
 })
 
 test('a lens whose reply was not saved is asked again with the reason, the lenses that answered are not', async (t) => {
@@ -250,7 +257,7 @@ test('without --json the step reads as lines: the status, each agent with its pr
     "agent 1: solution-researcher on the session's model",
   ])
   assert.match(lines[2], /^ {2}prompt: Your brief is the file .+[\\/]results[\\/]loop[\\/]dispatch-1\.brief\.md\. Read it whole and do what it asks\./)
-  assert.match(lines[3], /^ {2}reply: .+[\\/]results[\\/]loop[\\/]dispatch-1\.reply\.md$/)
+  assert.match(lines[3], /^ {2}reply: .+[\\/]results[\\/]loop[\\/]dispatch-1\.[0-9a-f-]{36}\.reply\.md$/)
   assert.deepEqual(lines.slice(4), [`then: ${RECORD}`, ''])
   const paused = await skraft(cwd, ['record'])
   assert.match(paused.stdout, new RegExp(`^skraft ${SLUG}: waiting \\(unforeseen\\) in RESEARCH — research stopped on an unforeseen incident\\.`))

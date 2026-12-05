@@ -3,6 +3,7 @@ import { offeredPrompts, promptListing, promptMessages, promptRefusalOf } from '
 import { chosenWorkspace, givenWorkingCopy, rootFolders } from './mcp-roots.mjs'
 import { createDecide } from '../../application/decisions/decide-usecase.mjs'
 import { createRepl, interrupt as interruptRepl, openFlight } from '../../application/repl/repl-usecase.mjs'
+import { DELIVERY, DESIGN } from '../../domain/pipeline/run-kind.mjs'
 
 /**
  * `skraft mcp`: the commands of this driver served to an agent host as MCP tools, JSON-RPC over
@@ -25,12 +26,12 @@ import { createRepl, interrupt as interruptRepl, openFlight } from '../../applic
  *   pluginFolder: the folder of the plugin; isWorkingCopy: whether a folder is the root of a git working copy.
  * @typedef {{
  *   services: CliServices & McpServices, run: Run, send: (message: object) => void, log: (line: string) => void,
- *   roots: boolean, loop: boolean, closed: boolean, sent: number, patienceMs: number,
+ *   roots: boolean, loop: boolean, host: import('../../domain/config/model-assignment.mjs').Host, closed: boolean, sent: number, patienceMs: number,
  *   pending: Map<unknown, (answer: unknown) => void>, queue: Promise<unknown>,
  *   repl: import('../../application/repl/repl-usecase.mjs').ReplState, replUse: ReturnType<typeof createRepl> | null,
  *   sweeper: ReturnType<typeof setInterval> | null,
  * }} Session
- *   roots: whether the host lists its roots; loop: whether it conducts the agent loop; pending: the requests sent to the host, by id;
+ *   roots: whether the host lists its roots; loop: whether it conducts a story's pipeline through the agent loop; host: whose agents and models a loop step hands over; pending: the requests sent to the host, by id;
  *   queue: tool calls run one after the other, as they share the working copy; skraft_repl and skraft_repl_reset alone do
  *   not wait in it, as a cell runs for minutes while skraft_status and skraft_precheck must answer, and a reset ends that cell; repl: the kernel of the attempt it serves;
  *   sweeper: ends a kernel whose attempt is over. The skraft_repl requests in flight are `repl.flights`, by request id, which a cancellation names.
@@ -53,17 +54,26 @@ const ROOTS_PATIENCE_MS = 10 * 1000
 const SWEEP_MS = 30 * 1000
 
 /**
- * The hosts that conduct the agent loop: VS Code, by the name it gives at the handshake (its
- * product's long name, read in microsoft/vscode `mcpServerRequestHandler.ts`, not measured).
- * Copilot CLI and Claude Code run the pipeline and the review themselves, so a model there never
- * sees a tool that would start them a second way; an unknown host neither.
+ * The hosts that conduct a story's pipeline and a review through the agent loop: VS Code, by the
+ * name it gives at the handshake (its product's long name, read in microsoft/vscode
+ * `mcpServerRequestHandler.ts`, not measured). Copilot CLI and Claude Code run the pipeline and
+ * the review themselves, so a model there never sees a tool that would start them a second way;
+ * an unknown host neither. An architecture design is run by no host itself: every host conducts
+ * it through the loop.
  */
 const LOOP_HOSTS = new Set(['Visual Studio Code', 'Visual Studio Code - Insiders'])
 
+/**
+ * The name Claude Code gives at the handshake (measured on Claude Code 2.1.332, linux). Its
+ * session starts the agents of a design run on Claude Code's models; every other host is handed
+ * Copilot's, the session's own when the configuration names none.
+ */
+const CLAUDE_CODE = 'claude-code'
+
 /** How a story starts, for a host that conducts the agent loop and for one that does not. */
 const STARTS = Object.freeze({
-  loop: "Only the Skraft - Orchestrator agent conducts a pipeline: hand it the story. It alone calls skraft_start, then skraft_next and skraft_record as each answer's then names.",
-  host: "A story or a review runs through the host's own skraft pipeline (the skraft-pipeline and skraft-review workflows on GitHub Copilot CLI, /skraft on Claude Code), which the Skraft orchestrator agent starts; this server starts none.",
+  loop: "Only the Skraft - Orchestrator agent conducts a pipeline: hand it the story. It alone calls skraft_start, then skraft_next and skraft_record as each answer's then names. An architecture design starts with skraft_design in place of skraft_start, a story's delivery with skraft_deliver, then each runs through the same loop.",
+  host: "A story or a review runs through the host's own skraft pipeline (the skraft-pipeline and skraft-review workflows on GitHub Copilot CLI, /skraft on Claude Code), which the Skraft orchestrator agent starts; this server starts none. An architecture design runs through this server, conducted by the session that follows the skraft-design skill: skraft_design, then skraft_next and skraft_record as each answer's then names; a story's delivery too, conducted by the session that follows the skraft-deliver skill, starting with skraft_deliver.",
 })
 
 /** What the host passes to its model when it connects. @param {boolean} loop */
@@ -94,7 +104,7 @@ export const serveMcp = async (services, console, run) => {
 /** @param {CliServices & McpServices} services @param {Console} console @param {Run} run @returns {Session} */
 const openSession = (services, console, run) => ({
   services, run, log: console.err, send: (message) => console.out(JSON.stringify(message)),
-  roots: false, loop: false, closed: false, sent: 0, patienceMs: services.patienceMs ?? ROOTS_PATIENCE_MS,
+  roots: false, loop: false, host: 'copilot', closed: false, sent: 0, patienceMs: services.patienceMs ?? ROOTS_PATIENCE_MS,
   pending: new Map(), queue: Promise.resolve(),
   repl: { entry: null, reaped: false, flights: new Map() }, replUse: null, sweeper: null,
 })
@@ -201,6 +211,7 @@ const errorText = (error) => (error instanceof Error ? error.stack : String(erro
 const initialize = (session, { protocolVersion, capabilities, clientInfo }) => {
   session.roots = Boolean(capabilities?.roots)
   session.loop = LOOP_HOSTS.has(clientInfo?.name)
+  session.host = clientInfo?.name === CLAUDE_CODE ? 'claude-code' : 'copilot'
   return {
     protocolVersion: PROTOCOL_VERSIONS.includes(protocolVersion) ? protocolVersion : PROTOCOL_VERSIONS[0],
     capabilities: { tools: { listChanged: false }, prompts: { listChanged: false } },
@@ -280,13 +291,20 @@ const serially = (session, work) => {
   return done
 }
 
+/**
+ * What a loop step conducts for this host: any run on the host that conducts a story's pipeline
+ * through the loop, an architecture design or a story's delivery alone on every other.
+ * @param {Session} session @returns {NonNullable<CliServices['loop']>}
+ */
+const conducted = ({ loop, host }) => (loop ? { host } : { host, only: [DESIGN, DELIVERY] })
+
 /** @param {Session} session @param {SkraftTool} tool @param {Record<string, any>} args @param {unknown} token */
 const runTool = async (session, tool, args, token) => {
   const place = await workspaceOf(session, args.workspace)
   if (place.directory === null) return refusedResult(place.reason)
   if (session.closed) return refusedResult('closed: the host closed the connection; nothing ran')
   const captured = capturing(progress(session, token))
-  const services = { ...session.services.at(place.directory), confirm: async () => null, then: mcpThen(args.workspace) }
+  const services = { ...session.services.at(place.directory), confirm: async () => null, then: mcpThen(args.workspace), loop: conducted(session) }
   const code = await guarded(session, tool, () => answering(tool)
     ? recordAnswer(services.adapters(), args, captured.console)
     : session.run(tool.argv(args), services, captured.console))

@@ -38,8 +38,9 @@ Certains documents appartiennent au dépôt, pas au run. La phase les écrit sou
 
 | Document | Phase | Chemin |
 | --- | --- | --- |
-| carte des contextes, conception tactique | DESIGN | `docs/architecture/context-map.md`, `docs/architecture/{bounded-context}.md` |
-| modèle d'événements | DESIGN | `docs/domain/event-model/{bounded-context}.md` |
+| carte des contextes, conception tactique | DESIGN | `docs/architecture/context-map.md`, `docs/architecture/contexts/{bounded-context}/tactical-design.md` |
+| modèle d'événements, un fichier par tranche | DESIGN | `docs/architecture/contexts/{bounded-context}/event-model/{slice}.md` |
+| un brief par story | DESIGN d'un [run de design](./phases.md#design-run) | `docs/architecture/runs/{run}/{issue}-{title}.md` |
 | ADR, index des décisions, registre des remplacements | DESIGN | `docs/adr/` |
 | scénarios Gherkin | DISTILL | le dossier de la feature de l'emplacement des tests unitaires du composant, à côté de leurs tests d'acceptation |
 
@@ -51,7 +52,7 @@ Le slug et un saut de ligne, écrits par `skraft init <slug>`. Les blancs sont r
 
 ## `events.jsonl` <!-- #events-jsonl -->
 
-Un objet JSON par ligne. Chaque événement porte `type`, `at` (ISO-8601 UTC) et `prev`, le SHA-256 hexadécimal minuscule de la ligne précédente (`null` sur la première). Chaque ligne se termine par `sig`, le HMAC de la ligne sans ce champ sous la clé du run ; la première ligne nomme la clé par `keyId`, gardée dans `~/.skraft/journal-keys/<keyId>.key` sur la machine qui a lancé le run.
+Un objet JSON par ligne. Chaque événement porte `type`, `at` (ISO-8601 UTC) et `prev`, le SHA-256 hexadécimal minuscule de la ligne précédente (`null` sur la première). Chaque ligne se termine par `sig`, le HMAC de la ligne sans ce champ sous la clé du run ; la première ligne nomme la clé par `keyId`, gardée dans `~/.skraft/journal-keys/<keyId>.key` sur la machine qui a lancé le run. Un workflow de CI donne à tous les runners du dépôt une même clé, le secret `SKRAFT_JOURNAL_KEY` (64 caractères hexadécimaux, `openssl rand -hex 32`) : le run est alors signé avec elle, `keyId` vaut `repository-secret`, aucun fichier de clé n'est écrit, et le job qui reprend le run vérifie ce que le job qui l'a mis en pause a écrit ; un job sans le secret lit un tel journal comme invérifiable.
 
 - **Contrôle de la chaîne.** À chaque ouverture du journal, le moteur contrôle chaque ligne. La première rupture donne `journal-tampered` : `journal tampered: events.jsonl line N <détail> ; restore the file or start a new slug` (pas du JSON, n'ouvre pas la chaîne, ne s'enchaîne pas à la ligne N-1, ne nomme aucune clé, n'est pas signée, ne porte pas la signature de la clé du run).
 - **Sans la clé** sur cette machine, sans dossier personnel, ou pour un journal écrit avant la signature : `journal-unverifiable`. `skraft journal adopt` écrit une ligne `journal.adopted` (`keyId`, `previousKeyId`, `unverified`) qui nomme une nouvelle clé ; les lignes précédentes restent non vérifiées.
@@ -59,16 +60,25 @@ Un objet JSON par ligne. Chaque événement porte `type`, `at` (ISO-8601 UTC) et
 
 | `type` | Écrit par | Champs principaux |
 | --- | --- | --- |
-| `run.started` | init | `slug`, `story`, `workflow`, `base` (`{ component, root, repository, ref, source, sha }` chacune) |
+| `run.started` | init, `skraft design` | `slug`, `story`, `workflow`, `base` (`{ component, root, repository, ref, source, sha }` chacune) ; `kind: "design"` pour un run de design, absent pour un pipeline ; `mode: "ci"` pour un run qu'un workflow de CI a démarré, absent pour celui d'un développeur |
+| `architecture.scope`, `architecture.bound` | `skraft design`, `skraft deliver` | `root` (l'issue d'où le run est parti), `stories` (chacune avec son `bodySha256`), `excluded` (les stories laissées de côté parce que fermées) ; `artifacts`, les fichiers donnés aux agents : sous `plans/`, et pour une livraison sous `architecture/` (un instantané de chaque document lié, et `architecture/context.json`) et `plans/light-design.json` |
+| `architecture.accepted` | une livraison, quand elle lie un brief | `path` (le brief dans le dépôt), `sha` (le commit de base où il a été lu, `null` pour celui d'un design léger), `status` (`merged` ou `light`) |
+| `architecture.retired` | une livraison, avant sa pull request | `path`, le brief que le moteur a retiré de la branche |
+| `architecture.research-published` | un run de design, avant de lancer l'architecte | `url` du commentaire qui garde la recherche sur l'issue, `hash` (SHA-256 de son corps) |
+| `architecture.excluded` | un run de design, sur `CONTINUE` à `architecture-blocked` | `key`, `step`, `visit`, `stories` (chacune `{ issue, reason }`, la raison de l'architecte) |
+| `architecture.pass-completed` | le nœud `architecture_pass` d'un run de design | `step`, `visit`, `stories` (les numéros que la passe a conçus), `next` (`NEXT` ou `COMPLETE`) |
 | `step.started` | le pipeline, avant un agent | `step`, `phase`, `agent`, `attempt`, `outputs`, `missing`, `assignment`, `host` ; `sentBy` quand l'étape est renvoyée |
 | `step.recorded` | le pipeline, après l'agent | `step`, `attempt`, `outcome`, `missing`, `failures`, `durationMs`, `cost`, `model`, `documents` ; sur les nœuds DISTILL et DELIVER, les scénarios et leurs oracles |
-| `question.asked`, `question.answered` | le pipeline, `skraft decide` | `key`, `kind`, `text`, `options` ; `answer`, `reason`, `by` (`host`, `decide`, `host-confirmed`, `cli-tty`) |
+| `question.asked`, `question.answered` | le pipeline, `skraft decide` | `key`, `kind`, `text`, `options`, et ce dont parle la question quand son commentaire CI le détaille (`questions`, `facts`, `block`) ; `answer`, `reason`, `by` (`host`, `decide`, `host-confirmed`, `cli-tty`, `pr-comment` avec `author`, `interpreted` avec `author`) |
 | `phase.closed`, `run.finished`, `run.stopped` | le pipeline | `phase` ; `status`, `code`, `reason` |
+| `run.refreshed` | un run de design auquel on a répondu [`REFRESH`](./phases.md#refresh) | `key` (la question répondue), `from` et `to` (les commits de la branche de base que le run a quitté et pris), `base` (les bases du run à partir de là : celles du dépôt de la copie de travail sur `to`) |
 | `review.lens`, `review.refuted`, `review.noted`, `review.cost` | un nœud de revue | `lens`, `verdict`, `findings`, `fingerprint` ; le verdict du réfuteur par constat |
 | `commits.checked` | après une tentative qui a fait des commits | `commits`, chacun `{ repository, sha, subject, kind, verdict }` |
 | `evidence.checked` | après une tentative DELIVER | `runs`, chacun `{ run, gate, cwd, log, sha256 }` ; pour une trace qui ne se lit pas jusqu'à ses signatures, `runs: []` et `invalid` (`unsigned-line`, `no-key`, `wrong-signature`) ; `red: true` pour le run rouge du concepteur ([Preuves qualité](#gate-evidence)) |
 | `visuals.recorded` | `playwright-visuals` | les captures de chaque front |
-| `publish.requested`, `pull-request.opened`, `pull-request.updated`, `pull-request.details-kept`, `pull-request.details-skipped`, `pull-request.screenshots-skipped` | `skraft publish`, le nœud `publish` | `number`, `url`, `bodyHash`, `part`, `screenshots` (les chemins envoyés avec le corps, ou laissés de côté), `reason` |
+| `question.posted`, `question.marked` | un pas d'un run de CI (`--mode ci`) | `key` ; `on` (`issue` ou `pull-request`), `number`, `url` du commentaire qui pose la question ; `question.marked` : le commentaire réécrit une fois la question répondue |
+| `reply.received`, `reply.interpreted`, `reply.uninterpretable` | `skraft ci reply`, le nœud `open_questions` d'un design en CI | `key`, `author` ; `text`, la réponse d'une personne qui peut écrire, en ses mots, gardée pour l'agent `reply-interpreter` ; `answers`, sa lecture, qui consigne la question répondue `by: "interpreted"` ; `reason`, pourquoi une lecture ne répond à rien (la question attend toujours) |
+| `publish.requested`, `pull-request.opened`, `pull-request.updated`, `pull-request.ready` (un brouillon rendu prêt à relire), `pull-request.details-kept`, `pull-request.details-skipped`, `pull-request.screenshots-skipped` | `skraft publish`, le nœud `publish` | `number`, `url`, `bodyHash`, `part`, `screenshots` (les chemins envoyés avec le corps, ou laissés de côté), `reason` |
 | `issue.commented`, `issue.comment-skipped` | le run | `issue`, `kind`, `url` ou `reason` |
 | `lease.reclaimed`, `journal.adopted` | le pipeline, `skraft journal adopt` | `renewed`, `gapMs` ; `keyId`, `unverified` |
 
@@ -80,7 +90,7 @@ Une question est journalisée quand elle est posée et quand elle reçoit sa ré
 
 | Question | Posée quand | Réponses |
 | --- | --- | --- |
-| `adr-ratification` | un ADR est `Proposed` | `RATIFIED` passe chacun à `Accepted` et commite seul ; `REJECTED` relance DESIGN |
+| `adr-ratification` | un ADR est `Proposed` | `RATIFIED` passe chacun à `Accepted` et commite seul ; `REJECTED` relance DESIGN. Un run de CI dont tous les ADR `Proposed` sont les siens ne demande rien : le moteur les accepte pour la fusion de la pull request et consigne le pas `RATIFIED` avec leurs chemins dans `subjects` |
 | `scenario-review` | la revue DISTILL a approuvé | `APPROVED` lance DELIVER ; `REVISE` relance DISTILL avec les corrections |
 | `environment` | une étape ne peut pas tourner sur cette machine ([ci-dessous](#environment-question)) | `RETRY` ou `ABORT` |
 | `blocked` | un agent est bloqué ou refusé deux fois de la même façon, une boucle a atteint son `max_visits`, une lentille a répondu `inconclusive` | une instruction relance le nœud sur une nouvelle passe ; `STOP` termine le run |

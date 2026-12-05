@@ -1,6 +1,6 @@
 ---
 name: skraft-init
-description: Use when the developer asks to initialise skraft in a working copy, when a run refuses to start because the configuration is incomplete, or when the developer asks to set up mutation testing (`/skraft-init mutation`). Detects the components, then settles with the developer the base branch, the gate commands, the publication consents and the model choice, and writes them to skraft-config.json so that no run has to ask; with the argument `mutation`, declares only each component's mutation command.
+description: Use when the developer asks to initialise skraft in a working copy, when a run refuses to start because the configuration is incomplete, or when the developer asks to set up mutation testing (`/skraft-init mutation`). Detects the components, then settles with the developer the base branch, the gate commands, the publication consents and the model choice, and writes them to skraft-config.json so that no run has to ask; for a design run alone, only the pull request consent, in skraft-config.local.json; with the argument `mutation`, declares only each component's mutation command.
 ---
 
 # skraft init
@@ -8,7 +8,9 @@ description: Use when the developer asks to initialise skraft in a working copy,
 You settle `skraft-config.json` with the developer, once, so that a run starts on `research` and
 asks nothing. Ask every question in this file; never guess an answer you could ask for.
 
-Called with the argument `mutation`, do the section *Mutation* alone, then stop.
+Called with the argument `mutation`, do the section *Mutation* alone, then stop. Called for a
+run refused because a design needs no `skraft-config.json`, do the section *A design alone*, then
+stop.
 
 When the host lists the skraft MCP tools, use them instead of `<cli>`: `skraft_init` for
 `<cli> init` (`{ add: [<folder>, …] }` for `--add`), `skraft_doctor` for `<cli> doctor`
@@ -126,6 +128,14 @@ again. Then tell the developer, in one line each:
   `mutation` command;
 - that `npm i -g @skraft/cli` gives them `skraft` for their own terminal, when it answers nothing
   today. Never install it yourself, and keep using `<cli>`: the long line needs no install.
+
+## A design alone
+
+Write no `skraft-config.json` and run no `<cli>` command. Ask only `publish.pullRequest`, as
+section 4 asks it, and write the answer with its version under `publish` of
+`skraft-config.local.json`, keeping every key that file already holds. Add
+`skraft-config.local.json` to `.gitignore` when it does not list it. Tell the developer that a
+delivery of a story still needs `/skraft-init` in full.
 
 ## Mutation
 

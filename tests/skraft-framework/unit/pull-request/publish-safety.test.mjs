@@ -24,18 +24,23 @@ test('a base written with one of the repository\'s remotes before it names that 
 
     await host.start({ base: ref })
 
-    assert.equal(host.codeHost.calls.find((call) => call.startsWith('create ')), `create ${base} <- checkout (draft): Pay by card at checkout`, ref)
+    assert.equal(host.codeHost.calls.find((call) => call.startsWith('create ')), `create ${base} <- checkout (draft): feat: Pay by card at checkout`, ref)
   }
 })
 
-test('a closed or merged pull request of the branch is left alone: no new one is opened', async () => {
+test('a closed or merged pull request a previous run left on the branch does not stop this run opening its own; the one this run opened, closed or merged since, is left alone: no new one is opened', async () => {
   for (const state of ['closed', 'merged']) {
     const host = scripted({ config: CONSENTED, codeHost: new InMemoryCodeHost({ open: [{ number: 7, head: 'checkout', state }] }) }, (it) => nominal(it))
 
     await host.start()
+    const own = host.codeHost.pullRequests.filter((pull) => pull.state === 'open')
+    for (const pull of own) pull.state = state
+    const again = await host.publish()
 
-    assert.equal(lastReason(host), notOpened(`pull request #7 of checkout is ${state}, and skraft opens no other one`))
-    assert.deepEqual(host.codeHost.calls, ['push checkout', 'find checkout'])
+    assert.deepEqual(eventsOf(host, 'pull-request.opened').map(({ number }) => number), own.map(({ number }) => number))
+    assert.deepEqual([own.length, own[0]?.number === 7], [1, false])
+    assert.equal(again.reason, notOpened(`pull request #${own[0].number} of checkout is ${state}, and skraft opens no other one`))
+    assert.deepEqual(host.codeHost.pullRequests.map((pull) => pull.state), [state, state])
   }
 })
 
@@ -72,7 +77,7 @@ test('closing keywords, mentions and HTML an agent writes are made inert, a tag 
   assert.equal(section(body, 'Review').split('\n').at(-3), '| Refuted | low | cold-reader · G1 (F1) | `` src/`odd`.cs:3 `` | ping `@bob`, this `fixes #8` | odd.cs:3 reads plainly, cc `@carol` x |')
   assert.equal(opening(body, 'Review'), '<details><summary>Review: 1 refuted</summary>')
   assert.deepEqual([body.split('<details').length, body.split('</details>').length], [11, 11])
-  assert.equal(host.codeHost.calls.find((call) => call.startsWith('create ')), 'create main <- checkout (draft): Pay by card, `closes #9`')
+  assert.equal(host.codeHost.calls.find((call) => call.startsWith('create ')), 'create main <- checkout (draft): feat: Pay by card, `closes #9` (#42)')
 })
 
 test('a test plan and a consistency matrix an agent wrote are shown inert: no comment, tag, heading or code block of theirs breaks the description', async () => {
@@ -142,7 +147,7 @@ test('skraft publish finds the prose by the journal, even once the workflow no l
   host.codeHost.missing = null
 
   assert.equal((await host.publish()).ok, true)
-  assert.ok((await host.tracking.read(SLUG, 'pull-request.md')).startsWith('Pay by card at checkout\n'))
+  assert.ok((await host.tracking.read(SLUG, 'pull-request.md')).startsWith('feat: Pay by card at checkout\n'))
 })
 
 const PLAN = 'details/2026-10-11/test-plan-checkout.md'
