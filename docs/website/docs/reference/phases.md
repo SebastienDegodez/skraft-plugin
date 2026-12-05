@@ -278,7 +278,7 @@ what this section adds.
 
 | Node | Kind | Role |
 | --- | --- | --- |
-| `research` | agent `solution-researcher` | the research. Before the architect is dispatched, with `publish.pullRequest` accepted, the engine keeps it in one comment of the issue the run started from, whose first line is `<!-- skraft:research:v1 -->`, and rewrites that comment when the research changed; the next design run of that issue is handed it as `plans/prior-research.md`. A comment the forge refuses ends the call `blocked` (`research-publication-failed`) |
+| `research` | agent `solution-researcher` | the research. Before the architect is dispatched, with `publish.pullRequest` accepted, the engine keeps it in one comment of the issue the run started from, whose first line is `<!-- skraft:research:v1 -->`, and rewrites that comment when the research changed; it keeps it there too whenever the run waits on a person, a researcher that cannot go on included; the next design run of that issue is handed it as `plans/prior-research.md`. A comment the forge refuses ends the call `blocked` (`research-publication-failed`) |
 | `design` | agent `solution-architect` | the stories of the pass: the shared documents, the ADRs, one brief per story |
 | `blocked_stories` | question `architecture-blocked` | the stories the architect lists in `details/blocked-stories.json`; the engine answers `CONTINUE` itself when the list is empty |
 | `open_questions` | question `architecture-questions` | in a CI run only (`--mode ci`), the open questions the architect lists in `details/open-questions.json`, each with its options and the option it assumed; the engine answers `NONE` itself when there are none, in a developer's run, or when they are the ones a person answered already |

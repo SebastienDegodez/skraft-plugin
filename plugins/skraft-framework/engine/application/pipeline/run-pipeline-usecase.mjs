@@ -24,7 +24,7 @@ import { assignmentOf, modelOf, reviewAssignmentsOf, reworkAssignmentOf } from '
 import { loadWorkflow } from '../workflow/load-workflow.mjs'
 import { following } from '../workflow/run-workflow.mjs'
 import { kindOf } from '../../domain/pipeline/run-kind.mjs'
-import { designCheckpoint } from '../architecture/checkpoint.mjs'
+import { designCheckpoint, researchWhileWaiting } from '../architecture/checkpoint.mjs'
 import { REFRESH } from '../../domain/architecture/refresh.mjs'
 import { designPass, PASS_FILE } from '../../domain/architecture/passes.mjs'
 import { BLOCKED_FILE } from '../../domain/architecture/blocked-stories.mjs'
@@ -238,11 +238,21 @@ const runFrom = async (context) => {
     const run = deriveRun(context.journal.events)
     const next = nextStep(context.loaded.workflow, run)
     const outcome = (await designCheckpoint(context, next)) ?? await take(context, shown, run, next)
-    await writeReports(context)
-    await tellIssue(context)
+    await told(context, outcome)
     if (outcome) return outcome
     shown = next.phase
   }
+}
+
+/**
+ * What the run leaves after each step: its reports, its progress on the issue, and a design's
+ * research while it waits on a person.
+ * @param {Context} context @param {RunOutcome | null | undefined} outcome
+ */
+const told = async (context, outcome) => {
+  await writeReports(context)
+  await tellIssue(context)
+  if (outcome) await researchWhileWaiting(context, outcome)
 }
 
 /**

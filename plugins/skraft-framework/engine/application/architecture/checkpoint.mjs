@@ -24,6 +24,16 @@ export const designCheckpoint = async (context, next) => {
 /** Whether the step is a pass of the agent that keeps the design records. @param {NextStep} next */
 const designs = (next) => next.kind === 'agent' && roleOf(next.node).records
 
+/**
+ * A design run that waits on a person keeps on the issue the research it holds, a researcher that
+ * cannot go on included: the person who answers reads what it found. A research the forge refuses
+ * here, or none written yet, leaves the run waiting as it is.
+ * @param {DesignContext} context @param {{ status: string }} outcome
+ */
+export const researchWhileWaiting = async (context, outcome) => {
+  if (outcome.status === 'waiting' && kindOf(context.journal.events[0]) === DESIGN) await publishResearch(context)
+}
+
 /** The research is on the issue before the architect reads it: a run that stops later leaves it to the next. @param {DesignContext} context */
 const researchCheckpoint = async (context) => {
   const published = await publishResearch(context)
