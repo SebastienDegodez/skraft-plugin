@@ -33,6 +33,10 @@ The language core excludes I/O, network and persistence (.NET: `System` minus `S
 
 Inside Application, one feature never depends on another (`architecture-patterns`, Feature Folders): `MyApp.Application.Loans` may use `MyApp.Application.Shared`, never `MyApp.Application.Invoicing`.
 
+### .NET layout rules
+
+Guard the folder layout of `clean-architecture-dotnet` too: a Domain `*Exception.cs` sits in `<Context>/Exceptions/`, a `*UseCase.cs` in a folder named after it (`<Feature>/<UseCase>/`), and an Application interface implemented by an adapter that depends on `System.Net.Http`, `System.IO.File`, `System.IO.Directory`, `System.IO.FileStream` or `Grpc` ends with `Gateway`. The first two read the source tree, the third scans the adapter assemblies; the C# is in `clean-architecture-dotnet` (`references/netarchtest-rules.md`).
+
 ## Implementation Pattern
 
 ```csharp
