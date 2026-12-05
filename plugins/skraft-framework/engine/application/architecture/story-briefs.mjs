@@ -4,25 +4,26 @@ import { regularFile } from '../shared/workspace-reading.mjs'
 /**
  * @typedef {{ workspace: import('../ports/workspace.mjs').ConfigSource }} BriefDeps
  * @typedef {import('../../domain/architecture/brief.mjs').Story} Story
+ * @typedef {Array<{ name?: string, root: string }> | null} Components the components the run lists, null when it lists none
  */
 
 /**
  * Why the briefs a design pass leaves send its architect back: a story of the pass without its one
  * brief in the run's folder, a brief the engine cannot read or that designs another story than the
- * one the run read, a document or an ADR it may not cite.
- * @param {BriefDeps} deps @param {{ slug: string, stories: Story[] }} pass
+ * one the run read, a component the run does not list, a document or an ADR it may not cite.
+ * @param {BriefDeps} deps @param {{ slug: string, stories: Story[], components?: Components }} pass
  * @returns {Promise<string[]>}
  */
-export const briefFailures = async ({ workspace }, { slug, stories }) => {
+export const briefFailures = async ({ workspace }, { slug, stories, components = null }) => {
   const folder = briefFolder(slug)
   const names = ((await workspace.list(folder)) ?? []).map(({ name }) => name)
   const failures = []
-  for (const story of stories) failures.push(...await storyFailures(workspace, story, { folder, names }))
+  for (const story of stories) failures.push(...await storyFailures(workspace, story, { folder, names, components }))
   return failures
 }
 
-/** @param {BriefDeps['workspace']} workspace @param {Story} story @param {{ folder: string, names: string[] }} written */
-const storyFailures = async (workspace, story, { folder, names }) => {
+/** @param {BriefDeps['workspace']} workspace @param {Story} story @param {{ folder: string, names: string[], components: Components }} written */
+const storyFailures = async (workspace, story, { folder, names, components }) => {
   const briefs = names.filter((name) => isBriefOf(name, story.number))
   if (briefs.length !== 1) return [briefCount(story.number, { folder, briefs })]
   const path = `${folder}/${briefs[0]}`
@@ -30,7 +31,18 @@ const storyFailures = async (workspace, story, { folder, names }) => {
   if ('problem' in read) return [`${path}: the brief is unreadable: ${read.problem}.`]
   const gaps = identityGaps(read.brief, story)
   if (gaps.length > 0) return [`${path}: the brief header does not match the engine's identity; copy exactly ${gaps.join(', ')}.`]
-  return citedFailures(workspace, path, citedPaths(read.brief))
+  return [...unlisted(path, read.brief.components, components), ...await citedFailures(workspace, path, citedPaths(read.brief))]
+}
+
+/**
+ * The components a brief cites that the run does not list, by root or by name.
+ * @param {string} path the brief @param {string[]} cited @param {Components} components
+ */
+const unlisted = (path, cited, components) => {
+  if (components === null) return []
+  const known = new Set(components.flatMap(({ name, root }) => (name === undefined ? [root] : [name, root])))
+  const roots = components.map(({ root }) => `"${root}"`).join(', ')
+  return cited.filter((component) => !known.has(component)).map((component) => `${path}: it cites component ${component}, which plans/components.json does not list; cite the root of one of its components: ${roots}.`)
 }
 
 /** @param {number} issue @param {{ folder: string, briefs: string[] }} found the files of the run's folder named as the story's brief */

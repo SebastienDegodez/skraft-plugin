@@ -55,7 +55,7 @@ test('a design run its architect blocks offers REFRESH, which takes the base bra
   assert.deepEqual(decided, { ok: true, slug: SLUG, key: 'design-1', code: null, reason: `${SLUG}: design-1 answered REFRESH; run the pipeline again to go on` })
   assert.deepEqual(design.repository.taken, [{ own: 'design/issue-42', base: 'main', message: `chore(${SLUG}): take the base branch as it is now\n\nRefs: #42` }])
   assert.deepEqual(eventsOf(design.host, 'run.refreshed').map(({ key, from, to, base }) => [key, from, to, base.map(({ component, sha }) => [component, sha])]), [['design-1', 'root-0', 'root-1', [[null, 'root-1'], ['api', 'root-1']]]])
-  assert.deepEqual(await design.plan('plans/components.json'), [{ root: '.', stack: 'dotnet' }, { root: 'web', stack: 'react' }])
+  assert.deepEqual(await design.plan('plans/components.json'), [{ name: 'api', root: '.', stack: 'dotnet' }, { name: 'web', root: 'web', stack: 'react' }])
   // The document the base branch brought is no document this run created: the architect changes it where it is.
   assert.equal(outcome.status, 'done', outcome.reason)
   assert.deepEqual(designAttempts(host), [[1, 'failed', 'agent-blocked', [NO_COMPONENT]], [1, 'done', null, []]])

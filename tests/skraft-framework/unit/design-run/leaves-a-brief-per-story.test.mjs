@@ -84,6 +84,14 @@ test('a brief whose identity differs from the one the engine gave is refused nam
   ))
 })
 
+test('a brief that cites a component the run does not list is refused naming the roots it may cite', async () => {
+  const citing = (/** @type {string[]} */ components) => architect({ header: (brief) => ({ ...brief, components, criteria: [{ id: 'AC-1', components, adrs: brief.adrs }] }) })
+  const { host, outcome } = await designed([citing(['billing']), citing(['.'])])
+
+  assert.equal(outcome.status, 'done', outcome.reason)
+  assert.deepEqual(designAttempts(host), SENT_BACK([`${BRIEF}: it cites component billing, which plans/components.json does not list; cite the root of one of its components: ".".`]))
+})
+
 test('a brief that cites a document the working copy does not hold, or an ADR no person accepted or will be asked to ratify, is refused naming it', async () => {
   const absent = 'docs/architecture/contexts/checkout/tactical-design.md'
   const adrs = { missing: 'docs/adr/adr-009-absent.md', rejected: 'docs/adr/adr-002-cash-only.md', proposed: 'docs/adr/adr-003-card-payment.md', untold: 'docs/adr/adr-004-refunds.md' }

@@ -22,7 +22,7 @@ test('a story starts a design run of its own, on its branch, whose first agent i
   assert.deepEqual(pass.stories.map(({ number, repository }) => [number, repository]), [[42, 'shop/checkout']])
   assert.match(pass.stories[0].bodySha256, /^[0-9a-f]{64}$/)
   assert.equal(await design.host.tracking.read('issue-42', 'plans/prior-research.md'), 'Previous investigation.')
-  assert.deepEqual(await design.plan('plans/components.json'), [{ root: '.', stack: 'dotnet' }])
+  assert.deepEqual(await design.plan('plans/components.json'), [{ name: 'api', root: '.', stack: 'dotnet' }])
   assert.deepEqual(design.host.events().find(({ type }) => type === 'architecture.bound').artifacts, PLANS)
   assert.equal(design.host.agentRunner.dispatches.length, 0)
 
@@ -46,7 +46,7 @@ test('a working copy with no skraft-config.json is designed all the same: its ar
   const started = await design.start({ issue: 42 })
 
   assert.equal(started.status, 'ready', started.reason)
-  assert.deepEqual(await design.plan('plans/components.json'), [{ root: '.', stack: 'dotnet' }, { root: 'web', stack: 'react' }])
+  assert.deepEqual(await design.plan('plans/components.json'), [{ name: 'working-copy', root: '.', stack: 'dotnet' }, { name: 'web', root: 'web', stack: 'react' }])
   design.host.agentRunner.behaviours.push(agent({ result: { status: 'blocked', summary: 'stop here' } })(design.host))
   const outcome = await design.run()
   assert.deepEqual([outcome.status, outcome.code, design.host.agentRunner.dispatches.map(({ agent: name }) => name)], ['waiting', 'blocked', ['solution-researcher']], outcome.reason)

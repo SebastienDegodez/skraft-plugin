@@ -47,7 +47,7 @@ test('a working copy with no skraft-config.json is designed from the command lin
 
   const started = await skraft(cwd, ['design', '--issue', '42'])
   assert.equal(started.status, 0, started.stdout)
-  assert.deepEqual(readJson(join(cwd, '.copilot-tracking', 'skraft-plans', SLUG, 'plans', 'components.json')), [{ root: '.', stack: 'javascript' }])
+  assert.deepEqual(readJson(join(cwd, '.copilot-tracking', 'skraft-plans', SLUG, 'plans', 'components.json')), [{ name: 'working-copy', root: '.', stack: 'javascript' }])
   const llm = scriptedLlm({ cwd, slug: SLUG, acts: { 'solution-architect': [architect] } })
   const { step } = await conduct(cwd, llm)
 
