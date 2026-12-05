@@ -3,7 +3,8 @@
  * - one word or line for a question with options, `continue`;
  * - one line per open question of the architect, `Q1: B`, `q2 = keep the basket`;
  * - a key first names the question it answers, `/skraft-answer light_design_review-1 REVISE …`;
- * - or one JSON object, `{"key":"…","answer":"…","reason":"…"}`;
+ * - or one JSON object, `{"key":"…","answer":"…","reason":"…"}`, whose answer may be the open
+ *   questions' answers by their ids, `{"Q1":"B"}`, which may also stand alone;
  * - a refusal such as REVISE takes its reason after it, on its line or the next ones.
  * Without a key the reply answers the one decision the run waits on. A comment that does not
  * start with `/skraft-answer` is no reply; no model reads any of it.
@@ -27,12 +28,29 @@ const parsed = (text) => {
 /** @param {unknown} value */
 const filled = (value) => typeof value === 'string' && value.trim() !== ''
 
-/** The JSON form: its key, its answer and its reason. @param {string} rest @returns {CommentReading} */
+/** Whether a value answers open questions by their ids: one JSON object of answers in words. @param {unknown} value */
+const byIds = (value) => value !== null && typeof value === 'object' && !Array.isArray(value) && Object.values(value).every(filled)
+
+/** The JSON form: its key, its answer and its reason; the answers by ids alone are its answer. @param {string} rest @returns {CommentReading} */
 const jsonReply = (rest) => {
   const reply = parsed(rest)
-  if (!filled(reply?.answer) || (reply.key !== undefined && !filled(reply.key))) return { ok: false, reason: NOT_A_REPLY }
-  return { ok: true, key: reply.key?.trim() ?? null, answer: reply.answer.trim(), ...(filled(reply.reason) ? { reason: reply.reason.trim() } : {}) }
+  if (alone(reply)) return { ok: true, key: null, answer: rest }
+  const answer = answerOf(reply)
+  if (answer === null || !keyed(reply)) return { ok: false, reason: NOT_A_REPLY }
+  return { ok: true, key: reply.key?.trim() ?? null, answer, ...(filled(reply.reason) ? { reason: reply.reason.trim() } : {}) }
 }
+
+/** Answers by ids that name neither a key nor an answer. @param {any} reply */
+const alone = (reply) => byIds(reply) && !('answer' in reply) && !('key' in reply)
+
+/** The answer, the answers by ids written as JSON; null when there is none. @param {any} reply @returns {string | null} */
+const answerOf = (reply) => {
+  const answer = byIds(reply?.answer) ? JSON.stringify(reply.answer) : reply?.answer
+  return filled(answer) ? answer.trim() : null
+}
+
+/** A key, when given, is filled. @param {any} reply */
+const keyed = (reply) => reply.key === undefined || filled(reply.key)
 
 /** The person's words, in one line, after the key they name when they name one. @param {string} rest @returns {CommentReading} */
 const wordsReply = (rest) => {
