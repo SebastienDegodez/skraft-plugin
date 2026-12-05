@@ -655,8 +655,10 @@ const skraftChecks = async (context) => {
     }
     checks.push(...await skraftMcpChecks(session))
     checks.push(await sessionAgents(session, pluginRoot))
+    checks.push(await pluginSkillsListed(session, pluginRoot))
     checks.push(await agentMcpReach(context, pluginRoot))
     checks.push(await agentReplReach(context, pluginRoot))
+    checks.push(await agentPrecheckReach(context, pluginRoot))
   } finally {
     await session.disconnect?.().catch(() => undefined)
   }
@@ -688,7 +690,7 @@ const REPL_TOOLS = Object.freeze(['skraft_repl', 'skraft_repl_reset'])
 const skraftMcpChecks = async (session) => {
   let seen
   try { seen = await skraftMcpServer(session) } catch (error) {
-    return [check({ id: 'skraft-mcp-server-loaded', expected: MCP_SERVER_EXPECTED, observed: { error: messageOf(error) } }), check({ id: 'skraft-mcp-loop-hidden', expected: MCP_LOOP_EXPECTED, observed: { error: messageOf(error) } }), check({ id: 'skraft-design-listed', expected: MCP_DESIGN_EXPECTED, observed: { error: messageOf(error) } }), check({ id: 'skraft-repl-listed', expected: MCP_REPL_EXPECTED, observed: { error: messageOf(error) } })]
+    return [check({ id: 'skraft-mcp-server-loaded', expected: MCP_SERVER_EXPECTED, observed: { error: messageOf(error) } }), check({ id: 'skraft-mcp-loop-hidden', expected: MCP_LOOP_EXPECTED, observed: { error: messageOf(error) } }), check({ id: 'skraft-design-listed', expected: MCP_DESIGN_EXPECTED, observed: { error: messageOf(error) } }), check({ id: 'skraft-repl-listed', expected: MCP_REPL_EXPECTED, observed: { error: messageOf(error) } }), check({ id: 'skraft-run-tools-listed', expected: MCP_RUN_EXPECTED, observed: { error: messageOf(error) } })]
   }
   const loaded = seen.tools.includes('skraft_status')
   const offered = seen.tools.filter((name) => MCP_LOOP_TOOLS.includes(name))
@@ -705,6 +707,7 @@ const skraftMcpChecks = async (session) => {
     }),
     designListed(seen, loaded),
     replListed(seen, loaded),
+    runToolsListed(seen, loaded),
   ]
 }
 
@@ -728,6 +731,20 @@ const replListed = (seen, loaded) => {
   })
 }
 
+/** The tools a run's agents and its host call on every host: a delivery started or resumed, a producer's pre-check, a person's answer relayed. */
+const MCP_RUN_TOOLS = Object.freeze(['skraft_answer', 'skraft_deliver', 'skraft_precheck'])
+const MCP_RUN_EXPECTED = "Le serveur MCP `skraft` liste sous Copilot CLI `skraft_deliver`, qui démarre ou reprend la livraison d'une story, `skraft_precheck`, le précontrôle d'un agent producteur, et `skraft_answer`, qui relaie la réponse d'une personne."
+
+/** Whether the server lists the tools of a delivery, a pre-check and a relayed answer. */
+const runToolsListed = (seen, loaded) => {
+  const listed = MCP_RUN_TOOLS.filter((name) => seen.tools.includes(name))
+  return check({
+    id: 'skraft-run-tools-listed', expected: MCP_RUN_EXPECTED, verdict: loaded ? (listed.length === MCP_RUN_TOOLS.length ? 'pass' : 'fail') : 'inconclusive', observed: { listed },
+    title: "V2 — le serveur MCP skraft ne liste pas skraft_deliver, skraft_precheck ou skraft_answer sous Copilot", labels: ['bug', 'gain:reliability'],
+    body: "Dans un hôte SDK headless, avec `pluginDirectories` sur `plugins/skraft-framework`, `rpc.mcp.listTools` ne liste pas `skraft_deliver`, `skraft_precheck` ou `skraft_answer` : une livraison ne démarre pas par le serveur, un agent producteur ne peut pas précontrôler son travail, ou la réponse d'une personne ne peut pas être relayée.",
+  })
+}
+
 /**
  * The name the model sees for a tool of the plugin's MCP server under Copilot (`<server>-<tool>`,
  * CLI 1.0.108), and the form a descriptor's `tools:` writes it in (`<server>/<tool>`, as the shipped
@@ -738,14 +755,14 @@ const MCP_AGENT_TOOL_DECLARED = 'skraft/skraft_doctor'
 const AGENT_MCP_REACH_EXPECTED = "Un agent reçoit un outil du serveur MCP du plugin quand son `tools:` le nomme, et ne le reçoit pas sinon : la session offre `skraft-skraft_doctor` à l'agent qui le déclare, et ne l'offre pas à celui qui déclare un autre outil (#581)."
 const AGENT_REPL_REACH_EXPECTED = "Un agent reçoit `skraft_repl` et `skraft_repl_reset` quand son `tools:` les nomme, et ne les reçoit pas sinon : la session offre `skraft-skraft_repl` et `skraft-skraft_repl_reset` à l'agent qui les déclare, et ne les offre pas à celui qui déclare un autre outil. Un agent qui n'est pas le sien n'ouvre donc pas de REPL et n'en termine aucun."
 
-/** What one session offers its active agent, the agent declaring exactly `tools`. */
-const toolsOfferedToAgent = async (context, pluginRoot, tools) => {
+/** What one session offers its active agent, the agent declaring exactly `tools`; `waitFor`: a tool the session offers once the server is up. */
+const toolsOfferedToAgent = async (context, pluginRoot, tools, waitFor = tools[0]) => {
   const session = await pluginSession(context, [pluginRoot], {
     customAgents: [{ name: 'mcp-reach', description: 'MCP reach probe', prompt: 'Report what the skraft MCP server says about this installation.', tools }],
     agent: 'mcp-reach',
   })
   try {
-    await waitForTools(session, [tools[0]])
+    await waitForTools(session, [waitFor])
     return [...await currentTools(session)].sort()
   } finally {
     await session.disconnect?.().catch(() => undefined)
@@ -760,12 +777,16 @@ const reachVerdict = (tools, declared, control) => {
   return reached === 0 ? 'inconclusive' : 'fail'
 }
 
-/** The reach of tools of the plugin's MCP server: given to the agent that declares them, withheld from the one that does not. */
-const toolReach = async (context, pluginRoot, { id, tools, declaredAs, expected, title, body }) => {
+/**
+ * The reach of tools of the plugin's MCP server: given to the agent that declares them, withheld
+ * from the one that does not. `declares`: the names the agent's `tools:` holds, the offered names
+ * unless the check measures the form the descriptors write.
+ */
+const toolReach = async (context, pluginRoot, { id, tools, declaredAs, declares = tools, expected, title, body }) => {
   let declared
   let control
   try {
-    declared = await toolsOfferedToAgent(context, pluginRoot, tools)
+    declared = await toolsOfferedToAgent(context, pluginRoot, declares, tools[0])
     control = await toolsOfferedToAgent(context, pluginRoot, ['view'])
   } catch (error) {
     return check({ id, expected, observed: { error: messageOf(error) } })
@@ -788,6 +809,33 @@ const agentReplReach = (context, pluginRoot) => toolReach(context, pluginRoot, {
   title: "V2 — skraft_repl ou skraft_repl_reset atteint un agent qui ne le déclare pas, ou pas celui qui le déclare, sous Copilot",
   body: "Dans un hôte SDK headless, avec `pluginDirectories` sur `plugins/skraft-framework`, la session n'offre pas `skraft-skraft_repl` ou `skraft-skraft_repl_reset` à l'agent dont le `tools:` les nomme, ou en offre un à un agent qui ne le nomme pas : le REPL ne peut pas être donné aux seuls agents qui livrent du code.",
 })
+
+const AGENT_PRECHECK_REACH_EXPECTED = "Un agent dont le `tools:` nomme `skraft/skraft_precheck`, comme l'écrivent les descripteurs des agents producteurs, reçoit l'outil `skraft-skraft_precheck` ; celui qui déclare un autre outil ne le reçoit pas."
+
+/** Whether the pre-check reaches a producer as its descriptor declares it, `<server>/<tool>`, and no other agent. */
+const agentPrecheckReach = (context, pluginRoot) => toolReach(context, pluginRoot, {
+  id: 'agent-precheck-reach', tools: ['skraft-skraft_precheck'], declaredAs: ['skraft/skraft_precheck'], declares: ['skraft/skraft_precheck'], expected: AGENT_PRECHECK_REACH_EXPECTED,
+  title: "V2 — skraft_precheck n'atteint pas l'agent dont le descripteur le déclare sous Copilot",
+  body: "Dans un hôte SDK headless, avec `pluginDirectories` sur `plugins/skraft-framework`, la session n'offre pas `skraft-skraft_precheck` à l'agent dont le `tools:` nomme `skraft/skraft_precheck`, comme l'écrivent les descripteurs des agents producteurs, ou l'offre à un agent qui ne le nomme pas : un agent producteur ne peut pas précontrôler son travail avant de rendre la main.",
+})
+
+const PLUGIN_SKILLS_EXPECTED = "Chaque skill de `plugins/skraft-framework/skills/` est listée par `session.rpc.skills.list`, sous son nom ou sous `<plugin>:<skill>`."
+
+/** Whether the session lists every skill the plugin ships. */
+const pluginSkillsListed = async (session, pluginRoot) => {
+  const own = readdirSync(join(pluginRoot, 'skills')).filter((name) => existsSync(join(pluginRoot, 'skills', name, 'SKILL.md'))).sort()
+  let listed
+  try { listed = ((await withTimeout(session.rpc.skills.list(), T.rpc, 'skills.list'))?.skills ?? []).map(({ name }) => name) } catch (error) {
+    return check({ id: 'plugin-skills-listed', expected: PLUGIN_SKILLS_EXPECTED, observed: { error: messageOf(error) } })
+  }
+  const missing = own.filter((skill) => !listed.some((name) => name === skill || name.endsWith(`:${skill}`)))
+  return check({
+    id: 'plugin-skills-listed', expected: PLUGIN_SKILLS_EXPECTED, verdict: missing.length === 0 ? 'pass' : 'fail',
+    observed: { skills: own.length, missing, sample: listed.filter((name) => own.some((skill) => name === skill || name.endsWith(`:${skill}`))).slice(0, 4) },
+    title: "V2 — une skill de skraft-framework n'est pas listée sous Copilot", labels: ['bug', 'gain:reliability'],
+    body: "Dans un hôte SDK headless, avec `pluginDirectories` sur `plugins/skraft-framework`, `session.rpc.skills.list` ne liste pas une skill de `plugins/skraft-framework/skills/` : un agent qui la déclare sous `skills:` ou la charge à la demande ne la trouve pas.",
+  })
+}
 
 const skraftWorkflowChecks = async (session) => {
   const plain = await runWorkflow(session, 'skraft-pipeline', { slug: 'Not A Slug' })
