@@ -42,6 +42,43 @@ sonde Copilot ne fait aucun appel de modèle).
 | `skraft-repl-listed` : `rpc.mcp.listTools` liste `skraft_repl` et `skraft_repl_reset` | SDK Copilot | not measured | — |
 | `agent-repl-reach` : l'agent dont `tools:` nomme `skraft/skraft_repl` et `skraft/skraft_repl_reset` reçoit `skraft-skraft_repl` et `skraft-skraft_repl_reset` ; celui qui nomme `view` n'en reçoit aucun | SDK Copilot | not measured | — |
 
+Les deux sections qui suivent ont mesuré les plugins autonomes `skraft-design` et `skraft-deliver`, avant leur
+réintégration dans `skraft-framework` : leurs noms de plugin, de serveur et d'outils ne sont plus ceux du cœur
+(plugin et serveur `skraft`, outils `skraft_design`, `skraft_deliver`, `skraft_precheck`…). Elles restent ici pour
+ce qu'elles disent des hôtes ; une mesure du cœur les remplace.
+
+### 2026-11-25 — skraft-design et skraft-deliver sous Copilot, sans appel de modèle (branche feat/standalone-design-deliver)
+
+Mesuré par `eng/host-probe/copilot-standalone-probe.mjs` (`npm run probe:copilot:standalone`) : une session SDK headless
+par plugin, `pluginDirectories` sur `plugins/skraft-design` puis `plugins/skraft-deliver`, sur un dépôt Git temporaire ;
+CLI Copilot **1.0.111**, SDK 1.0.111, Node v22.22.2, linux-x64. Aucun message envoyé, aucun crédit.
+
+| Contrôle | Hôte | Verdict | Observé |
+| --- | --- | --- | --- |
+| le serveur MCP du plugin démarre et liste chaque outil de son moteur (`rpc.mcp.list`, `rpc.mcp.listTools`) | Copilot CLI **1.0.111** | pass | `skraft-design` : les 9 outils `skraft_design_*` ; `skraft-deliver` : les 8 outils `skraft_deliver_*` |
+| nom donné à l'agent principal pour chaque outil du serveur | Copilot CLI **1.0.111** | pass | `<serveur>-<outil>`, tirets gardés : `skraft-design-skraft_design_start`, `skraft-deliver-skraft_deliver_next` |
+| chaque agent de `com.github.copilot/agents/` est listé par la session (`rpc.agent.list`) | Copilot CLI **1.0.111** | pass | sous `<plugin>:<agent>` : `skraft-design:design-reply-interpreter`, `skraft-deliver:deliver-software-engineer` ; un agent de plugin ne peut pas être l'agent principal d'une session (`Custom agent 'skraft-design:design-reply-interpreter' not found` à `createSession`) |
+| chaque skill de `skills/` est listée par la session (`rpc.skills.list`) | Copilot CLI **1.0.111** | pass | les 10 skills du design et celles de skraft-deliver |
+| un agent dont `tools:` nomme `skraft-design/skraft_design_precheck` (forme des descripteurs) reçoit l'outil, un agent qui en nomme un autre ne le reçoit pas | Copilot CLI **1.0.111** | pass | offert sous `skraft-design-skraft_design_precheck` ; de même pour `skraft-deliver/skraft_deliver_precheck` |
+| un agent dont `tools:` nomme `skraft-deliver/skraft_deliver_repl` ou `skraft_deliver_repl_reset` les reçoit | Copilot CLI **1.0.111** | pass | mesuré à nouveau le 2026-11-26 après la correction : le serveur de skraft-deliver offre ses deux outils REPL (`offeredTools`, `STANDALONE_REPL`), un agent qui les nomme les reçoit, un agent qui nomme `view` n'en reçoit aucun ; avant, le serveur n'en exposait aucun, Claude Code compris |
+| un agent dont `tools:` est une liste vide (l'interprète des réponses) ne reçoit que ce que l'hôte donne toujours | Copilot CLI **1.0.111** | pass | `tools: []` : `skill` et `sql` seuls ; sans `tools:`, les 28 outils de la session ; `tools: [view]` : `view`, `skill`, `sql` |
+| un agent dont `tools:` est une liste vide sous Claude Code | Claude Code | not measured | — |
+
+### 2026-11-25 — skraft-design sur un dépôt réel : outils MCP d'un plugin à tiret, questions en `claude -p` (branche feat/standalone-design-deliver)
+
+Mesuré sur `freecompub/microcks-foundry`, épique #1, plugin chargé par `claude -p --plugin-dir plugins/skraft-design`
+(journal `.copilot-tracking/skraft-design-runs/epic-1/`, run terminé par la PR d'architecture #6 du dépôt).
+
+| Contrôle | Hôte | Verdict | Observé |
+| --- | --- | --- | --- |
+| nom des outils MCP d'un plugin dont le nom porte un tiret (événement `init` de `--output-format stream-json`) | Claude Code **2.1.325** | pass | `mcp__plugin_skraft-design_skraft-design__skraft_design_*` : les tirets du plugin et du serveur sont gardés ; la forme `mcp__plugin_skraft_design_skraft_design__…` que déclaraient les descripteurs n'existe pas |
+| un sous-agent dont `tools:` nomme `mcp__plugin_skraft-design_skraft-design__skraft_design_precheck` l'appelle pendant sa tentative | Claude Code **2.1.325** | pass | `logs/precheck-research.jsonl` : un appel `failed` (2 anomalies `research-records`) puis un appel `passed`, soumission acceptée du premier coup ; `logs/precheck-design.jsonl` : 7 appels `passed` |
+| les agents du plugin sont nommés `<plugin>:<agent>` et le moteur les lance par leur nom | Claude Code **2.1.325** | pass | `subagent_type: "skraft-design:design-solution-researcher"` pour l'agent `design-solution-researcher` du dispatch |
+| `claude -p` n'offre aucun outil de question natif : la session hôte rapporte la question exacte et s'arrête, sans rien enregistrer | Claude Code **2.1.325** | pass | 4 questions (`pullRequest`, `architecture-exclusions`, `design-1`, `design-2`) rapportées par la session puis relayées hors session ; aucune réponse enregistrée par la session elle-même |
+| en session interactive, l'hôte pose chaque question de `architecture-questions` avec ses options par l'outil natif et relaie toutes les réponses d'un coup | Claude Code | not measured | — |
+
+- skraft-design rend sa pull request prête pour revue à la fin d'un run : `gh pr ready <n> --repo=<repo>` (GitHub) et `az repos pr update --id=<n> --draft=false` (Azure DevOps), l'état de brouillon lu par `gh pr view --json isDraft` et le champ `isDraft` de `az repos pr show`. Ni la sortie ni le code de retour de ces commandes ne sont mesurés ; seuls les doubles des tests le sont.
+
 ### 2026-11-22 — `skraft_repl` : permission, liste, atteinte (lot D, branche feat/engine-repl-evidence)
 
 Le REPL d'une tentative laisse tourner n'importe quel programme (`run()`), hors des règles `Bash`

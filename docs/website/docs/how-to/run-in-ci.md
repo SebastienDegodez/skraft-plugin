@@ -50,6 +50,25 @@ Take the new version with `skraft ci install --force` after a plugin update.
 | `SKRAFT_PLUGIN_REF` | variable | the tag, branch or commit of the plugin; `main` by default, pin a tag |
 | `SKRAFT_PLUGIN_REPOSITORY` | variable | the plugin's repository when you use a fork |
 
+A delivery's agents run the project's commands and never install a toolchain: commit it as a
+local action, `.github/actions/skraft-toolchain/action.yml`. For a Java 21 project built with
+Maven, for instance:
+
+```yaml
+name: skraft toolchain
+description: What the project's commands need on the runner
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@<commit> # pin the release you trust
+      with:
+        distribution: temurin
+        java-version: '21'
+        cache: maven
+```
+
+A design needs no toolchain.
+
 ## 3. Start a run
 
 In **Actions**, choose **skraft-design** or **skraft-deliver**, then **Run workflow**:
@@ -131,6 +150,30 @@ secret `SKRAFT_BOARD_TOKEN` to a token that reads the boards.
   `SKRAFT_CONDUCTOR_PAUSED`, `SKRAFT_CONDUCTOR_DAILY_LAUNCHES` (5 by default) and
   `SKRAFT_CONDUCTOR_RUNNING_RUNS` (2). It never moves a card and never merges.
 - A card's `Design` field (`auto`, `full`, `light`) changes what it launches for that card.
+
+What each card in `Ready` would get:
+
+| Card in Ready | Would |
+| --- | --- |
+| A story | a delivery: on its merged design, on a light design when it has none, after a question when its design is stale |
+| An issue with stories, one of them with no design or a stale one | a design of the epic |
+| An issue with stories, all designed | nothing: move each story to `Ready` |
+| A card whose design or delivery is on the way | wait |
+| A card blocked by an issue still open (GitHub's "blocked by") | wait until that issue is closed |
+| A story in a bounded context another delivery is on the way in, or a card with a lower number goes first in | wait: one delivery at a time per context, by the contexts its merged brief cites |
+| An issue with stories whose merged run left its branch on the remote | blocked: delete that branch first |
+
+The `Design` field, a single-select field of the board:
+
+| Design | A story | An issue with stories |
+| --- | --- | --- |
+| empty or `auto` | as above | as above |
+| `full` | designed first when it has no design or a stale one, then delivered | as above |
+| `light` | as above | not designed: move each story to `Ready`, delivered on a light design |
+| anything else | blocked until a person sets one of these | blocked |
+
+The cards take the launches left in the order of their numbers; a launch past a guard rail is
+held, and the card says which rail holds it.
 
 ## Troubleshooting
 
