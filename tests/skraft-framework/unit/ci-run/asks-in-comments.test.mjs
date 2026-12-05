@@ -60,6 +60,30 @@ test('in CI a run asks each question in a comment of its own: on its issue befor
   assert.deepEqual(host.events().filter(({ type }) => type === 'question.marked').map(({ key }) => key), ['design_wait-1'])
 })
 
+test('in CI a design refreshed before it designed anything still asks on its issue: its branch, fast-forwarded to the new base, holds nothing of its own', async () => {
+  const design = designHost(PUBLISHING)
+  const { host } = design
+  // Git fast-forwards a branch that holds no commit of its own: HEAD becomes the base's tip.
+  design.repository.brings = async () => {
+    host.git.locate('.').repo.history.push({ sha: 'main-2', subject: 'on main', body: '', files: [] })
+    return 'main-2'
+  }
+  await design.start({ issue: 42, mode: 'ci' })
+  const stuck = (/** @type {string} */ summary) => agent({ result: { status: 'blocked', summary } })(host)
+  host.agentRunner.behaviours.push(agent()(host), stuck('No component takes the payment yet.'))
+  assert.equal((await design.run()).code, 'blocked')
+  assert.equal((await createQuestionComments(design.deps).follow()).on, 'issue')
+  await design.decide({ answer: 'REFRESH' })
+  host.agentRunner.behaviours.push(agent()(host), stuck('No one decided who owns a refund.'))
+
+  assert.equal((await design.run()).code, 'blocked')
+  const asked = await createQuestionComments(design.deps).follow()
+
+  assert.deepEqual(host.events().filter(({ type }) => type === 'run.refreshed').map(({ from, to }) => [from, to]), [['root-0', 'main-2']])
+  assert.deepEqual([asked.ok, asked.on, host.codeHost.pullRequests], [true, 'issue', []], asked.reason)
+  assert.deepEqual(host.events().filter(({ type }) => type === 'question.posted').map(({ key, on, number }) => [key, on, number]), [['design-1', 'issue', 42], ['design-2', 'issue', 42]])
+})
+
 test('a developer\'s run asks no question in a comment: the developer is asked in their own host', async () => {
   const delivery = await waitingDelivery(undefined)
 
