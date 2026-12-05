@@ -154,15 +154,24 @@ export const matrixPaths = (events) => latestNamed(events, 'documents', isMatrix
 /** A person answered: through a host, a comment, or in words the reply interpreter read. */
 const BY_PEOPLE = Object.freeze([...HUMAN_PROVENANCES, 'interpreted'])
 
+/** The questions about the machine, which a person answers to fix it: none is a decision of the run. */
+const MACHINE_QUESTIONS = Object.freeze(['environment', 'unforeseen'])
+
+/** The keys of the questions the run asked about the machine. @param {RunEvent[]} events */
+const machineKeys = (events) => new Set(events.filter(({ type, kind }) => type === 'question.asked' && MACHINE_QUESTIONS.includes(kind)).map(({ key }) => key))
+
 /**
- * Each question a person answered in the run, in the order they answered, with who answered when
- * the journal holds it.
+ * Each decision a person took in the run, in the order they answered, with who answered when
+ * the journal holds it; a question about the machine is none.
  * @param {RunEvent[]} events
  * @returns {Array<{ key: string, answer: string, reason: string | null, author: string | null }>}
  */
-export const answersOfPeople = (events) => events
-  .filter(({ type, by }) => type === 'question.answered' && BY_PEOPLE.includes(by))
-  .map(({ key, answer, reason = null, author = null }) => ({ key, answer: String(answer), reason, author }))
+export const answersOfPeople = (events) => {
+  const machine = machineKeys(events)
+  return events
+    .filter(({ type, by, key }) => type === 'question.answered' && BY_PEOPLE.includes(by) && !machine.has(key))
+    .map(({ key, answer, reason = null, author = null }) => ({ key, answer: String(answer), reason, author }))
+}
 
 /**
  * Each reply the reply interpreter read, with what the engine took from it, else why it took nothing.

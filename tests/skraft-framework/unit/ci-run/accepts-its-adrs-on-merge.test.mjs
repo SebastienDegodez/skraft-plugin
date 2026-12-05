@@ -92,7 +92,7 @@ test('a delivery has the ADRs of its light design ratified by the person who app
   }
 })
 
-test('an acceptance Git refuses to commit asks a person to fix the machine; RETRY accepts the ADRs and the design goes on', async () => {
+test('an acceptance Git refuses to commit asks a person to fix the machine; RETRY accepts the ADRs and the design goes on, its pull request telling no decision of it', async () => {
   const design = designHost(PUBLISHING)
   const { host } = design
   await design.start({ issue: 42, mode: 'ci' })
@@ -118,4 +118,6 @@ test('an acceptance Git refuses to commit asks a person to fix the machine; RETR
 
   assert.equal(outcome.status, 'done', outcome.reason)
   assert.deepEqual([ratifications(host), host.git.engineCommits.filter(({ message }) => message.startsWith('docs(adr)')).map(({ message }) => message.split('\n')[0])], [[], ['docs(adr): accept on PR merge ADR-002']])
+  // Fixing the machine is no decision of the design: the pull request lists none.
+  assert.deepEqual(host.codeHost.pullRequests.at(-1).body.split('\n').filter((line) => line.startsWith('- Answered')), [])
 })
