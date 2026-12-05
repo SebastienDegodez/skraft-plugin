@@ -12,6 +12,8 @@ import { conduct, loop, startAgents, tokenLineOf } from './simulated-conductor.m
 
 const RECORD = `${SKRAFT_COMMAND} record`
 const NEXT = `${SKRAFT_COMMAND} next`
+/** How long an agent works between next and record. */
+const WORKED_MS = 1_000
 
 /** What a journal says happened, without what differs between two runs: times, hashes, paths, models, costs, and who answered. */
 const facts = (events) => events
@@ -136,15 +138,19 @@ test('an agent that saved no reply and left its outputs to do pauses the run on 
   ])
 })
 
-test('an agent that did its work is judged on it, whatever its reply', async (t) => {
+test('an agent that did its work is judged on it, whatever its reply, and its step lasts as long as it worked, though record is another command than next', async (t) => {
   const { cwd } = pipelineRepository(t)
   await skraft(cwd, ['init', SLUG])
   startAgents((await loop(cwd, ['next'])).step, { act: (prompt) => { writesOnly()(briefOf(prompt)); return undefined } }, () => false)
+  // The agent works for a second after next has returned.
+  await new Promise((resolve) => { setTimeout(resolve, WORKED_MS) })
 
   const { step } = await loop(cwd, ['record'])
 
   assert.deepEqual(step.dispatches.map(({ agent }) => agent), ['solution-architect'])
-  assert.deepEqual(journal(cwd, SLUG).filter((event) => event.type === 'step.recorded').map(({ step: id, outcome }) => [id, outcome]), [['research', 'done']])
+  const recorded = journal(cwd, SLUG).filter((event) => event.type === 'step.recorded')
+  assert.deepEqual(recorded.map(({ step: id, outcome }) => [id, outcome]), [['research', 'done']])
+  assert.ok(recorded[0].durationMs >= WORKED_MS, `research lasted ${recorded[0].durationMs} ms`)
 })
 
 test('a lens whose reply was not saved is asked again with the reason, the lenses that answered are not', async (t) => {
