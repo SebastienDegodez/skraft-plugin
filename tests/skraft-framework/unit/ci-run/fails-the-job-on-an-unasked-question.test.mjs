@@ -20,7 +20,7 @@ test('a CI job fails while the run waits on a question no comment asks, and pass
   assert.deepEqual(await check(), { ok: true, slug: 'issue-42', code: null, reason: `issue-42 waits on design_wait-1, asked in ${url}` })
 })
 
-test('a CI job passes on a finished run, and fails on one that neither finished nor waits on a person, or that no working copy holds', async () => {
+test('a CI job passes on a finished run, and fails on one that neither finished nor waits on a person, or that no working copy holds, a delivery refused before its run opened included', async () => {
   const done = await waiting()
   await done.finish()
   assert.deepEqual(await createCiCheck(done.deps).check(), { ok: true, slug: 'issue-42', code: null, reason: 'issue-42 is finished' })
@@ -30,8 +30,15 @@ test('a CI job passes on a finished run, and fails on one that neither finished 
   assert.equal((await started.start({ issue: 42, mode: 'ci' })).status, 'ready')
   assert.deepEqual(await createCiCheck(started.deps).check(), { ok: false, slug: 'issue-42', code: 'run-incomplete', reason: 'issue-42 neither finished nor waits on a person: what stopped it is in its journal (skraft status)' })
 
+  const NO_RUN = { ok: false, slug: null, code: 'no-active-pipeline', reason: 'no active pipeline in this working copy (.copilot-tracking/skraft-plans/.active-slug); start one with an explicit slug' }
   const none = deliveryHost(PUBLISHING)
-  assert.deepEqual(await createCiCheck(none.deps).check(), { ok: false, slug: null, code: 'no-active-pipeline', reason: 'no active pipeline in this working copy (.copilot-tracking/skraft-plans/.active-slug); start one with an explicit slug' })
+  assert.deepEqual(await createCiCheck(none.deps).check(), NO_RUN)
+
+  // The forge does not give the story: the delivery is refused before it opens a run, and the job still fails.
+  const refused = deliveryHost({ ...PUBLISHING, forge: new InMemoryArchitectureForge({ issues: [STORY], unreadable: true }) })
+  const start = await refused.start({ issue: 42, mode: 'ci' })
+  assert.deepEqual([start.status, start.code, start.reason], ['refused', 'forge-unreadable', 'Issue 42 could not be read.'])
+  assert.deepEqual(await createCiCheck(refused.deps).check(), NO_RUN)
 })
 
 test('skraft ci check exits 1 while the question is unasked, 0 once a comment asks it', async () => {
