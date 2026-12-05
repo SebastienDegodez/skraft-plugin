@@ -148,10 +148,20 @@ const answerTable = ({ kind, options }, words) => [
 ]
 
 /** The reply to copy, and how a refusal takes its reason. @param {PostedQuestion} question @param {any} words */
-const replyLines = ({ kind, options, refusals = [] }, words) => [
-  `**${words.reply}**`, '```text', `/skraft-answer ${takesInstruction(kind) ? words.instructionExample : options[0]}`, '```',
-  ...refusals.map((refusal) => `\n${words.refusal(refusal)}`),
+const replyLines = (question, words) => [
+  `**${words.reply}**`, '```text', `/skraft-answer ${exampleOf(question, words)}`, '```',
+  ...(question.refusals ?? []).map((refusal) => `\n${words.refusal(refusal)}`),
 ]
+
+/**
+ * The answer the reply to copy gives: REFRESH again once Git stopped on a conflict, which the
+ * person merges by hand; an instruction where the question takes one; else its first option.
+ * @param {PostedQuestion} question @param {any} words
+ */
+const exampleOf = ({ kind, options, facts }, words) => {
+  if (facts?.refreshConflict) return 'REFRESH'
+  return takesInstruction(kind) ? words.instructionExample : options[0]
+}
 
 /** @param {string} key @param {any} words */
 const footer = (key, words) => `<sub>${words.key(code(key))}</sub>`

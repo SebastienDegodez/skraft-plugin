@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { agent } from '../support/pipeline-host.mjs'
-import { architect, designHost, PUBLISHING } from '../design-run/support.mjs'
+import { architect, designHost, InMemoryArchitectureForge, InMemoryArchitectureRepository, PUBLISHING, story as designedStory } from '../design-run/support.mjs'
 import { BRIEF, delivered, deliveredToReview, lightDesigner, MAP, MERGED_MAP, story } from '../delivery-run/support.mjs'
 import { createQuestionComments } from '../../../../plugins/skraft-framework/engine/application/publish/question-comments-usecase.mjs'
 
@@ -124,7 +124,7 @@ test('a story written in French is asked and answered in French, the facts of it
 /** The body of the comment that asks the question a run waits on now. @param {any} host */
 const lastAsked = (host) => [...host.codeHost.comments, ...host.codeHost.pullRequestComments].filter(({ body }) => body.startsWith('<!-- skraft:question:v1 ')).at(-1).body
 
-test('a question\'s comment lays out what it is about: the stories the architect cannot design, a blocked step and what it left, the scenarios to read', async () => {
+test('a question\'s comment lays out what it is about: the stories the architect cannot design, in the story\'s language, a blocked step and what it left, a REFRESH Git stopped on a conflict, the other open designs that change the same contexts, the scenarios to read', async () => {
   const blockedStory = designHost(PUBLISHING)
   await blockedStory.start({ issue: 42, mode: 'ci' })
   blockedStory.host.agentRunner.behaviours.push(agent()(blockedStory.host), architect({ adrs: [], blocked: { 42: 'No one decided who owns a refund:\nthe shop or payments.' } })(blockedStory.host))
@@ -132,12 +132,42 @@ test('a question\'s comment lays out what it is about: the stories the architect
   await createQuestionComments(blockedStory.deps).follow()
   assert.ok(lastAsked(blockedStory.host).includes('**The question**\n\nThe architect cannot design these stories:\n- #42: No one decided who owns a refund: the shop or payments.\n\nGo on without them, or stop.'), lastAsked(blockedStory.host))
 
+  const french = designHost({ ...PUBLISHING, forge: new InMemoryArchitectureForge({ issues: [designedStory(42, { title: 'Paiement par carte', body: 'En tant que client, je veux voir le reçu de mon paiement afin de le garder.\nAC-1 : le reçu est visible.' })] }) })
+  await french.start({ issue: 42, mode: 'ci' })
+  french.host.agentRunner.behaviours.push(agent()(french.host), architect({ adrs: [], blocked: { 42: 'Il manque la décision métier.' } })(french.host))
+  assert.equal((await french.run()).code, 'architecture-blocked')
+  await createQuestionComments(french.deps).follow()
+  assert.ok(lastAsked(french.host).includes('**La question**\n\nL’architecte ne peut pas concevoir ces stories :\n- #42 : Il manque la décision métier.\n\nContinuez sans elles, ou arrêtez.'), lastAsked(french.host))
+  assert.match(lastAsked(french.host), /^\| `CONTINUE` \| continue sans les stories bloquées \|$/m)
+
   const blockedStep = designHost(PUBLISHING)
   await blockedStep.start({ issue: 42, mode: 'ci' })
   blockedStep.host.agentRunner.behaviours.push(agent({ result: { status: 'blocked', summary: 'The story names no payment provider.' } })(blockedStep.host))
   assert.equal((await blockedStep.run()).code, 'blocked')
   await createQuestionComments(blockedStep.deps).follow()
   assert.ok(lastAsked(blockedStep.host).includes('**The question**\n\n**What blocks `research`** — solution-researcher cannot go on.\n\n**What `research` left (1)**\n- The story names no payment provider.\n'), lastAsked(blockedStep.host))
+
+  const conflicted = designHost({ ...PUBLISHING, repository: new InMemoryArchitectureRepository({ takes: 'conflict' }) })
+  await conflicted.start({ issue: 42, mode: 'ci' })
+  conflicted.host.agentRunner.behaviours.push(agent()(conflicted.host), agent({ result: { status: 'blocked', summary: 'No component takes the payment yet.' } })(conflicted.host))
+  assert.equal((await conflicted.run()).code, 'blocked')
+  await conflicted.decide({ answer: 'REFRESH' })
+  await conflicted.run()
+  await createQuestionComments(conflicted.deps).follow()
+  const conflict = lastAsked(conflicted.host)
+  assert.ok(conflict.includes('**The question**\n\nREFRESH could not take the base branch into this run\'s branch: Git stopped on a conflict and undid the merge. Merge the base branch into the branch yourself, then answer REFRESH again.\n'), conflict)
+  assert.match(conflict, /^\| `REFRESH` \| takes the base branch as it is now and designs again from its first step, in this run \|$/m)
+  assert.ok(conflict.includes('```text\n/skraft-answer REFRESH\n```'), conflict)
+
+  const tactical = (/** @type {string} */ context) => `docs/architecture/contexts/${context}/tactical-design.md`
+  const beside = designHost({ ...PUBLISHING, repository: new InMemoryArchitectureRepository({ others: [{ branch: 'design/epic-7', paths: [tactical('checkout'), tactical('billing')] }, { branch: 'design/issue-8', paths: [tactical('shipping')] }] }) })
+  await beside.start({ issue: 42, mode: 'ci' })
+  beside.host.agentRunner.behaviours.push(agent()(beside.host), architect({ also: { [tactical('checkout')]: '# Checkout\n', [tactical('billing')]: '# Billing\n' } })(beside.host))
+  assert.equal((await beside.run()).code, 'architecture-concurrent')
+  await createQuestionComments(beside.deps).follow()
+  const concurrent = lastAsked(beside.host)
+  assert.ok(concurrent.includes('**The question**\n\nOther open design branches change bounded contexts this design changes:\n- `design/epic-7`: `checkout`, `billing`\n\nPublish this design beside them, or stop and design again once they are merged.'), concurrent)
+  assert.match(concurrent, /^\| `CONTINUE` \| publishes this design anyway \|$/m)
 
   const delivery = await deliveredToReview({ mode: 'ci', base: { [MAP]: '# Context map\n' }, before: [lightDesigner({ header: citing, files: { [NEW_ADR]: PROPOSED } })] })
   const [review] = delivery.host.events().filter(({ type, kind }) => type === 'question.asked' && kind === 'light-design-review')
