@@ -14,7 +14,8 @@
 /** What a host is told in CI, whatever it is asked. */
 const IN_CI = 'This is a CI run: never answer a question yourself. When the engine waits, report its result and stop. Run every agent in the foreground and wait for its final reply: never end your turn while an agent is still running.'
 
-const CLAUDE_TOOLS = Object.freeze(['mcp__plugin_skraft-framework_skraft', 'Agent', 'Read', 'Write', 'Edit', 'Glob', 'Grep', 'Skill',
+/** Claude Code names a plugin's MCP tools after the manifest's name and the server's (skraft, skraft), as measured on 2.1.319 and 2.1.325. */
+const CLAUDE_TOOLS = Object.freeze(['mcp__plugin_skraft_skraft', 'Agent', 'Read', 'Write', 'Edit', 'Glob', 'Grep', 'Skill',
   'Bash(git status:*)', 'Bash(git diff:*)', 'Bash(git log:*)', 'Bash(mkdir -p:*)'])
 
 const COPILOT_RULES = Object.freeze(['--no-ask-user', '--trust-folder', '--disable-builtin-mcps', '--allow-tool=skraft', '--allow-tool=write',

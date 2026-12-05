@@ -1,5 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { designHost, PUBLISHING } from '../design-run/support.mjs'
 import { BRIEF, delivered, MAP, MERGED_MAP } from '../delivery-run/support.mjs'
 import { createCiLaunch } from '../../../../plugins/skraft-framework/engine/application/publish/ci-launch-usecase.mjs'
@@ -8,14 +9,17 @@ import { runCli } from '../../../../plugins/skraft-framework/engine/drivers/cli/
 
 const PLUGIN = '/opt/skraft plugin/plugins/skraft-framework'
 const IN_CI = 'The workspace is /work. This is a CI run: never answer a question yourself. When the engine waits, report its result and stop. Run every agent in the foreground and wait for its final reply: never end your turn while an agent is still running.'
-const CLAUDE_TOOLS = 'mcp__plugin_skraft-framework_skraft,Agent,Read,Write,Edit,Glob,Grep,Skill,Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(mkdir -p:*)'
+const MANIFEST = JSON.parse(readFileSync(new URL('../../../../plugins/skraft-framework/.claude-plugin/plugin.json', import.meta.url), 'utf8'))
+/** Claude Code names a plugin's MCP tools mcp__plugin_<plugin>_<server>__<tool> (measured on 2.1.319 and 2.1.325). */
+const SKRAFT_SERVER = `mcp__plugin_${MANIFEST.name}_${Object.keys(MANIFEST.mcpServers)[0]}`
+const CLAUDE_TOOLS = `${SKRAFT_SERVER},Agent,Read,Write,Edit,Glob,Grep,Skill,Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(mkdir -p:*)`
 const COPILOT_TOOLS = ['--no-ask-user', '--trust-folder', '--disable-builtin-mcps', '--allow-tool=skraft', '--allow-tool=write',
   '--allow-tool=shell(git status:*)', '--allow-tool=shell(git diff:*)', '--allow-tool=shell(git log:*)', '--allow-tool=shell(mkdir:*)']
 const CARE = 'Keep every change on the delivery\'s branch: check it with git branch --show-current before you change a file. Delete a tracked file with git rm only, never with rm.'
 
 const launched = ({ ok, program, install, args, code, reason }) => ({ ok, program, install, args, code, reason })
 
-test('a launch by hand has the host start the run its workflow starts, with the plugin, the run\'s skill and the tools skraft allows', async () => {
+test('a launch by hand has the host start the run its workflow starts, with the plugin, the run\'s skill and the tools skraft allows, its server\'s under the name Claude Code gives them', async () => {
   const { deps } = designHost(PUBLISHING)
   const launch = (request) => createCiLaunch(deps).launch({ workspace: '/work', plugin: PLUGIN, kind: 'start', ...request })
 
