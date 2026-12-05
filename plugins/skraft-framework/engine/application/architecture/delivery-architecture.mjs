@@ -1,5 +1,5 @@
 import { briefFolder, citedPaths, designsStory, isBriefPath, normalBody, readBrief } from '../../domain/architecture/brief.mjs'
-import { ABSENT, BOUND, BRIEF, boundFiles, CHANGED, citedProblem, CONTINUE, issueChanged, KEEP, REDESIGN, REDESIGNED, refreshText, FOREIGN, INVALID, NO_BRIEF, NO_DELIVERY, NOT_READ, NOT_SEARCHED, SEVERAL, STOPPED_WAITING, UNMERGED, WAIT, WAIT_QUESTION, waitText, WITHOUT_BRIEF } from '../../domain/architecture/merged-architecture.mjs'
+import { ABSENT, BOUND, BRIEF, boundFiles, CHANGED, briefOfChange, citedProblem, CONTINUE, issueChanged, KEEP, REDESIGN, REDESIGNED, refreshText, FOREIGN, INVALID, NO_BRIEF, NO_DELIVERY, NOT_READ, NOT_SEARCHED, SEVERAL, STOPPED_WAITING, UNMERGED, WAIT, WAIT_QUESTION, waitText, WITHOUT_BRIEF } from '../../domain/architecture/merged-architecture.mjs'
 import { DESIGN, DESIGN_ASKED, LIGHT_DESIGN_FILE, lightPlan } from '../../domain/architecture/light-design.mjs'
 import { STOP } from '../../domain/decisions/questions.mjs'
 import { deriveRun } from '../../domain/journal/run-state.mjs'
@@ -187,7 +187,7 @@ const whyWaiting = (events) => {
  */
 export const askToKeep = async ({ journal }) => {
   const why = journal.events.findLast((event) => event.type === 'step.recorded' && event.answer === CHANGED)?.reason ?? NOT_READ
-  const facts = { issue: /** @type {number} */ (deriveRun(journal.events).story.issue), why }
+  const facts = { issue: /** @type {number} */ (deriveRun(journal.events).story.issue), brief: briefOfChange(why), why }
   return { text: refreshText(facts), subjects: [], facts }
 }
 

@@ -69,7 +69,7 @@ const WORDS = Object.freeze({
     beyond: 'What goes beyond a light design (DESIGN is advised)',
     texts: {
       'architecture-wait': ({ issue, why }) => [`The delivery of #${issue} waits for a design: ${clause(why)}.`, '', `Run a design of #${issue} and merge its pull request, then answer RESUME.`],
-      'architecture-refresh': ({ issue, why }) => [`The issue of #${issue} changed since its brief was designed: ${clause(why)}.`],
+      'architecture-refresh': ({ issue, brief, why }) => [brief === null ? `The issue of #${issue} changed since its brief was designed: ${clause(why)}.` : `The issue of #${issue} changed since its brief ${code(brief)} was designed.`],
       'architecture-blocked': ({ stories }) => ['The architect cannot design these stories:', ...stories.map((/** @type {any} */ story) => storyLine(story, ':')), '', 'Go on without them, or stop. Refine the stories left out, then design them in a later run.'],
       'architecture-concurrent': ({ overlaps }) => ['Other open design branches change bounded contexts this design changes:', ...overlaps.map(overlapLine), '', 'Publish this design beside them, or stop and design again once they are merged.'],
       'light-design-review': (facts) => lightLines(WORDS.en, facts),
@@ -101,7 +101,7 @@ const WORDS = Object.freeze({
     beyond: 'Ce qui dépasse un design léger (DESIGN est conseillé)',
     texts: {
       'architecture-wait': ({ issue, why }) => [`La livraison de #${issue} attend un design : ${clause(why)}.`, '', `Lancez un design de #${issue} et fusionnez sa pull request, puis répondez RESUME.`],
-      'architecture-refresh': ({ issue, why }) => [`L’issue #${issue} a changé depuis la conception de son brief : ${clause(why)}.`],
+      'architecture-refresh': ({ issue, brief, why }) => [brief === null ? `L’issue #${issue} a changé depuis la conception de son brief : ${clause(why)}.` : `L’issue #${issue} a changé depuis la conception de son brief ${code(brief)}.`],
       'architecture-blocked': ({ stories }) => ['L’architecte ne peut pas concevoir ces stories :', ...stories.map((/** @type {any} */ story) => storyLine(story, ' :')), '', 'Continuez sans elles, ou arrêtez. Affinez les stories laissées de côté, puis concevez-les dans un run suivant.'],
       'architecture-concurrent': ({ overlaps }) => ['D’autres branches de design ouvertes changent des contextes bornés que ce design change :', ...overlaps.map(overlapLine), '', 'Publiez ce design à côté d’elles, ou arrêtez et concevez à nouveau une fois qu’elles sont fusionnées.'],
       'light-design-review': (facts) => lightLines(WORDS.fr, facts),

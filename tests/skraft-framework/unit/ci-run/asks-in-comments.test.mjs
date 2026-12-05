@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { agent } from '../support/pipeline-host.mjs'
 import { architect, designHost, InMemoryArchitectureForge, InMemoryArchitectureRepository, PUBLISHING, story as designedStory } from '../design-run/support.mjs'
-import { BRIEF, delivered, deliveredToReview, lightDesigner, MAP, MERGED_MAP, story } from '../delivery-run/support.mjs'
+import { BRIEF, briefText, delivered, deliveredToReview, headerOf, lightDesigner, MAP, merged, MERGED_MAP, story } from '../delivery-run/support.mjs'
 import { createQuestionComments } from '../../../../plugins/skraft-framework/engine/application/publish/question-comments-usecase.mjs'
 
 const NEW_ADR = 'docs/adr/adr-002-card-payments.md'
@@ -143,6 +143,21 @@ test('a story written in French is asked and answered in French, the facts of it
   await delivery.run()
   await delivery.follow()
   assert.ok(questions(host.codeHost.comments)[0].body.includes('### Question répondue\n\n**Réponse enregistrée :** `CONTINUE`\n\n<details>\n<summary>La question telle qu’elle a été posée</summary>'))
+})
+
+test('in CI a delivery whose issue changed since its brief was designed names that brief, in the story\'s language', async () => {
+  const designedFrom = story(42, { body: 'AC-1: the receipt is visible.' })
+  const french = story(42, { title: 'Paiement par carte', body: 'En tant que client, je veux voir le reçu de mon paiement dans la page de la commande afin de le garder.\nAC-1 : le reçu est affiché.' })
+  for (const [issue, line] of [[undefined, `The issue of #42 changed since its brief \`${BRIEF}\` was designed.`], [french, `L’issue #42 a changé depuis la conception de son brief \`${BRIEF}\`.`]]) {
+    const delivery = await delivered(merged({ [BRIEF]: briefText(headerOf({}, designedFrom)) }), { mode: 'ci', ...PUBLISHING, ...(issue === undefined ? {} : { issue }) })
+    assert.equal(delivery.outcome.code, 'architecture-refresh', delivery.outcome.reason)
+
+    await createQuestionComments(delivery.deps).follow()
+
+    const body = lastAsked(delivery.host)
+    assert.ok(body.includes(`\n\n${line}\n`), body)
+    assert.ok(body.includes('/skraft-answer KEEP'), body)
+  }
 })
 
 /** The body of the comment that asks the question a run waits on now. @param {any} host */

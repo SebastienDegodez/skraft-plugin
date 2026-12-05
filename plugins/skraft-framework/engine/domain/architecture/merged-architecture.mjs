@@ -68,8 +68,18 @@ export const citedProblem = (brief, cited, held) => {
   return pin === undefined || pin === held.sha256 ? null : `${cited} changed on the merged base since the design; design the story again before delivery.`
 }
 
+/** The words around the brief in why the engine asks whether a delivery keeps it. */
+const CHANGED_SINCE = Object.freeze(['The issue changed since its brief ', ' was designed.'])
+
 /** Why the engine asks whether a delivery keeps its brief. @param {string} brief where the base branch holds it */
-export const issueChanged = (brief) => `The issue changed since its brief ${brief} was designed.`
+export const issueChanged = (brief) => `${CHANGED_SINCE[0]}${brief}${CHANGED_SINCE[1]}`
+
+/**
+ * The brief a delivery's issue changed since, as `issueChanged` named it; null for any other reason,
+ * such as a question asked before the delivery read the base branch.
+ * @param {string} why @returns {string | null}
+ */
+export const briefOfChange = (why) => (why.startsWith(CHANGED_SINCE[0]) && why.endsWith(CHANGED_SINCE[1]) ? why.slice(CHANGED_SINCE[0].length, -CHANGED_SINCE[1].length) : null)
 
 /**
  * What a delivery asks when its issue changed since its brief was designed.
