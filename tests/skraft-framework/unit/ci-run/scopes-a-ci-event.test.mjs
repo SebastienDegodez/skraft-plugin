@@ -30,7 +30,7 @@ test('a launch by hand starts a run of what it names, in the lane of the branch 
   assert.deepEqual(host.codeHost.calls, [])
 })
 
-test('a reply on a pull request resumes the run whose branch it brings, in the workflow of that run alone', async () => {
+test('a reply on a pull request resumes the run whose branch it brings, in the workflow of that run alone; a pull request the forge cannot read fails the job', async () => {
   const { host, scope } = repository()
   host.codeHost.pullRequests.push({ number: 7, head: 'design/epic-40-run-2' }, { number: 8, head: 'feat/checkout' }, { number: 9, head: 'deliver/issue-42', fork: true })
   const reply = (workflow, number) => scope({ workflow, event: 'issue_comment', author: 'maintainer', number, pullRequest: true, body: '/skraft-answer CONTINUE' })
@@ -40,9 +40,11 @@ test('a reply on a pull request resumes the run whose branch it brings, in the w
   assert.deepEqual(await reply('design', 8), nothing('other-workflow', 'pull request #8 is no run of skraft: the reply is for no skraft workflow'))
   assert.deepEqual(await reply('delivery', 9), nothing('from-fork', 'pull request #9 comes from a fork, where no run of this repository is'))
   assert.deepEqual(await reply('design', 10), undecided('pull-request-unreadable', 'pull request #10 is not found on the forge'))
+  host.codeHost.fails = { view: 'gh pr view 7 failed' }
+  assert.deepEqual(await reply('design', 7), undecided('pull-request-unreadable', 'gh pr view 7 failed'))
 })
 
-test('a reply on an issue resumes the run that asked the last question there, in that run\'s workflow alone; a question quoted in a reply is none', async () => {
+test('a reply on an issue resumes the run that asked the last question there, in that run\'s workflow alone; a question quoted in a reply is none; comments the forge cannot list fail the job', async () => {
   const { host, scope } = repository()
   const question = (branch, key) => `<!-- skraft:question:v1 branch=${branch} key=${key} -->\n\n### A decision waits on you\n`
   host.codeHost.comments.push({ number: 42, body: question('design/issue-42', 'blocked-1') }, { number: 42, body: question('deliver/issue-42', 'design_wait-1') }, { number: 42, foreign: true, body: question('design/issue-42', 'blocked-2') }, { number: 43, body: `> ${question('deliver/issue-43', 'design_wait-1')}` })
@@ -51,6 +53,8 @@ test('a reply on an issue resumes the run that asked the last question there, in
   assert.deepEqual(await reply('delivery', 42), resume('deliver/issue-42'))
   assert.deepEqual(await reply('design', 42), nothing('other-workflow', 'the last question on issue #42 is a delivery run\'s: the reply is for the delivery workflow'))
   assert.deepEqual(await reply('delivery', 43), nothing('no-question', 'no run of skraft asked a question on issue #43'))
+  host.codeHost.fails = { comments: 'gh api of the comments of #42 failed' }
+  assert.deepEqual(await reply('delivery', 42), undecided('comments-unreadable', 'gh api of the comments of #42 failed'))
 })
 
 test('a comment that is no reply, or a reply from someone who may not write to the repository, starts nothing and fails no job; a forge that cannot tell, or that the job cannot reach, fails it', async () => {

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { agent } from '../support/pipeline-host.mjs'
+import { agent, finding, lenses, says } from '../support/pipeline-host.mjs'
 import { architect, designHost, InMemoryArchitectureForge, InMemoryArchitectureRepository, PUBLISHING, story as designedStory } from '../design-run/support.mjs'
 import { BRIEF, briefText, delivered, deliveredToReview, headerOf, lightDesigner, MAP, merged, MERGED_MAP, story } from '../delivery-run/support.mjs'
 import { createQuestionComments } from '../../../../plugins/skraft-framework/engine/application/publish/question-comments-usecase.mjs'
@@ -165,6 +165,26 @@ test('in CI a delivery whose issue changed since its brief was designed names th
   }
 })
 
+test('in CI a review at its ceiling asks a person in a comment, as a blocked step does: its question is the run\'s, not the draft\'s', async () => {
+  const design = designHost(PUBLISHING)
+  await design.start({ issue: 42, mode: 'ci' })
+  const { host } = design
+  host.agentRunner.behaviours.push(agent()(host), ...Array.from({ length: 3 }, () => architect({ adrs: [] })(host)))
+  const fails = says('consistency', 'fail', [finding('F1', 'medium', 'the receipt is named twice', { location: 'docs/architecture/runs/issue-42/42-card-checkout.md:1' })])
+  host.agentRunner.review = lenses({ consistency: [fails, fails, fails] })
+  const waiting = await design.run()
+  assert.equal(waiting.code, 'review-ceiling', waiting.reason)
+  const [ceiling] = host.events().filter(({ type, kind }) => type === 'question.asked' && kind === 'review-ceiling')
+
+  await createQuestionComments(design.deps).follow()
+
+  const asked = lastAsked(host)
+  assert.ok(asked.startsWith(`<!-- skraft:question:v1 branch=design/issue-42 key=${ceiling.key} -->`), asked)
+  assert.match(asked, /^\| `ACCEPT` \| /m)
+  assert.ok(asked.includes(`<sub>Key: \`${ceiling.key}\`</sub>`), asked)
+  assert.deepEqual(host.events().filter(({ type }) => type === 'question.posted').map(({ key }) => key), [ceiling.key])
+})
+
 /** The body of the comment that asks the question a run waits on now. @param {any} host */
 const lastAsked = (host) => [...host.codeHost.comments, ...host.codeHost.pullRequestComments].filter(({ body }) => body.startsWith('<!-- skraft:question:v1 ')).at(-1).body
 
@@ -221,6 +241,8 @@ test('a question\'s comment lays out what it is about: the stories the architect
   await createQuestionComments(delivery.deps).follow()
   const scenarios = lastAsked(delivery.host)
   assert.match(scenarios, /^\*\*The story's scenarios \(\d+\)\*\*\n\n\| # \| Scenario \| Component \| Tags \|\n\| --- \| --- \| --- \| --- \|\n\| S1 \| /m)
+  // A tag is written as code: no @ in a comment mentions anyone.
+  assert.match(scenarios, /^\| S1 \| [^|]+ \| [^|]+ \| `@[\w-]+`(?: `@[\w-]+`)* \|$/m)
   assert.match(scenarios, /^\*\*The order DELIVER makes them pass in\*\*\n1\. S1/m)
   assert.match(scenarios, /^\*\*Their red:\*\* \S+ `test\(issue-42\): acceptance of the card payment` — `tests\/Acceptance\/CheckoutAcceptanceTests\.cs`$/m)
 })

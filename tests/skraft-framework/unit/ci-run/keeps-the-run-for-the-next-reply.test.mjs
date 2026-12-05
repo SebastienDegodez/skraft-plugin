@@ -17,6 +17,14 @@ test('a CI job keeps its run under a name that carries the commit of the run\'s 
   assert.equal(host.codeHost.remote['deliver/issue-42'], 'tip-1')
 })
 
+test('a CI job whose working copy lost the run\'s branch keeps nothing and fails: no reply could resume the run', async () => {
+  const { host, deps } = await waiting('ci')
+  host.codeHost.tip = null
+
+  assert.deepEqual(await createCiKeep(deps).keep(), { ok: false, name: null, folder: null, code: 'run-branch-missing', reason: 'the working copy has no branch deliver/issue-42: no reply can resume run issue-42' })
+  assert.deepEqual(host.codeHost.remote, {})
+})
+
 test('a CI job that cannot reach its forge keeps nothing and fails, naming what it misses', async () => {
   const { host, deps } = await waiting('ci')
   host.codeHost.missing = 'gh is not signed in to github.com; run gh auth login --hostname github.com'

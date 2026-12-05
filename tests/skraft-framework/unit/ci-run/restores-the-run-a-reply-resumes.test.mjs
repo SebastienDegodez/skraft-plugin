@@ -31,9 +31,17 @@ test('a reply restores the latest run kept at the newest commit of its branch th
   assert.equal(await host.deps.activePipeline.current(), 'issue-42')
 })
 
-test('a branch whose kept run expired, or that no run was kept under, restores nothing and fails the job, saying how to go on', async () => {
+test('a branch whose kept run expired, or that no run was kept under, restores nothing and fails the job, saying how to go on; so does a forge that cannot list or give the kept runs', async () => {
   assert.deepEqual(await (await freshRunner(['tip-1'], { [name('tip-1')]: [{ job: 7, at: '2026-12-01T10:00:00Z', expired: true }] })).restore(), { ok: false, slug: null, sha: null, code: 'kept-run-expired', reason: `the run kept for ${BRANCH} expired: start a new run of its issue` })
   assert.deepEqual(await (await freshRunner(['tip-1', 'tip-0'], {})).restore(), { ok: false, slug: null, sha: null, code: 'no-kept-run', reason: `no run is kept at one of the last 20 commits of ${BRANCH}: it was never kept, or the branch was rewritten since` })
+
+  const unlisted = await freshRunner(['tip-1'], { [name('tip-1')]: [{ job: 7, at: '2026-12-01T10:00:00Z' }] })
+  unlisted.host.codeHost.fails = { kept: 'gh api of the artifacts failed' }
+  assert.deepEqual(await unlisted.restore(), { ok: false, slug: null, sha: null, code: 'kept-runs-unreadable', reason: 'gh api of the artifacts failed' })
+  const undownloaded = await freshRunner(['tip-1'], { [name('tip-1')]: [{ job: 7, at: '2026-12-01T10:00:00Z' }] })
+  undownloaded.host.codeHost.fails = { download: 'gh run download 7 failed' }
+  assert.deepEqual(await undownloaded.restore(), { ok: false, slug: null, sha: null, code: 'download-failed', reason: 'gh run download 7 failed' })
+  assert.deepEqual(undownloaded.host.tracking.files.size, 0)
 })
 
 test('nothing is restored on a branch that is no run, into a folder that holds a run, from a history Git cannot read, from a forge the job cannot reach, nor what is not the run of the branch', async () => {

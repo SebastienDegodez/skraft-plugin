@@ -31,14 +31,16 @@ test('a reply in a comment answers the question the run waits on when its author
   assert.match(delivery.host.codeHost.comments[0].body, /^\*\*Recorded answer, from maintainer:\*\* `CONTINUE`$/m)
 })
 
-test('a refusal takes its corrections after it, on its line or the next ones; a key names the question a reply answers', async () => {
-  const delivery = await askedDelivery()
-  await delivery.reply('owner', '/skraft-answer CONTINUE')
-  await delivery.run()
+test('a refusal takes its corrections after it, on its line or the next ones, or as the reason of the JSON form; a key names the question a reply answers', async () => {
+  for (const body of ['/skraft-answer light_design_review-1 revise\nCharge the card once,\nnot twice.', '/skraft-answer {"key":"light_design_review-1","answer":"revise","reason":"Charge the card once, not twice."}']) {
+    const delivery = await askedDelivery()
+    await delivery.reply('owner', '/skraft-answer CONTINUE')
+    await delivery.run()
 
-  assert.equal((await delivery.reply('maintainer', '/skraft-answer light_design_review-1 revise\nCharge the card once,\nnot twice.')).ok, true)
+    assert.equal((await delivery.reply('maintainer', body)).ok, true, body)
 
-  assert.deepEqual(answers(delivery.host).at(-1), ['light_design_review-1', 'REVISE', 'Charge the card once, not twice.', 'pr-comment', 'maintainer'])
+    assert.deepEqual(answers(delivery.host).at(-1), ['light_design_review-1', 'REVISE', 'Charge the card once, not twice.', 'pr-comment', 'maintainer'], body)
+  }
 })
 
 test('a reply records nothing unless it is one, from someone the forge says may write to the repository, to a question the run waits on', async () => {

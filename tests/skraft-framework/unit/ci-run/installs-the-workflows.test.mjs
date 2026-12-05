@@ -38,6 +38,20 @@ test('a workflow the project holds as the plugin ships it is left alone, whateve
   assert.equal(await host.workspace.read('.github/workflows/skraft-deliver.yml'), SHIPPED['skraft-deliver.yml'])
 })
 
+test('a workflow of another set the project changed, or does not hold, is named with the command that writes it', async () => {
+  const conductor = project({ ...SHIPPED, 'skraft-conductor.yml': 'name: skraft-conductor\non: workflow_dispatch\n' })
+  const missing = await conductor.install({ set: 'conductor', check: true })
+  assert.deepEqual([missing.code, missing.reason], ['workflow-missing', 'a skraft CI workflow is missing: run skraft ci install conductor'])
+  await conductor.host.workspace.write('.github/workflows/skraft-conductor.yml', 'name: mine\n')
+  const changed = await conductor.install({ set: 'conductor' })
+  assert.deepEqual([changed.code, changed.reason], ['workflow-changed', 'a skraft CI workflow is not the plugin\'s: it is left as it is; skraft ci install conductor --force replaces it'])
+
+  const checks = await project({ 'skraft-pr-tests.yml': 'name: skraft-pr-tests\n', 'skraft-pr-messages.yml': 'name: skraft-pr-messages\n' }).install({ set: 'pr-checks', check: true })
+  assert.deepEqual([checks.code, checks.reason, checks.files.map(({ file }) => file)], ['workflow-missing', 'a skraft CI workflow is missing: run skraft ci install pr-checks', ['.github/workflows/skraft-pr-tests.yml', '.github/workflows/skraft-pr-messages.yml']])
+  const runs = await project().install({ check: true })
+  assert.equal(runs.reason, 'a skraft CI workflow is missing: run skraft ci install')
+})
+
 test('a check writes nothing: it passes on the plugin\'s workflows and fails on a missing or a changed one', async () => {
   const { host, install } = project()
   await host.workspace.write('.github/workflows/skraft-design.yml', SHIPPED['skraft-design.yml'])
