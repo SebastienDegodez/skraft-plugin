@@ -93,8 +93,8 @@ toutes les questions. Sinon la question vous attend toujours.
 Les ADR qu'un run CI écrit sont marqués acceptés sur sa branche : fusionner la pull request les
 accepte. Le run laisse sa pull request prête pour la revue, y compris le brouillon qu'il a ouvert
 pour poser une question. Sous **Decisions applied**, la pull request liste chaque ADR comme `accepté seulement si
-cette pull request est fusionnée`, puis chaque question à laquelle une personne a répondu, qui a
-répondu, et comment chaque réponse écrite dans ses propres mots a été lue, ou pourquoi elle n'a pas pu l'être.
+cette pull request est fusionnée`, puis chaque question à laquelle une personne a répondu (sauf une
+question sur la machine, comme `RETRY`), qui a répondu, et comment chaque réponse écrite dans ses propres mots a été lue, ou pourquoi elle n'a pas pu l'être.
 
 ## 6. Contrôler chaque pull request (facultatif)
 
