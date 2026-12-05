@@ -1,9 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { parseArgs, reportMarkdown, requiredFailures, runProbe, toolText } from '../../../eng/host-probe/copilot-probe.mjs'
+import { drivenCliVersion, installedSdks, parseArgs, reportMarkdown, requiredFailures, runProbe, toolText } from '../../../eng/host-probe/copilot-probe.mjs'
 import { planIssueActions } from '../../../eng/host-probe/issues.mjs'
 import { CONFIGURED_MODELS, NATIVE_TOOLS, REFUSALS, WORKFLOWS_UNAVAILABLE, notRegistered, simulatedSdk } from './simulated-copilot-host.mjs'
 
@@ -506,4 +506,49 @@ test('the probe reads gh\'s help for --attach, which the engine uploads a pull r
   const verdictOf = async (help) => (await probe(t, {}, CONFIGURED_MODELS, false, false, help)).report.checks.find((item) => item.id === 'gh-pr-attach')
 
   assert.deepEqual([(await verdictOf(() => GH_HELP)).verdict, (await verdictOf(() => '  -B, --base branch\n')).verdict, (await verdictOf(() => null)).verdict], ['pass', 'fail', 'inconclusive'])
+})
+
+const downloaded = async (pkg, version, { sdk = true } = {}) => {
+  const folder = join(pkg, 'linux-x64', version)
+  await mkdir(join(folder, 'copilot-sdk'), { recursive: true })
+  if (sdk) await writeFile(join(folder, 'copilot-sdk', 'index.js'), '')
+  return join(folder, 'copilot-sdk')
+}
+
+test('the SDK is found in every folder a Copilot CLI downloads its packages into, the newest first, and a download without its SDK is skipped', async (t) => {
+  const root = await mkdtemp(join(tmpdir(), 'skraft probe sdks '))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const home = join(root, 'home')
+  const cached = await downloaded(join(home, '.cache', 'copilot', 'pkg'), '1.0.111')
+  const older = await downloaded(join(home, '.cache', 'copilot', 'pkg'), '1.0.108')
+  await downloaded(join(home, '.cache', 'copilot', 'pkg'), '1.0.112', { sdk: false })
+  const legacy = await downloaded(join(home, '.copilot', 'pkg'), '1.0.78')
+  const elsewhere = {
+    xdg: await downloaded(join(root, 'xdg', 'copilot', 'pkg'), '1.0.90'),
+    mac: await downloaded(join(home, 'Library', 'Caches', 'copilot', 'pkg'), '1.0.91'),
+    windows: await downloaded(join(root, 'local', 'copilot', 'pkg'), '1.0.92'),
+    cache: await downloaded(join(root, 'cache', 'pkg'), '1.0.93'),
+    pkgCache: await downloaded(join(root, 'pkg-cache', 'pkg'), '1.0.94'),
+    copilotHome: await downloaded(join(root, 'copilot-home', 'pkg'), '1.0.95'),
+  }
+  const found = (env, os = 'linux') => installedSdks({ env, home, os })
+
+  assert.deepEqual(found({}), [{ version: '1.0.111', path: cached }, { version: '1.0.108', path: older }, { version: '1.0.78', path: legacy }])
+  assert.deepEqual(found({ XDG_CACHE_HOME: join(root, 'xdg') }).map(({ path }) => path), [elsewhere.xdg, legacy])
+  assert.deepEqual(found({}, 'darwin').map(({ path }) => path), [cached, older, elsewhere.mac, legacy])
+  assert.deepEqual(found({ LOCALAPPDATA: join(root, 'local') }, 'win32').map(({ path }) => path), [cached, older, elsewhere.windows, legacy])
+  assert.deepEqual(found({ COPILOT_CACHE_HOME: join(root, 'cache'), COPILOT_PKG_CACHE_HOME: join(root, 'pkg-cache'), COPILOT_HOME: join(root, 'copilot-home') }).map(({ version }) => version), ['1.0.111', '1.0.108', '1.0.95', '1.0.94', '1.0.93', '1.0.78'])
+})
+
+test('the probe reports the version of the Copilot CLI it drives: the package that holds its entry, else what the program prints for --version', async (t) => {
+  const root = await mkdtemp(join(tmpdir(), 'skraft probe cli '))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await writeFile(join(root, 'package.json'), JSON.stringify({ name: '@github/copilot-linux-x64', version: '1.0.78' }))
+  const other = join(root, 'other')
+  await mkdir(other)
+  await writeFile(join(other, 'package.json'), JSON.stringify({ name: 'not-copilot', version: '9.9.9' }))
+
+  assert.equal(drivenCliVersion(join(root, 'index.js')), '1.0.78')
+  assert.equal(drivenCliVersion(join(other, 'index.js')), null)
+  assert.equal(drivenCliVersion(process.execPath), process.version)
 })

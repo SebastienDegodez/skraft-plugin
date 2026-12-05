@@ -21,8 +21,8 @@ On Windows use the same commands from PowerShell. Options:
 
 | Option | Default | Use |
 | --- | --- | --- |
-| `--sdk <dir>` | newest `~/.copilot/pkg/<platform>/<version>/copilot-sdk`, then `node_modules/@github/copilot/copilot-sdk` | the SDK to drive the host with (a folder with `index.js`) |
-| `--copilot <path>` | `COPILOT_CLI_PATH`, else the CLI `index.js` next to the chosen SDK (`<version>/index.js`) | the Copilot CLI to measure; the bare `copilot-runtime` cannot launch extensions |
+| `--sdk <dir>` | `SKRAFT_PROBE_SDK`, else the newest `<pkg>/<platform>/<version>/copilot-sdk` the Copilot CLI downloaded (`<pkg>`: `COPILOT_PKG_CACHE_HOME`, `COPILOT_CACHE_HOME`, the platform cache — `~/.cache/copilot`, `~/Library/Caches/copilot`, `%LOCALAPPDATA%\copilot` —, `XDG_CACHE_HOME/copilot`, `COPILOT_HOME`, `~/.copilot`, each with `/pkg`), else `@github/copilot-sdk` from `node_modules` | the SDK to drive the host with (a folder with `index.js`) |
+| `--copilot <path>` | `COPILOT_CLI_PATH`, else the CLI `index.js` next to the chosen SDK (`<version>/index.js`), else the `@github/copilot-<platform>-<arch>` package the SDK would start | the Copilot CLI to measure; the bare `copilot-runtime` cannot launch extensions. The report names this CLI's version (its `@github/copilot` package, else its `--version`), never the `copilot` on the PATH |
 | `--out <dir>` | `host-probe-results` | where the JSON and Markdown reports go |
 | `--report-issues` | off | comment each conclusive result on its linked issue; open an issue for a failed requirement no open issue covers |
 | `--dry-run` | off | with `--report-issues`, print the GitHub actions and do nothing |

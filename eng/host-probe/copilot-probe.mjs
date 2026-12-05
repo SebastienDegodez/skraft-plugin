@@ -1476,20 +1476,37 @@ export const requiredFailures = (report, ids) => ids.flatMap((id) => {
   return verdict === 'pass' ? [] : [`${id}: ${verdict}`]
 })
 
-/** The SDK the local Copilot CLI ships (`~/.copilot/pkg/<platform>/<version>/copilot-sdk`), newest first. */
-const bundledSdks = () => {
-  const pkg = join(homedir(), '.copilot', 'pkg')
-  if (!existsSync(pkg)) return []
+/**
+ * The folders the Copilot CLI downloads its packages into, in its own order (read in the CLI
+ * 1.0.111 source): COPILOT_PKG_CACHE_HOME, COPILOT_CACHE_HOME, the platform's cache folder,
+ * XDG_CACHE_HOME, COPILOT_HOME, then ~/.copilot.
+ */
+const packageRoots = ({ env, home, os }) => {
+  const xdg = env.XDG_CACHE_HOME || join(home, '.cache')
+  const roots = [env.COPILOT_PKG_CACHE_HOME, env.COPILOT_CACHE_HOME, platformCache({ env, home, os, xdg }), join(xdg, 'copilot'), env.COPILOT_HOME, join(home, '.copilot')]
+  return [...new Set(roots.filter(Boolean).map((root) => join(root, 'pkg')))]
+}
+
+const platformCache = ({ env, home, os, xdg }) => {
+  if (os === 'darwin') return join(home, 'Library', 'Caches', 'copilot')
+  if (os === 'win32') return join(env.LOCALAPPDATA || join(home, '.cache'), 'copilot')
+  return join(xdg, 'copilot')
+}
+
+/** The SDKs the local Copilot CLI downloaded (`<pkg>/<platform>/<version>/copilot-sdk`), newest first. */
+export const installedSdks = ({ env = process.env, home = homedir(), os = platform() } = {}) => {
   const byVersion = (a, b) => b.version.localeCompare(a.version, undefined, { numeric: true })
-  return readdirSync(pkg).flatMap((target) => {
-    const dir = join(pkg, target)
-    try { return readdirSync(dir).map((version) => ({ version, path: join(dir, version, 'copilot-sdk') })) } catch { return [] }
-  }).filter(({ path }) => existsSync(join(path, 'index.js'))).sort(byVersion)
+  return packageRoots({ env, home, os }).flatMap((pkg) => subfolders(pkg).flatMap((target) => subfolders(join(pkg, target)).map((version) => ({ version, path: join(pkg, target, version, 'copilot-sdk') }))))
+    .filter(({ path }) => existsSync(join(path, 'index.js'))).sort(byVersion)
+}
+
+const subfolders = (dir) => {
+  try { return readdirSync(dir) } catch { return [] }
 }
 
 const loadSdk = async (explicit) => {
   const devDependency = join(REPO_ROOT, 'node_modules', '@github', 'copilot', 'copilot-sdk')
-  const candidates = [explicit, process.env.SKRAFT_PROBE_SDK, ...bundledSdks().map(({ path }) => path), devDependency].filter(Boolean)
+  const candidates = [explicit, process.env.SKRAFT_PROBE_SDK, ...installedSdks().map(({ path }) => path), devDependency].filter(Boolean)
   for (const candidate of candidates) {
     const path = isAbsolute(candidate) ? candidate : resolve(candidate)
     const entry = path.endsWith('.js') || path.endsWith('.mjs') ? path : join(path, 'index.js')
@@ -1497,9 +1514,9 @@ const loadSdk = async (explicit) => {
     return { sdk: await import(pathToFileURL(entry).href), version: sdkVersionAt(dirname(entry)), path: dirname(entry) }
   }
   try {
-    return { sdk: await import('@github/copilot-sdk'), version: 'node_modules' }
+    return { sdk: await import('@github/copilot-sdk'), version: sdkVersionAt(dirname(dirname(fileURLToPath(import.meta.resolve('@github/copilot-sdk'))))) }
   } catch {
-    throw new Error('Copilot SDK not found: pass --sdk <dir containing index.js> (e.g. ~/.copilot/pkg/<platform>/<version>/copilot-sdk), or install @github/copilot-sdk next to this repo.')
+    throw new Error('Copilot SDK not found: pass --sdk <dir containing index.js> (e.g. ~/.cache/copilot/pkg/<platform>/<version>/copilot-sdk), or install @github/copilot-sdk next to this repo.')
   }
 }
 
@@ -1507,11 +1524,32 @@ const sdkVersionAt = (dir) => {
   try { return JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')).version } catch { return basename(dirname(dir)) }
 }
 
-const copilotVersion = (binary) => {
-  const names = binary ? [binary] : platform() === 'win32' ? ['copilot.cmd', 'copilot.exe', 'copilot'] : ['copilot']
-  for (const name of names) {
-    const run = spawnSync(name, ['--version'], { encoding: 'utf8' })
-    if (run.status === 0) return run.stdout.trim().split(/\r?\n/)[0]
+/**
+ * The version of the Copilot CLI the SDK starts at `entry`: the `@github/copilot` package that holds
+ * it, else the first line it prints for `--version`; null when neither answers.
+ */
+export const drivenCliVersion = (entry) => copilotPackageVersion(dirname(entry)) ?? printedVersion(entry)
+
+const copilotPackageVersion = (dir) => {
+  try {
+    const { name, version } = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
+    return String(name).startsWith('@github/copilot') ? version : null
+  } catch { return null }
+}
+
+const printedVersion = (entry) => {
+  const run = spawnSync(entry, ['--version'], { encoding: 'utf8' })
+  return run.status === 0 ? run.stdout.trim().split(/\r?\n/)[0] : null
+}
+
+/**
+ * The CLI the SDK starts when nothing names one (SDK 1.0.9): the `index.js` of the platform's
+ * `@github/copilot-<platform>-<arch>` package, resolved from its `sdk` export.
+ */
+const bundledCli = () => {
+  const variants = process.platform === 'linux' ? ['linux', 'linuxmusl'] : [process.platform]
+  for (const name of variants.map((variant) => `@github/copilot-${variant}-${process.arch}`)) {
+    try { return join(dirname(dirname(fileURLToPath(import.meta.resolve(`${name}/sdk`)))), 'index.js') } catch { /* next variant */ }
   }
   return null
 }
@@ -1546,12 +1584,11 @@ const modelsIn = (path) => {
 
 const main = async () => {
   const options = parseArgs(process.argv.slice(2))
-  const copilot = copilotVersion(options.copilot ? resolve(options.copilot) : process.env.COPILOT_CLI_PATH)
   if (options.copilot) process.env.COPILOT_CLI_PATH = resolve(options.copilot)
   const { sdk, version, path } = await loadSdk(options.sdk)
-  const cli = path && !process.env.COPILOT_CLI_PATH ? adjacentCli(path) : null
+  const cli = process.env.COPILOT_CLI_PATH || (path && adjacentCli(path)) || bundledCli()
   if (cli) process.env.COPILOT_CLI_PATH = cli
-  const environment = { copilot, sdk: version, node: process.version, os: `${platform()} ${release()}` }
+  const environment = { copilot: cli ? drivenCliVersion(cli) : null, sdk: version, node: process.version, os: `${platform()} ${release()}` }
   console.log(`skraft host probe — Copilot ${environment.copilot ?? '?'}, SDK ${environment.sdk}`)
   const report = await runProbe({ sdk, sdkPath: path, environment, models: configuredModels([join(homedir(), '.skraft', 'config.json'), resolve('skraft-config.json'), resolve('skraft-config.local.json')]), agentCalls: options.agentCalls, incidentSession: options.incidentSession, log: (line) => console.log(line) })
   await mkdir(options.out, { recursive: true })

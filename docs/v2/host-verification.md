@@ -95,9 +95,13 @@ l'outil).
 | `skraft-repl-listed` | SDK Copilot **1.0.111** | pass | `rpc.mcp.listTools` liste `skraft_repl` et `skraft_repl_reset` |
 | `agent-repl-reach` | SDK Copilot **1.0.111** | pass | l'agent dont `tools:` nomme `skraft/skraft_repl` et `skraft/skraft_repl_reset` reçoit les deux ; l'agent qui nomme `view` n'en reçoit aucun |
 
-Lancée sans `--sdk`, la sonde prend le SDK de `node_modules` (Copilot 1.0.78 ici : `~/.copilot/pkg` n'existe pas,
-le CLI 1.0.111 garde ses paquets sous `~/.cache/copilot/pkg`) mais annonce la version du `copilot` du PATH. Ce run-là
-n'est pas une mesure de 1.0.111.
+Lancée sans `--sdk`, la sonde prenait le SDK de `node_modules` (Copilot 1.0.78 ici : `~/.copilot/pkg` n'existe pas,
+le CLI 1.0.111 garde ses paquets sous `~/.cache/copilot/pkg`) mais annonçait la version du `copilot` du PATH. Ce run-là
+n'était pas une mesure de 1.0.111. Corrigé le même jour : la sonde cherche le SDK dans les dossiers de paquets du CLI,
+dans son ordre (lu dans le source de 1.0.111 : `COPILOT_PKG_CACHE_HOME`, `COPILOT_CACHE_HOME`, le cache de la
+plateforme, `XDG_CACHE_HOME`, `COPILOT_HOME`, `~/.copilot`), et annonce la version du CLI qu'elle pilote, lue dans
+le paquet `@github/copilot` qui le contient. Relancée sans `--sdk`, elle annonce « Copilot 1.0.111, SDK 1.0.111 »
+et rend les mêmes verdicts que la mesure ci-dessus ; avec un cache vide, « Copilot 1.0.78, SDK 1.0.9 ».
 
 ### 2026-11-22 — `skraft_repl` : permission, liste, atteinte (lot D, branche feat/engine-repl-evidence)
 
