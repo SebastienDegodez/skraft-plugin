@@ -5,7 +5,7 @@ import { BRIEF, delivered, MAP, MERGED_MAP } from '../delivery-run/support.mjs'
 import { createCiRestore } from '../../../../plugins/skraft-framework/engine/application/publish/ci-restore-usecase.mjs'
 
 const BRANCH = 'deliver/issue-42'
-const name = (sha) => `skraft-issue-42-at-${sha}`
+const name = (sha) => `skraft-deliver-issue-42-at-${sha}`
 
 /**
  * A runner the job of a reply starts on: the delivery a CI job kept at tip-1, its tracking folder
@@ -22,8 +22,9 @@ const freshRunner = async (lineage, kept) => {
   return { host, restore: (branch = BRANCH) => createCiRestore(delivery.deps).restore({ branch }) }
 }
 
-test('a reply restores the latest run kept at the newest commit of its branch that has one: commits a person added since find the run kept under them', async () => {
-  const { host, restore } = await freshRunner(['person-2', 'person-1', 'tip-1', 'tip-0'], { [name('tip-1')]: [{ job: 7, at: '2026-12-01T10:00:00Z' }, { job: 9, at: '2026-12-01T11:00:00Z' }, { job: 11, at: '2026-12-01T12:00:00Z', expired: true }], [name('tip-0')]: [{ job: 3, at: '2026-11-30T10:00:00Z' }] })
+test('a reply restores the latest run kept at the newest commit of its branch that has one: commits a person added since find the run kept under them, and a design of the same issue kept at the same commit is not its run', async () => {
+  const design = { 'skraft-design-issue-42-at-tip-1': [{ job: 13, at: '2026-12-01T13:00:00Z' }] }
+  const { host, restore } = await freshRunner(['person-2', 'person-1', 'tip-1', 'tip-0'], { ...design, [name('tip-1')]: [{ job: 7, at: '2026-12-01T10:00:00Z' }, { job: 9, at: '2026-12-01T11:00:00Z' }, { job: 11, at: '2026-12-01T12:00:00Z', expired: true }], [name('tip-0')]: [{ job: 3, at: '2026-11-30T10:00:00Z' }] })
 
   assert.deepEqual(await restore(), { ok: true, slug: 'issue-42', sha: 'tip-1', code: null, reason: `the run of ${BRANCH} kept at tip-1 is restored` })
   assert.deepEqual(host.codeHost.calls.filter((call) => call.startsWith('kept ') || call.startsWith('download ')), [`kept ${name('person-2')}`, `kept ${name('person-1')}`, `kept ${name('tip-1')}`, `download 9 ${name('tip-1')}`])

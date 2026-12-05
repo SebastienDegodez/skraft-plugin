@@ -29,5 +29,10 @@ export const kindOfWorkflow = (workflow) => (workflow === 'design' ? DESIGN : DE
 /** The run a branch is the work of, by its slug; null for any other branch. @param {string} branch */
 export const runOnBranch = (branch) => (workflowOf(branch) === null ? null : branch.slice(branch.indexOf('/') + 1))
 
-/** What a CI job keeps a run under: its slug and the commit its branch was at. @param {string} slug @param {string} sha */
-export const keptName = (slug, sha) => `skraft-${slug}-at-${sha}`
+/**
+ * What a CI job keeps a run under: its branch, which names the run's kind and slug, and the commit
+ * the branch was at; a design and a delivery of the same issue kept at the same commit never take
+ * each other's name.
+ * @param {string} branch @param {string} sha
+ */
+export const keptName = (branch, sha) => `skraft-${branch.replace('/', '-')}-at-${sha}`

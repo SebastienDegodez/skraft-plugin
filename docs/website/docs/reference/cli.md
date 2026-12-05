@@ -567,8 +567,8 @@ behind a job that reads as passed.
 
 **Effect.** For a CI workflow only, its last step whatever the job's end: pushes the branch of a
 run started with `--mode ci` (never forced), and names what the job keeps for the reply that
-resumes it: the tracking folder, under `skraft-<run>-at-<sha>`, the commit the branch is at,
-so that the job of the reply restores the state that goes with its commits. Commits the remote
+resumes it: the tracking folder, under `skraft-<design|deliver>-<run>-at-<sha>`, the commit the
+branch is at (a design and a delivery of one issue never share a name), so that the job of the reply restores the state that goes with its commits. Commits the remote
 does not take are bundled into `<run>/ci-commits.bundle` and the job fails (`push-failed`). A
 developer's run (`not-a-ci-run`) and a job that started no run (`no-active-run`) keep nothing
 and fail nothing.

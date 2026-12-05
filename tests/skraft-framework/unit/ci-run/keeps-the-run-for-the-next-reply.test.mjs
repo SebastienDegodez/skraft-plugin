@@ -13,7 +13,7 @@ test('a CI job keeps its run under a name that carries the commit of the run\'s 
 
   const kept = await createCiKeep(deps).keep()
 
-  assert.deepEqual(kept, { ok: true, name: 'skraft-issue-42-at-tip-1', folder: '.copilot-tracking/skraft-plans', code: null, reason: 'deliver/issue-42 is on the remote at tip-1' })
+  assert.deepEqual(kept, { ok: true, name: 'skraft-deliver-issue-42-at-tip-1', folder: '.copilot-tracking/skraft-plans', code: null, reason: 'deliver/issue-42 is on the remote at tip-1' })
   assert.equal(host.codeHost.remote['deliver/issue-42'], 'tip-1')
 })
 
@@ -23,7 +23,7 @@ test('commits the remote does not take are kept in a bundle beside the run, and 
 
   const kept = await createCiKeep(deps).keep()
 
-  assert.deepEqual(kept, { ok: false, name: 'skraft-issue-42-at-tip-1', folder: '.copilot-tracking/skraft-plans', code: 'push-failed', reason: 'the commits of deliver/issue-42 did not reach the remote: they are in ci-commits.bundle of the kept run; fetch them from it and push the branch before any reply' })
+  assert.deepEqual(kept, { ok: false, name: 'skraft-deliver-issue-42-at-tip-1', folder: '.copilot-tracking/skraft-plans', code: 'push-failed', reason: 'the commits of deliver/issue-42 did not reach the remote: they are in ci-commits.bundle of the kept run; fetch them from it and push the branch before any reply' })
   assert.deepEqual(host.git.bundles, [{ dir: '.', path: '/work/.copilot-tracking/skraft-plans/issue-42/ci-commits.bundle', branch: 'deliver/issue-42' }])
 })
 
@@ -43,5 +43,5 @@ test('skraft ci keep prints only what the upload step reads, and its reason on s
 
   const code = await runCli(['ci', 'keep'], /** @type {any} */ (services), { out: (line) => out.push(line), err: (line) => err.push(line) })
 
-  assert.deepEqual({ code, out, err }, { code: 0, out: ['name=skraft-issue-42-at-tip-1', 'path=.copilot-tracking/skraft-plans'], err: ['skraft ci keep: kept — deliver/issue-42 is on the remote at tip-1'] })
+  assert.deepEqual({ code, out, err }, { code: 0, out: ['name=skraft-deliver-issue-42-at-tip-1', 'path=.copilot-tracking/skraft-plans'], err: ['skraft ci keep: kept — deliver/issue-42 is on the remote at tip-1'] })
 })
