@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { agent } from '../support/pipeline-host.mjs'
-import { architect, designHost, PUBLISHING } from '../design-run/support.mjs'
+import { architect, designAttempts, designHost, PUBLISHING } from '../design-run/support.mjs'
 import { createCommentAnswer } from '../../../../plugins/skraft-framework/engine/application/decisions/comment-answer-usecase.mjs'
 import { createQuestionComments } from '../../../../plugins/skraft-framework/engine/application/publish/question-comments-usecase.mjs'
 
@@ -37,6 +37,22 @@ test('in CI the open questions the architect left wait on a person before the re
   assert.match(architects(host)[1].prompt, /Q1 \(#42 AC-1\): B — Through the page/)
   assert.equal(await host.tracking.read('issue-42', 'details/open-questions.json'), '[]')
   assert.ok(host.codeHost.pullRequests.at(-1).body.includes('- Answered (key `open_questions-1`): ANSWERED — Q1 (#42 AC-1): B — Through the page\n'), host.codeHost.pullRequests.at(-1).body)
+})
+
+test('open questions that offer one option, assume none of theirs or ask of a story outside the pass are refused naming the file and the rule', async () => {
+  const malformed = [{ ...Q1, options: Q1.options.slice(0, 1) }, { ...Q1, id: 'Q2', assumption: 'MAYBE' }, { ...Q1, id: 'Q3', issue: 43 }, { ...Q1, id: 'Q3' }]
+  const design = designHost(PUBLISHING)
+  await design.start({ issue: 42, mode: 'ci' })
+  design.host.agentRunner.behaviours.push(agent()(design.host), architect({ questions: malformed })(design.host), architect({ questions: [] })(design.host))
+  const outcome = await design.run()
+
+  assert.equal(outcome.status, 'done', outcome.reason)
+  assert.deepEqual(designAttempts(design.host)[0], [1, 'failed', 'design-records', [
+    'details/open-questions.json: Q1: it offers at least two options.',
+    'details/open-questions.json: Q2: its assumption is the id of one of its options.',
+    'details/open-questions.json: Q3: its issue is one of this pass\'s stories.',
+    'details/open-questions.json: question ids are unique.',
+  ]])
 })
 
 test('a developer\'s design asks no open question in a batch: its architect is asked to block a story instead', async () => {

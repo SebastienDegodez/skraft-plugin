@@ -29,6 +29,45 @@ const named = (question) => question !== null && typeof question === 'object' &&
 /** @param {any} question */
 const shaped = (question) => named(question) && filled(question.question) && Array.isArray(question.options) && question.options.length > 0
 
+/** What one option breaks; null when it reads. @param {any} option */
+const optionProblem = (option) => (filled(option?.id) && filled(option?.label) && filled(option?.consequence)
+  ? null
+  : 'each option needs an id, a label and a consequence')
+
+/** What one question's options break; null when they read. @param {any} question */
+const optionsProblem = (question) => {
+  const options = Array.isArray(question.options) ? question.options : []
+  if (options.length < 2) return 'it offers at least two options'
+  const broken = options.map(optionProblem).find((problem) => problem !== null)
+  if (broken) return broken
+  if (new Set(options.map(({ id }) => id)).size !== options.length) return 'its option ids are unique'
+  return options.some(({ id }) => id === question.assumption) ? null : 'its assumption is the id of one of its options'
+}
+
+/** What one question breaks; null when it reads. @param {any} question @param {number[]} issues the stories of the pass */
+const questionProblem = (question, issues) => {
+  if (!filled(question?.id)) return 'each question has an id'
+  if (!issues.includes(question.issue)) return `${question.id}: its issue is one of this pass's stories`
+  if (!filled(question.criterion) || !filled(question.question)) return `${question.id}: it names its criterion and asks its question`
+  const options = optionsProblem(question)
+  return options === null ? null : `${question.id}: ${options}`
+}
+
+/**
+ * Why the open questions a pass left are refused, one line each naming the file and the rule they
+ * break; none when the file is absent.
+ * @param {string | null} text the file as the pass left it @param {number[]} issues the stories of the pass
+ * @returns {string[]}
+ */
+export const questionsProblems = (text, issues) => {
+  if (text === null) return []
+  const questions = parsed(text)
+  if (!Array.isArray(questions)) return [`${OPEN_QUESTIONS_FILE} must be a JSON array of questions (write [] when none is left).`]
+  const problems = questions.map((question) => questionProblem(question, issues)).filter((problem) => problem !== null)
+  if (new Set(questions.map((question) => question?.id)).size !== questions.length) problems.push('question ids are unique')
+  return problems.map((problem) => `${OPEN_QUESTIONS_FILE}: ${problem}.`)
+}
+
 /**
  * The open questions the pass left on its stories, as written; none when the file is absent, does
  * not read, or names none of them.
