@@ -87,6 +87,8 @@ const LIMITS = Object.freeze({
   commentLimit: 60_000,
   // gh takes the body file itself.
   takesRequestFile: false,
+  // The file whose catch-all names the repository's owners, whom a question mentions when no one is assigned.
+  ownersFile: '.github/CODEOWNERS',
   // The screenshots gh is handed in one command, at most: GitHub's limit on one upload batch is not measured, so the engine stays under it.
   attachLimit: 50,
 })

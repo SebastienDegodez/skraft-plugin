@@ -113,13 +113,13 @@ const post = async (deps, run, { question, on, number }) => {
 
 /**
  * Who a new question mentions so that a notification reaches them: the assignees of the issue or
- * pull request it is asked on, else the owners of the working copy's CODEOWNERS catch-all.
+ * pull request it is asked on, else the owners of the catch-all of the file the forge names them in.
  * @param {QuestionDeps} deps @param {import('../ports/code-host.mjs').CodeHost} codeHost @param {number} number
  */
 const mentionsFor = async (deps, codeHost, number) => {
   const assigned = await codeHost.assignees(number)
   if (assigned.length > 0) return assigned.map((login) => `@${login}`)
-  return catchAllOwners(await deps.workspace.read('.github/CODEOWNERS'))
+  return codeHost.ownersFile === null ? [] : catchAllOwners(await deps.workspace.read(codeHost.ownersFile))
 }
 
 /** Rewrites the comment of each question posted and answered since, once. @param {QuestionDeps} deps @param {OnForge} run */

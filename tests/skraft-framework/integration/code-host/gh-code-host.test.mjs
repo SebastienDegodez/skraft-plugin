@@ -585,9 +585,10 @@ test('what CI kept under a name is listed with the workflow run that kept it, an
   assert.deepEqual(await codeHost().fetchKept({ job: 7, name, folder }), { ok: false, reason: `gh could not download ${name}, kept by workflow run 7, into ${folder}` })
 })
 
-test('the logins assigned to an issue are read on origin; none when gh cannot tell', async (t) => {
+test('the logins assigned to an issue are read on origin; none when gh cannot tell; the owners of a repository are those of its .github/CODEOWNERS', async (t) => {
   const { forge, codeHost } = repository(t)
   forge.set({ assignees: ['alice', 'bob'] })
+  assert.equal(codeHost().ownersFile, '.github/CODEOWNERS')
 
   assert.deepEqual(await codeHost().assignees(42), ['alice', 'bob'])
   assert.deepEqual(forge.calls().at(-1), ['api', '--hostname=github.example.com', '--jq=.assignees[].login', 'repos/acme/payment/issues/42'])

@@ -121,6 +121,8 @@ const GITHUB_ONLY = Object.freeze({
   ancestors: refusing('The parents of an issue are read on GitHub only.'),
   workflowRunsSince: refusing('The runs of a workflow are read on GitHub only.'),
   startWorkflow: refusing('A workflow is started on GitHub only.'),
+  // Azure Repos names required reviewers in branch policies, not in a file of the working copy.
+  ownersFile: null,
 })
 
 /**

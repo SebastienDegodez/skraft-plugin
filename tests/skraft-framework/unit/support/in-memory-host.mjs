@@ -805,6 +805,8 @@ export class InMemoryCodeHost {
   }
   /** The logins assigned to an issue or a pull request. @param {number} number */
   async assignees(number) { return this.assigned?.[number] ?? [] }
+  /** The file whose catch-all names the repository's owners: GitHub's, unless a test sets another forge's null. */
+  ownersFile = '.github/CODEOWNERS'
   /** The access a login has to the repository, as the forge tells it; null when it cannot tell. @param {string} login */
   async permissionOf(login) { this.calls.push(`permission ${login}`); return this.permissions?.[login] ?? null }
   async defaultBranch() { return this.default }

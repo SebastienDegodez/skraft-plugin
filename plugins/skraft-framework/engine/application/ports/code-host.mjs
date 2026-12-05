@@ -60,6 +60,7 @@
  *   currentBranch: () => Promise<string | null>,
  *   permissionOf: (login: string) => Promise<string | null>,
  *   assignees: (number: number) => Promise<string[]>,
+ *   ownersFile: string | null,
  *   ownIssueComments: (number: number) => Promise<{ ok: true, bodies: string[] } | { ok: false, reason: string }>,
  *   keptRuns: (name: string) => Promise<{ ok: true, kept: Array<{ job: number, at: string, expired: boolean }> } | { ok: false, reason: string }>,
  *   fetchKept: (request: { job: number, name: string, folder: string }) => Promise<{ ok: true } | { ok: false, reason: string }>,
@@ -103,6 +104,7 @@
  *   keptRuns: what CI jobs kept under that name, expired ones included; fetchKept: one of them, unpacked into the folder;
  *   ownIssueComments: the bodies of the comments the signed-in user wrote on the issue, oldest first;
  *   assignees: the logins assigned to the issue or pull request of that number, none when the forge cannot tell;
+ *   ownersFile: the file of the working copy whose catch-all names the repository's owners, as the forge reads it; null on a forge that reads none;
  *   permissionOf: the access the forge gives that login to the repository (`admin`, `maintain`, `write`, `triage`, `read`…), null when it cannot tell;
  *   unavailable: why no pull request can be opened from here (no remote, no forge client, not
  *   signed in), null when one can. remotes: the names of the repository's remotes. repository:
