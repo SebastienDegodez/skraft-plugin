@@ -13,13 +13,17 @@ const REFUTER = 'finding-refuter'
 /** The workflow a story's run starts from. */
 const STORY_PIPELINE = 'pipeline.skraft.dot'
 
+/** The agent the engine starts, beside a workflow's nodes, to read a reply to the question a node asks. */
+const READS_A_REPLY = Object.freeze({ 'architecture-questions': 'reply-interpreter' })
+
 /**
  * What one parsed workflow names.
  *
- * @param {{ order: string[], nodes: Record<string, { kind: string, phase: string|null, agent: string|null, lenses: string[] }> }} workflow
+ * @param {{ order: string[], nodes: Record<string, { kind: string, phase: string|null, agent: string|null, lenses: string[], question?: string|null }> }} workflow
  * @returns {{ phases: Array<{ phase: string, specialist: string }>, agents: string[] }}
  *   phases: each phase in run order with the first agent it dispatches (none when only reviews and gates run in it);
- *   agents: every agent the workflow dispatches, its lenses (`<lens>-lens`) and the refuter included
+ *   agents: every agent the workflow dispatches, its lenses (`<lens>-lens`) and the refuter included,
+ *   and the one the engine starts to read a reply to a question one of its nodes asks
  */
 export function workflowAgents(workflow) {
   const nodes = workflow.order.map((id) => workflow.nodes[id])
@@ -33,6 +37,7 @@ export function workflowAgents(workflow) {
     ...nodes.filter((node) => node.kind === 'agent' && node.agent).map((node) => node.agent),
     ...reviews.flatMap((node) => node.lenses.map((lens) => `${lens}-lens`)),
     ...(reviews.length ? [REFUTER] : []),
+    ...nodes.flatMap((node) => (node.question && READS_A_REPLY[node.question] ? [READS_A_REPLY[node.question]] : [])),
   ]
   return { phases, agents: [...new Set(agents)] }
 }
