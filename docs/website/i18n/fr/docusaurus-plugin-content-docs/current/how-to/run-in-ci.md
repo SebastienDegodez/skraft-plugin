@@ -52,6 +52,25 @@ plugin.
 | `SKRAFT_PLUGIN_REF` | variable | le tag, la branche ou le commit du plugin ; `main` par défaut, fixez un tag |
 | `SKRAFT_PLUGIN_REPOSITORY` | variable | le dépôt du plugin quand vous utilisez un fork |
 
+Les agents d'une livraison lancent les commandes du projet et n'installent jamais d'outillage :
+commitez-le dans une action locale, `.github/actions/skraft-toolchain/action.yml`. Pour un projet
+Java 21 construit avec Maven, par exemple :
+
+```yaml
+name: skraft toolchain
+description: What the project's commands need on the runner
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@<commit> # pin the release you trust
+      with:
+        distribution: temurin
+        java-version: '21'
+        cache: maven
+```
+
+Un design n'a besoin d'aucun outillage.
+
 ## 3. Lancer un run
 
 Dans **Actions**, choisissez **skraft-design** ou **skraft-deliver**, puis **Run workflow** :
@@ -135,6 +154,30 @@ story. Mettez dans le secret `SKRAFT_BOARD_TOKEN` un jeton qui lit les boards.
   `SKRAFT_CONDUCTOR_PAUSED`, `SKRAFT_CONDUCTOR_DAILY_LAUNCHES` (5 par défaut) et
   `SKRAFT_CONDUCTOR_RUNNING_RUNS` (2). Il ne déplace jamais une carte et ne fusionne jamais.
 - Le champ `Design` d'une carte (`auto`, `full`, `light`) change ce qu'il lance pour elle.
+
+Ce que recevrait chaque carte de `Ready` :
+
+| Carte dans Ready | Recevrait |
+| --- | --- |
+| Une story | une livraison : sur son design fusionné, sur un design léger quand elle n'en a pas, après une question quand son design est périmé |
+| Une issue avec des stories, dont une sans design ou avec un design périmé | un design de l'epic |
+| Une issue avec des stories, toutes conçues | rien : déplacez chaque story dans `Ready` |
+| Une carte dont le design ou la livraison est en cours | attendre |
+| Une carte bloquée par une issue encore ouverte (« blocked by » de GitHub) | attendre que cette issue soit fermée |
+| Une story d'un contexte délimité où une autre livraison est en cours, ou où une carte de plus petit numéro passe d'abord | attendre : une livraison à la fois par contexte, selon les contextes que cite son brief fusionné |
+| Une issue avec des stories dont le run fusionné a laissé sa branche sur le remote | bloquée : supprimez d'abord cette branche |
+
+Le champ `Design`, un champ à choix unique du board :
+
+| Design | Une story | Une issue avec des stories |
+| --- | --- | --- |
+| vide ou `auto` | comme ci-dessus | comme ci-dessus |
+| `full` | conçue d'abord quand elle n'a pas de design ou un design périmé, puis livrée | comme ci-dessus |
+| `light` | comme ci-dessus | pas conçue : déplacez chaque story dans `Ready`, livrée sur un design léger |
+| autre chose | bloquée jusqu'à ce qu'une personne choisisse l'une de ces valeurs | bloquée |
+
+Les cartes prennent les lancements restants dans l'ordre de leurs numéros ; un lancement au-delà
+d'un garde-fou est retenu, et la carte dit lequel la retient.
 
 ## Dépannage
 
