@@ -1,11 +1,14 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { designRepository as repository } from '../support/design-repository.mjs'
 import { PLUGIN_ROOT, skraft } from '../support/workspace.mjs'
 
-test('skraft ci install writes the plugin\'s two workflows into the project, word for word, and a check then passes', async (t) => {
+/** The names a workflow reads in that context, `secrets` or `vars`, sorted. @param {string} workflow @param {string} context */
+const read = (workflow, context) => [...new Set([...workflow.matchAll(new RegExp(`\\b${context}\\.([A-Z][A-Z0-9_]*)`, 'g'))].map(([, name]) => name))].sort()
+
+test('skraft ci install writes the plugin\'s two workflows into the project, word for word, lists the secrets and the variables they read, and a check then passes', async (t) => {
   const { cwd } = repository(t)
 
   const installed = await skraft(cwd, ['ci', 'install'])
@@ -16,7 +19,17 @@ test('skraft ci install writes the plugin\'s two workflows into the project, wor
     assert.match(installed.stdout, new RegExp(`^\\.github/workflows/${name.replace('.', '\\.')}: written$`, 'm'))
   }
   assert.match(installed.stdout, /^secret SKRAFT_JOURNAL_KEY: 64 hexadecimal characters/m)
+  const listed = JSON.parse((await skraft(cwd, ['ci', 'install', '--json'])).stdout)
+  const shipped = ['skraft-design.yml', 'skraft-deliver.yml'].map((name) => readFileSync(join(PLUGIN_ROOT, 'ci', name), 'utf8')).join('\n')
+  assert.deepEqual([listed.secrets.map(({ name }) => name).sort(), listed.variables.map(({ name }) => name).sort()], [read(shipped, 'secrets'), read(shipped, 'vars')])
   assert.equal((await skraft(cwd, ['ci', 'install', '--check'])).status, 0)
+})
+
+test('no workflow the plugin ships has a plain value whose expression a # would cut', () => {
+  for (const name of readdirSync(join(PLUGIN_ROOT, 'ci')).filter((file) => file.endsWith('.yml'))) {
+    const lines = readFileSync(join(PLUGIN_ROOT, 'ci', name), 'utf8').split('\n')
+    assert.deepEqual(lines.filter((line) => /^\s*[\w-]+: \$\{\{.* #/.test(line)), [], name)
+  }
 })
 
 test('each step of a shipped workflow runs a ci command the engine has', async () => {
