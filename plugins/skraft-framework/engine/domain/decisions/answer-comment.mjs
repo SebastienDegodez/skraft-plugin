@@ -14,7 +14,10 @@ const NOT_A_REPLY = `a reply is ${COMMAND}, then one option, or one JSON object 
 /** A question key as the journal writes it: the node, then the number of its question. */
 const KEY = /^[a-z][a-z0-9_]*-\d+$/
 
-/** @typedef {{ ok: true, key: string | null, answer: string, reason?: string } | { ok: false, reason: string }} CommentReading */
+/**
+ * @typedef {{ ok: true, key: string | null, answer: string, reason?: string, byIds?: true } | { ok: false, reason: string }} CommentReading
+ *   byIds: the answer names the open questions it answers, one by one, and reads as written
+ */
 
 /** @param {string} text @returns {any} */
 const parsed = (text) => {
@@ -34,10 +37,10 @@ const byIds = (value) => value !== null && typeof value === 'object' && !Array.i
 /** The JSON form: its key, its answer and its reason; the answers by ids alone are its answer. @param {string} rest @returns {CommentReading} */
 const jsonReply = (rest) => {
   const reply = parsed(rest)
-  if (alone(reply)) return { ok: true, key: null, answer: rest }
+  if (alone(reply)) return { ok: true, key: null, answer: rest, byIds: true }
   const answer = answerOf(reply)
   if (answer === null || !keyed(reply)) return { ok: false, reason: NOT_A_REPLY }
-  return { ok: true, key: reply.key?.trim() ?? null, answer, ...(filled(reply.reason) ? { reason: reply.reason.trim() } : {}) }
+  return { ok: true, key: reply.key?.trim() ?? null, answer, ...(byIds(reply.answer) ? { byIds: true } : {}), ...(filled(reply.reason) ? { reason: reply.reason.trim() } : {}) }
 }
 
 /** Answers by ids that name neither a key nor an answer. @param {any} reply */
@@ -66,7 +69,7 @@ const QUESTION_LINE = /^(Q\d+)\b\s*[:=-]?\s*(.+)$/i
 const questionLines = (rest) => {
   const answers = rest.split('\n').map((line) => line.trim()).filter((line) => line !== '').map((line) => QUESTION_LINE.exec(line))
   if (answers.some((match) => match === null)) return null
-  return { ok: true, key: null, answer: JSON.stringify(Object.fromEntries(answers.map((match) => [/** @type {RegExpExecArray} */ (match)[1].toUpperCase(), /** @type {RegExpExecArray} */ (match)[2].trim()]))) }
+  return { ok: true, key: null, byIds: true, answer: JSON.stringify(Object.fromEntries(answers.map((match) => [/** @type {RegExpExecArray} */ (match)[1].toUpperCase(), /** @type {RegExpExecArray} */ (match)[2].trim()]))) }
 }
 
 /** @param {unknown} body the comment as the forge gives it @returns {CommentReading} */

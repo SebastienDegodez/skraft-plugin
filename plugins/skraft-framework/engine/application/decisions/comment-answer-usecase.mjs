@@ -32,7 +32,8 @@ const answerComment = async (deps, { body, author }) => {
   const { codeHost } = await forgeAdapters(deps, loaded.config.forge)
   const confirmation = { by: 'pr-comment', author, confirm: async () => writerAccess(author, await codeHost.permissionOf(author)) }
   const decided = await createDecide({ ...deps, confirmation }).decide(await withReason(deps, reply))
-  return decided.code === 'invalid-answer' ? keptForInterpretation(deps, confirmation, { decided, author, body }) : decided
+  // Only a person's words go to the interpreter: answers that name their questions are read as written.
+  return decided.code === 'invalid-answer' && reply.byIds !== true ? keptForInterpretation(deps, confirmation, { decided, author, body }) : decided
 }
 
 /** The most of a reply kept for its interpreter. */

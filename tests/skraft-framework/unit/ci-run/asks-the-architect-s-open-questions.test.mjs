@@ -63,12 +63,19 @@ test('a developer\'s design asks no open question in a batch: its architect is a
   assert.equal(architects(host).length, 1)
 })
 
-test('answers that leave a question out, or name one the run did not ask, are refused naming it; STOP ends the design', async () => {
-  const { host, decide, run } = await designed('ci')
+test('answers that leave a question out, or name one the run did not ask, are refused naming it, also in a comment, which no interpreter reads then; STOP ends the design', async () => {
+  const { host, deps, decide, run } = await designed('ci')
   const [question] = host.events().filter(({ type, kind }) => type === 'question.asked' && kind === 'architecture-questions')
+  host.codeHost.permissions = { maintainer: 'write' }
 
   assert.match((await decide({ key: question.key, answer: '{"Q2":"A"}' })).reason, /^no open question has the id Q2/)
   assert.match((await decide({ key: question.key, answer: '{}' })).reason, /^Q1 has no answer/)
+  for (const body of ['/skraft-answer\nQ1: b\nQ2: A', '/skraft-answer {"Q1":"b","Q2":"A"}']) {
+    const refused = await createCommentAnswer(deps).answer({ author: 'maintainer', body })
+    assert.deepEqual([refused.ok, refused.code], [false, 'invalid-answer'], body)
+    assert.match(refused.reason, /^no open question has the id Q2/, body)
+  }
+  assert.deepEqual(host.events().filter(({ type }) => type === 'reply.received' || type === 'question.answered'), [])
   assert.equal((await decide({ key: question.key, answer: 'stop' })).ok, true)
   assert.equal((await run()).code, 'stopped')
 })
