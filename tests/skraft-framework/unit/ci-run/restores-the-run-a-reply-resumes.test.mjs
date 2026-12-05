@@ -36,8 +36,12 @@ test('a branch whose kept run expired, or that no run was kept under, restores n
   assert.deepEqual(await (await freshRunner(['tip-1', 'tip-0'], {})).restore(), { ok: false, slug: null, sha: null, code: 'no-kept-run', reason: `no run is kept at one of the last 20 commits of ${BRANCH}: it was never kept, or the branch was rewritten since` })
 })
 
-test('nothing is restored on a branch that is no run, into a folder that holds a run, from a history Git cannot read, nor what is not the run of the branch', async () => {
+test('nothing is restored on a branch that is no run, into a folder that holds a run, from a history Git cannot read, from a forge the job cannot reach, nor what is not the run of the branch', async () => {
   const runner = await freshRunner(['tip-1'], { [name('tip-1')]: [{ job: 7, at: '2026-12-01T10:00:00Z' }] })
+  runner.host.codeHost.missing = 'gh is not signed in to github.com; run gh auth login --hostname github.com'
+  assert.deepEqual(await runner.restore(), { ok: false, slug: null, sha: null, code: 'forge-unavailable', reason: 'gh is not signed in to github.com; run gh auth login --hostname github.com' })
+  assert.deepEqual(runner.host.codeHost.calls.filter((call) => call.startsWith('kept ')), [])
+  runner.host.codeHost.missing = null
   assert.deepEqual(await runner.restore('feat/checkout'), { ok: false, slug: null, sha: null, code: 'invalid-request', reason: 'a run is restored by the branch of a design or a delivery run' })
   assert.deepEqual(await runner.restore('deliver/issue-43'), { ok: false, slug: null, sha: null, code: 'history-unreadable', reason: 'the working copy has no branch deliver/issue-43: check it out before its run is restored' })
 

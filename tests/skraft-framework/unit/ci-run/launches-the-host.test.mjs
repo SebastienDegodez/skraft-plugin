@@ -33,13 +33,16 @@ test('a launch by hand has the host start the run its workflow starts, with the 
   })
 })
 
-test('a launch is refused before anything is read for a host skraft does not start, a path that holds a line break, or a run whose branch the remote holds', async () => {
+test('a launch is refused before anything is read for a host skraft does not start, a path that holds a line break, a forge the job cannot reach, or a run whose branch the remote holds', async () => {
   const { host, deps } = designHost(PUBLISHING)
   const launch = (request) => createCiLaunch(deps).launch({ workflow: 'design', kind: 'start', host: 'claude', issue: 42, workspace: '/work', plugin: PLUGIN, ...request })
 
   assert.deepEqual(launched(await launch({ host: '/bin/sh' })), { ok: false, program: null, install: null, args: [], code: 'unknown-host', reason: 'a run is launched on claude or copilot: the host asked for is neither' })
   assert.equal((await launch({ plugin: '/opt\n/evil' })).code, 'invalid-request')
   assert.deepEqual(host.codeHost.calls, [])
+  host.codeHost.missing = 'gh is not signed in to github.com; run gh auth login --hostname github.com'
+  assert.deepEqual(launched(await launch({})), { ok: false, program: null, install: null, args: [], code: 'forge-unavailable', reason: 'gh is not signed in to github.com; run gh auth login --hostname github.com' })
+  host.codeHost.missing = null
   host.codeHost.remote['design/issue-42'] = 'abc'
   assert.deepEqual(launched(await launch({})), { ok: false, program: null, install: null, args: [], code: 'run-exists', reason: 'a design run of #42 is on design/issue-42: answer its question with /skraft-answer, or delete that branch on the remote to start again' })
 })

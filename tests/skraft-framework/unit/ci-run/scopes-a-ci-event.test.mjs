@@ -53,7 +53,7 @@ test('a reply on an issue resumes the run that asked the last question there, in
   assert.deepEqual(await reply('delivery', 43), nothing('no-question', 'no run of skraft asked a question on issue #43'))
 })
 
-test('a comment that is no reply, or a reply from someone who may not write to the repository, starts nothing and fails no job; a forge that cannot tell fails it', async () => {
+test('a comment that is no reply, or a reply from someone who may not write to the repository, starts nothing and fails no job; a forge that cannot tell, or that the job cannot reach, fails it', async () => {
   const { host, scope } = repository()
   const reply = (author, body = '/skraft-answer CONTINUE') => scope({ workflow: 'design', event: 'issue_comment', author, number: 42, body })
 
@@ -61,6 +61,9 @@ test('a comment that is no reply, or a reply from someone who may not write to t
   assert.deepEqual(host.codeHost.calls, [])
   assert.deepEqual(await reply('reader'), nothing('not-a-writer', 'reader has no write access to the repository, so the reply is not recorded'))
   assert.deepEqual(await reply('stranger'), undecided('writer-unverifiable', 'the forge cannot tell whether stranger has write access, so the reply is not recorded'))
+  host.codeHost.missing = 'gh is not signed in to github.com; run gh auth login --hostname github.com'
+  assert.deepEqual(await reply('maintainer'), undecided('forge-unavailable', 'gh is not signed in to github.com; run gh auth login --hostname github.com'))
+  host.codeHost.missing = null
   assert.deepEqual(await scope({ workflow: 'design', event: 'issue_comment', author: '', number: 42, body: '/skraft-answer CONTINUE' }), undecided('invalid-request', 'a reply is scoped with its author and the number of the issue or pull request it is on'))
   assert.deepEqual(await scope({ workflow: 'design', event: 'push' }), undecided('unknown-event', 'a skraft workflow starts a run by hand and resumes one on a comment: it knows no other event'))
   assert.deepEqual(await scope({ workflow: 'review', event: 'workflow_dispatch', issue: '42' }), undecided('unknown-workflow', 'the workflow is design or delivery'))

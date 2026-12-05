@@ -1,10 +1,9 @@
 import { keptName, runOnBranch } from '../../domain/pipeline/ci-routes.mjs'
-import { loadConfig } from '../config/bases.mjs'
-import { forgeAdapters } from '../config/forge.mjs'
+import { ciForge } from '../architecture/ci-forge.mjs'
 import { openActiveRun } from '../pipeline/active-run.mjs'
 
 /**
- * @typedef {Parameters<typeof openActiveRun>[0] & Parameters<typeof loadConfig>[0] & import('../config/forge.mjs').ForgeDeps & {
+ * @typedef {Parameters<typeof openActiveRun>[0] & Parameters<typeof ciForge>[0] & {
  *   files: Pick<import('../ports/tracking-files.mjs').TrackingFiles, 'folder' | 'pipelines'>,
  *   sourceControl: Pick<import('../ports/source-control.mjs').SourceControl, 'lineage'>,
  * }} CiRestoreDeps
@@ -35,10 +34,9 @@ const restore = async (deps, { branch }) => {
   const slug = typeof branch === 'string' ? runOnBranch(branch) : null
   if (slug === null) return refused('invalid-request', 'a run is restored by the branch of a design or a delivery run')
   if ((await deps.files.pipelines()).length > 0) return refused('run-present', 'the tracking folder already holds a run: a kept run is restored into an empty one')
-  const loaded = await loadConfig(deps)
-  if (!loaded.ok) return refused('config-invalid', loaded.reason)
-  const { codeHost } = await forgeAdapters(deps, loaded.config.forge)
-  return restoredFrom({ deps, codeHost }, { slug, branch: /** @type {string} */ (branch) })
+  const forge = await ciForge(deps)
+  if (!forge.ok) return refused(forge.code, forge.reason)
+  return restoredFrom({ deps, codeHost: forge.codeHost }, { slug, branch: /** @type {string} */ (branch) })
 }
 
 /** @param {{ deps: CiRestoreDeps, codeHost: import('../ports/code-host.mjs').CodeHost }} on @param {{ slug: string, branch: string }} run */

@@ -1,12 +1,11 @@
 import { CI_WORKFLOWS, kindOfWorkflow, runBranch } from '../../domain/pipeline/ci-routes.mjs'
 import { allowances, hostLaunch, isHost, promptOf, resumeTask, startTask } from '../../domain/pipeline/host-launch.mjs'
 import { kindOf } from '../../domain/pipeline/run-kind.mjs'
-import { loadConfig } from '../config/bases.mjs'
-import { forgeAdapters } from '../config/forge.mjs'
+import { ciForge } from '../architecture/ci-forge.mjs'
 import { openActiveRun } from '../pipeline/active-run.mjs'
 
 /**
- * @typedef {Parameters<typeof openActiveRun>[0] & Parameters<typeof loadConfig>[0] & import('../config/forge.mjs').ForgeDeps & {
+ * @typedef {Parameters<typeof openActiveRun>[0] & Parameters<typeof ciForge>[0] & {
  *   sourceControl: Pick<import('../ports/source-control.mjs').SourceControl, 'branch'>,
  * }} CiLaunchDeps
  * @typedef {{ workflow: unknown, kind: unknown, host: unknown, issue?: unknown, epic?: unknown, workspace: unknown, plugin: unknown }} LaunchRequest
@@ -57,10 +56,10 @@ const starting = async (deps, request) => {
   const workflow = /** @type {import('../../domain/pipeline/ci-routes.mjs').CiWorkflow} */ (request.workflow)
   const scope = scopeOf(workflow, request)
   if (scope === null) return refused('invalid-request', 'a launch by hand names one issue, or for a design one epic, by its number')
-  const loaded = await loadConfig(deps)
-  if (!loaded.ok) return refused('config-invalid', loaded.reason)
+  const forge = await ciForge(deps)
+  if (!forge.ok) return refused(forge.code, forge.reason)
   const branch = runBranch(kindOfWorkflow(workflow), `${scope.epic ? 'epic' : 'issue'}-${scope.number}`)
-  const tip = await (await forgeAdapters(deps, loaded.config.forge)).codeHost.remoteTip(branch)
+  const tip = await forge.codeHost.remoteTip(branch)
   if (!tip.ok) return refused('branches-unreadable', tip.reason)
   if (tip.sha !== null) return refused('run-exists', `a ${workflow} run of #${scope.number} is on ${branch}: answer its question with /skraft-answer, or delete that branch on the remote to start again`)
   return { task: startTask(workflow, scope), what: `starts the ${workflow} of ${scope.epic ? 'epic ' : ''}#${scope.number}` }

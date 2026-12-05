@@ -2,11 +2,10 @@ import { readAnswerComment } from '../../domain/decisions/answer-comment.mjs'
 import { writerAccess } from '../../domain/decisions/writer-access.mjs'
 import { CI_WORKFLOWS, kindOfWorkflow, runBranch, workflowOf } from '../../domain/pipeline/ci-routes.mjs'
 import { lastAskedBranch } from '../../domain/reporting/question-comment.mjs'
-import { loadConfig } from '../config/bases.mjs'
-import { forgeAdapters } from '../config/forge.mjs'
+import { ciForge } from '../architecture/ci-forge.mjs'
 
 /**
- * @typedef {Parameters<typeof loadConfig>[0] & import('../config/forge.mjs').ForgeDeps} CiScopeDeps
+ * @typedef {Parameters<typeof ciForge>[0]} CiScopeDeps
  * @typedef {import('../../domain/pipeline/ci-routes.mjs').CiWorkflow} CiWorkflow
  * @typedef {{ workflow: unknown, event: unknown, issue?: unknown, epic?: unknown, body?: unknown, author?: unknown, number?: unknown, pullRequest?: boolean }} CiEvent
  *   issue, epic: as a launch by hand gives them, text; number: the issue or pull request a comment is on
@@ -65,10 +64,9 @@ const commented = async (deps, workflow, event) => {
   const reply = readAnswerComment(event.body)
   if (!reply.ok) return nothing('not-an-answer', reply.reason)
   if (typeof event.author !== 'string' || event.author === '' || !Number.isSafeInteger(event.number) || Number(event.number) <= 0) return undecided('invalid-request', 'a reply is scoped with its author and the number of the issue or pull request it is on')
-  const loaded = await loadConfig(deps)
-  if (!loaded.ok) return undecided('config-invalid', loaded.reason)
-  const { codeHost } = await forgeAdapters(deps, loaded.config.forge)
-  return (await unauthorized(codeHost, event.author)) ?? repliedOn(codeHost, workflow, /** @type {{ number: number, pullRequest?: boolean }} */ (event))
+  const forge = await ciForge(deps)
+  if (!forge.ok) return undecided(forge.code, forge.reason)
+  return (await unauthorized(forge.codeHost, event.author)) ?? repliedOn(forge.codeHost, workflow, /** @type {{ number: number, pullRequest?: boolean }} */ (event))
 }
 
 /** Why the reply's author may not answer, null when they may. @param {any} codeHost @param {string} author */

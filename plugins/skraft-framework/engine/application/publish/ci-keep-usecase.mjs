@@ -1,12 +1,11 @@
 import { keptName, runBranch } from '../../domain/pipeline/ci-routes.mjs'
 import { kindOf } from '../../domain/pipeline/run-kind.mjs'
 import { CI, modeOf } from '../../domain/pipeline/run-mode.mjs'
-import { loadConfig } from '../config/bases.mjs'
-import { forgeAdapters } from '../config/forge.mjs'
+import { ciForge } from '../architecture/ci-forge.mjs'
 import { openActiveRun } from '../pipeline/active-run.mjs'
 
 /**
- * @typedef {Parameters<typeof openActiveRun>[0] & Parameters<typeof loadConfig>[0] & import('../config/forge.mjs').ForgeDeps & {
+ * @typedef {Parameters<typeof openActiveRun>[0] & Parameters<typeof ciForge>[0] & {
  *   files: Pick<import('../ports/tracking-files.mjs').TrackingFiles, 'folder' | 'location'>,
  *   sourceControl: Pick<import('../ports/source-control.mjs').SourceControl, 'bundle'>,
  * }} CiKeepDeps
@@ -38,10 +37,9 @@ const keep = async (deps) => {
   if (!opened.ok) return nothing('no-active-run', 'no run is active: nothing is kept')
   const { slug, journal } = opened
   if (modeOf(journal.events[0]) !== CI) return nothing('not-a-ci-run', `${slug} was not started in CI: its branch is its developer's to push`)
-  const loaded = await loadConfig(deps)
-  if (!loaded.ok) return { ok: false, name: null, folder: null, code: 'config-invalid', reason: loaded.reason }
-  const { codeHost } = await forgeAdapters(deps, loaded.config.forge)
-  return keptOn(deps, codeHost, { slug, branch: runBranch(kindOf(journal.events[0]), slug) })
+  const forge = await ciForge(deps)
+  if (!forge.ok) return { ok: false, name: null, folder: null, code: forge.code, reason: forge.reason }
+  return keptOn(deps, forge.codeHost, { slug, branch: runBranch(kindOf(journal.events[0]), slug) })
 }
 
 /** @param {CiKeepDeps} deps @param {import('../ports/code-host.mjs').CodeHost} codeHost @param {{ slug: string, branch: string }} run @returns {Promise<CiKeepOutcome>} */
