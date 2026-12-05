@@ -174,7 +174,8 @@ base telle que `origin` l'a (`baseBranch`, sinon `main`), fait du run le run act
 son journal avec le genre `design`. Sous `<run>/plans/`, il garde `architecture-scope.json`
 (les stories, avec le SHA-256 de chaque corps), `architecture-pass.json` (les stories de la
 passe en cours, vingt au plus), `prior-research.md` (le commentaire de recherche qu'un run
-précédent a laissé sur l'issue) et `components.json`.
+précédent a laissé sur l'issue) et `components.json` (le nom, la racine et la stack de chaque
+composant qu'un brief peut citer).
 
 | Option | Valeur | Règle |
 | --- | --- | --- |

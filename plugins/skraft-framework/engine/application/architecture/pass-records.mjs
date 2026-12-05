@@ -1,6 +1,7 @@
 import { BLOCKED_FILE, BLOCKED_PROBLEM, blockedStories } from '../../domain/architecture/blocked-stories.mjs'
 import { isShared, laidOut, layoutProblem, sharedProblems } from '../../domain/architecture/layout.mjs'
 import { regularFile, textsOf } from '../shared/workspace-reading.mjs'
+import { COMPONENTS_FILE } from './design-components.mjs'
 import { briefFailures } from './story-briefs.mjs'
 
 /**
@@ -31,8 +32,15 @@ export const passFailures = async (deps, { slug, base, changed, pass }) => [
 /** What each story of the pass is owed: its brief, unless the architect lists it as one it cannot design. @param {PassDeps} deps @param {string} slug @param {import('../../domain/architecture/brief.mjs').Story[]} stories */
 const storyFailures = async (deps, slug, stories) => {
   const blocked = blockedStories(await deps.files.read(slug, BLOCKED_FILE), stories.map(({ number }) => number))
-  if (blocked === null) return [BLOCKED_PROBLEM, ...await briefFailures(deps, { slug, stories })]
-  return briefFailures(deps, { slug, stories: stories.filter(({ number }) => !blocked.some(({ issue }) => issue === number)) })
+  const components = await componentsOf(deps.files, slug)
+  if (blocked === null) return [BLOCKED_PROBLEM, ...await briefFailures(deps, { slug, stories, components })]
+  return briefFailures(deps, { slug, stories: stories.filter(({ number }) => !blocked.some(({ issue }) => issue === number)), components })
+}
+
+/** The components the run lists, which a brief may cite; null when it lists none it can read. @param {PassDeps['files']} files @param {string} slug */
+const componentsOf = async (files, slug) => {
+  const text = await files.read(slug, COMPONENTS_FILE)
+  try { return text === null ? null : /** @type {Array<{ name?: string, root: string }>} */ (JSON.parse(text)) } catch { return null }
 }
 
 /** The documents out of the layout that the run created: one its own repository held at its base keeps its path. @param {PassDeps} deps @param {Bases} base @param {string[]} paths */

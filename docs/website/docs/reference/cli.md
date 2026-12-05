@@ -174,7 +174,7 @@ finished), creates the branch `design/<run>` from the base branch as `origin` ha
 `design`. Under `<run>/plans/` it keeps `architecture-scope.json` (the stories, with the
 SHA-256 of each body), `architecture-pass.json` (the stories of the current pass, twenty at
 most), `prior-research.md` (the research comment an earlier run left on the issue) and
-`components.json`.
+`components.json` (the name, root and stack of each component a brief may cite).
 
 | Option | Value | Rule |
 | --- | --- | --- |

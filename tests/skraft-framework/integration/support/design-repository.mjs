@@ -59,7 +59,7 @@ export const architectWithout = (blocked) => (brief, { cwd, slug }) => {
   const listed = Object.entries(blocked).map(([issue, reason]) => ({ issue: Number(issue), reason }))
   if (listed.length > 0) writeFileSync(join(tracking, 'details', 'blocked-stories.json'), JSON.stringify(listed))
   for (const story of stories.filter(({ number }) => !(number in blocked))) {
-    const header = { version: 1, issue: story.number, forge: story.forge, repository: story.repository, bodySha256: story.bodySha256, components: ['api'], criteria: [{ id: 'AC-1', components: ['api'], adrs: [ADR] }], adrs: [ADR], documents: [CONTEXT_MAP] }
+    const header = { version: 1, issue: story.number, forge: story.forge, repository: story.repository, bodySha256: story.bodySha256, components: ['.'], criteria: [{ id: 'AC-1', components: ['.'], adrs: [ADR] }], adrs: [ADR], documents: [CONTEXT_MAP] }
     write(cwd, `docs/architecture/runs/${slug}/${story.number}-card-checkout.md`, `<!-- skraft-architecture-brief:v1\n${JSON.stringify(header)}\n-->\n\n# Checkout\n`)
   }
   write(cwd, CONTEXT_MAP, GLOSSARY)
