@@ -50,6 +50,10 @@ The pipeline holds no gate node: the software engineer runs the gates through `s
 the `deliver_review` call and, in the review, `verdict`, `test_integrity` and
 `architecture_boundaries` are mandatory: no copy can remove or bypass them.
 
+In `.skraft/delivery.skraft.dot`, send the run back to `light_design` only before
+`light_design_review` answers APPROVED: the engine does not check that an ADR a person approved
+there stays unchanged, and the light designer may rewrite it on a later visit.
+
 ## 3. Validate and compare
 
 ```console

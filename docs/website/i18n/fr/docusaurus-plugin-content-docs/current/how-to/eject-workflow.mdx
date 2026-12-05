@@ -50,6 +50,10 @@ Le pipeline ne contient aucun nœud gate : l'ingénieur logiciel lance les gates
 des revues, l'appel `deliver_review` et, dans la revue, `verdict`, `test_integrity` et
 `architecture_boundaries` sont obligatoires : aucune copie ne peut les retirer ni les contourner.
 
+Dans `.skraft/delivery.skraft.dot`, ne renvoyez le run vers `light_design` qu'avant la réponse
+APPROVED de `light_design_review` : le moteur ne vérifie pas qu'un ADR approuvé là reste inchangé,
+et le light designer peut le réécrire à un passage suivant.
+
 ## 3. Valider et comparer
 
 ```console
