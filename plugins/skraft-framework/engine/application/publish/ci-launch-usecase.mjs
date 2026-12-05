@@ -1,4 +1,4 @@
-import { CI_WORKFLOWS, kindOfWorkflow, runBranch } from '../../domain/pipeline/ci-routes.mjs'
+import { CI_WORKFLOWS, kindOfWorkflow, latestRunOf, runBranch } from '../../domain/pipeline/ci-routes.mjs'
 import { allowances, hostLaunch, isHost, promptOf, resumeTask, startTask } from '../../domain/pipeline/host-launch.mjs'
 import { kindOf } from '../../domain/pipeline/run-kind.mjs'
 import { ciForge } from '../architecture/ci-forge.mjs'
@@ -51,7 +51,7 @@ const launched = ({ host, workflow, kind, workspace, plugin }, { task, what }) =
   return { ok: true, program, install, args, code: null, reason: `${program} ${what}` }
 }
 
-/** A run is started for an issue whose run branch the remote does not hold. @param {CiLaunchDeps} deps @param {LaunchRequest} request */
+/** A run is started for an issue of which the remote holds no run branch. @param {CiLaunchDeps} deps @param {LaunchRequest} request */
 const starting = async (deps, request) => {
   const workflow = /** @type {import('../../domain/pipeline/ci-routes.mjs').CiWorkflow} */ (request.workflow)
   const scope = scopeOf(workflow, request)
@@ -59,10 +59,20 @@ const starting = async (deps, request) => {
   const forge = await ciForge(deps)
   if (!forge.ok) return refused(forge.code, forge.reason)
   const branch = runBranch(kindOfWorkflow(workflow), `${scope.epic ? 'epic' : 'issue'}-${scope.number}`)
-  const tip = await forge.codeHost.remoteTip(branch)
-  if (!tip.ok) return refused('branches-unreadable', tip.reason)
-  if (tip.sha !== null) return refused('run-exists', `a ${workflow} run of #${scope.number} is on ${branch}: answer its question with /skraft-answer, or delete that branch on the remote to start again`)
-  return { task: startTask(workflow, scope), what: `starts the ${workflow} of ${scope.epic ? 'epic ' : ''}#${scope.number}` }
+  const held = await heldRun(forge.codeHost, branch)
+  if (held === null) return { task: startTask(workflow, scope), what: `starts the ${workflow} of ${scope.epic ? 'epic ' : ''}#${scope.number}` }
+  return 'code' in held ? held : refused('run-exists', `a ${workflow} run of #${scope.number} is on ${held.branch}: answer its question with /skraft-answer, or delete that branch on the remote to start again`)
+}
+
+/**
+ * The latest run of the issue the remote holds, its first run's branch or a later one; null when it holds none.
+ * @param {import('../ports/code-host.mjs').CodeHost} codeHost @param {string} branch the branch of the issue's first run
+ */
+const heldRun = async (codeHost, branch) => {
+  const listed = await codeHost.remoteBranches(branch)
+  if (!listed.ok) return refused('branches-unreadable', listed.reason)
+  const held = latestRunOf(listed.branches, branch)
+  return held === null ? null : { branch: held }
 }
 
 /** @param {import('../../domain/pipeline/ci-routes.mjs').CiWorkflow} workflow @param {LaunchRequest} request */

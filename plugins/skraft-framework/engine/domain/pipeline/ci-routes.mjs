@@ -26,6 +26,24 @@ export const workflowOf = (branch) => {
 /** The kind of run a workflow starts. @param {CiWorkflow} workflow */
 export const kindOfWorkflow = (workflow) => (workflow === 'design' ? DESIGN : DELIVERY)
 
+/**
+ * The latest run of one issue or epic among a remote's branches: the branch of its first run, then
+ * its further runs, `<branch>-run-<n>`; null when the remote holds none of them.
+ * @param {string[]} branches @param {string} branch the branch of the issue's first run
+ */
+export const latestRunOf = (branches, branch) => branches
+  .map((name) => ({ name, index: runIndex(name, branch) }))
+  .filter(({ index }) => index !== null)
+  .sort((one, other) => Number(one.index) - Number(other.index))
+  .at(-1)?.name ?? null
+
+/** Which run of the issue a branch is, 1 for its first; null for a branch of no run of it. @param {string} name @param {string} branch */
+const runIndex = (name, branch) => {
+  if (name === branch) return 1
+  const index = name.startsWith(`${branch}-run-`) ? name.slice(`${branch}-run-`.length) : ''
+  return /^[1-9][0-9]*$/.test(index) ? Number(index) : null
+}
+
 /** The run a branch is the work of, by its slug; null for any other branch. @param {string} branch */
 export const runOnBranch = (branch) => (workflowOf(branch) === null ? null : branch.slice(branch.indexOf('/') + 1))
 
