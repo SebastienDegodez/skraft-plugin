@@ -1,5 +1,6 @@
 import { BLOCKED_FILE, BLOCKED_PROBLEM, blockedStories } from '../../domain/architecture/blocked-stories.mjs'
 import { isShared, laidOut, layoutProblem, sharedProblems } from '../../domain/architecture/layout.mjs'
+import { OPEN_QUESTIONS_FILE, questionsProblems } from '../../domain/architecture/open-questions.mjs'
 import { regularFile, textsOf } from '../shared/workspace-reading.mjs'
 import { COMPONENTS_FILE } from './design-components.mjs'
 import { briefFailures } from './story-briefs.mjs'
@@ -16,8 +17,8 @@ import { briefFailures } from './story-briefs.mjs'
 /**
  * Why what a pass of a design run leaves sends its architect back: an architecture document the
  * run created out of its bounded context, a list of the stories it cannot design that does not
- * read, a story of the pass it lists nowhere without its brief, a shared document that names a story
- * or a context map without its glossary.
+ * read, a story of the pass it lists nowhere without its brief, open questions that do not read, a
+ * shared document that names a story or a context map without its glossary.
  * @param {PassDeps} deps
  * @param {{ slug: string, base: Bases, changed: string[], pass: import('../../domain/architecture/passes.mjs').DesignPass }} left
  *   changed: the working-copy paths the run changed since its base
@@ -26,6 +27,7 @@ import { briefFailures } from './story-briefs.mjs'
 export const passFailures = async (deps, { slug, base, changed, pass }) => [
   ...await layoutFailures(deps, base, changed.filter((path) => !laidOut(path))),
   ...await storyFailures(deps, slug, pass.stories),
+  ...questionsProblems(await deps.files.read(slug, OPEN_QUESTIONS_FILE), pass.stories.map(({ number }) => number)),
   ...await sharedFailures(deps, changed.filter(isShared)),
 ]
 
