@@ -527,7 +527,8 @@ comment the job saved at `--comment-file`, posted by `--author`. The comment ans
 question the run waits on, or the one a key names first (`/skraft-answer light_design_review-1
 REVISE …`), as `skraft decide` reads it: one option in any case, a refusal followed
 by its corrections on its line or the next ones, or one JSON object
-`{"key":"…","answer":"…","reason":"…"}`. The engine then asks the forge the author's access to
+`{"key":"…","answer":"…","reason":"…"}`; the architect's open questions also take one line
+per question (`Q1: B`) or their answers by ids, `{"Q1":"B"}`, alone or as the `answer`. The engine then asks the forge the author's access to
 the repository: only `admin`, `maintain` or `write` is recorded, `by: "pr-comment"` with the
 author in the journal; Azure DevOps names no such access, so no reply is recorded there.
 

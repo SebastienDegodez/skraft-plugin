@@ -536,7 +536,9 @@ would merge into`, une base qui ne nomme aucune branche, etc.
 commentaire répond à la question que le run attend, ou à celle qu'une clé nomme en premier
 (`/skraft-answer light_design_review-1 REVISE …`), comme `skraft decide` la lit : une
 option, en majuscules ou non, un refus suivi de ses corrections sur sa ligne ou les suivantes, ou
-un objet JSON `{"key":"…","answer":"…","reason":"…"}`. Le moteur demande ensuite à la forge
+un objet JSON `{"key":"…","answer":"…","reason":"…"}` ; les questions ouvertes de l'architecte
+prennent aussi une ligne par question (`Q1: B`) ou leurs réponses par id, `{"Q1":"B"}`, seules ou
+comme `answer`. Le moteur demande ensuite à la forge
 l'accès de l'auteur au dépôt : seuls `admin`, `maintain` ou `write` sont consignés, `by:
 "pr-comment"` avec l'auteur dans le journal ; Azure DevOps ne nomme pas un tel accès, aucune
 réponse n'y est donc consignée.

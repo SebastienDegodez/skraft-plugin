@@ -93,6 +93,17 @@ test('in a comment the open questions read as a table of options, the assumed on
 /** An interpreter that answers with that text. @param {string} text */
 const interpreter = (text) => () => async () => ({ ok: true, text })
 
+test('a reply in a comment may also answer the open questions as one JSON object, by their ids, its key given or not', async () => {
+  for (const body of ['/skraft-answer {"Q1":"b"}', '/skraft-answer {"key":"open_questions-1","answer":{"Q1":"b"}}']) {
+    const { host, deps } = await designed('ci')
+    host.codeHost.permissions = { maintainer: 'write' }
+
+    assert.equal((await createCommentAnswer(deps).answer({ author: 'maintainer', body })).ok, true, body)
+    const [answered] = host.events().filter(({ type }) => type === 'question.answered')
+    assert.deepEqual([answered?.answer, answered?.reason], ['ANSWERED', 'Q1 (#42 AC-1): B — Through the page'], body)
+  }
+})
+
 test('a reply in a writer\'s own words is kept for the reply interpreter, whose reading answers every question once the run resumes', async () => {
   const design = await designed('ci')
   const { host, deps, run } = design
