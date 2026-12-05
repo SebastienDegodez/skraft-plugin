@@ -65,7 +65,12 @@ Sans slug, le run reprend le pipeline actif de la copie de travail. Une seule se
 pipeline à la fois : une seconde est refusée (`pipeline-locked`) tant que la première tient le
 bail du run.
 
-L'agent `skraft-orchestrator` ne fait que lancer : sous Claude Code, son seul outil est
+L'agent `skraft-orchestrator` ne fait que lancer. Il choisit d'abord le run que la demande
+vise : la conception d'une issue, sa livraison, ou toutes les phases ; une demande qui nomme une
+issue sans dire lequel lui vaut une question en retour. Une conception ou une livraison passe au
+skill `skraft-design` ou `skraft-deliver` ; sous Claude Code, où l'agent ne lance aucun
+sous-agent, il vous dit de taper `/skraft-design <numéro>` ou `/skraft-deliver <numéro>` à la
+place. Toutes les phases : sous Claude Code, son outil de pipeline est
 `mcp__skraft__run_pipeline` ; sous Copilot CLI, il lance le workflow `skraft-pipeline` ; sous
 VS Code, il conduit la boucle `skraft next` / `skraft record` et n'écrit que les fichiers de
 réponse qu'elle liste.

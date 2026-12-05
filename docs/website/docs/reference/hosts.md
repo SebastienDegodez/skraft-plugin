@@ -65,10 +65,14 @@ Without a slug, the run resumes the working copy's active pipeline. One session 
 pipeline at a time: a second one is refused (`pipeline-locked`) while the first holds the run's
 lease.
 
-The `skraft-orchestrator` agent only launches: under Claude Code its one tool is
-`mcp__skraft__run_pipeline`; under Copilot CLI it runs the `skraft-pipeline` workflow; under
-VS Code it conducts the `skraft next` / `skraft record` loop and writes only the reply files it
-lists.
+The `skraft-orchestrator` agent only launches. It first chooses the run the request asks for:
+the design of an issue, its delivery, or every phase; a request that names an issue but none of
+these is asked back. A design or a delivery goes to the `skraft-design` or `skraft-deliver`
+skill; under Claude Code, where the agent starts no subagent, it tells you to run
+`/skraft-design <number>` or `/skraft-deliver <number>` instead. Every phase: under Claude Code
+its pipeline tool is `mcp__skraft__run_pipeline`; under Copilot CLI it runs the `skraft-pipeline`
+workflow; under VS Code it conducts the `skraft next` / `skraft record` loop and writes only the
+reply files it lists.
 
 ## Claude Code <!-- #claude-code -->
 
