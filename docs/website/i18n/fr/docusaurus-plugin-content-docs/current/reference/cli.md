@@ -579,8 +579,9 @@ réussi.
 
 **Effet.** Pour un workflow de CI seulement, sa dernière étape quelle que soit la fin du job :
 pousse la branche d'un run démarré avec `--mode ci` (jamais en force), et nomme ce que le job
-garde pour la réponse qui le reprendra : le dossier de suivi, sous `skraft-<run>-at-<sha>`, le
-commit où en est la branche, pour que le job de la réponse restaure l'état qui va avec ses
+garde pour la réponse qui le reprendra : le dossier de suivi, sous
+`skraft-<design|deliver>-<run>-at-<sha>`, le commit où en est la branche (un design et une
+livraison d'une même issue ne partagent jamais un nom), pour que le job de la réponse restaure l'état qui va avec ses
 commits. Les commits que le remote ne prend pas sont mis dans `<run>/ci-commits.bundle` et le job
 échoue (`push-failed`). Le run d'un développeur (`not-a-ci-run`) et un job qui n'a démarré aucun
 run (`no-active-run`) ne gardent rien et ne font rien échouer.

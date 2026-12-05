@@ -48,7 +48,7 @@ const keep = async (deps) => {
 const keptOn = async (deps, codeHost, { slug, branch }) => {
   const sha = await codeHost.localTip(branch)
   if (sha === null) return { ok: false, name: null, folder: null, code: 'run-branch-missing', reason: `the working copy has no branch ${branch}: no reply can resume run ${slug}` }
-  const kept = { name: keptName(slug, sha), folder: deps.files.folder }
+  const kept = { name: keptName(branch, sha), folder: deps.files.folder }
   if (await reached(codeHost, branch, sha)) return { ok: true, ...kept, code: null, reason: `${branch} is on the remote at ${sha}` }
   return { ok: false, ...kept, code: 'push-failed', reason: await unpushed(deps, { slug, branch }) }
 }

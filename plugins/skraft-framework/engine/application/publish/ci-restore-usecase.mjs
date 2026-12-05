@@ -54,10 +54,10 @@ const restoredFrom = async (on, run) => {
  * @param {import('../ports/code-host.mjs').CodeHost} codeHost @param {{ slug: string, branch: string }} run @param {string[]} shas newest first
  * @returns {Promise<{ sha: string, job: number } | CiRestoreOutcome>}
  */
-const latestKept = async (codeHost, { slug, branch }, shas) => {
+const latestKept = async (codeHost, { branch }, shas) => {
   let expired = false
   for (const sha of shas) {
-    const listed = await codeHost.keptRuns(keptName(slug, sha))
+    const listed = await codeHost.keptRuns(keptName(branch, sha))
     if (!listed.ok) return refused('kept-runs-unreadable', listed.reason)
     const latest = listed.kept.filter((kept) => !kept.expired).sort((one, other) => other.at.localeCompare(one.at))[0]
     if (latest !== undefined) return { sha, job: latest.job }
@@ -68,7 +68,7 @@ const latestKept = async (codeHost, { slug, branch }, shas) => {
 
 /** @param {{ deps: CiRestoreDeps, codeHost: import('../ports/code-host.mjs').CodeHost }} on @param {{ slug: string, branch: string }} run @param {{ sha: string, job: number }} kept @returns {Promise<CiRestoreOutcome>} */
 const unpacked = async ({ deps, codeHost }, { slug, branch }, { sha, job }) => {
-  const got = await codeHost.fetchKept({ job, name: keptName(slug, sha), folder: deps.files.folder })
+  const got = await codeHost.fetchKept({ job, name: keptName(branch, sha), folder: deps.files.folder })
   if (!got.ok) return refused('download-failed', got.reason)
   const opened = await openActiveRun(deps, null)
   return opened.ok && opened.slug === slug
