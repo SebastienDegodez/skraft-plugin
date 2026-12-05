@@ -64,9 +64,12 @@ test('on a host that behaves as the issues say, every host premise is measured, 
     'skraft-repl-listed': 'pass',
     'skraft-mcp-loop-hidden': 'pass',
     'skraft-design-listed': 'pass',
+    'skraft-run-tools-listed': 'pass',
     'session-agents': 'pass',
+    'plugin-skills-listed': 'pass',
     'agent-mcp-reach': 'pass',
     'agent-repl-reach': 'pass',
+    'agent-precheck-reach': 'pass',
     'copilot-models-available': 'pass',
     'incident-read-answered': 'inconclusive',
     'skraft-tool-names-free': 'pass',
@@ -116,6 +119,24 @@ test('the REPL is two tools: both are listed by the server, both reach the agent
 
   const ignored = (await probe(t, { agentTools: 'ignored' })).report.checks.find((item) => item.id === 'agent-repl-reach')
   assert.equal(ignored.verdict, 'fail')
+})
+
+test('a delivery, a pre-check and a relayed answer are tools the server lists; the pre-check reaches the agent whose descriptor declares it as skraft/skraft_precheck, and no other; every skill the plugin ships is listed', async (t) => {
+  const { report } = await probe(t)
+  const of = (/** @type {any} */ found, /** @type {string} */ id) => found.checks.find((item) => item.id === id)
+
+  assert.deepEqual([of(report, 'skraft-run-tools-listed').verdict, of(report, 'skraft-run-tools-listed').observed], ['pass', { listed: ['skraft_answer', 'skraft_deliver', 'skraft_precheck'] }])
+  const reach = of(report, 'agent-precheck-reach')
+  assert.deepEqual([reach.verdict, reach.observed.tools, reach.observed.declaredAs], ['pass', ['skraft-skraft_precheck'], ['skraft/skraft_precheck']])
+  assert.ok(reach.observed.declared.includes('skraft-skraft_precheck') && !reach.observed.control.includes('skraft-skraft_precheck'))
+  const skills = of(report, 'plugin-skills-listed')
+  assert.deepEqual([skills.verdict, skills.observed.missing], ['pass', []])
+  assert.ok(skills.observed.skills > 0)
+
+  const ignored = (await probe(t, { agentTools: 'ignored' })).report
+  assert.equal(of(ignored, 'agent-precheck-reach').verdict, 'fail')
+  const unlisted = of((await probe(t, { skills: 'none' })).report, 'plugin-skills-listed')
+  assert.deepEqual([unlisted.verdict, unlisted.observed.missing.length], ['fail', skills.observed.skills])
 })
 
 test('with --agent-calls, a skill an agent lists under skills is measured as preloaded only when that agent knows its token and its twin without the field does not', async (t) => {

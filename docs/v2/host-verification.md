@@ -79,6 +79,26 @@ Mesuré sur `freecompub/microcks-foundry`, épique #1, plugin chargé par `claud
 
 - skraft-design rend sa pull request prête pour revue à la fin d'un run : `gh pr ready <n> --repo=<repo>` (GitHub) et `az repos pr update --id=<n> --draft=false` (Azure DevOps), l'état de brouillon lu par `gh pr view --json isDraft` et le champ `isDraft` de `az repos pr show`. Ni la sortie ni le code de retour de ces commandes ne sont mesurés ; seuls les doubles des tests le sont.
 
+### 2026-12-05 — sonde Copilot du cœur : livraison, précontrôle, réponse, skills (branche feat/reintegration-standalone-plugins)
+
+Ce que les plugins autonomes avaient mesuré sous Copilot CLI 1.0.111 (sections du 2026-11-25 plus bas), mesuré
+sur le cœur : `npm run probe:copilot -- --sdk ~/.cache/copilot/pkg/linux-x64/1.0.111/copilot-sdk`, headless,
+sans appel de modèle. Linux 7.0.0, Node 22.22.2. Chaque nouveau contrôle a été vu en échec une fois, sur une copie
+de la sonde cassée à la main (un outil absent attendu, une skill absente attendue, l'agent témoin déclarant
+l'outil).
+
+| Contrôle | Hôte | Verdict | Observé |
+| --- | --- | --- | --- |
+| `skraft-run-tools-listed` | SDK Copilot **1.0.111** | pass | `rpc.mcp.listTools` liste `skraft_answer`, `skraft_deliver`, `skraft_precheck` |
+| `agent-precheck-reach` | SDK Copilot **1.0.111** | pass | l'agent dont `tools:` nomme `skraft/skraft_precheck` reçoit `skraft-skraft_precheck` (avec `skill` et `sql`) ; l'agent qui nomme `view` reçoit `skill`, `sql`, `view` |
+| `plugin-skills-listed` | SDK Copilot **1.0.111** | pass | les 45 skills de `plugins/skraft-framework/skills/` sont listées par `rpc.skills.list`, sous leur nom |
+| `skraft-repl-listed` | SDK Copilot **1.0.111** | pass | `rpc.mcp.listTools` liste `skraft_repl` et `skraft_repl_reset` |
+| `agent-repl-reach` | SDK Copilot **1.0.111** | pass | l'agent dont `tools:` nomme `skraft/skraft_repl` et `skraft/skraft_repl_reset` reçoit les deux ; l'agent qui nomme `view` n'en reçoit aucun |
+
+Lancée sans `--sdk`, la sonde prend le SDK de `node_modules` (Copilot 1.0.78 ici : `~/.copilot/pkg` n'existe pas,
+le CLI 1.0.111 garde ses paquets sous `~/.cache/copilot/pkg`) mais annonce la version du `copilot` du PATH. Ce run-là
+n'est pas une mesure de 1.0.111.
+
 ### 2026-11-22 — `skraft_repl` : permission, liste, atteinte (lot D, branche feat/engine-repl-evidence)
 
 Le REPL d'une tentative laisse tourner n'importe quel programme (`run()`), hors des règles `Bash`
