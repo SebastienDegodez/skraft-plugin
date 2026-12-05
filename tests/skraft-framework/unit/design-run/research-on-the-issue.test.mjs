@@ -64,6 +64,19 @@ test('a later run on the same issue rewrites the comment the first one left', as
   assert.equal(comment.body, `${MARKER}\n# Research\n\nA second look.\n`)
 })
 
+test('a researcher that cannot go on keeps its research on the issue while a person answers', async () => {
+  const design = designHost(PUBLISHING)
+  const { host } = design
+  await design.start({ issue: 42 })
+  host.agentRunner.behaviours.push(agent({ result: { status: 'blocked', summary: 'Which card provider: A) Stripe, B) Adyen?' } })(host))
+  const outcome = await design.run()
+  assert.deepEqual([outcome.status, outcome.code], ['waiting', 'blocked'], outcome.reason)
+  const [comment, ...others] = research(host.codeHost)
+  assert.deepEqual(others, [])
+  assert.equal(comment?.body, `${MARKER}\n${await host.tracking.read('issue-42', 'research/2026-10-11/issue-42-research.md')}`)
+  assert.deepEqual(host.agentRunner.dispatches.map(({ agent: name }) => name), ['solution-researcher'])
+})
+
 test('without the consent to publish, a design run writes no research on the issue and goes on', async () => {
   const design = designHost()
   const { host } = design
