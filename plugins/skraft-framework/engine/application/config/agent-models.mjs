@@ -1,4 +1,4 @@
-import { assignFamily, assignRefuter, resolveAssignment } from '../../domain/config/model-assignment.mjs'
+import { assignFamily, assignRefuter, assignRework, resolveAssignment } from '../../domain/config/model-assignment.mjs'
 import { lensAgent, readLensSpec, REFUTER } from '../../domain/review/lenses.mjs'
 
 export { dispatchOf as modelOf } from '../../domain/config/model-assignment.mjs'
@@ -24,6 +24,15 @@ export { dispatchOf as modelOf } from '../../domain/config/model-assignment.mjs'
 export const assignmentOf = (settings, { agent, type, named }) => {
   const ref = { agent, type, workflowFamily: named }
   return resolveAssignment(ref, assignFamily(ref, settings), settings)
+}
+
+/**
+ * What a phase agent runs on when it fixes its work: never above what its first pass runs on (#669).
+ * @param {Settings} settings @param {Pick<Wanted, 'agent' | 'named'>} wanted @returns {ResolvedAssignment}
+ */
+export const reworkAssignmentOf = (settings, { agent, named }) => {
+  const ref = { agent, type: /** @type {const} */ ('phase'), workflowFamily: named }
+  return resolveAssignment(ref, assignRework(assignFamily(ref, settings), settings), settings)
 }
 
 /**

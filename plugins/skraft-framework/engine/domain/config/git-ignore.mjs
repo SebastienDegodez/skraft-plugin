@@ -1,3 +1,11 @@
+import { LOCAL_CONFIG_FILE } from './skraft-config.mjs'
+
+/** The line that keeps the packages installed for the project's REPL library out of Git. */
+export const REPL_PACKAGES_LINE = '/.repl/node_modules/'
+
+/** Every line setup writes in the working copy's `.gitignore`. */
+export const SETUP_IGNORES = Object.freeze([LOCAL_CONFIG_FILE, REPL_PACKAGES_LINE])
+
 /**
  * A `.gitignore` that lists a file at the root of the working copy: the text to write, null
  * when it already lists it (`name` or `/name`).

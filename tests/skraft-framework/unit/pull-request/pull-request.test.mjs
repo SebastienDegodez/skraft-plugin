@@ -23,13 +23,13 @@ test('the run ends by opening a draft pull request from its branch to its base, 
 
   assert.deepEqual(outcome, { status: 'done', slug: SLUG, phase: 'PUBLISH', code: null, reason: 'PUBLISH closed' })
   assert.deepEqual(host.codeHost.calls, [
-    'keep comment #42', ...Array(3).fill('keep comment #42 #issuecomment-901'), 'push checkout', 'find checkout', 'create main <- checkout (draft): Pay by card at checkout', 'find checkout',
+    'keep comment #42', ...Array(3).fill('keep comment #42 #issuecomment-901'), 'push checkout', 'find checkout', 'create main <- checkout (draft): feat: Pay by card at checkout (#42)', 'find checkout',
     ...Array(2).fill('keep comment #42 #issuecomment-901'),
   ])
   assert.deepEqual([host.codeHost.pullRequests[0].bodyFile, host.codeHost.pullRequests[0].issue], [BODY_FILE, 42])
   const description = await host.tracking.read(SLUG, 'pull-request.md')
   const body = await host.tracking.read(SLUG, 'pull-request-body.md')
-  assert.equal(description, `Pay by card at checkout\n\n${body}`)
+  assert.equal(description, `feat: Pay by card at checkout (#42)\n\n${body}`)
   assert.equal(body, [
     'Closes #42',
     '',
@@ -164,6 +164,25 @@ test('the run ends by opening a draft pull request from its branch to its base, 
   assert.ok(host.progress.lines.includes(`${SLUG}: publish: pull request #42 opened as a draft: https://github.example.com/acme/shop/pull/42`), host.progress.lines.join('\n'))
 })
 
+/** The title of the pull request a run opens, its pr-writer's summary and its story given. */
+const titleOpened = async (summary, story = {}) => {
+  const host = scripted({ config: CONSENTED }, (it) => nominal(it, story.story ? REFS_42 : ''))
+  host.prWriters.push(prWriter({ summary }))
+  await host.start(story)
+  return host.codeHost.pullRequests[0]?.title
+}
+
+test('the pull request is titled as the commit convention asks, a feature citing its story, the whole within 72 characters; a summary its writer already typed is the title as it is', async () => {
+  const long = 'Pay by card at checkout, keep the receipt and mail it to the customer'
+  assert.equal(await titleOpened('Pay by card at checkout'), 'feat: Pay by card at checkout')
+  assert.equal(await titleOpened('Pay by card at checkout', STORY), 'feat: Pay by card at checkout (#42)')
+  assert.equal(await titleOpened(long, STORY), `feat: ${long.slice(0, 59)}… (#42)`)
+  assert.equal(await titleOpened('fix(checkout): refuse an expired card', STORY), 'fix(checkout): refuse an expired card')
+  assert.equal(await titleOpened('fix(checkout)!: refuse an expired card'), 'fix(checkout)!: refuse an expired card')
+  assert.equal(await titleOpened('Note: the card is refused', STORY), 'feat: Note: the card is refused (#42)')
+  assert.equal(await titleOpened('wip: pay by card', STORY), 'feat: wip: pay by card (#42)')
+})
+
 test('the pr-writer is told where to write its prose and what to read; a summary over 72 characters or an empty section sends it back with what to fix', async () => {
   const host = scripted({ config: CONSENTED }, (it) => nominal(it))
   const seen = []
@@ -194,7 +213,7 @@ test('the pr-writer is told where to write its prose and what to read; a summary
     '- Change nothing outside these paths of the working copy; the engine refuses the step otherwise:',
     `- .copilot-tracking/skraft-plans/${SLUG}`,
   ].join('\n'))
-  assert.deepEqual(host.codeHost.calls.find((call) => call.startsWith('create ')), `create main <- checkout (draft): ${'P'.repeat(72)}`)
+  assert.deepEqual(host.codeHost.calls.find((call) => call.startsWith('create ')), `create main <- checkout (draft): feat: ${'P'.repeat(65)}…`)
 
   assert.deepEqual(writes(host).map(({ label }) => label), [`skraft ${SLUG} · pr_writer · attempt 1`, `skraft ${SLUG} · pr_writer · attempt 2`, `skraft ${SLUG} · pr_writer · attempt 3`])
   assert.ok(writes(host)[0].prompt.includes(`- Fill each output in place; keep the path, create no other copy:\n- ${TRACKING}/details/2026-10-11/pull-request-prose-${SLUG}.md\n`), writes(host)[0].prompt)
@@ -223,7 +242,7 @@ test('the pr-writer is told where to write its prose and what to read; a summary
   assert.deepEqual(eventsOf(headless, 'step.recorded').find(({ step }) => step === 'pr_writer').failures, ['pull request prose: Summary is empty', 'pull request prose: Why is empty'])
 })
 
-test('a repository workflow with no pr-writer: nothing is pushed, the description says what nobody wrote, and its title is the story\'s, cut to 72 characters', async () => {
+test('a repository workflow with no pr-writer: nothing is pushed, the description says what nobody wrote, and its title is the story\'s, typed as a feature citing its issue, the whole cut to 72 characters', async () => {
   const bare = edit(BUILT_IN_WORKFLOW,
     ['  pr_writer [shape=box, agent="pr-writer", phase="PUBLISH"]\n', ''],
     ['  publish  [shape=parallelogram, publish="pull-request"]', '  publish  [shape=parallelogram, publish="pull-request", phase="PUBLISH"]'],
@@ -236,15 +255,15 @@ test('a repository workflow with no pr-writer: nothing is pushed, the descriptio
   assert.deepEqual(host.codeHost.calls, [])
   assert.equal(eventsOf(host, 'step.recorded').at(-1).reason, 'pull request not opened: skraft-config.json sets publish.pullRequest to false; pull-request.md holds its description, and skraft publish opens it once that is fixed')
   const description = await host.tracking.read(SLUG, 'pull-request.md')
-  assert.ok(description.startsWith(`${title.slice(0, 71)}…\n\nRefs #42\n\n## What changes\n\nNot written: the run has no pr-writer step that wrote what changes.\n\n## Why\n\nNot written: the run has no pr-writer step that wrote why.\n`), description)
+  assert.ok(description.startsWith(`feat: ${title.slice(0, 59)}… (#42)\n\nRefs #42\n\n## What changes\n\nNot written: the run has no pr-writer step that wrote what changes.\n\n## Why\n\nNot written: the run has no pr-writer step that wrote why.\n`), description)
   assert.equal(section(description, 'Out of scope and limitations'), 'Not written: the run has no pr-writer step that wrote what is out of scope.')
 
   const untitled = scripted({ workflow: bare }, (it) => nominal(it))
   await untitled.start()
-  assert.ok((await untitled.tracking.read(SLUG, 'pull-request.md')).startsWith(`${SLUG}\n\n## What changes\n`))
+  assert.ok((await untitled.tracking.read(SLUG, 'pull-request.md')).startsWith(`feat: ${SLUG}\n\n## What changes\n`))
   const exact = scripted({ workflow: bare }, (it) => nominal(it))
-  await exact.start({ story: { title: 'T'.repeat(72) } })
-  assert.ok((await exact.tracking.read(SLUG, 'pull-request.md')).startsWith(`${'T'.repeat(72)}\n\n## What changes\n`))
+  await exact.start({ story: { title: 'T'.repeat(66) } })
+  assert.ok((await exact.tracking.read(SLUG, 'pull-request.md')).startsWith(`feat: ${'T'.repeat(66)}\n\n## What changes\n`))
 })
 
 test('without the consent, a forge, a branch apart from the base, the run completes locally, says why, and keeps the description', async () => {
@@ -270,7 +289,7 @@ test('without the consent, a forge, a branch apart from the base, the run comple
     assert.deepEqual([outcome.status, outcome.reason], ['done', 'PUBLISH closed'])
     assert.deepEqual(eventsOf(host, 'step.recorded').at(-1), { ...eventsOf(host, 'step.recorded').at(-1), step: 'publish', outcome: 'local', next: 'exit', reason })
     assert.ok(host.progress.lines.includes(`${SLUG}: publish: ${reason}`), host.progress.lines.join('\n'))
-    assert.ok((await host.tracking.read(SLUG, 'pull-request.md')).startsWith(`Pay by card at checkout\n\n${issueLine} #42\n`), why)
+    assert.ok((await host.tracking.read(SLUG, 'pull-request.md')).startsWith(`feat: Pay by card at checkout (#42)\n\n${issueLine} #42\n`), why)
     assert.deepEqual([...eventsOf(host, 'pull-request.opened'), ...eventsOf(host, 'pull-request.updated')], [])
   }
   const declined = scripted({ config: { publish: { pullRequest: false } } }, (it) => nominal(it))
@@ -282,12 +301,12 @@ test('a base apart from the default branch is referenced, never closed, and a ba
   const develop = { mergeBases: { develop: 'root-0', 'origin/main': 'root-0', main: 'root-0' } }
   const toDevelop = scripted({ config: { ...CONSENTED, baseBranch: 'develop' }, git: gitWith(develop) }, (it) => nominal(it, REFS_42))
   await toDevelop.start(STORY)
-  assert.deepEqual(toDevelop.codeHost.calls.find((call) => call.startsWith('create ')), 'create develop <- checkout (draft): Pay by card at checkout')
+  assert.deepEqual(toDevelop.codeHost.calls.find((call) => call.startsWith('create ')), 'create develop <- checkout (draft): feat: Pay by card at checkout (#42)')
   assert.ok((await toDevelop.tracking.read(SLUG, 'pull-request-body.md')).startsWith('Refs #42\n\n'))
 
   const remote = scripted({ config: CONSENTED, git: gitWith(develop) }, (it) => nominal(it, REFS_42))
   await remote.start({ ...STORY, base: 'origin/main' })
-  assert.deepEqual(remote.codeHost.calls.find((call) => call.startsWith('create ')), 'create main <- checkout (draft): Pay by card at checkout')
+  assert.deepEqual(remote.codeHost.calls.find((call) => call.startsWith('create ')), 'create main <- checkout (draft): feat: Pay by card at checkout (#42)')
 
   const sha = scripted({ config: CONSENTED, git: gitWith({ mergeBases: { main: 'root-0', a1b2c3d4: 'root-0' } }) }, (it) => nominal(it))
   await sha.start({ base: 'a1b2c3d4' })
@@ -302,7 +321,7 @@ test('the line that links the pull request to its story is the one its forge wri
 
   const toDevelop = scripted({ config: { ...CONSENTED, baseBranch: 'develop' }, git: gitWith({ mergeBases: { develop: 'root-0' } }), codeHost: new InMemoryCodeHost({ link }) }, (it) => nominal(it, REFS_42))
   await toDevelop.start(STORY)
-  assert.ok((await toDevelop.tracking.read(SLUG, 'pull-request.md')).startsWith('Pay by card at checkout\n\nMentions story 42\n\n## What changes\n'))
+  assert.ok((await toDevelop.tracking.read(SLUG, 'pull-request.md')).startsWith('feat: Pay by card at checkout (#42)\n\nMentions story 42\n\n## What changes\n'))
 })
 
 test('a working copy in no Git repository has no base to open a pull request into', async () => {
@@ -337,7 +356,7 @@ test('a draft is asked only when publish.draft is not false', async () => {
   const ready = scripted({ config: { publish: { draft: false, pullRequest: true, questionVersions: { pullRequest: 2 } } } }, (it) => nominal(it))
   await ready.start()
   assert.deepEqual(ready.workspace.config().publish, { draft: false, pullRequest: true, questionVersions: { pullRequest: 2 } })
-  assert.deepEqual(ready.codeHost.calls.find((call) => call.startsWith('create ')), 'create main <- checkout: Pay by card at checkout')
+  assert.deepEqual(ready.codeHost.calls.find((call) => call.startsWith('create ')), 'create main <- checkout: feat: Pay by card at checkout')
   assert.equal(ready.codeHost.pullRequests[0].issue, null, 'a run from no issue links none')
   assert.equal(eventsOf(ready, 'step.recorded').at(-1).reason, 'pull request #42 opened: https://github.example.com/acme/shop/pull/42')
 })
@@ -522,7 +541,7 @@ test('the base of the pull request is the branch the run diffs against, whatever
     await host.start({ base: ref })
 
     const created = host.codeHost.calls.find((call) => call.startsWith('create '))
-    assert.equal(created, base === null ? undefined : `create ${base} <- checkout (draft): Pay by card at checkout`, ref)
+    assert.equal(created, base === null ? undefined : `create ${base} <- checkout (draft): feat: Pay by card at checkout`, ref)
   }
 })
 

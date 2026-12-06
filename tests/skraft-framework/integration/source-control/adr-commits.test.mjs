@@ -45,6 +45,20 @@ test('commitFiles commits those files alone, new ones included, and nothing when
   assert.notEqual(head, base)
 })
 
+test('retireFiles removes those files from the branch in one commit of their own, and refuses a file Git does not track', async (t) => {
+  const { root, base, sourceControl } = repository(t)
+  writeFileSync(join(root, 'services', 'api', 'Payment.cs'), 'class Payment { }\n')
+
+  assert.deepEqual(await sourceControl.retireFiles('.', ['docs/adr/adr-001-payment.md'], 'docs(issue-42): retire the architecture brief this story delivers\n\nRefs: #42'), { ok: true })
+
+  assert.deepEqual((await sourceControl.commits('.', base)).map(({ subject, body }) => [subject, body]), [['docs(issue-42): retire the architecture brief this story delivers', 'Refs: #42']])
+  assert.equal(git(root, 'show', '--name-status', '--format=', 'HEAD'), 'D\tdocs/adr/adr-001-payment.md')
+  assert.equal(git(root, 'status', '--porcelain'), 'M services/api/Payment.cs')
+  const refused = await sourceControl.retireFiles('.', ['docs/adr/adr-009-unknown.md'], 'docs(issue-42): again')
+  assert.deepEqual([refused.ok, refused.error], [false, 'git rm failed: exit 128'])
+  assert.match(refused.output, /did not match any files/)
+})
+
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0xff, 0x0a, 0x0d])
 const KEPT = '.copilot-tracking/skraft-plans/checkout/evidence/checkout/web'
 

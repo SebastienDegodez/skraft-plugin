@@ -10,7 +10,7 @@ import { CONFIG_FILE, isRef, LOCAL_CONFIG_FILE, readConfigLayers, refusalOf } fr
  *   branch: the component's `baseBranch`; null for the working copy.
  */
 
-const DEFAULT_BASE_BRANCH = 'main'
+export const DEFAULT_BASE_BRANCH = 'main'
 
 /**
  * @typedef {{ workspace: import('../ports/workspace.mjs').ConfigSource, userSettings: import('../ports/user-settings.mjs').UserSettings }} ConfigDeps

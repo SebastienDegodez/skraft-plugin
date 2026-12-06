@@ -1,6 +1,7 @@
 import { CONFIG_FILE } from '../../domain/config/skraft-config.mjs'
 import { deriveRun } from '../../domain/journal/run-state.mjs'
 import { DEFAULT_ATTEMPTS, causeFields, nextStep } from '../../domain/pipeline/next-step.mjs'
+import { attemptMs } from '../../domain/pipeline/attempt-time.mjs'
 import { composeBrief, dispatchLabel } from '../../domain/pipeline/dispatch-brief.mjs'
 import { dayOf, isFilled, outputPath, templateName } from '../../domain/pipeline/outputs.mjs'
 import { isDocument, writtenDocuments } from '../../domain/pipeline/documents.mjs'
@@ -19,14 +20,24 @@ import { openActiveRun } from './active-run.mjs'
 import { holdRun, LockLost, writingWhileHeld } from './run-lock.mjs'
 import { deliveredGatesOf } from '../../domain/evidence/gate-names.mjs'
 import { baseOf, loadConfig } from '../config/bases.mjs'
-import { assignmentOf, modelOf, reviewAssignmentsOf } from '../config/agent-models.mjs'
+import { assignmentOf, modelOf, reviewAssignmentsOf, reworkAssignmentOf } from '../config/agent-models.mjs'
 import { loadWorkflow } from '../workflow/load-workflow.mjs'
+import { following } from '../workflow/run-workflow.mjs'
+import { kindOf } from '../../domain/pipeline/run-kind.mjs'
+import { designCheckpoint, researchWhileWaiting } from '../architecture/checkpoint.mjs'
+import { REFRESH } from '../../domain/architecture/refresh.mjs'
+import { designPass, PASS_FILE } from '../../domain/architecture/passes.mjs'
+import { BLOCKED_FILE } from '../../domain/architecture/blocked-stories.mjs'
+import { OPEN_QUESTIONS_FILE } from '../../domain/architecture/open-questions.mjs'
+import { CI, modeOf } from '../../domain/pipeline/run-mode.mjs'
+import { passLines } from '../../domain/architecture/pass-brief.mjs'
+import { COMPONENTS_FILE } from '../architecture/design-components.mjs'
 import { policyLines } from '../../domain/config/infrastructure-policy.mjs'
 import { JournalConflict } from '../journal/run-journal.mjs'
 import { runReview } from '../review/review-runs.mjs'
 import { boundInputs } from './review-inputs.mjs'
 import { leave } from './run-routes.mjs'
-import { answerOrWait, askStep, blockQuestion, escalate, refusalLines, settleEnvironment, settleUnforeseen } from './run-questions.mjs'
+import { answerOrWait, askRefreshConflict, askStep, blockQuestion, escalate, refreshOr, refusalLines, settleEnvironment, settleUnforeseen } from './run-questions.mjs'
 import { confirmConfiguration } from './configuration-question.mjs'
 import { cannotStart } from './initialised.mjs'
 import { publishStep } from './publish-step.mjs'
@@ -62,6 +73,7 @@ import { ownerOfCause } from '../../domain/pipeline/incidents.mjs'
  *   workspace: import('../ports/workspace.mjs').Workspace,
  *   userSettings: import('../ports/user-settings.mjs').UserSettings,
  *   sourceControl: import('../ports/source-control.mjs').SourceControl,
+ *   architectureRepository: Pick<import('../ports/architecture-repository.mjs').ArchitectureRepository, 'concurrent' | 'snapshot' | 'unmerged'>,
  *   commandRunner: import('../ports/command-runner.mjs').CommandRunner,
  *   workflowSource: import('../ports/workflow-source.mjs').WorkflowSource,
  *   agentCatalog: import('../ports/agent-catalog.mjs').AgentCatalog,
@@ -70,10 +82,11 @@ import { ownerOfCause } from '../../domain/pipeline/incidents.mjs'
  *   timer: import('../ports/timer.mjs').Timer,
  * }} PipelineDeps
  * @typedef {{
- *   deps: PipelineDeps, slug: string, journal: OpenJournal, config: SkraftConfig,
+ *   deps: PipelineDeps, slug: string, journal: OpenJournal, config: SkraftConfig, teamFile: boolean,
  *   loaded: Extract<import('../workflow/load-workflow.mjs').WorkflowLoading, { ok: true }>,
  *   confirm: import('./configuration-question.mjs').Confirm,
  * }} Context
+ *   teamFile: whether the working copy holds a skraft-config.json;
  *   confirm: whether the driver asks a person to confirm the configuration before anything starts.
  * @typedef {{ slug: string, journal: OpenJournal, confirm: import('./configuration-question.mjs').Confirm }} OpenedRun
  */
@@ -86,26 +99,40 @@ import { ownerOfCause } from '../../domain/pipeline/incidents.mjs'
  */
 export const createRunPipeline = (deps) => Object.freeze({
   /**
-   * @param {{ slug?: string | null, handedBack?: boolean, confirmConfiguration?: 'once' | 'always' }} [request] handedBack: the run takes back
+   * @param {{ slug?: string | null, handedBack?: boolean, confirmConfiguration?: 'once' | 'always', kinds?: readonly string[] }} [request] handedBack: the run takes back
    *   the agents it handed over (`skraft record`), and the lease it left with them; confirmConfiguration:
-   *   a person confirms the configuration before anything starts, once per working copy or at each start
+   *   a person confirms the configuration before anything starts, once per working copy or at each start;
+   *   kinds: the run kinds the host conducts, every kind when absent
    * @returns {Promise<RunOutcome>}
    */
-  run: async ({ slug: requested, handedBack = false, confirmConfiguration = null } = {}) => runActive(deps, { requested, handedBack, confirm: confirmConfiguration }),
+  run: async ({ slug: requested, handedBack = false, confirmConfiguration = null, kinds } = {}) => runActive(deps, { requested, handedBack, confirm: confirmConfiguration, kinds }),
 })
 
 /**
  * Opens the active run and runs it while this session holds its lease.
  * @param {PipelineDeps} deps
- * @param {{ requested: string | null | undefined, handedBack: boolean, confirm: import('./configuration-question.mjs').Confirm }} request
+ * @param {{ requested: string | null | undefined, handedBack: boolean, confirm: import('./configuration-question.mjs').Confirm, kinds?: readonly string[] }} request
  * @returns {Promise<RunOutcome>}
  */
-const runActive = async (deps, { requested, handedBack, confirm }) => {
+const runActive = async (deps, { requested, handedBack, confirm, kinds }) => {
   const opened = await openActiveRun(deps, requested)
   if (!opened.ok) return opened.outcome
+  const refused = notConducted(opened, kinds)
+  if (refused !== null) return refused
   const lock = await holdRun(deps, opened.slug, { handedBack })
   if (!lock.ok) return lock.outcome
   return runHeld(deps, { slug: opened.slug, journal: writingWhileHeld(opened.journal, lock.held, opened.slug, deps.progress), confirm }, { held: lock.held, handedBack })
+}
+
+/**
+ * The refusal of a run of a kind the host does not conduct, decided on the kind its journal opens
+ * with, before its lease is taken or anything of it is told; null when the host conducts it.
+ * @param {{ slug: string, journal: OpenJournal }} opened @param {readonly string[] | undefined} kinds @returns {RunOutcome | null}
+ */
+const notConducted = ({ slug, journal }, kinds) => {
+  const kind = kindOf(journal.events[0])
+  if (kinds === undefined || kinds.includes(kind)) return null
+  return { status: 'refused', slug, phase: null, code: 'run-not-conducted', reason: `${slug} is a ${kind} run: this host conducts only a ${kinds.join(' or a ')} run; go on with the skraft MCP server (skraft_next) or the command line (skraft next); nothing ran` }
 }
 
 /**
@@ -151,16 +178,17 @@ const leftForAgents = async (deps, held, error) => {
 }
 
 /**
- * Loads the run's configuration and its workflow, then runs it.
- * @param {PipelineDeps} deps @param {OpenedRun} opened
+ * Loads the run's configuration and the workflow its kind follows, then runs it.
+ * @param {PipelineDeps} host @param {OpenedRun} opened
  * @returns {Promise<RunOutcome>}
  */
-const runOpened = async (deps, { slug, journal, confirm }) => {
+const runOpened = async (host, { slug, journal, confirm }) => {
+  const deps = following(host, kindOf(journal.events[0]))
   const config = await loadConfig(deps)
   if (!config.ok) return blockedBeforeStart(slug, 'config-invalid', config.reason)
   const loaded = await loadWorkflow(deps, {})
   if (!loaded.ok) return blockedBeforeStart(slug, 'workflow-invalid', loaded.reason)
-  return runGuarded({ deps, slug, journal, config: config.config, loaded, confirm })
+  return runGuarded({ deps, slug, journal, config: config.config, teamFile: config.present, loaded, confirm })
 }
 
 /**
@@ -209,12 +237,22 @@ const runFrom = async (context) => {
   for (;;) {
     const run = deriveRun(context.journal.events)
     const next = nextStep(context.loaded.workflow, run)
-    const outcome = await take(context, shown, run, next)
-    await writeReports(context)
-    await tellIssue(context)
+    const outcome = (await designCheckpoint(context, next)) ?? await take(context, shown, run, next)
+    await told(context, outcome)
     if (outcome) return outcome
     shown = next.phase
   }
+}
+
+/**
+ * What the run leaves after each step: its reports, its progress on the issue, and a design's
+ * research while it waits on a person.
+ * @param {Context} context @param {RunOutcome | null | undefined} outcome
+ */
+const told = async (context, outcome) => {
+  await writeReports(context)
+  await tellIssue(context)
+  if (outcome) await researchWhileWaiting(context, outcome)
 }
 
 /**
@@ -264,9 +302,17 @@ const finish = async ({ slug, journal }, run, { phase }) => {
  */
 const block = async (context, run, next) => {
   const asked = await blockQuestion(context, run, next)
-  if (asked === null || asked.answer !== null) return finishBlocked(context, run, next)
-  return answerOrWait(context, asked, next.phase)
+  if (asked === null) return finishBlocked(context, run, next)
+  if (asked.answer === null) return answerOrWait(context, asked, next.phase)
+  return asked.answer === REFRESH ? refresh(context, run, asked, next.phase) : finishBlocked(context, run, next)
 }
+
+/**
+ * A blocked design run answered REFRESH takes its base branch again; a conflict asks the person again.
+ * @param {Context} context @param {RunState} run @param {import('../../domain/journal/run-state.mjs').AskedQuestion} asked @param {string | null} phase
+ * @returns {Promise<RunOutcome | null>}
+ */
+const refresh = (context, run, asked, phase) => refreshOr(context, run, asked, phase, async () => answerOrWait(context, await askRefreshConflict(context, asked), phase))
 
 /** @param {Context} context @param {RunState} run @param {BlockedStep} next @returns {Promise<RunOutcome>} */
 const finishBlocked = async (context, run, next) => {
@@ -372,10 +418,9 @@ const dispatch = async (context, run, next) => {
   const job = await prepareJob(context, run, next)
   const { heads, engine } = await openAttempt(context, run, next, job)
   context.deps.progress.log(`${context.slug}: ${job.agent}${passOf(next.visit)}, attempt ${next.attempt} — ${modelText(onHost(job.assignment, context.deps.agentRunner.host))}`)
-  const started = context.deps.clock.now()
   const asked = await runAgent(context, run, next, job)
   if (asked.outcome !== null || asked.asked) return asked.outcome
-  return judgeAttempt(context, run, next, { job, heads, engine, started, cost: asked.cost, model: asked.model })
+  return judgeAttempt(context, run, next, { job, heads, engine, cost: asked.cost, model: asked.model })
 }
 
 /** @param {number} visit */
@@ -441,13 +486,22 @@ const skillsOf = ({ agentCatalog }, role, components) => findComponentSkills(age
 
 /**
  * What the agent of a node runs on: what its open attempt journaled when the run resumes it,
- * so that a configuration changed since does not change it, else what the configuration says.
+ * so that a configuration changed since does not change it, else what the configuration says:
+ * for an attempt that fixes its work, the rework family when it ranks lower.
  * @param {Context} context @param {WorkStep} next
  */
-const phaseAssignment = ({ config, journal }, { node, resumed }) => {
-  if (resumed) return openStart(journal).assignment
-  return assignmentOf(config, { agent: /** @type {string} */ (node.agent), type: 'phase', named: node.model })
+const phaseAssignment = ({ config, journal }, next) => {
+  if (next.resumed) return openStart(journal).assignment
+  const wanted = { agent: /** @type {string} */ (next.node.agent), type: /** @type {const} */ ('phase'), named: next.node.model }
+  return isRework(next) ? reworkAssignmentOf(config, wanted) : assignmentOf(config, wanted)
 }
+
+/**
+ * An attempt that fixes what was sent back or refused; a pass a person's instruction opens is one,
+ * by what the block left.
+ * @param {WorkStep} next
+ */
+const isRework = ({ feedback }) => feedback.length > 0
 
 /** The step.started of the attempt a resumed run picks up: the last one journaled. @param {OpenJournal} journal */
 const openStart = (journal) => /** @type {import('../../domain/journal/run-state.mjs').RunEvent} */ (journal.events.findLast((event) => event.type === 'step.started'))
@@ -672,7 +726,15 @@ const briefOf = (context, run, next, job) => ({
   ...briefFeedback(next),
   ...briefRole(next, job),
   ...briefScenarioOf(context, run, next),
+  ...briefPass(context, job),
 })
+
+/** What a design run adds for the agent that keeps the DESIGN records of its pass; nothing in any other brief. @param {Context} context @param {Job} job */
+const briefPass = ({ deps, slug, journal }, { role }) => {
+  if (!role.records || designPass(journal.events) === null) return {}
+  const questions = modeOf(journal.events[0]) === CI ? deps.files.location(slug, OPEN_QUESTIONS_FILE) : null
+  return { pass: passLines({ slug, pass: deps.files.location(slug, PASS_FILE), components: deps.files.location(slug, COMPONENTS_FILE), blocked: deps.files.location(slug, BLOCKED_FILE), questions }) }
+}
 
 /**
  * The scenario a pass works on, and for a pass that writes acceptance tests the infrastructure
@@ -776,7 +838,7 @@ const briefComponent = (component, sha) => {
 /**
  * Checks what the attempt did and records it, unless the machine stopped it.
  * @param {Context} context @param {RunState} run @param {WorkStep} next
- * @param {{ job: Job, heads: any, engine: Array<{ path: string, hash: string | null }>, started: Date, cost?: number, model?: string | null }} attempt
+ * @param {{ job: Job, heads: any, engine: Array<{ path: string, hash: string | null }>, cost?: number, model?: string | null }} attempt
  * @returns {Promise<RunOutcome | null>}
  */
 const judgeAttempt = async (context, run, next, attempt) => {
@@ -819,7 +881,7 @@ const checkAttempt = ({ deps, slug, config, journal }, run, { node, visit, attem
   const inState = attempt > 1
   const scenario = scenarioPassOf(run, node)
   const { role, outputs, precreated, result } = job
-  return checkStep({ deps, slug, config, base: run.base, story: run.story }, {
+  return checkStep({ deps, slug, config, base: run.base, story: run.story, pass: designPass(journal.events) }, {
     role, outputs, precreated, result, scenario,
     visitHeads: inState ? run.nodes[node.id].heads : heads,
     ...whatTheAttemptLeft(journal, { run, scenario, engine }, { node, visit, attempt }),
@@ -840,7 +902,7 @@ const whatTheAttemptLeft = ({ events }, { run, scenario, engine }, { node, visit
 /**
  * Records the attempt: refused, or done with the node it leads to.
  * @param {Context} context @param {RunState} run @param {WorkStep} next
- * @param {{ job: Job, started: Date, cost?: number, model?: string | null, checked: Awaited<ReturnType<typeof checkStep>>, committed: import('./agent-commits.mjs').EngineCommit | null }} attempt
+ * @param {{ job: Job, cost?: number, model?: string | null, checked: Awaited<ReturnType<typeof checkStep>>, committed: import('./agent-commits.mjs').EngineCommit | null }} attempt
  *   committed: the engine's commit of what an agent with no shell changed, journaled with the step
  */
 const recordAttempt = async (context, run, next, attempt) => context.journal.append(
@@ -848,7 +910,7 @@ const recordAttempt = async (context, run, next, attempt) => context.journal.app
 )
 
 /** @param {Context} context @param {RunState} run @param {WorkStep} next @param {Parameters<typeof recordAttempt>[3]} attempt */
-const attemptRecord = async (context, run, { node, visit, attempt }, { job, started, cost, model, checked, committed }) => {
+const attemptRecord = async (context, run, { node, visit, attempt }, { job, cost, model, checked, committed }) => {
   const failed = failedCheck(checked)
   const incidents = failed ? await attemptIncidents(context, node.id, checked) : []
   const routed = failed ? repeatedAttemptRoute(node.id, incidents) : leave(context, run, node.id, null, [])
@@ -857,7 +919,7 @@ const attemptRecord = async (context, run, { node, visit, attempt }, { job, star
     outcome: failed ? 'failed' : 'done', code: attemptCode(failed, checked, routed),
     missing: checked.missing, failures: checked.failures, incidents,
     next: routed.next, ceiling: routed.ceiling, reason: routed.reason, model,
-    ...spent(context, started, cost), ...(committed ? { committed } : {}), ...(failed ? {} : checked.scenario),
+    ...spent(context, cost), ...(committed ? { committed } : {}), ...(failed ? {} : checked.scenario),
   }
 }
 
@@ -897,9 +959,13 @@ const carriedOf = (scenario, state, { events, step, visit }) => {
   return { heads: state.firstHeads, shas: earlier.flatMap((event) => event.commits.map((/** @type {{ sha: string }} */ commit) => commit.sha)) }
 }
 
-/** @param {Context} context @param {Date} started @param {number | undefined} cost */
-const spent = ({ deps }, started, cost) => ({
-  durationMs: deps.clock.now().getTime() - started.getTime(),
+/**
+ * What the open attempt took: its time since its step.started, as the journal tells it, so that
+ * a command that records what another one handed over counts the agents' time.
+ * @param {Context} context @param {number | undefined} cost
+ */
+const spent = ({ deps, journal }, cost) => ({
+  durationMs: attemptMs(journal.events, deps.clock.now()),
   cost, // undefined when the host reports none: the journal line leaves it out
 })
 
@@ -938,12 +1004,11 @@ const unknownFailureRoute = (step, incident) => ({
  */
 const review = async (context, run, next) => {
   const assignments = await openReview(context, next)
-  const started = context.deps.clock.now()
   const { deps, slug, journal, loaded, config } = context
   const inputs = boundInputs(next.node, { workflow: loaded.workflow, run, phase: next.phase, components: config.components, events: journal.events })
   const reviewed = await runReview({ deps, slug, journal, assignments, sources: loaded.sources, step: next, inputs })
   if ('stop' in reviewed) return stoppedReview(context, next, reviewed.stop)
-  await recordReview(context, run, next, { reviewed, started })
+  await recordReview(context, run, next, reviewed)
   return null
 }
 
@@ -979,14 +1044,13 @@ const openReview = async ({ deps, slug, journal, config }, next) => {
 /**
  * Records the review: its verdict with the node it leads to, or the lenses that block it.
  * @param {Context} context @param {RunState} run @param {WorkStep} next
- * @param {{ reviewed: Exclude<Awaited<ReturnType<typeof runReview>>, { stop: unknown }>, started: Date }} review
+ * @param {Exclude<Awaited<ReturnType<typeof runReview>>, { stop: unknown }>} reviewed
  */
-const recordReview = async (context, run, { node, visit }, { reviewed, started }) => {
+const recordReview = async (context, run, { node, visit }, reviewed) => {
   const fields = reviewed.verdict.status === 'BLOCKED' ? blockedReview(reviewed.verdict) : recordedFieldsOf(context, run, node.id, reviewed.verdict)
   await context.journal.append('step.recorded', {
     step: node.id, visit, attempt: 1, ...fields,
-    durationMs: context.deps.clock.now().getTime() - started.getTime(),
-    cost: reviewed.costUsd,
+    ...spent(context, reviewed.costUsd),
   })
   context.deps.progress.log(`${context.slug}: ${node.id} ${fields.outcome === 'blocked' ? `blocked (${fields.code})` : fields.reason}`)
   for (const line of detailLines(reviewed)) context.deps.progress.log(line)

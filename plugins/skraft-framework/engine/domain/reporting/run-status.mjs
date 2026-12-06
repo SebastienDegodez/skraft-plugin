@@ -22,7 +22,7 @@ export const reasonOf = (run) => run.finished?.reason ?? waitingOn(run)?.text ??
 export const waitingOn = (run) => {
   const asked = run.question
   if (asked === null || asked.answer !== null) return null
-  return { key: asked.key, kind: asked.kind, text: asked.text, options: asked.options, refusals: asked.refusals, header: asked.header }
+  return { key: asked.key, kind: asked.kind, text: asked.text, options: asked.options, refusals: asked.refusals, header: asked.header, ...(asked.questions ? { questions: asked.questions } : {}) }
 }
 
 /**

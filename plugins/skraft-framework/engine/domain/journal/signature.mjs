@@ -8,6 +8,9 @@
 
 export const ADOPTED = 'journal.adopted'
 
+/** The id a journal names when a CI workflow signs it with the repository's key, the same on every runner. */
+export const REPOSITORY_KEY_ID = 'repository-secret'
+
 /**
  * The journal's runs of lines signed under one key: from the first line, then from each
  * adoption line, to the next one.
@@ -37,7 +40,7 @@ export const signatureOf = (line) => {
 /** @param {string} line the first line of a segment @returns {string | null} null when it names no key id of this form */
 export const keyIdOf = (line) => {
   const { keyId } = JSON.parse(line)
-  return typeof keyId === 'string' && KEY_ID.test(keyId) ? keyId : null
+  return typeof keyId === 'string' && (keyId === REPOSITORY_KEY_ID || KEY_ID.test(keyId)) ? keyId : null
 }
 
 /** @param {number} line 1-based @param {string} detail */
@@ -67,9 +70,13 @@ export const PIPELINE_JOURNAL = Object.freeze({ adopt: 'skraft journal adopt', s
 /** @param {string} command */
 const adoptHint = (command) => `adopt the journal on this machine with ${command}, typed in your own terminal (its earlier lines stay unverified)`
 
-/** @param {string} unverified the lines this machine cannot verify, as unverifiedLines names them @param {string} adopt */
-export const keyMissingReason = (unverified, adopt) =>
-  `journal unverifiable: the key that signed events.jsonl is not in ~/.skraft/journal-keys on this machine (unverified: ${unverified}); restore it from the machine that started the run, or ${adoptHint(adopt)}`
+/**
+ * @param {string} unverified the lines this machine cannot verify, as unverifiedLines names them @param {string} adopt
+ * @param {string | null} [keyId] the key the last lines name: the repository's is a CI workflow's secret, not a file of this machine
+ */
+export const keyMissingReason = (unverified, adopt, keyId = null) => (keyId === REPOSITORY_KEY_ID
+  ? `journal unverifiable: events.jsonl is signed with the repository's key, which this job was not given (unverified: ${unverified}); give it the secret SKRAFT_JOURNAL_KEY the job that started the run had`
+  : `journal unverifiable: the key that signed events.jsonl is not in ~/.skraft/journal-keys on this machine (unverified: ${unverified}); restore it from the machine that started the run, or ${adoptHint(adopt)}`)
 
 /** @param {string} unverified @param {string} adopt */
 export const notSignedReason = (unverified, adopt) => `journal unverifiable: events.jsonl is not signed, it was written before journals were (unverified: ${unverified}); ${adoptHint(adopt)}`
@@ -118,7 +125,9 @@ const knownType = (line) => {
 const EVENT_TYPES = new Set([
   'run.started', 'run.finished', 'run.stopped', 'step.started', 'step.recorded', 'phase.closed', 'gate.ran', 'commits.checked', 'evidence.checked',
   'question.asked', 'question.answered', 'review.lens', 'review.refuted', 'review.noted', 'review.cost', 'tdd.replay-slow', 'visuals.recorded',
-  'publish.requested', 'pull-request.opened', 'pull-request.updated', 'pull-request.details-kept', 'pull-request.details-skipped', 'pull-request.screenshots-skipped', 'issue.commented', 'issue.comment-skipped', 'forge.write', 'pull-request.create-started', 'lease.reclaimed', ADOPTED,
+  'publish.requested', 'pull-request.opened', 'pull-request.updated', 'pull-request.details-kept', 'pull-request.details-skipped', 'pull-request.screenshots-skipped', 'issue.commented', 'issue.comment-skipped', 'forge.write', 'pull-request.create-started', 'pull-request.ready', 'lease.reclaimed', ADOPTED,
+  'architecture.scope', 'architecture.research-published', 'architecture.bound', 'architecture.excluded', 'architecture.pass-completed', 'run.refreshed',
+  'architecture.accepted', 'architecture.retired', 'question.posted', 'question.marked', 'reply.received', 'reply.interpreted', 'reply.uninterpretable',
 ])
 
 /** @param {string} slug */

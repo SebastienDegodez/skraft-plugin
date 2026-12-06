@@ -1,4 +1,4 @@
-import { ADR_FOLDER, ADR_INDEX, adrNumber, adrStatus, ratified, ratifiedInIndex } from '../../domain/decisions/adr.mjs'
+import { acceptedOnMerge, acceptedOnMergeInIndex, ADR_FOLDER, ADR_INDEX, adrNumber, adrStatus, ratified, ratifiedInIndex } from '../../domain/decisions/adr.mjs'
 import { engineMessage } from '../../domain/pipeline/commits.mjs'
 
 /**
@@ -48,28 +48,42 @@ const adrPaths = (entries) => (entries ?? [])
  * @param {RatificationDeps} deps
  * @param {{ adrs: string[], day: string, issue: number | null }} ratification day: YYYY-MM-DD
  */
-export const ratify = async (deps, { adrs, day, issue }) => {
-  const changed = [...(await markAccepted(deps, adrs, day)), ...(await markIndex(deps, adrs, day))]
-  return deps.sourceControl.commitFiles('.', changed, engineMessage(`docs(adr): ratify ${adrs.map(adrLabel).join(', ')}`, issue))
+export const ratify = (deps, { adrs, day, issue }) =>
+  accept(deps, adrs, { adr: (text) => ratified(text, day), index: (text, number) => ratifiedInIndex(text, number, day) }, engineMessage(`docs(adr): ratify ${adrs.map(adrLabel).join(', ')}`, issue))
+
+/**
+ * A CI run's ADRs, accepted on its branch: they take effect when its pull request merges, which
+ * no one ratifies before. Committed on its own, as a ratification is.
+ * @param {RatificationDeps} deps @param {{ adrs: string[], issue: number | null }} acceptance
+ */
+export const acceptOnMerge = (deps, { adrs, issue }) =>
+  accept(deps, adrs, { adr: acceptedOnMerge, index: acceptedOnMergeInIndex }, engineMessage(`docs(adr): accept on PR merge ${adrs.map(adrLabel).join(', ')}`, issue))
+
+/** @typedef {{ adr: (text: string) => string, index: (text: string, number: number) => string }} Stamp */
+
+/** @param {RatificationDeps} deps @param {string[]} adrs @param {Stamp} stamp @param {string} message */
+const accept = async (deps, adrs, stamp, message) => {
+  const changed = [...(await markAccepted(deps, adrs, stamp)), ...(await markIndex(deps, adrs, stamp))]
+  return deps.sourceControl.commitFiles('.', changed, message)
 }
 
-/** @param {RatificationDeps} deps @param {string[]} adrs @param {string} day @returns {Promise<string[]>} */
-const markAccepted = async ({ workspace }, adrs, day) => {
+/** @param {RatificationDeps} deps @param {string[]} adrs @param {Stamp} stamp @returns {Promise<string[]>} */
+const markAccepted = async ({ workspace }, adrs, stamp) => {
   const marked = []
   for (const path of adrs) {
     const text = await workspace.read(path)
     if (text === null) continue
-    await workspace.write(path, ratified(text, day))
+    await workspace.write(path, stamp.adr(text))
     marked.push(path)
   }
   return marked
 }
 
-/** @param {RatificationDeps} deps @param {string[]} adrs @param {string} day @returns {Promise<string[]>} */
-const markIndex = async ({ workspace }, adrs, day) => {
+/** @param {RatificationDeps} deps @param {string[]} adrs @param {Stamp} stamp @returns {Promise<string[]>} */
+const markIndex = async ({ workspace }, adrs, stamp) => {
   const index = await workspace.read(ADR_INDEX)
   if (index === null) return []
-  await workspace.write(ADR_INDEX, adrs.reduce((text, path) => ratifiedInIndex(text, /** @type {number} */ (adrNumber(path)), day), index))
+  await workspace.write(ADR_INDEX, adrs.reduce((text, path) => stamp.index(text, /** @type {number} */ (adrNumber(path))), index))
   return [ADR_INDEX]
 }
 

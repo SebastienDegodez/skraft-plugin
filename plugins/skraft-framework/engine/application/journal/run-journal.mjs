@@ -92,7 +92,7 @@ const lastKey = (segments, states, adopt) => {
   const last = /** @type {Verified} */ (states.at(-1))
   if (last.known) return { ok: true, key: last.key }
   const unknown = segments.filter((_, index) => !states[index].known)
-  const reason = (last.missing ? keyMissingReason : notSignedReason)(unverifiedLines(unknown), adopt)
+  const reason = (last.missing ? keyMissingReason : notSignedReason)(unverifiedLines(unknown), adopt, last.keyId)
 
   const unverified = unknown.reduce((sum, { lines }) => sum + lines.length, 0)
   return { ok: false, code: 'journal-unverifiable', reason, adoption: { previousKeyId: last.keyId, unverified }, unverifiedLines: unverifiedLines(unknown) }

@@ -1,9 +1,13 @@
 import { CONFIG_FILE } from '../../domain/config/skraft-config.mjs'
 import { adrNumber, adrTitle } from '../../domain/decisions/adr.mjs'
+import { isShared, oversized } from '../../domain/architecture/layout.mjs'
+import { leftOutStories } from '../../domain/architecture/passes.mjs'
 import { deriveRun } from '../../domain/journal/run-state.mjs'
+import { CI, modeOf } from '../../domain/pipeline/run-mode.mjs'
+import { deliversStory, DESIGN, kindOf } from '../../domain/pipeline/run-kind.mjs'
 import { PULL_REQUEST_BODY_FILE, PULL_REQUEST_FILE, renderPullRequest } from '../../domain/reporting/pull-request.mjs'
 import { readProse } from '../../domain/reporting/pull-request-prose.mjs'
-import { qualityEvidence, matrixPaths, modelsOf, redCommits, reviewFacts, testPlanPaths } from '../../domain/reporting/run-facts.mjs'
+import { answersOfPeople, interpretedReplies, qualityEvidence, matrixPaths, modelsOf, redCommits, reviewFacts, testPlanPaths } from '../../domain/reporting/run-facts.mjs'
 import { runReport } from '../../domain/reporting/run-report.mjs'
 import { statusLine } from '../../domain/reporting/run-status.mjs'
 import { branchOf } from '../../domain/reporting/branches.mjs'
@@ -11,6 +15,8 @@ import { trackingFolder } from '../../domain/pipeline/roles.mjs'
 import { attachedReference, referredIn, shownScreenshots } from '../../domain/reporting/visuals.mjs'
 import { scenarioOutcomesOf } from './scenario-outcomes.mjs'
 import { storyLanguage } from './story-language.mjs'
+import { regularFile, textsOf } from '../shared/workspace-reading.mjs'
+import { changedSinceBase } from '../pipeline/design-records.mjs'
 import { keepRunDetails } from './run-details.mjs'
 import { failedOutcome, journalWrite, pushedBranch } from './forge-writes.mjs'
 import { CREATE_STARTED, FORGE_WRITE } from '../../domain/reporting/forge-writes.mjs'
@@ -27,6 +33,7 @@ import { forgeAdapters } from '../config/forge.mjs'
  *   files: import('../ports/tracking-files.mjs').TrackingFiles,
  *   workspace: import('../ports/workspace.mjs').Workspace,
  *   hasher: import('../ports/hasher.mjs').Hasher,
+ *   sourceControl: Pick<import('../ports/source-control.mjs').SourceControl, 'changedFiles'>,
  * } & import('../config/forge.mjs').ForgeDeps} PublishDeps
  * @typedef {Omit<PublishDeps, 'forges'> & { codeHost: import('../ports/code-host.mjs').CodeHost }} OnForge
  *   the code host of the forge the configuration chooses.
@@ -51,7 +58,7 @@ export const publishPullRequest = async (deps, request) => {
 const publishOn = async (deps, request) => {
   const run = deriveRun(request.journal.events)
   const target = await targetOf(deps, request, run)
-  const { facts, unattached } = await attachable(deps.codeHost, target, { ...(await factsOf(deps, request, run)), link: linkOf(deps.codeHost, run.story, target), bodyLimit: deps.codeHost.bodyLimit, commentLimit: deps.codeHost.commentLimit })
+  const { facts, unattached } = await attachable(deps.codeHost, target, { ...(await factsOf(deps, request, run)), link: linkOf(deps.codeHost, { story: run.story, kind: kindOf(request.journal.events[0]) }, target), bodyLimit: deps.codeHost.bodyLimit, commentLimit: deps.codeHost.commentLimit })
   const rendered = renderPullRequest(facts)
   await deps.files.write(request.slug, PULL_REQUEST_FILE, rendered.description)
   await deps.files.write(request.slug, PULL_REQUEST_BODY_FILE, rendered.body)
@@ -128,11 +135,11 @@ const skippedNote = async (journal, unattached) => {
 }
 
 /**
- * The line the forge links the pull request to its story's issue with, closing it when the pull
- * request targets the default branch; none for a run without an issue.
- * @param {OnForge['codeHost']} codeHost @param {import('../../domain/journal/run-state.mjs').RunState['story']} story @param {Target} target
+ * The line the forge links the pull request to its story's issue with, closing it when the run
+ * delivers the story and the pull request targets the default branch; none for a run without an issue.
+ * @param {OnForge['codeHost']} codeHost @param {{ story: import('../../domain/journal/run-state.mjs').RunState['story'], kind: import('../../domain/pipeline/run-kind.mjs').RunKind }} run @param {Target} target
  */
-const linkOf = (codeHost, story, target) => (story?.issue ? codeHost.storyLink(story.issue, target.ok && target.base === target.defaultBranch) : null)
+const linkOf = (codeHost, { story, kind }, target) => (story?.issue ? codeHost.storyLink(story.issue, deliversStory(kind) && target.ok && target.base === target.defaultBranch) : null)
 
 /** @param {string} reason @returns {Publication} */
 const notOpened = (reason) => ({ published: false, reason: `pull request not opened: ${reason}; ${PULL_REQUEST_FILE} holds its description, and skraft publish opens it once that is fixed` })
@@ -181,13 +188,34 @@ const factsIn = async (deps, { slug, journal, config }, { run, language }) => ({
   story: run.story,
   language,
   prose: await proseOf(deps, slug, journal.events),
-  adrs: await ratifiedAdrs(deps, journal.events),
+  ...await decidedFacts(deps, journal.events, run),
   visuals: await shownVisuals(deps.codeHost, journal.events, bodyFolder(deps, slug)),
   testPlans: await trackedDocuments(deps, slug, testPlanPaths(journal.events)),
   matrices: await trackedDocuments(deps, slug, matrixPaths(journal.events)),
   outcomes: await scenarioOutcomesOf(/** @type {any} */ (deps), { slug, events: journal.events, components: config.components }),
   ...journalFacts(journal.events, run, language),
 })
+
+/**
+ * What the working copy tells of the run's decisions: the ADRs it ratified, the documents it leaves to split.
+ * @param {OnForge} deps @param {import('../../domain/journal/run-state.mjs').RunEvent[]} events @param {import('../../domain/journal/run-state.mjs').RunState} run
+ */
+const decidedFacts = async (deps, events, run) => ({
+  adrs: await ratifiedAdrs(deps, events),
+  oversized: await documentsToSplit(deps, events, run),
+})
+
+/**
+ * The shared architecture documents a design run changed since its base and left too long to keep whole;
+ * none when Git cannot tell what it changed.
+ * @param {OnForge} deps @param {import('../../domain/journal/run-state.mjs').RunEvent[]} events @param {import('../../domain/journal/run-state.mjs').RunState} run
+ */
+const documentsToSplit = async (deps, events, run) => {
+  if (kindOf(events[0]) !== DESIGN) return []
+  const changed = await changedSinceBase(deps, run.base)
+  if (typeof changed === 'string') return []
+  return oversized(await textsOf(changed.filter(isShared), (path) => regularFile(deps.workspace, path)))
+}
 
 /**
  * The documents of the tracking folder the journal names, each with its path; those the folder lost are left out.
@@ -199,19 +227,32 @@ const trackedDocuments = async ({ files }, slug, paths) => {
 }
 
 /**
- * What the journal alone tells: the red commits, the gates, the review, the
+ * What the journal alone tells: the kind of the run, the stories a design left out, the red commits, the gates, the review, the
  * run report and the models; the run's status in the story's language.
  * @param {import('../../domain/journal/run-state.mjs').RunEvent[]} events @param {import('../../domain/journal/run-state.mjs').RunState} run
  * @param {import('../../domain/reporting/language.mjs').Language} language
  */
 const journalFacts = (events, run, language) => ({
+  kind: kindOf(events[0]),
+  excluded: leftOutStories(events),
   reds: redCommits(events),
   evidence: qualityEvidence(events),
   review: reviewFacts(events),
   status: statusLine(run, language),
   report: runReport(events),
   models: modelsOf(events),
+  ...answeredInCi(events),
 })
+
+/**
+ * What people answered in comments while a CI workflow drove the run, and how the engine read
+ * their replies: the pull request is where a reviewer finds them; nothing for a developer's run,
+ * whose answers its author gave.
+ * @param {import('../../domain/journal/run-state.mjs').RunEvent[]} events
+ */
+const answeredInCi = (events) => (modeOf(events[0]) === CI
+  ? { answered: answersOfPeople(events), replies: interpretedReplies(events) }
+  : { answered: [], replies: [] })
 
 /**
  * What the run's last visuals step recorded, each screenshot with where the pull request shows
@@ -273,16 +314,33 @@ const proseOf = async ({ files }, slug, events) => {
 export const PR_WRITER = 'pr-writer'
 
 /**
- * The ADRs a human ratified in this run, with their number and title: RATIFIED answers only an ADR ratification.
+ * The ADRs a human ratified in this run, then those a CI run accepted for the merge of its pull
+ * request, with their number and title: RATIFIED answers only an ADR ratification.
  * @param {OnForge} deps @param {import('../../domain/journal/run-state.mjs').RunEvent[]} events
  */
 const ratifiedAdrs = async ({ workspace }, events) => {
-  const run = deriveRun(events)
-  const paths = Object.values(run.questions).filter(({ answer }) => answer === 'RATIFIED').flatMap(({ subjects }) => subjects)
   const adrs = []
-  for (const path of paths) adrs.push({ path, number: /** @type {number} */ (adrNumber(path)), title: adrTitle(/** @type {string} */ (await workspace.read(path))) })
+  for (const [path, onMerge] of decidedAdrs(events)) adrs.push({ path, number: /** @type {number} */ (adrNumber(path)), title: adrTitle(/** @type {string} */ (await workspace.read(path))), onMerge })
   return adrs
 }
+
+/**
+ * Each ADR decided in the run, and whether the merge of its pull request accepts it: those a
+ * person ratified, those a CI run accepted unasked, those of a light design a person approved.
+ * @param {import('../../domain/journal/run-state.mjs').RunEvent[]} events @returns {Array<[string, boolean]>}
+ */
+const decidedAdrs = (events) => {
+  const questions = Object.values(deriveRun(events).questions)
+  const onMerge = modeOf(events[0]) === CI
+  return [
+    ...questions.filter(({ answer }) => answer === 'RATIFIED').flatMap(({ subjects }) => subjects.map((path) => paired(path, false))),
+    ...events.filter(({ type, answer, subjects }) => type === 'step.recorded' && answer === 'RATIFIED' && subjects).flatMap(({ subjects }) => subjects.map((/** @type {string} */ path) => paired(path, true))),
+    ...questions.filter(({ kind, answer }) => kind === 'light-design-review' && answer === 'APPROVED').flatMap(({ subjects: [, ...adrs] }) => adrs.map((path) => paired(path, onMerge))),
+  ]
+}
+
+/** @param {string} path @param {boolean} onMerge @returns {[string, boolean]} */
+const paired = (path, onMerge) => [path, onMerge]
 
 /**
  * Pushes the branch, then opens its pull request, or updates the open one when its body changed;
@@ -310,13 +368,62 @@ const pushAndOpen = async (deps, request, pull) => {
 const settled = async (deps, request, { pull, open }) => {
   const located = { ...pull, bodyFile: deps.files.location(request.slug, PULL_REQUEST_BODY_FILE), bodyHash: await hashOf(deps, pull.body) }
   const unsettled = unsettledOpening(request.journal.events, pull.target.head)
-  if (open.found === null) return unsettled === null ? opened(deps, request, located) : notOpened(unsettledReason(pull.target.head))
-  if (open.found.state !== 'open') return notOpened(`pull request #${open.found.number} of ${pull.target.head} is ${open.found.state}, and skraft opens no other one`)
-  const whole = await deps.codeHost.readPullRequest(open.found.number)
+  const found = thisRunsPullRequest(request.journal.events, open.found)
+  if (found === null) return unsettled === null ? opened(deps, request, located) : notOpened(unsettledReason(pull.target.head))
+  if (found.state !== 'open') return notOpened(`pull request #${found.number} of ${pull.target.head} is ${found.state}, and skraft opens no other one`)
+  const whole = await deps.codeHost.readPullRequest(found.number)
   if (!whole.ok || whole.found === null) return notOpened(whole.ok ? unreadReason(open.found.number) : whole.reason)
   const live = { ...located, found: whole.found, liveHash: await hashOf(deps, whole.found.body) }
-  return unsettled === null ? updated(deps, request, live) : reconciled(deps, request, { ...live, sent: unsettled.bodyHash })
+  return unsettled === null ? updatedThenReady(deps, request, live) : reconciled(deps, request, { ...live, sent: unsettled.bodyHash })
 }
+
+/**
+ * The open pull request's body brought up to date, then the pull request made ready when it is due.
+ * @param {OnForge} deps @param {PublishRequest} request @param {Located & { found: import('../ports/code-host.mjs').ReadPullRequest, liveHash: string }} live
+ */
+const updatedThenReady = async (deps, request, live) => {
+  const done = await updated(deps, request, live)
+  return done.published ? readied(deps, request, { found: live.found, done }) : done
+}
+
+/**
+ * A draft this run opened, its body now up to date, made ready for review once the configuration
+ * asks for no draft: a publication that is no draft leaves none behind.
+ * @param {OnForge} deps @param {PublishRequest} request @param {{ found: import('../ports/code-host.mjs').ReadPullRequest, done: Publication }} pull
+ * @returns {Promise<Publication>}
+ */
+const readied = async (deps, { journal, config }, { found, done }) => {
+  if (!leftAsDraft(journal.events, config, found)) return done
+  const write = { write: 'pull-request-ready', subject: String(found.number) }
+  const made = await deps.codeHost.markReady(found.number)
+  if (!made.ok) return unwritten(journal, write, made)
+  await journal.append('pull-request.ready', { number: found.number, url: found.url })
+  await journalWrite(journal, write, { outcome: 'applied' })
+  return { ...done, reason: `${done.reason}; made ready for review` }
+}
+
+/**
+ * Whether the pull request is a draft the configuration no longer asks for and that this run
+ * opened as one: a pull request a person made ready stays ready, and one a person turned back
+ * into a draft after this run opened it ready stays a draft.
+ * @param {import('../../domain/journal/run-state.mjs').RunEvent[]} events @param {PublishRequest['config']} config @param {import('../ports/code-host.mjs').ReadPullRequest} found
+ */
+const leftAsDraft = (events, config, found) => config.publish.draft === false && found.draft && openedAsDraft(events)
+
+/** A run opens one pull request, the one it then keeps up to date. @param {import('../../domain/journal/run-state.mjs').RunEvent[]} events */
+const openedAsDraft = (events) => events.some((event) => event.type === 'pull-request.opened' && event.draft === true)
+
+/**
+ * A pull request of the branch that is no longer open and that this run never opened: a previous
+ * run's, closed or merged before this one started on the same branch name. It does not stop this
+ * run from opening its own; one this run opened and a person closed still does (#621).
+ * @param {import('../../domain/journal/run-state.mjs').RunEvent[]} events @param {FoundPullRequest | null} found
+ */
+const leftByAnotherRun = (events, found) => found !== null && found.state !== 'open'
+  && !events.some((event) => event.type === 'pull-request.opened' && event.number === found.number)
+
+/** The branch's pull request as this run takes it: none when it was left by another run. @param {import('../../domain/journal/run-state.mjs').RunEvent[]} events @param {FoundPullRequest | null} found */
+const thisRunsPullRequest = (events, found) => (leftByAnotherRun(events, found) ? null : found)
 
 /** @param {number} number */
 const unreadReason = (number) => `pull request #${number} is listed by its branch, but the forge does not give it by its number`

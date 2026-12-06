@@ -12,6 +12,7 @@ Never imports another driver.
 | `skraft report [--json]` | Observe.report: time, cost and retries of each step | 0, 1 tampered |
 | `skraft decide [<key>] <answer> [--reason <text>]` | Decide, once the person confirms the answer at an interactive prompt (journaled `by: 'cli-tty'`); without a TTY, refused | 0, 1 refused or not confirmed |
 | `skraft publish` | Publish: pushes the branch and opens or updates the pull request of the completed run; typed by the developer, it consents for that publication | 0 open, 1 otherwise |
+| `skraft draft [--json]` | DraftPublication: while a design waits on a person for stories its architect cannot design, pushes the branch and opens or updates its pull request as a draft; only where `publish.pullRequest` is `true`; answers no question | 0 open, 1 otherwise |
 | `skraft next [--json]` | RunPipeline through the agent loop, on Copilot's agents: runs until the run needs agents or a human; refused while handed over agents are not recorded | 0 dispatch, waiting or done; 1 blocked or refused |
 | `skraft record [--json]` | Hands the saved replies of the handed over agents to the run, then runs on as `next` does | as `next` |
 | `skraft doctor [--json]` | Doctor | 0 every check ok, 1 otherwise |
@@ -25,9 +26,9 @@ A malformed command line prints the usage and exits 2.
 ## Agent loop (VS Code without the Copilot SDK)
 
 `agent-loop.mjs` and `loop-agent-runner.mjs`: the fallback driver an agent conducts. `next` runs
-RunPipeline with an AgentRunner that, for dispatches it has no reply for, writes each brief and
-an empty reply file under `<slug>/results/loop/`, lists them in `pending.json`, and stops the run
-(`HandedOver`); the step it prints names each agent, its Copilot model, the prompt to start it
+RunPipeline with an AgentRunner that, for dispatches it has no reply for, writes each brief
+under `<slug>/results/loop/`, names the reply file the host creates (`dispatch-<n>.<token>.reply.md`), lists them in `pending.json`, and stops the run
+(`HandedOver`); the step it prints names each agent, its model for the host that conducts the loop (Copilot's on the command line), the prompt to start it
 with, its reply file and the `record` command, with the absolute path of `skraft.mjs`. `record`
 reads the reply files into `replies.json` and runs on (each brief ends with a one-time token the
 reply must carry, which proves the brief was read, not which agent read it; a loop file skraft
@@ -53,20 +54,30 @@ the same code as the command. Calls run one after the other; stderr lines become
 | `skraft_doctor` | `doctor --json` | idempotent |
 | `skraft_init {add?}` | `init [--add <folder>]...` | |
 | `skraft_start {slug, issue?, title?, base?, fromArtifacts?}` | `init <slug> ...` | |
+| `skraft_design {issue \| epic}` | `design (--issue <n> \| --epic <n>) --json` | open world |
 | `skraft_next` / `skraft_record` | `next --json` / `record --json` | |
+| `skraft_draft` | `draft --json` | open world |
 | `skraft_status` / `skraft_report` | `status --json` / `report --json` | read-only |
 | `skraft_journal {last?}` | `journal show [--last <n>] --json` | read-only |
 | `skraft_review {pr, record?}` | `review --pr <n> [--record] --json` | open world |
-| `skraft_workflow_check` / `skraft_workflow_diff` | `workflow check --json` / `workflow diff --json` | read-only |
-| `skraft_workflow_eject {review?}` | `workflow eject [review]` | |
+| `skraft_workflow_check {design?}` / `skraft_workflow_diff {design?}` | `workflow check [design] --json` / `workflow diff [design] --json` | read-only |
+| `skraft_workflow_eject {review?, design?}` | `workflow eject [review \| design]` | at most one of the two |
 | `skraft_migrate` | `migrate --dry-run --json` | read-only |
 
-The agent loop (`skraft_start`, `skraft_next`, `skraft_record`, `skraft_review` and the `run` and
-`review` prompts) is offered only to a host that names itself `Visual Studio Code` or
-`Visual Studio Code - Insiders` at `initialize`: Copilot CLI and Claude Code run the pipeline and
-the review themselves, and an unknown host or one that gives no name falls back to the `node`
-loop. Hidden, such a tool or prompt is refused as unknown (-32602). Its description keeps it for
-the Skraft - Orchestrator agent.
+`skraft_start`, `skraft_review` and the `run` and `review` prompts start a story's pipeline or a
+review through the agent loop: they are offered only to a host that names itself
+`Visual Studio Code` or `Visual Studio Code - Insiders` at `initialize`. Copilot CLI and Claude
+Code run the pipeline and the review themselves, and an unknown host or one that gives no name
+falls back to the `node` loop. Hidden, such a tool or prompt is refused as unknown (-32602). Its
+description keeps it for the Skraft - Orchestrator agent.
+
+`skraft_design`, `skraft_next` and `skraft_record` are offered to every host, as none runs an
+architecture design by itself. Outside VS Code their descriptions keep them for the session that
+follows the `skraft-design` skill, `skraft_next` and `skraft_record` refuse the pipeline of a
+story (`run-not-conducted`, decided on the kind the journal opens with, before the pending
+agents are read), and the agents are handed over on the models and from the agent folders of the
+host named at `initialize`: Claude Code's for `claude-code` (measured on Claude Code 2.1.332),
+Copilot's for every other name.
 
 Every tool also takes `workspace`. The folder a tool runs in is a `file:` root the host lists
 (`roots/list`), else the directory the server started in when it lies outside the plugin; with

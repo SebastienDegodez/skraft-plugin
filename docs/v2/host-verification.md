@@ -42,6 +42,67 @@ sonde Copilot ne fait aucun appel de modèle).
 | `skraft-repl-listed` : `rpc.mcp.listTools` liste `skraft_repl` et `skraft_repl_reset` | SDK Copilot | not measured | — |
 | `agent-repl-reach` : l'agent dont `tools:` nomme `skraft/skraft_repl` et `skraft/skraft_repl_reset` reçoit `skraft-skraft_repl` et `skraft-skraft_repl_reset` ; celui qui nomme `view` n'en reçoit aucun | SDK Copilot | not measured | — |
 
+Les deux sections qui suivent ont mesuré les plugins autonomes `skraft-design` et `skraft-deliver`, avant leur
+réintégration dans `skraft-framework` : leurs noms de plugin, de serveur et d'outils ne sont plus ceux du cœur
+(plugin et serveur `skraft`, outils `skraft_design`, `skraft_deliver`, `skraft_precheck`…). Elles restent ici pour
+ce qu'elles disent des hôtes ; une mesure du cœur les remplace.
+
+### 2026-11-25 — skraft-design et skraft-deliver sous Copilot, sans appel de modèle (branche feat/standalone-design-deliver)
+
+Mesuré par `eng/host-probe/copilot-standalone-probe.mjs` (`npm run probe:copilot:standalone`) : une session SDK headless
+par plugin, `pluginDirectories` sur `plugins/skraft-design` puis `plugins/skraft-deliver`, sur un dépôt Git temporaire ;
+CLI Copilot **1.0.111**, SDK 1.0.111, Node v22.22.2, linux-x64. Aucun message envoyé, aucun crédit.
+
+| Contrôle | Hôte | Verdict | Observé |
+| --- | --- | --- | --- |
+| le serveur MCP du plugin démarre et liste chaque outil de son moteur (`rpc.mcp.list`, `rpc.mcp.listTools`) | Copilot CLI **1.0.111** | pass | `skraft-design` : les 9 outils `skraft_design_*` ; `skraft-deliver` : les 8 outils `skraft_deliver_*` |
+| nom donné à l'agent principal pour chaque outil du serveur | Copilot CLI **1.0.111** | pass | `<serveur>-<outil>`, tirets gardés : `skraft-design-skraft_design_start`, `skraft-deliver-skraft_deliver_next` |
+| chaque agent de `com.github.copilot/agents/` est listé par la session (`rpc.agent.list`) | Copilot CLI **1.0.111** | pass | sous `<plugin>:<agent>` : `skraft-design:design-reply-interpreter`, `skraft-deliver:deliver-software-engineer` ; un agent de plugin ne peut pas être l'agent principal d'une session (`Custom agent 'skraft-design:design-reply-interpreter' not found` à `createSession`) |
+| chaque skill de `skills/` est listée par la session (`rpc.skills.list`) | Copilot CLI **1.0.111** | pass | les 10 skills du design et celles de skraft-deliver |
+| un agent dont `tools:` nomme `skraft-design/skraft_design_precheck` (forme des descripteurs) reçoit l'outil, un agent qui en nomme un autre ne le reçoit pas | Copilot CLI **1.0.111** | pass | offert sous `skraft-design-skraft_design_precheck` ; de même pour `skraft-deliver/skraft_deliver_precheck` |
+| un agent dont `tools:` nomme `skraft-deliver/skraft_deliver_repl` ou `skraft_deliver_repl_reset` les reçoit | Copilot CLI **1.0.111** | pass | mesuré à nouveau le 2026-11-26 après la correction : le serveur de skraft-deliver offre ses deux outils REPL (`offeredTools`, `STANDALONE_REPL`), un agent qui les nomme les reçoit, un agent qui nomme `view` n'en reçoit aucun ; avant, le serveur n'en exposait aucun, Claude Code compris |
+| un agent dont `tools:` est une liste vide (l'interprète des réponses) ne reçoit que ce que l'hôte donne toujours | Copilot CLI **1.0.111** | pass | `tools: []` : `skill` et `sql` seuls ; sans `tools:`, les 28 outils de la session ; `tools: [view]` : `view`, `skill`, `sql` |
+| un agent dont `tools:` est une liste vide sous Claude Code | Claude Code | not measured | — |
+
+### 2026-11-25 — skraft-design sur un dépôt réel : outils MCP d'un plugin à tiret, questions en `claude -p` (branche feat/standalone-design-deliver)
+
+Mesuré sur `freecompub/microcks-foundry`, épique #1, plugin chargé par `claude -p --plugin-dir plugins/skraft-design`
+(journal `.copilot-tracking/skraft-design-runs/epic-1/`, run terminé par la PR d'architecture #6 du dépôt).
+
+| Contrôle | Hôte | Verdict | Observé |
+| --- | --- | --- | --- |
+| nom des outils MCP d'un plugin dont le nom porte un tiret (événement `init` de `--output-format stream-json`) | Claude Code **2.1.325** | pass | `mcp__plugin_skraft-design_skraft-design__skraft_design_*` : les tirets du plugin et du serveur sont gardés ; la forme `mcp__plugin_skraft_design_skraft_design__…` que déclaraient les descripteurs n'existe pas |
+| un sous-agent dont `tools:` nomme `mcp__plugin_skraft-design_skraft-design__skraft_design_precheck` l'appelle pendant sa tentative | Claude Code **2.1.325** | pass | `logs/precheck-research.jsonl` : un appel `failed` (2 anomalies `research-records`) puis un appel `passed`, soumission acceptée du premier coup ; `logs/precheck-design.jsonl` : 7 appels `passed` |
+| les agents du plugin sont nommés `<plugin>:<agent>` et le moteur les lance par leur nom | Claude Code **2.1.325** | pass | `subagent_type: "skraft-design:design-solution-researcher"` pour l'agent `design-solution-researcher` du dispatch |
+| `claude -p` n'offre aucun outil de question natif : la session hôte rapporte la question exacte et s'arrête, sans rien enregistrer | Claude Code **2.1.325** | pass | 4 questions (`pullRequest`, `architecture-exclusions`, `design-1`, `design-2`) rapportées par la session puis relayées hors session ; aucune réponse enregistrée par la session elle-même |
+| en session interactive, l'hôte pose chaque question de `architecture-questions` avec ses options par l'outil natif et relaie toutes les réponses d'un coup | Claude Code | not measured | — |
+
+- skraft-design rend sa pull request prête pour revue à la fin d'un run : `gh pr ready <n> --repo=<repo>` (GitHub) et `az repos pr update --id=<n> --draft=false` (Azure DevOps), l'état de brouillon lu par `gh pr view --json isDraft` et le champ `isDraft` de `az repos pr show`. Ni la sortie ni le code de retour de ces commandes ne sont mesurés ; seuls les doubles des tests le sont.
+
+### 2026-12-05 — sonde Copilot du cœur : livraison, précontrôle, réponse, skills (branche feat/reintegration-standalone-plugins)
+
+Ce que les plugins autonomes avaient mesuré sous Copilot CLI 1.0.111 (sections du 2026-11-25 plus bas), mesuré
+sur le cœur : `npm run probe:copilot -- --sdk ~/.cache/copilot/pkg/linux-x64/1.0.111/copilot-sdk`, headless,
+sans appel de modèle. Linux 7.0.0, Node 22.22.2. Chaque nouveau contrôle a été vu en échec une fois, sur une copie
+de la sonde cassée à la main (un outil absent attendu, une skill absente attendue, l'agent témoin déclarant
+l'outil).
+
+| Contrôle | Hôte | Verdict | Observé |
+| --- | --- | --- | --- |
+| `skraft-run-tools-listed` | SDK Copilot **1.0.111** | pass | `rpc.mcp.listTools` liste `skraft_answer`, `skraft_deliver`, `skraft_precheck` |
+| `agent-precheck-reach` | SDK Copilot **1.0.111** | pass | l'agent dont `tools:` nomme `skraft/skraft_precheck` reçoit `skraft-skraft_precheck` (avec `skill` et `sql`) ; l'agent qui nomme `view` reçoit `skill`, `sql`, `view` |
+| `plugin-skills-listed` | SDK Copilot **1.0.111** | pass | les 45 skills de `plugins/skraft-framework/skills/` sont listées par `rpc.skills.list`, sous leur nom |
+| `skraft-repl-listed` | SDK Copilot **1.0.111** | pass | `rpc.mcp.listTools` liste `skraft_repl` et `skraft_repl_reset` |
+| `agent-repl-reach` | SDK Copilot **1.0.111** | pass | l'agent dont `tools:` nomme `skraft/skraft_repl` et `skraft/skraft_repl_reset` reçoit les deux ; l'agent qui nomme `view` n'en reçoit aucun |
+
+Lancée sans `--sdk`, la sonde prenait le SDK de `node_modules` (Copilot 1.0.78 ici : `~/.copilot/pkg` n'existe pas,
+le CLI 1.0.111 garde ses paquets sous `~/.cache/copilot/pkg`) mais annonçait la version du `copilot` du PATH. Ce run-là
+n'était pas une mesure de 1.0.111. Corrigé le même jour : la sonde cherche le SDK dans les dossiers de paquets du CLI,
+dans son ordre (lu dans le source de 1.0.111 : `COPILOT_PKG_CACHE_HOME`, `COPILOT_CACHE_HOME`, le cache de la
+plateforme, `XDG_CACHE_HOME`, `COPILOT_HOME`, `~/.copilot`), et annonce la version du CLI qu'elle pilote, lue dans
+le paquet `@github/copilot` qui le contient. Relancée sans `--sdk`, elle annonce « Copilot 1.0.111, SDK 1.0.111 »
+et rend les mêmes verdicts que la mesure ci-dessus ; avec un cache vide, « Copilot 1.0.78, SDK 1.0.9 ».
+
 ### 2026-11-22 — `skraft_repl` : permission, liste, atteinte (lot D, branche feat/engine-repl-evidence)
 
 Le REPL d'une tentative laisse tourner n'importe quel programme (`run()`), hors des règles `Bash`
@@ -227,6 +288,11 @@ Ce que le pilote suppose déjà sans mesure ; la prochaine passe de la sonde rem
 | langue de l'histoire (français ou anglais) devinée par comptage de mots sur le titre et le corps de l'issue gardée | #421 | not measured sur des histoires réelles ; heuristique, anglais par défaut | `domain/reporting/language.mjs` |
 | `System.TeamProject` : sensibilité à la casse | #395, #396 | not measured ; comparé sans casse | `domain/pipeline/work-item.mjs` (`inProject`) |
 | types de work item de story selon le process (Agile, Scrum, CMMI, Basic) | #395 | not measured ; liste retenue : `User Story`, `Product Backlog Item`, `Requirement`, `Issue`, `Bug` (décision du propriétaire, à revoir) | `domain/pipeline/work-item.mjs` (`STORY_TYPES`) |
+| `gh api repos/<o>/<r>/issues/<n>/sub_issues --paginate --jq=.[]` : une issue par ligne, chacune avec `number` et `repository_url` (`…/repos/<owner>/<repo>`), liste vide pour une issue sans sous-issue, sous-issue d'un autre dépôt listée avec le `repository_url` de ce dépôt | #662 | not measured ; formes lues dans le schéma REST de GitHub, jamais sur une forge réelle | `infrastructure/code-host/gh-architecture.mjs` (`subIssues`) : une sous-issue d'un autre dépôt refuse le périmètre ; un dépôt renommé dont l'URL du remote est restée l'ancienne serait refusé aussi |
+| `az boards work-item show --expand=relations` : `relations` absent ou `null` sans lien, un lien vers un work item enfant porte `rel` `System.LinkTypes.Hierarchy-Forward` et une `url` finissant par `/workItems/<id>` ; un enfant d'un autre projet y figure de la même façon | #662 | not measured ; formes reprises du plugin autonome | `infrastructure/code-host/az-architecture.mjs` (`childrenOf`) : un work item sous l'epic qui n'est pas du projet du remote refuse le périmètre |
+| `System.State` d'un work item terminé selon le process (Agile, Scrum, CMMI, Basic, états personnalisés) ; `System.Tags` : étiquettes séparées par `; `, champ absent sans étiquette | #662 | not measured ; fermés retenus : `Closed`, `Done`, `Completed`, `Removed`, sans casse ; tout autre état est ouvert | `infrastructure/code-host/az-architecture.mjs` (`CLOSED_STATES`, `tagsOf`) |
+| `gh pr ready <n> --repo=<hôte>/<o>/<r>` rend une pull request brouillon prête à relire et sort 0 ; `isDraft` parmi les champs de `gh pr view --json` ; sortie d'un `gh pr ready` sur une pull request déjà prête, fermée ou fusionnée | #662 | forme de la commande et champ `isDraft` lus dans l'aide de gh 2.102.0 ; not measured sur une forge : le code de sortie seul est lu, et le moteur n'appelle `gh pr ready` que pour une pull request ouverte que la forge dit encore brouillon | `infrastructure/code-host/gh-code-host.mjs` (`markReady`, `OWN_VIEWED`) |
+| `az repos pr update --id=<n> --draft=false --organization=<org>` publie une pull request brouillon ; `isDraft` (`true` ou `false`) dans la réponse de `az repos pr show` | #662 | not measured ; formes reprises du plugin autonome, az absent de la machine de développement | `infrastructure/code-host/az-code-host.mjs` (`markReady`, `ownPullRequestOf`) : un `isDraft` absent se lit « pas un brouillon », la pull request n'est alors jamais publiée par le moteur |
 | `az boards` et `az devops invoke` sous Windows par l'installeur du CLI Azure (`az-launch.mjs`) | #395, #396 | not measured, le faux az des tests passe par un faux installeur ; non exécuté sur une machine Windows | `infrastructure/code-host/az-boards.mjs` |
 | VS Code : la commande `/skraft` dans le menu `/` du chat, son nom exact (préfixe du plugin ou non) | #252 | not measured, demande une session VS Code (la sonde lit le registre de commandes du SDK, pas le menu) | `com.github.copilot/commands/skraft.md` |
 | VS Code : le texte tapé après `/skraft` arrive au prompt | #252 | not measured, idem | `com.github.copilot/commands/skraft.md` (Run, Decide, Review) |
@@ -239,7 +305,7 @@ Ce que le pilote suppose déjà sans mesure ; la prochaine passe de la sonde rem
 | Copilot CLI et VS Code : la skill `prune-tests` listée par `session.rpc.commands.list({ includeSkills: true })` sous `skraft:prune-tests`, et `disable-model-invocation` respecté | #341 | not measured ; même règle de nom que `/skraft-backlog:skraft-refine` (sonde #252), non vérifiée pour une skill | `skills/prune-tests/SKILL.md` |
 | Copilot runtime (VS Code en mode Copilot, app GitHub Copilot) : le client déclare `roots` à `initialize` et rend la copie de travail dans `roots/list` ; sinon, le processus démarre dans la copie de travail | #534 | measured false (2026-11-07, Copilot runtime 1.0.107, VS Code 1.145.2, macOS) : aucune capacité `roots`, cwd = `<plugin>/plugins/skraft-framework`, un serveur par session ; environnement `COPILOT_AGENT_SESSION_ID`, `COPILOT_PLUGIN_ROOT`, `PLUGIN_ROOT`, `AI_AGENT` | `drivers/cli/mcp-roots.mjs` : sans dossier offert, l'argument `workspace` donne le chemin absolu de la copie de travail git, hors plugin ; la skill `skraft-init` et l'orchestrateur le passent toujours |
 | Claude Code : les `mcpServers` de `.claude-plugin/plugin.json` démarrent avec `${CLAUDE_PLUGIN_ROOT}` remplacé ; nom des outils offerts (`mcp__plugin_skraft_skraft__skraft_status` supposé), sans collision avec `mcp__skraft__run_pipeline` du mod ; `roots` déclaré | #566 | measured true pour le démarrage et les noms (2026-11-12, Claude Code 2.1.319, `-p --plugin-dir`, macOS) : serveur `plugin:skraft:skraft` connecté, outils `mcp__plugin_skraft_skraft__skraft_*`, `skraft_answer` enregistre dans la copie de travail ; collision avec le mod et `roots` not measured | `.claude-plugin/plugin.json`, `drivers/cli/mcp-server.mjs` |
-| VS Code : `clientInfo.name` envoyé à `initialize` vaut `Visual Studio Code` (ou `Visual Studio Code - Insiders`) ; Claude Code envoie un autre nom | — | not measured ; lu dans microsoft/vscode `src/vs/workbench/contrib/mcp/common/mcpServerRequestHandler.ts` (`productService.nameLong`), rien lu pour Claude Code ; Copilot CLI 1.0.105 mesuré (section suivante). Un nom inattendu cache la boucle d'agent (repli `node`), jamais l'inverse | `drivers/cli/mcp-server.mjs` (`LOOP_HOSTS`) |
+| VS Code : `clientInfo.name` envoyé à `initialize` vaut `Visual Studio Code` (ou `Visual Studio Code - Insiders`) ; Claude Code envoie `claude-code` | — | VS Code : not measured ; lu dans microsoft/vscode `src/vs/workbench/contrib/mcp/common/mcpServerRequestHandler.ts` (`productService.nameLong`). Claude Code : measured true (2026-12-03, Claude Code 2.1.332, linux, `claude -p --mcp-config <fichier> --strict-mcp-config`, serveur témoin qui journalise `initialize`, aucun appel de modèle) : `clientInfo: { name: claude-code, title: Claude Code, version: 2.1.332 }`, capacités `roots` (`listChanged`) et `elicitation`, protocole `2025-11-25` ; le serveur du plugin lui-même n'a pas été chargé pour cette mesure. Copilot CLI 1.0.105 mesuré (section suivante). Un nom inattendu cache les outils qui démarrent un pipeline ou une revue (repli `node`), jamais l'inverse ; un hôte qui ne se nomme pas `claude-code` reçoit les modèles de Copilot pour les agents d'une conception | `drivers/cli/mcp-server.mjs` (`LOOP_HOSTS`, `CLAUDE_CODE`) |
 | tout hôte : nom sous lequel les prompts MCP `init`, `run`, `status`, `review` apparaissent dans le menu `/` | — | not measured | `drivers/cli/mcp-prompts.mjs` |
 | tout hôte : `notifications/progress` affichées pendant un appel long (`skraft_next`) quand l'hôte envoie un `progressToken` | — | not measured | `drivers/cli/mcp-server.mjs` |
 
@@ -292,11 +358,18 @@ Question : Copilot CLI démarre-t-il le serveur `skraft` que déclare `plugins/s
 | Contrôle | Issue | Verdict | Observé |
 | --- | --- | --- | --- |
 | `skraft-mcp-server-loaded` | ouvre une issue en cas d'échec | pass | un seul serveur : `{ name: skraft, status: connected, sourcePlugin: skraft }` ; outils `skraft_doctor`, `skraft_init`, `skraft_journal`, `skraft_migrate`, `skraft_report`, `skraft_status`, `skraft_workflow_check`, `skraft_workflow_diff`, `skraft_workflow_eject` |
-| `skraft-mcp-loop-hidden` | ouvre une issue en cas d'échec | pass | `offered: []` : ni `skraft_start`, ni `skraft_next`, ni `skraft_record`, ni `skraft_review` |
+| `skraft-mcp-loop-hidden` | ouvre une issue en cas d'échec | pass | `offered: []` : ni `skraft_start`, ni `skraft_next`, ni `skraft_record`, ni `skraft_review` (1.0.105) ; depuis le 2026-12-03 le contrôle ne regarde que `skraft_start` et `skraft_review` |
+| `skraft-design-listed` (depuis le 2026-12-03) | ouvre une issue en cas d'échec | pass (Copilot CLI 1.0.111) | `listed: [skraft_design, skraft_next, skraft_record]` |
 
 Lecture : Copilot CLI 1.0.105 lit `mcp.json` (Agent Plugins 1.0.0), remplace `${PLUGIN_ROOT}` dans `args` et démarre le serveur une seule fois, bien que `.claude-plugin/plugin.json` déclare le même serveur dans `mcpServers`. Le nom que le CLI donne à la poignée de main n'est pas `Visual Studio Code` : la boucle d'agent reste aux workflows `skraft-pipeline` et `skraft-review`. Le nom exact n'est pas relevé (la sonde lit la liste d'outils, pas la poignée de main). Le nom sous lequel le modèle voit ces outils dans la session est mesuré depuis le 2026-11-13 (#581, section plus haut) : `skraft-<outil>`.
 
+Remesuré le 2026-12-03 (branche feat/reintegration-design-run, `skraft_design` ajouté à la boucle d'agent) : Copilot CLI 1.0.111, SDK du dépôt (`node_modules`), Node v22.22.2, linux 7.0.0, aucun appel de modèle (`node eng/host-probe/copilot-probe.mjs`). `skraft-mcp-server-loaded` pass, `skraft-mcp-loop-hidden` pass avec `offered: []` : la liste d'outils ne porte ni `skraft_design` ni les quatre autres outils de la boucle. Sur cette machine les contrôles de chargement d'extension échouent, l'extension témoin de la sonde comprise (`skraft-probe-legacy` : `failed`) : ils ne sont pas relevés ici.
+
+Remesuré le 2026-12-03 après l'offre des outils de conception à tout hôte (même branche ; `skraft_design`, `skraft_next` et `skraft_record` offerts partout, `skraft_start` et `skraft_review` à VS Code seul) : Copilot CLI 1.0.111, SDK du dépôt (`node_modules`), Node v22.22.2, linux 7.0.0, aucun appel de modèle. `skraft-mcp-server-loaded` pass (17 outils, dont `skraft_design`, `skraft_next`, `skraft_record`), `skraft-mcp-loop-hidden` pass avec `offered: []`, `skraft-design-listed` pass avec `listed: [skraft_design, skraft_next, skraft_record]`. Non mesuré : qu'une session Copilot CLI ou Claude Code qui suit la skill `skraft-design` démarre bien, comme sous-agents, les agents que `skraft_next` lui confie (aucun appel de modèle n'a été fait), ni le nom exact que Copilot CLI donne à la poignée de main.
+
 Mutations à la main : verdict de `skraft-mcp-loop-hidden` sans regarder les outils offerts → le test « hôte nommé Visual Studio Code » échoue ; aucun serveur reconnu → 10 tests échouent. Restauré, tout passe.
+
+Mutation à la main du 2026-12-03 : le serveur cache `skraft_record` aux hôtes qui ne conduisent pas le pipeline → `skraft-design-listed` passe à `fail` avec deux outils listés et 10 tests de la sonde échouent. Restauré, tout passe.
 
 ### Mod Claude Code : dossier de session, en-tête de dialogue, lancement d'agent — 2026-11-02 (session réelle, dépôt de démonstration)
 

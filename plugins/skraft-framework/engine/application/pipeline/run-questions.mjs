@@ -8,18 +8,29 @@ import { issueOf } from '../../domain/pipeline/commits.mjs'
 import { dayOf } from '../../domain/pipeline/outputs.mjs'
 import { isFrontend, NO_FRONT_END } from '../../domain/reporting/visuals.mjs'
 import { proposedAdrs, ratify } from '../decisions/adr-ratification.mjs'
+import { acceptedInCi } from '../decisions/merge-acceptance.mjs'
 import { loadConfig } from '../config/bases.mjs'
 import { forgeMissing } from '../config/forge.mjs'
 import { leave } from './run-routes.mjs'
 import { verdictPath } from '../review/review-runs.mjs'
 import { MACHINE } from '../../domain/pipeline/incidents.mjs'
-import { refusedCommit } from './refused-commits.mjs'
+import { commitRefusal } from './refused-commits.mjs'
 import { RUN_REPORT_FILE, runReport } from '../../domain/reporting/run-report.mjs'
 import { REPEATED_FAILURES } from '../../domain/pipeline/failure-signature.mjs'
 import { mayAnswerQuestion } from '../../domain/decisions/questions.mjs'
 import { mayJudgeIncident, unforeseenStop, unforeseenText } from '../../domain/decisions/unforeseen.mjs'
 import { recordJudgment } from '../decisions/decide-usecase.mjs'
 import { knownRecovery } from '../../domain/decisions/known-recoveries.mjs'
+import { completePass } from '../architecture/complete-pass.mjs'
+import { askBlockedStories, leaveOut } from '../architecture/blocked-stories.mjs'
+import { askOpenQuestions, designWithAnswers } from '../architecture/open-questions.mjs'
+import { interpretReply } from '../architecture/reply-interpreter.mjs'
+import { askConcurrentDesigns, publishBeside } from '../architecture/concurrent-designs.mjs'
+import { askForDesign, askToKeep, bindArchitecture, resumeOrDeliver } from '../architecture/delivery-architecture.mjs'
+import { actOnLightReview, askLightReview } from '../architecture/light-design.mjs'
+import { CONFLICT_CAUSE, conflictText, offeringRefresh, refreshOffer } from '../../domain/architecture/refresh.mjs'
+import { refreshRun } from '../architecture/refresh-run.mjs'
+import { DESIGN, kindOf } from '../../domain/pipeline/run-kind.mjs'
 
 /**
  * The questions a run puts to a human: an ask node's, and the one the engine asks when the
@@ -40,18 +51,20 @@ import { knownRecovery } from '../../domain/decisions/known-recoveries.mjs'
  *   config: import('../../domain/config/skraft-config.mjs').SkraftConfig,
  *   loaded: { workflow: import('../../domain/workflow/workflow.mjs').Workflow },
  * }} Context
- * @typedef {{ answer: string, reason: string | null }} Answer
- * @typedef {{ answered: Answer } | { text: string, subjects: string[] } | { environment: string }} Plan
- *   answered: the question needs no human (nothing to ratify);
- *   environment: the machine cannot tell what to ask.
- * @typedef {{ failures: string[] } | { environment: string, incident?: import('../../domain/pipeline/incidents.mjs').Incident, incidents?: import('../../domain/pipeline/incidents.mjs').FailureIncident[] } | { stop: string }} Act
- *   failures: what goes on to the node an answer leads to; stop: why the answer ends the run.
- * @typedef {{ plan: (context: Context) => Promise<Plan>, act: (context: Context, asked: AskedQuestion, run: RunState) => Promise<Act> }} Questionnaire
+ * @typedef {{ answer: string, reason: string | null, subjects?: string[] }} Answer
+ *   subjects: what the engine answered about, when it settled a question no one was asked
+ * @typedef {{ answered: Answer } | { text: string, subjects: string[], questions?: unknown[], facts?: object } | { environment: string, incident?: import('../../domain/pipeline/incidents.mjs').Incident, incidents?: import('../../domain/pipeline/incidents.mjs').FailureIncident[] }} Plan
+ *   answered: the question needs no human (nothing to ratify); facts: what the question is about, which its comment lays out;
+ *   environment: the machine cannot tell what to ask, or Git refused a commit the engine owes before it answers.
+ * @typedef {{ failures: string[] } | { environment: string, incident?: import('../../domain/pipeline/incidents.mjs').Incident, incidents?: import('../../domain/pipeline/incidents.mjs').FailureIncident[] } | { stop: string, code?: string } | { refresh: true }} Act
+ *   failures: what goes on to the node an answer leads to; stop: why the answer ends the run, code: the code it ends with when the answer is no STOP;
+ *   refresh: the answer has a design run take its base branch again.
+ * @typedef {{ plan: (context: Context, next: WorkStep) => Promise<Plan>, act: (context: Context, asked: AskedQuestion, run: RunState) => Promise<Act> }} Questionnaire
  */
 
 /** @type {Questionnaire} */
 const RATIFICATION = {
-  plan: async ({ deps }) => adrPlan(await proposedAdrs(deps)),
+  plan: async (context, next) => adrPlan(context, next.node.id, await proposedAdrs(context.deps)),
   act: async ({ deps, journal, slug }, asked, run) => (asked.answer === 'RATIFIED'
     ? committed({ deps, journal, slug, step: asked.step }, await ratify(deps, { adrs: asked.subjects, day: dayOf(deps.clock.now()), issue: issueOf(run.story) }))
     : { failures: [`${asked.subjects.join(', ')}: ${asked.reason}`] }),
@@ -90,16 +103,44 @@ const scenarioReviewPlan = async (context, { scenarios, nodes }) => {
   const features = namedFeatures(/** @type {string} */ (await context.deps.files.read(context.slug, plan)))
   const { skeleton, exemption, list, groups } = scenarios
   const log = redLogOf(context, writer)
-  return { text: scenarioReviewText({ scenarios: list, features, skeleton, exemption, oracle, groups, log }), subjects: oracle.files }
+  const facts = { scenarios: list, features, groups, exemption: skeleton === null ? exemption : null, red: { sha: oracle.sha, subject: oracle.subject, files: oracle.files }, log }
+  return { text: scenarioReviewText({ scenarios: list, features, skeleton, exemption, oracle, groups, log }), subjects: oracle.files, facts }
 }
 
-/** @type {Readonly<Record<NodeQuestion, Questionnaire>>} */
-const QUESTIONNAIRES = Object.freeze({ 'adr-ratification': RATIFICATION, 'scenario-review': SCENARIO_REVIEW })
+/** The engine ends a pass of a design run itself: no human answers, so no answer is acted on. @type {Questionnaire} */
+const ARCHITECTURE_PASS = { plan: completePass, act: async () => ({ failures: [] }) }
 
-/** @param {string[] | string} adrs a string: why they cannot be listed @returns {Plan} */
-const adrPlan = (adrs) => {
+/** The stories of a pass its architect cannot design: a person leaves them out, or stops the run. @type {Questionnaire} */
+const ARCHITECTURE_BLOCKED = { plan: askBlockedStories, act: leaveOut }
+
+/** The other open designs that change a bounded context of this one: a person publishes beside them, or stops the run. @type {Questionnaire} */
+const ARCHITECTURE_CONCURRENT = { plan: askConcurrentDesigns, act: publishBeside }
+
+/** What the base branch holds for the story a delivery run delivers: the engine binds it itself, so no answer is acted on. @type {Questionnaire} */
+const ARCHITECTURE_MODE = { plan: bindArchitecture, act: async () => ({ failures: [] }) }
+
+/** A delivery whose issue changed since its brief: a person keeps the brief, which the base branch is read again for, or has the story designed again. @type {Questionnaire} */
+const ARCHITECTURE_REFRESH = { plan: askToKeep, act: async () => ({ failures: [] }) }
+
+/** A delivery that cannot rely on what the base branch holds: a person has it read again, delivers without a design, or stops the run. @type {Questionnaire} */
+const ARCHITECTURE_WAIT = { plan: askForDesign, act: resumeOrDeliver }
+
+/** The light design of a delivery, read by a person when it holds something to read, else settled by the engine. @type {Questionnaire} */
+const LIGHT_DESIGN_REVIEW = { plan: askLightReview, act: actOnLightReview }
+
+/** @type {Readonly<Record<NodeQuestion, Questionnaire>>} */
+const QUESTIONNAIRES = Object.freeze({
+  'adr-ratification': RATIFICATION, 'scenario-review': SCENARIO_REVIEW, 'architecture-pass': ARCHITECTURE_PASS,
+  'architecture-blocked': ARCHITECTURE_BLOCKED, 'architecture-questions': { plan: askOpenQuestions, act: designWithAnswers }, 'architecture-concurrent': ARCHITECTURE_CONCURRENT,
+  'architecture-mode': ARCHITECTURE_MODE, 'architecture-refresh': ARCHITECTURE_REFRESH, 'architecture-wait': ARCHITECTURE_WAIT,
+  'light-design-review': LIGHT_DESIGN_REVIEW,
+})
+
+/** @param {Context} context @param {string} step @param {string[] | string} adrs a string: why they cannot be listed @returns {Promise<Plan>} */
+const adrPlan = async (context, step, adrs) => {
   if (typeof adrs === 'string') return { environment: adrs }
-  return adrs.length === 0 ? { answered: { answer: 'RATIFIED', reason: 'no Proposed ADR to ratify' } } : { text: ratificationText(adrs), subjects: adrs }
+  if (adrs.length === 0) return { answered: { answer: 'RATIFIED', reason: 'no Proposed ADR to ratify' } }
+  return (await acceptedInCi(context, step, adrs)) ?? { text: ratificationText(adrs), subjects: adrs }
 }
 
 /**
@@ -108,11 +149,7 @@ const adrPlan = (adrs) => {
  * @param {{ ok: true } | { ok: false, error: string, output: string }} commit
  * @returns {Promise<Act>}
  */
-const committed = async ({ deps, journal, slug, step }, commit) => {
-  if (commit.ok) return { failures: [] }
-  const incident = await refusedCommit({ ...deps, journal }, { slug, step }, commit)
-  return { environment: commit.error, incident, incidents: [incident] }
-}
+const committed = async (at, commit) => (commit.ok ? { failures: [] } : commitRefusal(at, commit))
 
 /**
  * An ask node: the question asked once, its answer acted on, the run routed by it.
@@ -123,9 +160,10 @@ export const askStep = async (context, run, next) => {
   await openAsk(context, next)
   const asked = Object.values(run.questions).find(({ step, visit, kind }) => step === next.node.id && visit === next.visit && kind === next.node.question)
   if (asked?.answer) return settleAsk(context, run, next, asked)
+  if (asked && (await interpretReply(context, asked))) return settleAsk(context, deriveRun(context.journal.events), next, deriveRun(context.journal.events).questions[asked.key])
   if (asked) return answerOrWait(context, asked, next.phase)
-  const plan = await QUESTIONNAIRES[/** @type {NodeQuestion} */ (next.node.question)].plan(context)
-  if ('environment' in plan) return escalate(context, next, plan.environment)
+  const plan = await QUESTIONNAIRES[/** @type {NodeQuestion} */ (next.node.question)].plan(context, next)
+  if ('environment' in plan) return escalate(context, next, plan.environment, plan.incident, plan.incidents)
   if ('answered' in plan) return recordAsk(context, run, next, { ...plan.answered, outcome: 'skipped', failures: [] })
   return answerOrWait(context, await askQuestion(context, nodeQuestion(next), plan), next.phase)
 }
@@ -147,13 +185,21 @@ const openAsk = async ({ journal }, next) => {
  * Journals a question about a node.
  * @param {Context} context
  * @param {{ kind: import('../../domain/decisions/questions.mjs').QuestionKind, step: string, visit: number }} about
- * @param {{ text: string, subjects: string[] }} plan
+ * @param {{ text: string, subjects: string[], questions?: unknown[], facts?: object }} plan questions: the open questions an architect left, which a person answers together
  * @returns {Promise<AskedQuestion>}
  */
-export const askQuestion = async ({ journal }, { kind, step, visit }, { text, subjects }) => {
-  const question = questionOf(kind, nextKey(journal, step), text)
-  await journal.append('question.asked', { ...question, step, visit, subjects })
-  return { ...question, step, visit, subjects, answer: null, reason: null }
+export const askQuestion = (context, { kind, step, visit }, { text, subjects, questions, facts }) =>
+  journalQuestion(context, questionOf(kind, nextKey(context.journal, step), text), { step, visit, subjects, ...(questions ? { questions } : {}), ...(facts ? { facts } : {}) })
+
+/**
+ * @param {Context} context @param {import('../../domain/decisions/questions.mjs').Question} question
+ * @param {{ step: string, visit: number, subjects: string[], questions?: unknown[], facts?: object, block?: object }} about
+ *   facts, block: what the question is about, which its comment lays out
+ * @returns {Promise<AskedQuestion>}
+ */
+const journalQuestion = async ({ journal }, question, about) => {
+  await journal.append('question.asked', { ...question, ...about })
+  return { ...question, ...about, answer: null, reason: null }
 }
 
 /** The question an ask node asks. @param {WorkStep} next */
@@ -213,8 +259,9 @@ export const waiting = ({ slug }, asked, phase) => ({
 const settleAsk = async (context, run, next, asked) => {
   const done = await QUESTIONNAIRES[/** @type {NodeQuestion} */ (next.node.question)].act(context, asked, run)
   if ('environment' in done) return escalate(context, next, done.environment, done.incident, done.incidents)
+  if ('refresh' in done) return refreshOr(context, run, asked, next.phase, () => escalate(context, next, CONFLICT_CAUSE))
   const answered = { answer: /** @type {string} */ (asked.answer), reason: asked.reason, outcome: /** @type {const} */ ('answered') }
-  return recordAsk(context, run, next, 'stop' in done ? { ...answered, failures: [], stop: done.stop } : { ...answered, failures: done.failures })
+  return recordAsk(context, run, next, 'stop' in done ? { ...answered, failures: [], stop: done.stop, code: done.code } : { ...answered, failures: done.failures })
 }
 
 /** The code of a run a human's STOP to an ask node ended. */
@@ -224,24 +271,24 @@ const STOPPED = 'stopped'
  * Where an answer leads: by the edge of its option, an instruction by the edge of the option
  * that lets the run go on; nowhere when it stops the run.
  * @param {Context} context @param {RunState} run @param {WorkStep['node']} node
- * @param {{ answer: string, failures: string[], stop?: string }} answered
+ * @param {{ answer: string, failures: string[], stop?: string, code?: string }} answered
  * @returns {{ next: string | null, code?: string, reason?: string, ceiling?: string | null }}
  */
-const routeAnswer = (context, run, node, { answer, failures, stop }) => {
-  if (stop !== undefined) return { next: null, code: STOPPED, reason: stop }
+const routeAnswer = (context, run, node, { answer, failures, stop, code = STOPPED }) => {
+  if (stop !== undefined) return { next: null, code, reason: stop }
   return leave(context, run, node.id, edgeAnswerOf(/** @type {NodeQuestion} */ (node.question), answer), failures)
 }
 
 /**
  * @param {Context} context @param {RunState} run @param {WorkStep} next
- * @param {Answer & { outcome: 'answered' | 'skipped', failures: string[], stop?: string }} answered
+ * @param {Answer & { outcome: 'answered' | 'skipped', failures: string[], stop?: string, code?: string }} answered
  * @returns {Promise<null>}
  */
-const recordAsk = async (context, run, { node, visit }, { answer, reason, outcome, failures, stop }) => {
-  const routed = routeAnswer(context, run, node, { answer, failures, stop })
+const recordAsk = async (context, run, { node, visit }, { answer, reason, outcome, failures, stop, code, subjects }) => {
+  const routed = routeAnswer(context, run, node, { answer, failures, stop, code })
   await context.journal.append('step.recorded', {
     step: node.id, visit, attempt: 1, outcome, answer, code: routed.code ?? null,
-    missing: [], failures, next: routed.next, ceiling: routed.ceiling, reason: routed.reason ?? reason, durationMs: 0,
+    missing: [], failures, next: routed.next, ceiling: routed.ceiling, reason: routed.reason ?? reason, durationMs: 0, ...(subjects ? { subjects } : {}),
   })
   context.deps.progress.log(`${context.slug}: ${node.id} ${answer}${reason ? ` (${reason})` : ''}`)
   return null
@@ -355,7 +402,40 @@ export const blockQuestion = async (context, run, next) => {
     const kind = acceptable(ceiling.findings) ? REVIEW_CEILING : BLOCKED
     return askQuestion(context, { kind, step, visit: run.nodes[step].visit }, { text: withReport(context, reviewCeilingText(ceiling), step), subjects: [] })
   }
-  return askQuestion(context, { kind: BLOCKED, step, visit: run.nodes[step].visit }, { text: withReport(context, blockText(blockOf(context, next, step)), step), subjects: [] })
+  const block = blockOf(context, next, step)
+  return askAgentBlock(context, { step, visit: run.nodes[step].visit, subjects: [], block }, blockText(block))
+}
+
+/**
+ * The question of a step an agent's refusals block. A design run's offers REFRESH too: what its
+ * agent lacks may have reached the base branch since the run left it.
+ * @param {Context} context @param {{ step: string, visit: number, subjects: string[] }} about @param {string} text
+ */
+const askAgentBlock = (context, about, text) => {
+  const key = nextKey(context.journal, about.step)
+  if (kindOf(context.journal.events[0]) !== DESIGN) return journalQuestion(context, questionOf(BLOCKED, key, withReport(context, text, about.step)), about)
+  return journalQuestion(context, offeringRefresh(questionOf(BLOCKED, key, withReport(context, refreshOffer(text), about.step))), about)
+}
+
+/**
+ * The question of a design run whose REFRESH stopped on a conflict: about the step and the pass
+ * the answered one was, taking REFRESH again.
+ * @param {Context} context @param {AskedQuestion} answered
+ * @returns {Promise<AskedQuestion>}
+ */
+export const askRefreshConflict = (context, { step, visit }) => journalQuestion(context, offeringRefresh(questionOf(BLOCKED, nextKey(context.journal, step), conflictText(step))), { step, visit, subjects: [], facts: { refreshConflict: true } })
+
+/**
+ * A design run answered REFRESH takes its base branch again, then goes on from its first step. A
+ * base branch it could not take ends this call with nothing journaled, the answer left to the next.
+ * @param {Context} context @param {RunState} run @param {AskedQuestion} asked the question answered REFRESH
+ * @param {string | null} phase @param {() => Promise<RunOutcome | null>} conflicted what a merge Git undid on a conflict leads to
+ * @returns {Promise<RunOutcome | null>}
+ */
+export const refreshOr = async (context, run, asked, phase, conflicted) => {
+  const refreshed = await refreshRun(context, run, asked)
+  if (refreshed.ok) return null
+  return refreshed.conflict ? conflicted() : { status: 'blocked', slug: context.slug, phase, code: refreshed.code, reason: refreshed.reason }
 }
 
 /**

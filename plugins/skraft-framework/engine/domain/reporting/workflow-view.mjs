@@ -51,9 +51,9 @@ export const WHAT =Object.freeze({
   publish: (node) => `publish ${node.publish}`,
 })
 
-/** @param {NodeState | undefined} state */
+/** A step REFRESH ended on a question has no outcome, and shows none. @param {NodeState | undefined} state */
 const progressOf = (state) => {
-  if (state === undefined) return ''
-  const pass = state.visit > 1 ? `, pass ${state.visit}` : ''
-  return `: ${state.open ? 'in progress' : /** @type {{ outcome: string }} */ (state.last).outcome}${pass}`
+  const outcome = state?.open ? 'in progress' : state?.last?.outcome
+  if (state === undefined || outcome === undefined) return ''
+  return `: ${outcome}${state.visit > 1 ? `, pass ${state.visit}` : ''}`
 }

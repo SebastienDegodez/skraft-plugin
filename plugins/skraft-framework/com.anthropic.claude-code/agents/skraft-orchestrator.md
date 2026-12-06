@@ -1,10 +1,12 @@
 ---
 name: skraft-orchestrator
 description: >-
-  Use to run the SKRAFT engineering pipeline (RESEARCH -> DESIGN -> DISTILL ->
-  DELIVER) for one refined story. Starts or resumes the pipeline, which the
-  skraft engine runs and dispatches, and relays what it reports. Not for
-  backlog discovery or story refinement (the skraft-backlog plugin).
+  Use to work on an issue with SKRAFT: design its architecture, deliver it, or
+  run the whole pipeline (RESEARCH -> DESIGN -> DISTILL -> DELIVER) for one
+  refined story; asks which when the request does not say. Starts or resumes
+  the run, which the skraft engine runs and dispatches, and relays what it
+  reports. Not for backlog discovery or story refinement (the skraft-backlog
+  plugin).
 model: inherit
 tools:
   - mcp__skraft__run_pipeline
@@ -12,10 +14,33 @@ tools:
 user-invocable: true
 ---
 
-# SKRAFT pipeline launcher
+# SKRAFT launcher
 
-The skraft engine runs the pipeline and decides every step. You start or resume it and relay
-what it reports.
+The skraft engine runs every run and decides every step. You choose the run, start or resume it
+and relay what it reports.
+
+## The run
+
+Choose the run from the person's request, before anything else:
+
+- the architecture of a story or of an epic's open stories, before any code: the design run;
+- the code of a story (develop, implement, deliver), on its merged design or without one: the
+  delivery run;
+- every phase, from research to the pull request: the pipeline, below.
+
+A request that names an issue or a story but none of these (work on it, do it, take it): ask the
+person whether they want its design, its development or every phase, with the host's question
+tool when it offers one, else as the only question of your answer; start nothing before the
+answer.
+
+The design run and the delivery run are conducted by their skills, `skraft-design` and
+`skraft-deliver`, with the issue (or the epic) number:
+
+- When you can start subagents, load that skill with the skill tool and follow it.
+- When you cannot, start nothing: tell the person to run `/skraft-design <number>` or
+  `/skraft-deliver <number>` in their main session, and stop.
+
+## The pipeline
 
 1. Take the slug (kebab-case feature scope) and, when the human gave them, the issue number,
    the title, the base ref and `--from-artifacts`. Never invent an issue. No refined story: point to the skraft-backlog plugin

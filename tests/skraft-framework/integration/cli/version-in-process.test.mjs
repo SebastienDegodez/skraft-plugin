@@ -39,10 +39,26 @@ test('an unknown command or a malformed option prints the usage on stderr and ex
     'usage: skraft --version',
     'skraft init [--add <folder>]...',
     'skraft init <slug> [--issue <number>] [--title <text>] [--base <ref>] [--from-artifacts]',
+    'skraft design (--issue <number> | --epic <number>) [--mode interactive|ci] [--json]',
+    'skraft deliver --issue <number> [--mode interactive|ci] [--json]',
     'skraft status [--json]',
     'skraft report [--json]',
     'skraft decide [<key>] <answer> [--reason <text>]',
     'skraft publish',
+    'skraft ci reply --author <login> --comment-file <path> [--json]',
+    'skraft ci scope --workflow design|delivery --event <name> [--issue <n>] [--epic <n>] [--author <login> --number <n> --comment-file <path> [--pull-request]]',
+    'skraft ci check [--json]',
+    'skraft ci keep',
+    'skraft ci restore --branch <branch>',
+    'skraft ci install [pr-checks | conductor] [--check] [--force] [--json]',
+    'skraft ci consent',
+    'skraft ci launch --workflow design|delivery --kind start|resume --host claude|copilot [--issue <n>] [--epic <n>] --workspace <path> --plugin <path>',
+    'skraft ci tests --base <branch> [--json]',
+    'skraft ci scenarios --base <branch> [--json]',
+    'skraft ci messages --pull-request <n> [--json]',
+    'skraft ci conduct [--mode shadow|act] [--paused true|false] [--daily-launches <n>] [--running-runs <n>] [--json]',
+    'skraft ci design-state --issue <n> [--json]',
+    'skraft draft [--json]',
     'skraft journal show [--last <n>] [--json]',
     'skraft journal adopt [--pr <number>]',
     'skraft migrate [--dry-run] [--json]',
@@ -51,9 +67,9 @@ test('an unknown command or a malformed option prints the usage on stderr and ex
     'skraft precheck [--json]',
     'skraft doctor [--json]',
     'skraft review --pr <number> [--publish] [--record] [--json]',
-    'skraft workflow eject [review]',
-    'skraft workflow check [--json]',
-    'skraft workflow diff [--json]',
+    'skraft workflow eject [review | design | delivery]',
+    'skraft workflow check [design | delivery] [--json]',
+    'skraft workflow diff [design | delivery] [--json]',
     'skraft commands --json',
     'skraft mcp',
   ])
@@ -76,6 +92,6 @@ test('commands --json lists every usage line as data: the help of the skraft com
   assert.deepEqual(listed.commands.find(({ command }) => command === 'precheck'), {
     command: 'precheck', synopsis: '[--json]', summary: 'run, inside the open attempt, the mechanical checks the engine runs on its submission, and keep what it read',
   })
-  assert.deepEqual(listed.commands.filter(({ command }) => command === 'workflow').map(({ synopsis }) => synopsis), ['eject [review]', 'check [--json]', 'diff [--json]'])
+  assert.deepEqual(listed.commands.filter(({ command }) => command === 'workflow').map(({ synopsis }) => synopsis), ['eject [review | design | delivery]', 'check [design | delivery] [--json]', 'diff [design | delivery] [--json]'])
   assert.deepEqual(lines.err, [])
 })

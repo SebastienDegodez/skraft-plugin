@@ -655,8 +655,10 @@ const skraftChecks = async (context) => {
     }
     checks.push(...await skraftMcpChecks(session))
     checks.push(await sessionAgents(session, pluginRoot))
+    checks.push(await pluginSkillsListed(session, pluginRoot))
     checks.push(await agentMcpReach(context, pluginRoot))
     checks.push(await agentReplReach(context, pluginRoot))
+    checks.push(await agentPrecheckReach(context, pluginRoot))
   } finally {
     await session.disconnect?.().catch(() => undefined)
   }
@@ -664,10 +666,13 @@ const skraftChecks = async (context) => {
   return checks
 }
 
-/** The tools the skraft MCP server offers only to VS Code: the agent loop the orchestrator conducts there. */
-const MCP_LOOP_TOOLS = ['skraft_next', 'skraft_record', 'skraft_review', 'skraft_start']
+/** The tools the skraft MCP server offers only to VS Code: those that start a story's pipeline or a review through the agent loop. */
+const MCP_LOOP_TOOLS = ['skraft_review', 'skraft_start']
+/** The tools that conduct an architecture design, which the server offers to every host: none runs a design by itself. */
+const MCP_DESIGN_TOOLS = Object.freeze(['skraft_design', 'skraft_next', 'skraft_record'])
 const MCP_SERVER_EXPECTED = "Le serveur MCP `skraft` que déclare `mcp.json` à la racine du plugin est démarré (`${PLUGIN_ROOT}` remplacé) : `rpc.mcp.listTools` y liste `skraft_status`."
-const MCP_LOOP_EXPECTED = "Le serveur MCP `skraft` ne propose pas la boucle d'agent (`skraft_start`, `skraft_next`, `skraft_record`, `skraft_review`) sous Copilot CLI : l'hôte ne se nomme pas `Visual Studio Code` à la poignée de main."
+const MCP_LOOP_EXPECTED = "Le serveur MCP `skraft` ne propose pas les outils qui démarrent le pipeline d'une story ou une revue par la boucle d'agent (`skraft_start`, `skraft_review`) sous Copilot CLI : l'hôte ne se nomme pas `Visual Studio Code` à la poignée de main."
+const MCP_DESIGN_EXPECTED = "Le serveur MCP `skraft` liste sous Copilot CLI les outils qui conduisent une conception d'architecture (`skraft_design`, `skraft_next`, `skraft_record`), qu'aucun hôte ne déroule lui-même."
 
 /** The skraft MCP server's name and tools, as the host started it from the plugin's mcp.json. */
 const skraftMcpServer = async (session) => {
@@ -685,7 +690,7 @@ const REPL_TOOLS = Object.freeze(['skraft_repl', 'skraft_repl_reset'])
 const skraftMcpChecks = async (session) => {
   let seen
   try { seen = await skraftMcpServer(session) } catch (error) {
-    return [check({ id: 'skraft-mcp-server-loaded', expected: MCP_SERVER_EXPECTED, observed: { error: messageOf(error) } }), check({ id: 'skraft-mcp-loop-hidden', expected: MCP_LOOP_EXPECTED, observed: { error: messageOf(error) } }), check({ id: 'skraft-repl-listed', expected: MCP_REPL_EXPECTED, observed: { error: messageOf(error) } })]
+    return [check({ id: 'skraft-mcp-server-loaded', expected: MCP_SERVER_EXPECTED, observed: { error: messageOf(error) } }), check({ id: 'skraft-mcp-loop-hidden', expected: MCP_LOOP_EXPECTED, observed: { error: messageOf(error) } }), check({ id: 'skraft-design-listed', expected: MCP_DESIGN_EXPECTED, observed: { error: messageOf(error) } }), check({ id: 'skraft-repl-listed', expected: MCP_REPL_EXPECTED, observed: { error: messageOf(error) } }), check({ id: 'skraft-run-tools-listed', expected: MCP_RUN_EXPECTED, observed: { error: messageOf(error) } })]
   }
   const loaded = seen.tools.includes('skraft_status')
   const offered = seen.tools.filter((name) => MCP_LOOP_TOOLS.includes(name))
@@ -698,10 +703,22 @@ const skraftMcpChecks = async (session) => {
     check({
       id: 'skraft-mcp-loop-hidden', expected: MCP_LOOP_EXPECTED, verdict: loaded ? (offered.length === 0 ? 'pass' : 'fail') : 'inconclusive', observed: { offered },
       title: "V2 — le serveur MCP skraft propose la boucle d'agent sous Copilot CLI", labels: ['bug', 'gain:reliability'],
-      body: "Sous Copilot CLI, le serveur MCP `skraft` liste `skraft_start` : l'hôte se nomme `Visual Studio Code` à la poignée de main, et un agent peut démarrer un pipeline hors du workflow `skraft-pipeline`.",
+      body: "Sous Copilot CLI, le serveur MCP `skraft` liste `skraft_start` ou `skraft_review` : l'hôte se nomme `Visual Studio Code` à la poignée de main, et un agent peut démarrer un pipeline hors du workflow `skraft-pipeline`, ou une revue hors du workflow `skraft-review`.",
     }),
+    designListed(seen, loaded),
     replListed(seen, loaded),
+    runToolsListed(seen, loaded),
   ]
+}
+
+/** Whether the server lists the three tools that conduct an architecture design. */
+const designListed = (seen, loaded) => {
+  const listed = MCP_DESIGN_TOOLS.filter((name) => seen.tools.includes(name))
+  return check({
+    id: 'skraft-design-listed', expected: MCP_DESIGN_EXPECTED, verdict: loaded ? (listed.length === MCP_DESIGN_TOOLS.length ? 'pass' : 'fail') : 'inconclusive', observed: { listed },
+    title: "V2 — le serveur MCP skraft ne liste pas les outils d'une conception d'architecture sous Copilot", labels: ['bug', 'gain:reliability'],
+    body: "Dans un hôte SDK headless, avec `pluginDirectories` sur `plugins/skraft-framework`, `rpc.mcp.listTools` ne liste pas `skraft_design`, `skraft_next` ou `skraft_record` : la session qui suit la skill `skraft-design` ne peut pas conduire une conception d'architecture par le serveur et retombe sur la ligne de commande.",
+  })
 }
 
 /** Whether the server lists both tools of the REPL. */
@@ -711,6 +728,20 @@ const replListed = (seen, loaded) => {
     id: 'skraft-repl-listed', expected: MCP_REPL_EXPECTED, verdict: loaded ? (listed.length === REPL_TOOLS.length ? 'pass' : 'fail') : 'inconclusive', observed: { listed },
     title: "V2 — le serveur MCP skraft ne liste pas skraft_repl ou skraft_repl_reset sous Copilot", labels: ['bug', 'gain:reliability'],
     body: "Dans un hôte SDK headless, avec `pluginDirectories` sur `plugins/skraft-framework`, `rpc.mcp.listTools` ne liste pas `skraft_repl` ou `skraft_repl_reset` : les agents qui livrent du code ne peuvent pas lancer leurs commandes par le REPL, dont les runs seuls comptent comme preuve, ou ne peuvent pas en terminer un noyau bloqué.",
+  })
+}
+
+/** The tools a run's agents and its host call on every host: a delivery started or resumed, a producer's pre-check, a person's answer relayed. */
+const MCP_RUN_TOOLS = Object.freeze(['skraft_answer', 'skraft_deliver', 'skraft_precheck'])
+const MCP_RUN_EXPECTED = "Le serveur MCP `skraft` liste sous Copilot CLI `skraft_deliver`, qui démarre ou reprend la livraison d'une story, `skraft_precheck`, le précontrôle d'un agent producteur, et `skraft_answer`, qui relaie la réponse d'une personne."
+
+/** Whether the server lists the tools of a delivery, a pre-check and a relayed answer. */
+const runToolsListed = (seen, loaded) => {
+  const listed = MCP_RUN_TOOLS.filter((name) => seen.tools.includes(name))
+  return check({
+    id: 'skraft-run-tools-listed', expected: MCP_RUN_EXPECTED, verdict: loaded ? (listed.length === MCP_RUN_TOOLS.length ? 'pass' : 'fail') : 'inconclusive', observed: { listed },
+    title: "V2 — le serveur MCP skraft ne liste pas skraft_deliver, skraft_precheck ou skraft_answer sous Copilot", labels: ['bug', 'gain:reliability'],
+    body: "Dans un hôte SDK headless, avec `pluginDirectories` sur `plugins/skraft-framework`, `rpc.mcp.listTools` ne liste pas `skraft_deliver`, `skraft_precheck` ou `skraft_answer` : une livraison ne démarre pas par le serveur, un agent producteur ne peut pas précontrôler son travail, ou la réponse d'une personne ne peut pas être relayée.",
   })
 }
 
@@ -724,14 +755,14 @@ const MCP_AGENT_TOOL_DECLARED = 'skraft/skraft_doctor'
 const AGENT_MCP_REACH_EXPECTED = "Un agent reçoit un outil du serveur MCP du plugin quand son `tools:` le nomme, et ne le reçoit pas sinon : la session offre `skraft-skraft_doctor` à l'agent qui le déclare, et ne l'offre pas à celui qui déclare un autre outil (#581)."
 const AGENT_REPL_REACH_EXPECTED = "Un agent reçoit `skraft_repl` et `skraft_repl_reset` quand son `tools:` les nomme, et ne les reçoit pas sinon : la session offre `skraft-skraft_repl` et `skraft-skraft_repl_reset` à l'agent qui les déclare, et ne les offre pas à celui qui déclare un autre outil. Un agent qui n'est pas le sien n'ouvre donc pas de REPL et n'en termine aucun."
 
-/** What one session offers its active agent, the agent declaring exactly `tools`. */
-const toolsOfferedToAgent = async (context, pluginRoot, tools) => {
+/** What one session offers its active agent, the agent declaring exactly `tools`; `waitFor`: a tool the session offers once the server is up. */
+const toolsOfferedToAgent = async (context, pluginRoot, tools, waitFor = tools[0]) => {
   const session = await pluginSession(context, [pluginRoot], {
     customAgents: [{ name: 'mcp-reach', description: 'MCP reach probe', prompt: 'Report what the skraft MCP server says about this installation.', tools }],
     agent: 'mcp-reach',
   })
   try {
-    await waitForTools(session, [tools[0]])
+    await waitForTools(session, [waitFor])
     return [...await currentTools(session)].sort()
   } finally {
     await session.disconnect?.().catch(() => undefined)
@@ -746,12 +777,16 @@ const reachVerdict = (tools, declared, control) => {
   return reached === 0 ? 'inconclusive' : 'fail'
 }
 
-/** The reach of tools of the plugin's MCP server: given to the agent that declares them, withheld from the one that does not. */
-const toolReach = async (context, pluginRoot, { id, tools, declaredAs, expected, title, body }) => {
+/**
+ * The reach of tools of the plugin's MCP server: given to the agent that declares them, withheld
+ * from the one that does not. `declares`: the names the agent's `tools:` holds, the offered names
+ * unless the check measures the form the descriptors write.
+ */
+const toolReach = async (context, pluginRoot, { id, tools, declaredAs, declares = tools, expected, title, body }) => {
   let declared
   let control
   try {
-    declared = await toolsOfferedToAgent(context, pluginRoot, tools)
+    declared = await toolsOfferedToAgent(context, pluginRoot, declares, tools[0])
     control = await toolsOfferedToAgent(context, pluginRoot, ['view'])
   } catch (error) {
     return check({ id, expected, observed: { error: messageOf(error) } })
@@ -774,6 +809,33 @@ const agentReplReach = (context, pluginRoot) => toolReach(context, pluginRoot, {
   title: "V2 — skraft_repl ou skraft_repl_reset atteint un agent qui ne le déclare pas, ou pas celui qui le déclare, sous Copilot",
   body: "Dans un hôte SDK headless, avec `pluginDirectories` sur `plugins/skraft-framework`, la session n'offre pas `skraft-skraft_repl` ou `skraft-skraft_repl_reset` à l'agent dont le `tools:` les nomme, ou en offre un à un agent qui ne le nomme pas : le REPL ne peut pas être donné aux seuls agents qui livrent du code.",
 })
+
+const AGENT_PRECHECK_REACH_EXPECTED = "Un agent dont le `tools:` nomme `skraft/skraft_precheck`, comme l'écrivent les descripteurs des agents producteurs, reçoit l'outil `skraft-skraft_precheck` ; celui qui déclare un autre outil ne le reçoit pas."
+
+/** Whether the pre-check reaches a producer as its descriptor declares it, `<server>/<tool>`, and no other agent. */
+const agentPrecheckReach = (context, pluginRoot) => toolReach(context, pluginRoot, {
+  id: 'agent-precheck-reach', tools: ['skraft-skraft_precheck'], declaredAs: ['skraft/skraft_precheck'], declares: ['skraft/skraft_precheck'], expected: AGENT_PRECHECK_REACH_EXPECTED,
+  title: "V2 — skraft_precheck n'atteint pas l'agent dont le descripteur le déclare sous Copilot",
+  body: "Dans un hôte SDK headless, avec `pluginDirectories` sur `plugins/skraft-framework`, la session n'offre pas `skraft-skraft_precheck` à l'agent dont le `tools:` nomme `skraft/skraft_precheck`, comme l'écrivent les descripteurs des agents producteurs, ou l'offre à un agent qui ne le nomme pas : un agent producteur ne peut pas précontrôler son travail avant de rendre la main.",
+})
+
+const PLUGIN_SKILLS_EXPECTED = "Chaque skill de `plugins/skraft-framework/skills/` est listée par `session.rpc.skills.list`, sous son nom ou sous `<plugin>:<skill>`."
+
+/** Whether the session lists every skill the plugin ships. */
+const pluginSkillsListed = async (session, pluginRoot) => {
+  const own = readdirSync(join(pluginRoot, 'skills')).filter((name) => existsSync(join(pluginRoot, 'skills', name, 'SKILL.md'))).sort()
+  let listed
+  try { listed = ((await withTimeout(session.rpc.skills.list(), T.rpc, 'skills.list'))?.skills ?? []).map(({ name }) => name) } catch (error) {
+    return check({ id: 'plugin-skills-listed', expected: PLUGIN_SKILLS_EXPECTED, observed: { error: messageOf(error) } })
+  }
+  const missing = own.filter((skill) => !listed.some((name) => name === skill || name.endsWith(`:${skill}`)))
+  return check({
+    id: 'plugin-skills-listed', expected: PLUGIN_SKILLS_EXPECTED, verdict: missing.length === 0 ? 'pass' : 'fail',
+    observed: { skills: own.length, missing, sample: listed.filter((name) => own.some((skill) => name === skill || name.endsWith(`:${skill}`))).slice(0, 4) },
+    title: "V2 — une skill de skraft-framework n'est pas listée sous Copilot", labels: ['bug', 'gain:reliability'],
+    body: "Dans un hôte SDK headless, avec `pluginDirectories` sur `plugins/skraft-framework`, `session.rpc.skills.list` ne liste pas une skill de `plugins/skraft-framework/skills/` : un agent qui la déclare sous `skills:` ou la charge à la demande ne la trouve pas.",
+  })
+}
 
 const skraftWorkflowChecks = async (session) => {
   const plain = await runWorkflow(session, 'skraft-pipeline', { slug: 'Not A Slug' })
@@ -1414,20 +1476,37 @@ export const requiredFailures = (report, ids) => ids.flatMap((id) => {
   return verdict === 'pass' ? [] : [`${id}: ${verdict}`]
 })
 
-/** The SDK the local Copilot CLI ships (`~/.copilot/pkg/<platform>/<version>/copilot-sdk`), newest first. */
-const bundledSdks = () => {
-  const pkg = join(homedir(), '.copilot', 'pkg')
-  if (!existsSync(pkg)) return []
+/**
+ * The folders the Copilot CLI downloads its packages into, in its own order (read in the CLI
+ * 1.0.111 source): COPILOT_PKG_CACHE_HOME, COPILOT_CACHE_HOME, the platform's cache folder,
+ * XDG_CACHE_HOME, COPILOT_HOME, then ~/.copilot.
+ */
+const packageRoots = ({ env, home, os }) => {
+  const xdg = env.XDG_CACHE_HOME || join(home, '.cache')
+  const roots = [env.COPILOT_PKG_CACHE_HOME, env.COPILOT_CACHE_HOME, platformCache({ env, home, os, xdg }), join(xdg, 'copilot'), env.COPILOT_HOME, join(home, '.copilot')]
+  return [...new Set(roots.filter(Boolean).map((root) => join(root, 'pkg')))]
+}
+
+const platformCache = ({ env, home, os, xdg }) => {
+  if (os === 'darwin') return join(home, 'Library', 'Caches', 'copilot')
+  if (os === 'win32') return join(env.LOCALAPPDATA || join(home, '.cache'), 'copilot')
+  return join(xdg, 'copilot')
+}
+
+/** The SDKs the local Copilot CLI downloaded (`<pkg>/<platform>/<version>/copilot-sdk`), newest first. */
+export const installedSdks = ({ env = process.env, home = homedir(), os = platform() } = {}) => {
   const byVersion = (a, b) => b.version.localeCompare(a.version, undefined, { numeric: true })
-  return readdirSync(pkg).flatMap((target) => {
-    const dir = join(pkg, target)
-    try { return readdirSync(dir).map((version) => ({ version, path: join(dir, version, 'copilot-sdk') })) } catch { return [] }
-  }).filter(({ path }) => existsSync(join(path, 'index.js'))).sort(byVersion)
+  return packageRoots({ env, home, os }).flatMap((pkg) => subfolders(pkg).flatMap((target) => subfolders(join(pkg, target)).map((version) => ({ version, path: join(pkg, target, version, 'copilot-sdk') }))))
+    .filter(({ path }) => existsSync(join(path, 'index.js'))).sort(byVersion)
+}
+
+const subfolders = (dir) => {
+  try { return readdirSync(dir) } catch { return [] }
 }
 
 const loadSdk = async (explicit) => {
   const devDependency = join(REPO_ROOT, 'node_modules', '@github', 'copilot', 'copilot-sdk')
-  const candidates = [explicit, process.env.SKRAFT_PROBE_SDK, ...bundledSdks().map(({ path }) => path), devDependency].filter(Boolean)
+  const candidates = [explicit, process.env.SKRAFT_PROBE_SDK, ...installedSdks().map(({ path }) => path), devDependency].filter(Boolean)
   for (const candidate of candidates) {
     const path = isAbsolute(candidate) ? candidate : resolve(candidate)
     const entry = path.endsWith('.js') || path.endsWith('.mjs') ? path : join(path, 'index.js')
@@ -1435,9 +1514,9 @@ const loadSdk = async (explicit) => {
     return { sdk: await import(pathToFileURL(entry).href), version: sdkVersionAt(dirname(entry)), path: dirname(entry) }
   }
   try {
-    return { sdk: await import('@github/copilot-sdk'), version: 'node_modules' }
+    return { sdk: await import('@github/copilot-sdk'), version: sdkVersionAt(dirname(dirname(fileURLToPath(import.meta.resolve('@github/copilot-sdk'))))) }
   } catch {
-    throw new Error('Copilot SDK not found: pass --sdk <dir containing index.js> (e.g. ~/.copilot/pkg/<platform>/<version>/copilot-sdk), or install @github/copilot-sdk next to this repo.')
+    throw new Error('Copilot SDK not found: pass --sdk <dir containing index.js> (e.g. ~/.cache/copilot/pkg/<platform>/<version>/copilot-sdk), or install @github/copilot-sdk next to this repo.')
   }
 }
 
@@ -1445,11 +1524,32 @@ const sdkVersionAt = (dir) => {
   try { return JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')).version } catch { return basename(dirname(dir)) }
 }
 
-const copilotVersion = (binary) => {
-  const names = binary ? [binary] : platform() === 'win32' ? ['copilot.cmd', 'copilot.exe', 'copilot'] : ['copilot']
-  for (const name of names) {
-    const run = spawnSync(name, ['--version'], { encoding: 'utf8' })
-    if (run.status === 0) return run.stdout.trim().split(/\r?\n/)[0]
+/**
+ * The version of the Copilot CLI the SDK starts at `entry`: the `@github/copilot` package that holds
+ * it, else the first line it prints for `--version`; null when neither answers.
+ */
+export const drivenCliVersion = (entry) => copilotPackageVersion(dirname(entry)) ?? printedVersion(entry)
+
+const copilotPackageVersion = (dir) => {
+  try {
+    const { name, version } = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
+    return String(name).startsWith('@github/copilot') ? version : null
+  } catch { return null }
+}
+
+const printedVersion = (entry) => {
+  const run = spawnSync(entry, ['--version'], { encoding: 'utf8' })
+  return run.status === 0 ? run.stdout.trim().split(/\r?\n/)[0] : null
+}
+
+/**
+ * The CLI the SDK starts when nothing names one (SDK 1.0.9): the `index.js` of the platform's
+ * `@github/copilot-<platform>-<arch>` package, resolved from its `sdk` export.
+ */
+const bundledCli = () => {
+  const variants = process.platform === 'linux' ? ['linux', 'linuxmusl'] : [process.platform]
+  for (const name of variants.map((variant) => `@github/copilot-${variant}-${process.arch}`)) {
+    try { return join(dirname(dirname(fileURLToPath(import.meta.resolve(`${name}/sdk`)))), 'index.js') } catch { /* next variant */ }
   }
   return null
 }
@@ -1484,12 +1584,11 @@ const modelsIn = (path) => {
 
 const main = async () => {
   const options = parseArgs(process.argv.slice(2))
-  const copilot = copilotVersion(options.copilot ? resolve(options.copilot) : process.env.COPILOT_CLI_PATH)
   if (options.copilot) process.env.COPILOT_CLI_PATH = resolve(options.copilot)
   const { sdk, version, path } = await loadSdk(options.sdk)
-  const cli = path && !process.env.COPILOT_CLI_PATH ? adjacentCli(path) : null
+  const cli = process.env.COPILOT_CLI_PATH || (path && adjacentCli(path)) || bundledCli()
   if (cli) process.env.COPILOT_CLI_PATH = cli
-  const environment = { copilot, sdk: version, node: process.version, os: `${platform()} ${release()}` }
+  const environment = { copilot: cli ? drivenCliVersion(cli) : null, sdk: version, node: process.version, os: `${platform()} ${release()}` }
   console.log(`skraft host probe — Copilot ${environment.copilot ?? '?'}, SDK ${environment.sdk}`)
   const report = await runProbe({ sdk, sdkPath: path, environment, models: configuredModels([join(homedir(), '.skraft', 'config.json'), resolve('skraft-config.json'), resolve('skraft-config.local.json')]), agentCalls: options.agentCalls, incidentSession: options.incidentSession, log: (line) => console.log(line) })
   await mkdir(options.out, { recursive: true })

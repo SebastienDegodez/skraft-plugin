@@ -28,7 +28,7 @@ export const notRegistered = (name) => `No workflow registered with name "${name
 export const NATIVE_TOOLS = Object.freeze(['bash', 'view', 'edit'])
 
 /**
- * @param {{ commands?: 'listed' | 'none' | 'duplicate', commandInput?: 'appended' | 'absent', hooksLog?: 'v1-rule' | 'silent' | 'every-plugin', preload?: 'preloads' | 'ignores' | 'everyone-knows', skraftLoads?: boolean, models?: string[], agents?: Array<{ id: string, name: string }>, refusals?: { model: string | null, effort: string | null }, staleSnapshot?: boolean, nativeTools?: string[], workflowRunError?: string | null, refuseCanvases?: boolean, canvasConfirmUnheard?: boolean, refuseCanvasOpen?: boolean, joinedElicitation?: boolean, dropCanvasQuery?: boolean, reopenFocusesOnly?: boolean, askedUnanswered?: boolean, undeclaredPhase?: 'listed' | 'throws' | 'ignored' | 'shifts' | 'forgets', mcpClient?: string | null, incidentModel?: 'reads' | 'guesses', agentTools?: 'declared' | 'ignored' }} [host]
+ * @param {{ commands?: 'listed' | 'none' | 'duplicate', commandInput?: 'appended' | 'absent', hooksLog?: 'v1-rule' | 'silent' | 'every-plugin', preload?: 'preloads' | 'ignores' | 'everyone-knows', skraftLoads?: boolean, models?: string[], agents?: Array<{ id: string, name: string }>, refusals?: { model: string | null, effort: string | null }, staleSnapshot?: boolean, nativeTools?: string[], workflowRunError?: string | null, refuseCanvases?: boolean, canvasConfirmUnheard?: boolean, refuseCanvasOpen?: boolean, joinedElicitation?: boolean, dropCanvasQuery?: boolean, reopenFocusesOnly?: boolean, askedUnanswered?: boolean, undeclaredPhase?: 'listed' | 'throws' | 'ignored' | 'shifts' | 'forgets', mcpClient?: string | null, incidentModel?: 'reads' | 'guesses', agentTools?: 'declared' | 'ignored', skills?: 'listed' | 'none' }} [host]
  *   commands: whether the plugins' com.github.copilot/commands/*.md files are listed (named by the plugin name rule),
  *   not listed, or listed twice; commandInput: whether a command's typed input reaches its prompt;
  *   hooksLog: what the runtime writes under a client's baseDirectory/logs when a session loads plugins: v1-rule applies
@@ -46,9 +46,11 @@ export const NATIVE_TOOLS = Object.freeze(['bash', 'view', 'edit'])
  *   host's handler, but its answer never comes back (null); undeclaredPhase: what ctx.phase does with a
  *   title meta.phases does not declare (listed with no ordinal, throws, dropped, shifts: the declared phase opened after it loses its ordinal, or forgets: it is left out of the run detail);
  *   mcpClient: the clientInfo.name the host gives the servers it starts from a plugin's mcp.json, null when it starts none
- *   agentTools: whether the tools an active custom agent declares gate what the session offers it, or are ignored
+ *   agentTools: whether the tools an active custom agent declares gate what the session offers it, or are ignored;
+ *   a tool declared `<server>/<tool>`, as the descriptors write it, is the offered `<server>-<tool>` (CLI 1.0.111)
+ *   skills: whether `rpc.skills.list` lists the skills the plugins ship under skills/, beside their commands
  */
-export const simulatedSdk = ({ preload = 'ignores', skraftLoads = true, models = CATALOGUE, agents, refusals = REFUSALS, staleSnapshot = false, home, nativeTools = NATIVE_TOOLS, workflowRunError = null, refuseCanvases = false, canvasConfirmUnheard = false, refuseCanvasOpen = false, joinedElicitation = true, dropCanvasQuery = false, reopenFocusesOnly = false, askedUnanswered = false, undeclaredPhase = 'listed', commands = 'listed', commandInput = 'appended', mcpClient = 'GitHub Copilot CLI', hooksLog = 'v1-rule', incidentModel = 'reads', agentTools = 'declared' } = {}) => {
+export const simulatedSdk = ({ preload = 'ignores', skraftLoads = true, models = CATALOGUE, agents, refusals = REFUSALS, staleSnapshot = false, home, nativeTools = NATIVE_TOOLS, workflowRunError = null, refuseCanvases = false, canvasConfirmUnheard = false, refuseCanvasOpen = false, joinedElicitation = true, dropCanvasQuery = false, reopenFocusesOnly = false, askedUnanswered = false, undeclaredPhase = 'listed', commands = 'listed', commandInput = 'appended', mcpClient = 'GitHub Copilot CLI', hooksLog = 'v1-rule', incidentModel = 'reads', agentTools = 'declared', skills = 'listed' } = {}) => {
   class CopilotClient {
     constructor(options = {}) { this.baseDirectory = options.baseDirectory }
     async start() {}
@@ -56,7 +58,7 @@ export const simulatedSdk = ({ preload = 'ignores', skraftLoads = true, models =
     async listModels() { return models.map((id) => ({ id, name: id, capabilities: {} })) }
     async createSession(config) {
       if (this.baseDirectory !== undefined) logHooksErrors(this.baseDirectory, config.pluginDirectories ?? [], hooksLog)
-      return simulatedSession(config, { preload, skraftLoads, agents, refusals, models, staleSnapshot, home, nativeTools, workflowRunError, refuseCanvases, canvasConfirmUnheard, refuseCanvasOpen, joinedElicitation, dropCanvasQuery, reopenFocusesOnly, askedUnanswered, undeclaredPhase, commands, commandInput, mcpClient, incidentModel, agentTools }).ready
+      return simulatedSession(config, { preload, skraftLoads, agents, refusals, models, staleSnapshot, home, nativeTools, workflowRunError, refuseCanvases, canvasConfirmUnheard, refuseCanvasOpen, joinedElicitation, dropCanvasQuery, reopenFocusesOnly, askedUnanswered, undeclaredPhase, commands, commandInput, mcpClient, incidentModel, agentTools, skills }).ready
     }
   }
   return { CopilotClient, approveAll: () => ({ kind: 'approve-once' }) }
@@ -97,7 +99,7 @@ const logHooksErrors = (home, dirs, mode) => {
   appendFileSync(join(home, 'logs', 'process-simulated.log'), lines.map((line) => `${new Date().toISOString()} [ERROR] [rust:hooks] ${line}\n`).join(''))
 }
 
-const simulatedSession = (config, { preload, skraftLoads, agents, refusals, models, staleSnapshot, home, nativeTools, workflowRunError, refuseCanvases, canvasConfirmUnheard, refuseCanvasOpen, joinedElicitation, dropCanvasQuery, reopenFocusesOnly, askedUnanswered, undeclaredPhase, commands: commandsHost, commandInput, mcpClient, incidentModel, agentTools }) => {
+const simulatedSession = (config, { preload, skraftLoads, agents, refusals, models, staleSnapshot, home, nativeTools, workflowRunError, refuseCanvases, canvasConfirmUnheard, refuseCanvasOpen, joinedElicitation, dropCanvasQuery, reopenFocusesOnly, askedUnanswered, undeclaredPhase, commands: commandsHost, commandInput, mcpClient, incidentModel, agentTools, skills: skillsHost }) => {
   const atLoad = config.workingDirectory
   let mode = 'interactive'
   let tracked = null
@@ -132,7 +134,8 @@ const simulatedSession = (config, { preload, skraftLoads, agents, refusals, mode
   const offeredTo = (names) => {
     const agent = activeAgent()
     if (agent === null || agent.tools == null || agentTools === 'ignored') return names
-    return names.filter((name) => agent.tools.includes(name))
+    const declared = agent.tools.map((tool) => tool.replace('/', '-'))
+    return names.filter((name) => declared.includes(name))
   }
   const workflows = new Map()
   const listeners = []
@@ -256,7 +259,7 @@ const simulatedSession = (config, { preload, skraftLoads, agents, refusals, mode
     mode: { get: async () => mode, set: async ({ mode: next }) => { mode = next; return mode } },
     extensions: { list: async () => ({ extensions: [] }) },
     agent: { list: async () => ({ agents: agents ?? [...defaultAgents(), ...probeAgents()] }) },
-    ...simulatedCommands(config.pluginDirectories, { commands: commandsHost, commandInput }),
+    ...simulatedCommands(config.pluginDirectories, { commands: commandsHost, commandInput, skills: skillsHost }),
     mcp: simulatedMcp(config, mcpClient),
   }
   rpc.canvas = canvases.rpc
@@ -414,9 +417,18 @@ const pluginCommands = (pluginDirectories) => pluginDirectories.flatMap((dir) =>
   })
 })
 
+/** The skills the session's plugins ship under skills/, by their folder's name, as `rpc.skills.list` shows them (CLI 1.0.111). */
+const pluginSkills = (pluginDirectories) => pluginDirectories.flatMap((dir) => {
+  const folder = join(dir, 'skills')
+  if (!existsSync(folder) || !existsSync(join(dir, 'plugin.json'))) return []
+  const plugin = JSON.parse(readFileSync(join(dir, 'plugin.json'), 'utf8')).name
+  return readdirSync(folder).filter((name) => existsSync(join(folder, name, 'SKILL.md'))).sort().map((name) => ({ name, description: name, source: 'plugin', userInvocable: false, enabled: true, pluginName: plugin }))
+})
+
 /** `rpc.commands.list`, `rpc.commands.invoke` and `rpc.skills.list`, as CLI 1.0.105 types them. */
-const simulatedCommands = (pluginDirectories, { commands, commandInput }) => {
+const simulatedCommands = (pluginDirectories, { commands, commandInput, skills }) => {
   const found = commands === 'none' ? [] : pluginCommands(pluginDirectories)
+  const shipped = skills === 'none' ? [] : pluginSkills(pluginDirectories)
   const listed = commands === 'duplicate' ? [...found, ...found.filter((item) => item.plugin === item.file)] : found
   return {
     commands: {
@@ -428,7 +440,7 @@ const simulatedCommands = (pluginDirectories, { commands, commandInput }) => {
         return { kind: 'agent-prompt', prompt, displayPrompt: `/${item.name}` }
       },
     },
-    skills: { list: async () => ({ skills: found.map((item) => ({ name: item.file, description: item.file, source: 'plugin', userInvocable: true, enabled: true, pluginName: item.plugin, argumentHint: item.hint })) }) },
+    skills: { list: async () => ({ skills: [...found.map((item) => ({ name: item.file, description: item.file, source: 'plugin', userInvocable: true, enabled: true, pluginName: item.plugin, argumentHint: item.hint })), ...shipped] }) },
   }
 }
 

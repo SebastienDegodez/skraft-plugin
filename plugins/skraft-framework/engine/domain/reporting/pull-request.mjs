@@ -1,5 +1,7 @@
 import { durationText, reportTable } from './run-report.mjs'
 import { SUMMARY_LENGTH } from './pull-request-prose.mjs'
+import { isConventional } from '../pipeline/commits.mjs'
+import { SPLIT_AT_KB } from '../architecture/layout.mjs'
 import { cell, code, embedded, inert, oneLine, openFence } from './markdown-safety.mjs'
 import { screenshotLines } from './visuals.mjs'
 import { qaCount, qaLines, qaTable } from './qa-evidence.mjs'
@@ -20,8 +22,12 @@ import { asksAction, reviewCount, stepHeading, stepTable } from './review-table.
  * @typedef {import('./run-facts.mjs').EvidenceFact} EvidenceFact
  * @typedef {import('./run-facts.mjs').ReviewFacts} ReviewFacts
  * @typedef {{
- *   slug: string, story: { issue?: number | null, title?: string | null } | null, link: string | null, prose: Prose | null,
- *   adrs: Array<{ path: string, number: number, title: string | null }>,
+ *   slug: string, kind: import('../pipeline/run-kind.mjs').RunKind, story: { issue?: number | null, title?: string | null } | null, link: string | null, prose: Prose | null,
+ *   adrs: Array<{ path: string, number: number, title: string | null, onMerge?: boolean }>,
+ *   excluded: Array<{ issue: number, reason: string | null }>,
+ *   oversized: Array<{ path: string, kb: number }>,
+ *   answered?: Array<{ key: string, answer: string, reason: string | null, author: string | null }>,
+ *   replies?: Array<{ author: string, answers: Record<string, string> | null, reason: string | null }>,
  *   reds: RedCommit[], evidence: EvidenceFact[], review: ReviewFacts, status: string,
  *   report: import('./run-report.mjs').RunReport, models: { families: string[], models: string[] },
  *   visuals: import('./visuals.mjs').Visuals | null,
@@ -29,7 +35,7 @@ import { asksAction, reviewCount, stepHeading, stepTable } from './review-table.
  *   testPlans: TrackedDocument[], matrices: TrackedDocument[],
  *   outcomes: import('./scenario-outcomes.mjs').ScenarioOutcome[],
  * }} PullRequestFacts
- *   link: the line that links the pull request to its story, as its forge writes it; null for none.
+ *   kind: the run's, which types the title; link: the line that links the pull request to its story, as its forge writes it; null for none.
  *   visuals: what the run's last visuals step recorded, each screenshot with where the pull request
  *   shows it, null without one; bodyLimit: the
  *   longest body its forge takes, commentLimit: the longest comment; language: the story's, which the
@@ -138,10 +144,28 @@ const closed = (text) => {
 /** Where the tag a text ends inside starts, the text's end when it ends inside none. @param {string} text */
 const tagCutAt = (text) => /<[a-z]+$/.exec(text)?.index ?? text.length
 
-/** The summary line: the pr-writer's, else the story's title, else the slug, cut to 72 characters. @param {PullRequestFacts} facts */
-const titleOf = ({ prose, story, slug }) => {
+/** A line cut to a length, a mark at its end. @param {string} line @param {number} length */
+const within = (line, length) => (line.length > length ? `${line.slice(0, length - 1)}…` : line)
+
+/**
+ * What types the title of a run's pull request, by the kind of the run: a pipeline delivers its
+ * story, a feature that cites its issue; a design holds architecture, documentation that cites none.
+ * @type {Readonly<Record<import('../pipeline/run-kind.mjs').RunKind, { type: string, cites: boolean }>>}
+ */
+const TITLES = Object.freeze({ pipeline: { type: 'feat: ', cites: true }, design: { type: 'docs: ', cites: false }, delivery: { type: 'feat: ', cites: true } })
+
+/**
+ * The title, which a merge may keep in the project's history: the pr-writer's summary, else the
+ * story's title, else the slug, as the commit convention asks: typed by the kind of the run
+ * unless the summary already is a conventional subject, the whole cut to 72 characters.
+ * @param {PullRequestFacts} facts
+ */
+const titleOf = ({ prose, story, slug, kind }) => {
   const line = prose === null ? story?.title || slug : inert(prose.summary)
-  return line.length > SUMMARY_LENGTH ? `${line.slice(0, SUMMARY_LENGTH - 1)}…` : line
+  if (isConventional(line)) return within(line, SUMMARY_LENGTH)
+  const { type, cites } = TITLES[kind]
+  const cited = cites && story?.issue ? ` (#${story.issue})` : ''
+  return `${type}${within(line, SUMMARY_LENGTH - type.length - cited.length)}${cited}`
 }
 
 /** The line that links the pull request to its story, as its forge writes it; none without one. @param {PullRequestFacts} facts */
@@ -233,10 +257,32 @@ const reviewFold = (review, words) => ({ count: reviewCount(review, words), open
 const decisionLines = (facts) => {
   const words = wordsOf(facts)
   const lines = [
-    ...facts.adrs.map(({ path, number, title }) => `- ADR-${String(number).padStart(3, '0')}${title ? ` ${title}` : ''} (${code(path)}), ${words.ratified}`),
+    ...facts.adrs.map(({ path, number, title, onMerge }) => `- ADR-${String(number).padStart(3, '0')}${title ? ` ${title}` : ''} (${code(path)}), ${onMerge ? words.acceptedOnMerge : words.ratified}`),
+    ...facts.excluded.map(({ issue, reason }) => `- ${words.leftOut(issue, reason === null ? null : inert(oneLine(reason)))}`),
+    ...facts.oversized.map(({ path, kb }) => `- ${words.oversized(code(path), kb, SPLIT_AT_KB)}`),
+    ...(facts.answered ?? []).map((answered) => `- ${answeredLine(answered, words)}`),
+    ...(facts.replies ?? []).map((reply) => `- ${replyLine(reply, words)}`),
   ]
   return lines.length > 0 ? lines : [words.noDecision]
 }
+
+/** The longest answer a decision line quotes. */
+const ANSWER_LINE = 300
+
+/** Text on one line, inert, cut at ANSWER_LINE characters. @param {string} text */
+const shortLine = (text) => {
+  const line = inert(oneLine(text))
+  return line.length > ANSWER_LINE ? `${line.slice(0, ANSWER_LINE)}…` : line
+}
+
+/** A question a person answered: who, its key, the answer and what it says. @param {{ key: string, answer: string, reason: string | null, author: string | null }} answered @param {Words} words */
+const answeredLine = ({ key, answer, reason, author }, words) =>
+  words.answeredDecision(code(key), shortLine(reason === null ? answer : `${answer} — ${reason}`), author === null ? null : inert(oneLine(author)))
+
+/** A reply the interpreter read: what the engine took from it, or why it took nothing; the reply's words made inert. @param {{ author: string, answers: Record<string, string> | null, reason: string | null }} reply @param {Words} words */
+const replyLine = ({ author, answers, reason }, words) => (answers === null
+  ? words.replyUnread(inert(oneLine(author)), shortLine(reason ?? ''))
+  : words.replyRead(inert(oneLine(author)), shortLine(Object.entries(answers).map(([id, value]) => `${id}: ${value}`).join(', '))))
 
 /** @param {RedCommit[]} reds @param {Words} words */
 const redLines = (reds, words) => (reds.length === 0

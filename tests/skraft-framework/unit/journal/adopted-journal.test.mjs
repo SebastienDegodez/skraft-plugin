@@ -185,6 +185,14 @@ test('the unverified lines are named by range and by the event types this engine
 
   assert.deepEqual(await host.run(), blocked(UNSIGNED('lines 1-3: 1 run.started, 2 other')))
 
+  // What a design run and a draft made ready write is this engine's too.
+  const lines = [first]
+  for (const type of ['architecture.scope', 'architecture.research-published', 'architecture.bound', 'architecture.excluded', 'architecture.pass-completed', 'architecture.pass-completed', 'run.refreshed', 'pull-request.ready']) {
+    lines.push(JSON.stringify({ type, at: '2026-10-01T09:03:00.000Z', prev: await host.deps.hasher.sha256(lines.at(-1)) }))
+  }
+  host.tracking.rewriteJournal(SLUG, () => lines)
+  assert.deepEqual(await host.run(), blocked(UNSIGNED('lines 1-9: 1 run.started, 1 architecture.scope, 1 architecture.research-published, 1 architecture.bound, 1 architecture.excluded, 2 architecture.pass-completed, 1 run.refreshed, 1 pull-request.ready')))
+
   const elsewhere = JSON.stringify({ type: 'journal.adopted', at: '2026-10-02T09:00:00.000Z', prev: await host.deps.hasher.sha256(first), keyId: 'f'.repeat(32), previousKeyId: null, unverified: 1, sig: '0'.repeat(16) })
   host.tracking.rewriteJournal(SLUG, () => [first, elsewhere])
   assert.deepEqual(await host.run(), blocked(KEY_MISSING('line 1: 1 run.started; line 2: 1 journal.adopted')))

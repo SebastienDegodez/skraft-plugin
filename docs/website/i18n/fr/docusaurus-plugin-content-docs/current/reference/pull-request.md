@@ -34,7 +34,7 @@ La description est écrite dans la langue de la story. Ce qui décide s'affiche 
 
 ### Titre et première ligne <!-- #title-and-link -->
 
-- **Contient** : le titre est le résumé du pr-writer, sinon le titre de la story, sinon le slug, coupé à 72 caractères avec `…` ; la première ligne est `Refs #<issue>`, `Closes #<issue>` quand la pull request vise la branche par défaut. Sur Azure DevOps, la ligne est `#<issue>`, `Fixes #<issue>` sur la branche par défaut.
+- **Contient** : le titre suit la convention de commit, car un merge peut le garder dans l'historique : le résumé du pr-writer, sinon le titre de la story, sinon le slug, typé `feat: … (#<issue>)` sauf si le résumé est déjà un sujet conventionnel (`fix(checkout): …`), le tout coupé à 72 caractères avec `…` ; la première ligne est `Refs #<issue>`, `Closes #<issue>` quand la pull request vise la branche par défaut. Sur Azure DevOps, la ligne est `#<issue>`, `Fixes #<issue>` sur la branche par défaut.
 - **Affichée** : première ligne du corps, au-dessus de toute section.
 - **Rédigée par** : l'agent pr-writer pour le résumé ; le moteur pour la ligne.
 - **À lire pour** : savoir à quelle story répond la pull request et si sa fusion la ferme.
@@ -59,6 +59,9 @@ La description est écrite dans la langue de la story. Ce qui décide s'affiche 
 ### Décisions appliquées <!-- #decisions -->
 
 - **Contient** : `- ADR-00N <titre> (<chemin>), ratifié dans ce run` ; sinon `Aucune consignée : aucun ADR n'a été ratifié dans ce run.`
+  Un design d'architecture ajoute les stories qu'il ne conçoit pas, `- Story #<n> écartée : l’issue est fermée` ou
+  `- Story #<n> écartée : <la raison de l'architecte>`, puis chaque document d'architecture partagé qu'il a modifié
+  et qui dépasse 15 Ko : ``- `<chemin>` fait <n> Ko, au-delà des 15 Ko d’un document partagé : découpez-le``.
 - **Affichée** : sous son titre.
 - **Rédigée par** : le moteur, à partir du journal du run.
 - **À lire pour** : voir les décisions d'architecture que suit le code.

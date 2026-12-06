@@ -6,7 +6,7 @@ import { traceDelivery, traceRed } from './delivery-trace.mjs'
 import assert from 'node:assert/strict'
 import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, isAbsolute, join } from 'node:path'
-import { answerYaml, withContext } from '../../unit/support/answer-yaml.mjs'
+import { answerYaml, refuterAnswer, withContext } from '../../unit/support/answer-yaml.mjs'
 import { PLUGIN_ROOT, commitAll, git, tempFolder } from './workspace.mjs'
 import { NO_COMMENT } from './issue-forge.mjs'
 
@@ -591,7 +591,7 @@ export const finding = (id, severity, description, more = {}) => withContext({ i
 /** The refuter's answer. @param {'confirmed' | 'refuted' | 'unverifiable'} verdict @param {string} [reason] */
 export const refutes = (verdict, reason = `${verdict} by the patch`) => answerYaml({ verdict, reason })
 
-/** The refuter's answer on several findings at one line, each its own verdict. @param {Array<[string, string, string?]>} each `<lens> <id>`, verdict, reason */
+/** The refuter's answer on several findings, each its own verdict. @param {Array<[string, string, string?]>} each `<lens> <id>`, verdict, reason */
 export const checksOf = (each) => answerYaml({ checks: each.map(([finding, verdict, reason = `${verdict} by the patch`]) => ({ finding, verdict, reason })) })
 
 /**
@@ -608,6 +608,9 @@ export const reviewBriefOf = (prompt) => {
   return check ? { name: 'refuter', lens: check[1], finding: check[2], prompt } : null
 }
 
+/** The findings a refuter brief checks, as its title cites them: `consistency F1`, … @param {string} prompt */
+const citedIn = (prompt) => prompt.split('\n')[0].slice('## Skraft finding check: '.length).split(', ')
+
 /**
  * @typedef {string | ((brief: NonNullable<ReturnType<typeof reviewBriefOf>>) => string)} ReviewAnswer
  *   what one lens or the refuter answers to one brief: its final message.
@@ -616,7 +619,8 @@ export const reviewBriefOf = (prompt) => {
 /**
  * The scripted LLM of one run: each dispatch is answered by the next act queued for its agent,
  * else by its NOMINAL act. A lens `<name>` answers the next of `reviews[name]`, the refuter the
- * next of `reviews.refuter`; what a queue does not script passes, or is confirmed.
+ * next of `reviews.refuter`, one verdict per finding of a check of several; what a queue does not
+ * script passes, or is confirmed.
  * `dispatched` lists the phase briefs in dispatch order, `reviewed` the lens and refuter briefs.
  * @param {{ cwd: string, slug?: string, acts?: Record<string, Act[]>, reviews?: Record<string, ReviewAnswer[]> }} options
  */
@@ -630,10 +634,9 @@ export const scriptedLlm = ({ cwd, slug = SLUG, acts = {}, reviews = {} }) => {
   /** @param {NonNullable<ReturnType<typeof reviewBriefOf>>} brief @returns {string} */
   const review = (brief) => {
     reviewed.push(brief)
+    if (brief.name === 'refuter' && typeof answers.refuter?.[0] !== 'function') return refuterAnswer(answers.refuter ?? [], citedIn(brief.prompt), refutes('confirmed'))
     const next = answers[brief.name]?.shift()
-    if (typeof next === 'function') return next(brief)
-    if (next !== undefined) return next
-    return brief.name === 'refuter' ? refutes('confirmed') : says(brief.lens, 'pass')
+    return typeof next === 'function' ? next(brief) : next ?? says(brief.lens, 'pass')
   }
   return {
     dispatched,

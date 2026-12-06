@@ -227,6 +227,10 @@
             },
             "worker": {
               "$ref": "#/$defs/rule"
+            },
+            "rework": {
+              "description": "The family a phase agent fixes its work on, when it ranks below the agent's own.",
+              "$ref": "#/$defs/rule"
             }
           },
           "additionalProperties": false

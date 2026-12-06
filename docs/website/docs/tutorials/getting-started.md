@@ -254,7 +254,7 @@ checkout: solution-researcher, attempt 1
 `.copilot-tracking/skraft-plans/checkout/research/<YYYY-MM-DD>/checkout-research.md`.
 
 `solution-architect` then designs the story: the context map, the tactical design and the event
-model go under `docs/architecture/` and `docs/domain/event-model/`, its ADRs under `docs/adr/`; the
+model go under `docs/architecture/`, its ADRs under `docs/adr/`; the
 consistency matrix goes under
 `.copilot-tracking/skraft-plans/checkout/details/<YYYY-MM-DD>/`. Three lenses review the design
 (consistency, architecture-compliance, fitness).

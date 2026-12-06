@@ -1,6 +1,8 @@
+import { readQuestionAnswers } from '../architecture/open-questions.mjs'
 import { CONFIG_FILE } from '../config/skraft-config.mjs'
 import { inert } from '../reporting/markdown-safety.mjs'
 import { causeLines } from '../pipeline/incidents.mjs'
+import { REFRESH } from '../architecture/refresh.mjs'
 
 /**
  * The questions a run asks a human, and how an answer to one is read. A question node of the
@@ -9,9 +11,26 @@ import { causeLines } from '../pipeline/incidents.mjs'
  * when a block a human can lift stops the run: an instruction runs the blocked node again with
  * it, STOP ends the run. The scenario-review question shows the
  * story's scenarios, its walking skeleton and the acceptance test of S1 before DELIVER builds them: APPROVED goes on, REVISE
- * sends DISTILL back with the human's corrections.
+ * sends DISTILL back with the human's corrections. The architecture-pass question ends a pass of a
+ * design run: the engine answers it itself, NEXT while stories of the scope are left to design,
+ * COMPLETE once none is, and no human is asked. The architecture-blocked question names the stories
+ * of a pass its architect cannot design: CONTINUE leaves them out of the run, STOP ends it; the
+ * engine answers CONTINUE itself when the architect lists none. The architecture-concurrent question
+ * names the other open design branches of origin that change a bounded context the run changes:
+ * CONTINUE publishes the design beside them, STOP ends the run; the engine answers CONTINUE itself
+ * when none does. The architecture-mode question opens a delivery run: the engine answers it itself
+ * from what the base branch holds for the story, BRIEF with the brief a design run merged, ABSENT
+ * without one, WAIT with one the delivery cannot rely on, CHANGED with one designed before its
+ * issue changed, and no human is asked. The architecture-refresh question then asks whether the
+ * delivery keeps that brief: KEEP reads the base branch again and binds it, REDESIGN waits for a
+ * new design. The architecture-wait question says why the delivery waits for a design: RESUME
+ * reads the base branch again, CONTINUE delivers without a design, STOP ends the run. The
+ * light-design-review question shows a person the light design of a delivery when it wrote an ADR,
+ * assumed something or goes beyond a light design: APPROVED ratifies its ADRs and binds its brief,
+ * REVISE sends it back with the person's corrections, DESIGN waits for a design, STOP ends the run;
+ * the engine answers APPROVED itself otherwise.
  *
- * @typedef {'adr-ratification' | 'scenario-review'} NodeQuestion
+ * @typedef {'adr-ratification' | 'scenario-review' | 'architecture-pass' | 'architecture-blocked' | 'architecture-questions' | 'architecture-concurrent' | 'architecture-mode' | 'architecture-refresh' | 'architecture-wait' | 'light-design-review'} NodeQuestion
  * @typedef {NodeQuestion | 'environment' | 'unforeseen' | 'review-consent' | 'blocked' | 'review-ceiling' | 'configuration'} QuestionKind
  * @typedef {{ options: readonly string[], refusals: readonly string[], header: string, instruction: boolean }} QuestionSpec
  *   options: the answers, the one that lets the run go on first; refusals: the answers that send
@@ -43,6 +62,14 @@ export const ACCEPT = 'ACCEPT'
 const QUESTIONS = Object.freeze({
   'adr-ratification': Object.freeze({ options: Object.freeze(['RATIFIED', 'REJECTED']), refusals: Object.freeze(['REJECTED']), header: 'ADR', instruction: false }),
   'scenario-review': Object.freeze({ options: Object.freeze(['APPROVED', 'REVISE']), refusals: Object.freeze(['REVISE']), header: 'Scenarios', instruction: false }),
+  'architecture-pass': Object.freeze({ options: Object.freeze(['NEXT', 'COMPLETE']), refusals: Object.freeze([]), header: 'Passes', instruction: false }),
+  'architecture-blocked': Object.freeze({ options: Object.freeze(['CONTINUE', REFRESH, STOP]), refusals: Object.freeze([]), header: 'Stories', instruction: false }),
+  'architecture-questions': Object.freeze({ options: Object.freeze(['ANSWERED', 'NONE', STOP]), refusals: Object.freeze([]), header: 'Questions', instruction: false }),
+  'architecture-concurrent': Object.freeze({ options: Object.freeze(['CONTINUE', STOP]), refusals: Object.freeze([]), header: 'Concurrent', instruction: false }),
+  'architecture-mode': Object.freeze({ options: Object.freeze(['BRIEF', 'ABSENT', 'WAIT', 'CHANGED']), refusals: Object.freeze([]), header: 'Architecture', instruction: false }),
+  'architecture-refresh': Object.freeze({ options: Object.freeze(['KEEP', 'REDESIGN']), refusals: Object.freeze([]), header: 'Issue', instruction: false }),
+  'architecture-wait': Object.freeze({ options: Object.freeze(['RESUME', 'CONTINUE', STOP]), refusals: Object.freeze([]), header: 'Design', instruction: false }),
+  'light-design-review': Object.freeze({ options: Object.freeze(['APPROVED', 'REVISE', 'DESIGN', STOP]), refusals: Object.freeze(['REVISE']), header: 'Light design', instruction: false }),
   environment: Object.freeze({ options: Object.freeze(['RETRY', 'ABORT']), refusals: Object.freeze([]), header: 'Environment', instruction: false }),
   unforeseen: Object.freeze({ options: Object.freeze(['RETRY', 'RETRY_WITH_NOTE', 'STOP']), refusals: Object.freeze([]), header: 'Incident', instruction: false }),
   'review-consent': Object.freeze({ options: Object.freeze(['ACCEPTED', 'DECLINED']), refusals: Object.freeze([]), header: 'PR comment', instruction: false }),
@@ -52,7 +79,7 @@ const QUESTIONS = Object.freeze({
 })
 
 /** The questions a workflow node may ask. */
-export const NODE_QUESTIONS = Object.freeze(/** @type {NodeQuestion[]} */ (['adr-ratification', 'scenario-review']))
+export const NODE_QUESTIONS = Object.freeze(/** @type {NodeQuestion[]} */ (['adr-ratification', 'scenario-review', 'architecture-pass', 'architecture-blocked', 'architecture-questions', 'architecture-concurrent', 'architecture-mode', 'architecture-refresh', 'architecture-wait', 'light-design-review']))
 
 /** A reason is kept on one line, at most this long. */
 const REASON_LENGTH = 500
@@ -66,11 +93,14 @@ export const mayAnswerQuestion = (kind, by) => by !== 'host-llm' || kind === 'un
 /** Whether a human may answer that question with words of their own. @param {QuestionKind} kind */
 export const takesInstruction = (kind) => QUESTIONS[kind].instruction
 
+/** The answers no edge of the workflow carries: STOP ends the run, REFRESH starts its design over. */
+const WITHOUT_EDGE = Object.freeze([STOP, REFRESH])
+
 /**
- * The answers an ask node leads somewhere by an edge: STOP to a question that takes an
- * instruction ends the run instead. @param {NodeQuestion} kind
+ * The answers an ask node leads somewhere by an edge.
+ * @param {NodeQuestion} kind
  */
-export const edgeAnswers = (kind) => QUESTIONS[kind].options.filter((option) => !(QUESTIONS[kind].instruction && option === STOP))
+export const edgeAnswers = (kind) => QUESTIONS[kind].options.filter((option) => !WITHOUT_EDGE.includes(option))
 
 /**
  * The edge an answer leaves an ask node by: an instruction goes on as the option that lets the
@@ -270,13 +300,14 @@ const cell = (text) => {
 
 /**
  * The instruction a human answered a blocked or review-ceiling question with; null for any other
- * question, one not answered yet, STOP and ACCEPT.
- * @param {{ kind: QuestionKind, answer: string | null } | null} question
+ * question, one not answered yet, and any option the question was asked with (STOP, ACCEPT, the
+ * REFRESH of a design run).
+ * @param {{ kind: QuestionKind, options: readonly string[], answer: string | null } | null} question
  * @returns {string | null}
  */
 export const instructionOf = (question) => {
   if (question?.kind !== BLOCKED && question?.kind !== REVIEW_CEILING) return null
-  return QUESTIONS[question.kind].options.includes(/** @type {string} */ (question.answer)) ? null : question.answer
+  return question.options.includes(/** @type {string} */ (question.answer)) ? null : question.answer
 }
 
 /**
@@ -299,7 +330,10 @@ export const decideUsage = ({ kind, options }) => (takesInstruction(kind) ? [...
  * @param {{ answer: unknown, reason?: unknown }} given
  * @returns {AnswerReading}
  */
-export const readAnswer = (question, given) => (takesInstruction(question.kind) ? readInstruction(question, given) : readOption(question, given))
+export const readAnswer = (question, given) => {
+  if (question.kind === 'architecture-questions') return readQuestionAnswers(/** @type {any} */ (question).questions ?? [], given.answer)
+  return takesInstruction(question.kind) ? readInstruction(question, given) : readOption(question, given)
+}
 
 /**
  * One of the question's options, in any case, and for a refusal a reason, kept on one line.
