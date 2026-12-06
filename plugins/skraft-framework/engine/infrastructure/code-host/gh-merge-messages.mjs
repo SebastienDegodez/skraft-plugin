@@ -26,7 +26,7 @@ const QUERY = [
   '    }',
   '  }',
   '}',
-].join('\n')
+].join(' ')
 
 /** @param {string} reason @returns {{ ok: false, reason: string }} */
 const failed = (reason) => ({ ok: false, reason })

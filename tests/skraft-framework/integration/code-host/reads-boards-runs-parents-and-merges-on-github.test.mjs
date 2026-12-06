@@ -81,6 +81,8 @@ test('the boards are read from the open issues of the remote, page after page: a
   assert.deepEqual(args.slice(0, 4), ['graphql', '--hostname=git.acme.test', '--paginate', '--slurp'])
   const fields = fieldsOf(args)
   assert.deepEqual([fields.owner, fields.name], [{ flag: '-f', value: 'acme' }, { flag: '-f', value: 'shop' }])
+  // gh.cmd, a gh started through cmd.exe, gets an argument cut at its first line break.
+  assert.doesNotMatch(fields.query.value, /[\r\n]/)
   for (const part of ['states: OPEN', 'after: $endCursor', 'pageInfo { hasNextPage endCursor }', 'isArchived', 'status: fieldValueByName(name: "Status")', 'design: fieldValueByName(name: "Design")', 'blockedBy(first: 20) { nodes { number state } }']) assert.ok(fields.query.value.includes(part), part)
 })
 
@@ -160,6 +162,8 @@ test('a pull request is read with its commits, page after page, and its reposito
   assert.deepEqual(args.slice(0, 4), ['graphql', '--hostname=git.acme.test', '--paginate', '--slurp'])
   const fields = fieldsOf(args)
   assert.deepEqual([fields.owner, fields.name, fields.number], [{ flag: '-f', value: 'acme' }, { flag: '-f', value: 'shop' }, { flag: '-F', value: '57' }])
+  // gh.cmd, a gh started through cmd.exe, gets an argument cut at its first line break.
+  assert.doesNotMatch(fields.query.value, /[\r\n]/)
   for (const part of ['after: $endCursor', 'pageInfo { hasNextPage endCursor }', 'squashMergeCommitTitle', 'squashMergeCommitMessage', 'mergeCommitTitle', 'mergeCommitMessage', 'parents { totalCount }', 'message']) assert.ok(fields.query.value.includes(part), part)
 })
 

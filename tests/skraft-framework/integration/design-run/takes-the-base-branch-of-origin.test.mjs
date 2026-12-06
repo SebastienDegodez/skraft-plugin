@@ -48,7 +48,7 @@ const cloned = (t) => {
   git(root, 'clone', '-q', origin, seed)
   commit(seed, 'chore: start', { 'README.md': 'hello\n' })
   git(seed, 'push', '-q', 'origin', 'HEAD:main', 'HEAD:develop')
-  git(root, 'clone', '-q', origin, work)
+  git(root, 'clone', '-q', '-c', 'core.autocrlf=false', origin, work)
   // The engine's merge commit is the developer's: Git needs to know who they are in this clone.
   for (const [key, value] of [['user.name', 'skraft'], ['user.email', 'skraft@example.invalid'], ['commit.gpgsign', 'false']]) git(work, 'config', key, value)
   git(work, 'switch', '-q', '-c', OWN)

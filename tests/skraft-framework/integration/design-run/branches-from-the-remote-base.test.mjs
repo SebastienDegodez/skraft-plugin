@@ -24,7 +24,7 @@ const cloned = (t) => {
   git(seed, 'add', '-A')
   git(seed, 'commit', '-q', '-m', 'chore: start')
   git(seed, 'push', '-q', 'origin', 'HEAD:main', 'HEAD:develop')
-  git(root, 'clone', '-q', origin, work)
+  git(root, 'clone', '-q', '-c', 'core.autocrlf=false', origin, work)
   const tips = Object.fromEntries(['main', 'develop'].map((branch) => [branch, moveOn(seed, branch)]))
   const adapters = createNodeAdapters({ cwd: work, pluginRoot: PLUGIN_ROOT, home: join(root, 'home'), env: envWithPath(toolFolders()) })
   return { root, work, tips, cloneTip: git(work, 'rev-parse', 'HEAD'), repository: adapters.architectureRepository }
