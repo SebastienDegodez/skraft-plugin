@@ -20,6 +20,8 @@ const FAKE_GH = [
   'const args = process.argv.slice(2)',
   "appendFileSync(join(here, 'gh-calls.jsonl'), `${JSON.stringify(args)}\\n`)",
   "const state = JSON.parse(readFileSync(join(here, 'gh-state.json'), 'utf8'))",
+  // Under macOS a pipe is written asynchronously: an exit right after a long answer would cut it.
+  'process.stdout._handle?.setBlocking?.(true)',
   "const said = (text) => { process.stdout.write(`${text}\\n`); process.exit(0) }",
   "const refused = (text = 'SECRET-STDERR') => { process.stderr.write(`${text}\\n`); process.exit(1) }",
   "const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3)",

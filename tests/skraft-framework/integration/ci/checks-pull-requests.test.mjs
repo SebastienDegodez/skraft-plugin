@@ -3,9 +3,9 @@ import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { mkdtemp, realpath, rm } from 'node:fs/promises'
-import { delimiter, dirname, join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { tmpdir } from 'node:os'
-import { PLUGIN_ROOT, skraft } from '../support/workspace.mjs'
+import { envWithPath, PLUGIN_ROOT, skraft, toolFolders } from '../support/workspace.mjs'
 
 const git = (cwd, ...args) => {
   const done = spawnSync('git', ['-c', 'user.name=Test', '-c', 'user.email=test@example.com', '-c', 'commit.gpgsign=false', ...args], { cwd, encoding: 'utf8' })
@@ -124,8 +124,6 @@ const FAKE_GH = [
   'process.exit(1)',
 ].join('\n')
 
-const where = (program) => dirname(spawnSync(process.platform === 'win32' ? 'where' : 'which', [program], { encoding: 'utf8' }).stdout.split(/\r?\n/)[0].trim())
-
 /** A working copy with no skraft-config.json whose origin names github.com/acme/shop, and a gh that gives pull request #57 as `pages`. */
 const forgeRepository = async (t, pages) => {
   const root = await folder(t, 'pr messages')
@@ -138,7 +136,7 @@ const forgeRepository = async (t, pages) => {
   writeFileSync(join(bin, 'gh.cmd'), `@"${process.execPath}" "%~dp0gh.mjs" %*\r\n`)
   writeFileSync(join(bin, 'gh'), `#!/bin/sh\nexec "${process.execPath}" "${join(bin, 'gh.mjs')}" "$@"\n`)
   chmodSync(join(bin, 'gh'), 0o755)
-  const env = { ...process.env, HOME: root, PATH: [bin, dirname(process.execPath), where('git')].join(delimiter) }
+  const env = { ...envWithPath([bin, ...toolFolders()]), HOME: root }
   return { work, messages: async (...args) => skraft(work, ['ci', 'messages', ...args], { env }) }
 }
 
