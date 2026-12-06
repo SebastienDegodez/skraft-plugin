@@ -40,6 +40,7 @@ export const designRepository = (t, { slug = SLUG, publish = {}, team = true, ru
   write(cwd, '.gitignore', '.copilot-tracking/\nreports/\nskraft-config.local.json\n')
   write(cwd, ADR, '<!-- markdownlint-disable-file -->\n---\nstatus: Accepted\n---\n')
   commitAll(cwd)
+  for (const [key, value] of [['user.name', 'skraft'], ['user.email', 'skraft@example.invalid'], ['commit.gpgsign', 'false']]) git(cwd, 'config', key, value)
   git(cwd, 'switch', '-q', '-c', `${run}/${slug}`)
   return forge
 }
