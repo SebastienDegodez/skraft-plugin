@@ -7655,6 +7655,33 @@
           "pValue": null
         },
         "metrics": null
+      },
+      {
+        "id": "47833455604:agent:light-designer:2026-12-07T13:48:35.081Z",
+        "timestamp": "2026-12-07T13:48:35.081Z",
+        "commit": "b58f6df919376bc6f36ad8c9e697ef7436170239",
+        "run": "47833455604",
+        "url": "https://github.com/SebastienDegodez/skraft-plugin/actions/runs/47833455604",
+        "runner": "vally-agent",
+        "model": "claude-sonnet-5.5",
+        "judgeModel": "none",
+        "state": "regression",
+        "reason": "broke conformance on 7 of 15 trial(s) (threshold 0.9)",
+        "descriptorSha": "ba3d66da0c3821a86d40fa2d6e347d78bc6644b48e1e1c9465ea517075614a84",
+        "netWin": 0.06666666666666667,
+        "trialCount": 15,
+        "meanScore": 0.933,
+        "confidenceInterval": {
+          "low": null,
+          "high": null
+        },
+        "signTest": {
+          "wins": 0,
+          "ties": 0,
+          "losses": 0,
+          "pValue": null
+        },
+        "metrics": null
       }
     ],
     "reply-interpreter": [
