@@ -4,7 +4,7 @@
 # network (GitHub Enterprise Server, a Copilot endpoint of its own) writes its own small workflow
 # with the same triggers and gate and imports this file, pinned to a release:
 #   imports:
-#     - uses: SebastienDegodez/skraft-plugin/plugins/skraft-backlog/workflows/shared/skraft-prd-slicer-core.md@v2.0.0-alpha.119
+#     - uses: SebastienDegodez/skraft-plugin/plugins/skraft-backlog/workflows/shared/skraft-prd-slicer-core.md@v2.0.0-alpha.120
 #       with:
 #         skraft-server-url: https://github.com     # or the server of an internal mirror
 #         skraft-repository: SebastienDegodez/skraft-plugin
@@ -30,7 +30,7 @@ pre-agent-steps:
     with:
       github-server-url: ${{ github.aw.import-inputs.skraft-server-url }}
       repository: ${{ github.aw.import-inputs.skraft-repository }}
-      ref: v2.0.0-alpha.119
+      ref: v2.0.0-alpha.120
       path: .skraft/skraft-plugin
       persist-credentials: false
   - name: Install the skraft-prd-backlog dynamic workflow, agents and skills
@@ -110,7 +110,7 @@ safe-outputs:
           with:
             github-server-url: ${{ github.aw.import-inputs.skraft-server-url }}
             repository: ${{ github.aw.import-inputs.skraft-repository }}
-            ref: v2.0.0-alpha.119
+            ref: v2.0.0-alpha.120
             path: .skraft/skraft-plugin
             persist-credentials: false
         - uses: actions/download-artifact@v4

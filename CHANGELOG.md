@@ -3,6 +3,12 @@
 Toutes les modifications notables de ce projet sont documentées ici.
 Format basé sur [Conventional Commits](https://www.conventionalcommits.org/) — versionnage [SemVer](https://semver.org/).
 
+## [2.0.0-alpha.120](https://github.com/SebastienDegodez/skraft-plugin/compare/v2.0.0-alpha.119...v2.0.0-alpha.120) (2026-12-07)
+
+### 🐛 Bug Fixes
+
+* **agents:** grant light designer terminal access ([#684](https://github.com/SebastienDegodez/skraft-plugin/issues/684)) ([7ee3eba](https://github.com/SebastienDegodez/skraft-plugin/commit/7ee3eba60b5bb200b98908a64bb0a24d2c414b8e))
+
 ## [2.0.0-alpha.119](https://github.com/SebastienDegodez/skraft-plugin/compare/v2.0.0-alpha.118...v2.0.0-alpha.119) (2026-12-06)
 
 ### ✨ Features

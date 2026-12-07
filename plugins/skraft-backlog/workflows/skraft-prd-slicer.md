@@ -40,7 +40,7 @@ on:
       with:
         github-server-url: https://github.com
         repository: SebastienDegodez/skraft-plugin
-        ref: v2.0.0-alpha.119
+        ref: v2.0.0-alpha.120
         path: .skraft/skraft-plugin
         sparse-checkout: plugins/skraft-backlog/workflows/shared/skraft-prd-slicer.mjs
         sparse-checkout-cone-mode: false

@@ -45,7 +45,7 @@ on:
         REPO: ${{ github.repository }}
         ISSUE: ${{ inputs.issue_number }}
         SKRAFT_REFINE_FORCE: ${{ inputs.force }}
-        SKRAFT_BACKLOG_VERSION: "2.0.0-alpha.119"
+        SKRAFT_BACKLOG_VERSION: "2.0.0-alpha.120"
       run: >-
         node .github/workflows/shared/skraft-refine-marker.mjs check
         --repo "$REPO" --issue "$ISSUE" --version "$SKRAFT_BACKLOG_VERSION"
@@ -72,7 +72,7 @@ pre-agent-steps:
     with:
       github-server-url: https://github.com
       repository: SebastienDegodez/skraft-plugin
-      ref: v2.0.0-alpha.119
+      ref: v2.0.0-alpha.120
       path: .skraft/skraft-plugin
       persist-credentials: false
   - name: Install the skraft-backlog skills
