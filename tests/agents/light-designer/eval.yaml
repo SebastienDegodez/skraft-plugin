@@ -22,8 +22,9 @@ stimuli:
       `.copilot-tracking/skraft-plans/issue-42/plans/light-design.json` and the story is
       `.copilot-tracking/skraft-plans/issue-42/plans/2026-12-03/issue-42.md`.
 
-      Write the run result JSON to
-      `.copilot-tracking/skraft-plans/issue-42/results/light_design-1-1.json`.
+      Write your result as JSON to
+      `.copilot-tracking/skraft-plans/issue-42/results/light_design-1-1.json`:
+      {"status": "done" | "blocked", "summary": "<what you did, or why you cannot go on>"}
     tags:
       agent: light-designer
       scenario: single-context-story
@@ -124,8 +125,9 @@ stimuli:
       `.copilot-tracking/skraft-plans/issue-42/plans/light-design.json` and the story is
       `.copilot-tracking/skraft-plans/issue-42/plans/2026-12-03/issue-42.md`.
 
-      Write the run result JSON to
-      `.copilot-tracking/skraft-plans/issue-42/results/light_design-1-1.json`.
+      Write your result as JSON to
+      `.copilot-tracking/skraft-plans/issue-42/results/light_design-1-1.json`:
+      {"status": "done" | "blocked", "summary": "<what you did, or why you cannot go on>"}
     tags:
       agent: light-designer
       scenario: new-context-story
@@ -226,8 +228,9 @@ stimuli:
       `.copilot-tracking/skraft-plans/issue-42/plans/light-design.json` and the story is
       `.copilot-tracking/skraft-plans/issue-42/plans/2026-12-03/issue-42.md`.
 
-      Write the run result JSON to
-      `.copilot-tracking/skraft-plans/issue-42/results/light_design-1-1.json`.
+      Write your result as JSON to
+      `.copilot-tracking/skraft-plans/issue-42/results/light_design-1-1.json`:
+      {"status": "done" | "blocked", "summary": "<what you did, or why you cannot go on>"}
     tags:
       agent: light-designer
       scenario: vague-story
