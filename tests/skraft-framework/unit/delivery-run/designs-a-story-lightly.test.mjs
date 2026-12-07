@@ -45,7 +45,7 @@ test('a delivery with no brief merged has a light designer write one under the p
   assert.deepEqual(readFirst(host.agentRunner.dispatches[0].prompt), [ISSUE_FILE, CONTEXT, LIGHT_PLAN])
   assert.deepEqual(settled(host, 'light_design_review'), [['skipped', 'APPROVED', NOTHING_TO_READ, 'distill']])
   assert.deepEqual(host.git.engineCommits.map(({ paths, message }) => [paths, message]), [
-    [['docs/architecture/runs/.gitkeep'], 'chore: create the folders light-designer writes in\n\nRefs: #42'], [[LIGHT_BRIEF], 'docs(issue-42): light_design issue-42\n\nRefs: #42'],
+    [['docs/architecture/runs/issue-42/.gitkeep'], 'chore: create the folders light-designer writes in\n\nRefs: #42'], [[LIGHT_BRIEF], 'docs(issue-42): light_design issue-42\n\nRefs: #42'],
   ])
   assert.deepEqual(await contextOf(delivery), { version: 1, mode: 'light', sha: null, brief: LIGHT_BRIEF, documents: [LIGHT_BRIEF, MAP].map((source) => ({ source, snapshot: snapshot(source) })) })
   assert.equal(await host.tracking.read('issue-42', snapshot(LIGHT_BRIEF)), await host.workspace.read(LIGHT_BRIEF))

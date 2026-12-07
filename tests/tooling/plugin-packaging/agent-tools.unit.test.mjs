@@ -124,9 +124,3 @@ for (const plugin of ['skraft-framework', 'skraft-backlog', 'skraft-brownfield']
     })
   }
 }
-
-test('Copilot light designer can use the terminal when file tools cannot create a parent directory', () => {
-  const path = join(repoRoot, 'plugins/skraft-framework/com.github.copilot/agents/light-designer.agent.md')
-  const result = validateAgentTools(readFileSync(path, 'utf8'), { client: 'copilot' })
-  assert.ok(result.tools.includes('execute/runInTerminal'))
-})

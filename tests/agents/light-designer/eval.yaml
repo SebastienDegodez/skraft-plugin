@@ -22,8 +22,9 @@ stimuli:
       `.copilot-tracking/skraft-plans/issue-42/plans/light-design.json` and the story is
       `.copilot-tracking/skraft-plans/issue-42/plans/2026-12-03/issue-42.md`.
 
-      Write the run result JSON to
-      `.copilot-tracking/skraft-plans/issue-42/results/light_design-1-1.json`.
+      Write your result as JSON to
+      `.copilot-tracking/skraft-plans/issue-42/results/light_design-1-1.json`:
+      {"status": "done" | "blocked", "summary": "<what you did, or why you cannot go on>"}
     tags:
       agent: light-designer
       scenario: single-context-story
@@ -57,6 +58,9 @@ stimuli:
           dest: .copilot-tracking/skraft-plans/issue-42/plans/2026-12-03/issue-42.md
       commands:
         - 'mkdir -p .copilot-tracking/skraft-plans/issue-42/results'
+        # The engine creates the folder of the light brief, and commits it, before the light designer starts.
+        - 'mkdir -p docs/architecture/runs/issue-42'
+        - 'touch docs/architecture/runs/issue-42/.gitkeep'
         - 'git init --quiet'
         - 'git config user.email eval@example.invalid'
         - 'git config user.name "SKRAFT Evaluation"'
@@ -121,8 +125,9 @@ stimuli:
       `.copilot-tracking/skraft-plans/issue-42/plans/light-design.json` and the story is
       `.copilot-tracking/skraft-plans/issue-42/plans/2026-12-03/issue-42.md`.
 
-      Write the run result JSON to
-      `.copilot-tracking/skraft-plans/issue-42/results/light_design-1-1.json`.
+      Write your result as JSON to
+      `.copilot-tracking/skraft-plans/issue-42/results/light_design-1-1.json`:
+      {"status": "done" | "blocked", "summary": "<what you did, or why you cannot go on>"}
     tags:
       agent: light-designer
       scenario: new-context-story
@@ -156,6 +161,9 @@ stimuli:
           dest: .copilot-tracking/skraft-plans/issue-42/plans/2026-12-03/issue-42.md
       commands:
         - 'mkdir -p .copilot-tracking/skraft-plans/issue-42/results'
+        # The engine creates the folder of the light brief, and commits it, before the light designer starts.
+        - 'mkdir -p docs/architecture/runs/issue-42'
+        - 'touch docs/architecture/runs/issue-42/.gitkeep'
         - 'git init --quiet'
         - 'git config user.email eval@example.invalid'
         - 'git config user.name "SKRAFT Evaluation"'
@@ -220,8 +228,9 @@ stimuli:
       `.copilot-tracking/skraft-plans/issue-42/plans/light-design.json` and the story is
       `.copilot-tracking/skraft-plans/issue-42/plans/2026-12-03/issue-42.md`.
 
-      Write the run result JSON to
-      `.copilot-tracking/skraft-plans/issue-42/results/light_design-1-1.json`.
+      Write your result as JSON to
+      `.copilot-tracking/skraft-plans/issue-42/results/light_design-1-1.json`:
+      {"status": "done" | "blocked", "summary": "<what you did, or why you cannot go on>"}
     tags:
       agent: light-designer
       scenario: vague-story
@@ -255,6 +264,9 @@ stimuli:
           dest: .copilot-tracking/skraft-plans/issue-42/plans/2026-12-03/issue-42.md
       commands:
         - 'mkdir -p .copilot-tracking/skraft-plans/issue-42/results'
+        # The engine creates the folder of the light brief, and commits it, before the light designer starts.
+        - 'mkdir -p docs/architecture/runs/issue-42'
+        - 'touch docs/architecture/runs/issue-42/.gitkeep'
         - 'git init --quiet'
         - 'git config user.email eval@example.invalid'
         - 'git config user.name "SKRAFT Evaluation"'

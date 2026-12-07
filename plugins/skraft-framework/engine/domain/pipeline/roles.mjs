@@ -1,3 +1,4 @@
+import { briefFolder } from '../architecture/brief.mjs'
 import { joinRelative } from '../config/relative-path.mjs'
 
 /**
@@ -171,11 +172,17 @@ export const scenarioWriter = ({ nodes, order }) => order.find((id) => writesSce
 /**
  * The folders the engine creates before an attempt of an agent node, so that an agent whose
  * tools only create files in existing folders can write on a repository that has none yet: the
- * folders its plugin role writes in. A node's own `writes=` may name files, so it adds none.
- * @param {WorkflowNode} node an agent node
- * @returns {readonly string[]}
+ * folders its plugin role writes in, and the run's folder of briefs for the role that leaves its
+ * story's brief there, a delivery's light designer. A folder that holds another of them is left
+ * out: creating the deeper one creates it. A node's own `writes=` may name files, so it adds none.
+ * @param {WorkflowNode} node an agent node @param {string} slug the run's
+ * @returns {string[]}
  */
-export const roleFolders = (node) => (ROLES[/** @type {string} */ (node.agent)] ?? NO_ROLE).writes
+export const roleFolders = (node, slug) => {
+  const role = ROLES[/** @type {string} */ (node.agent)] ?? NO_ROLE
+  const folders = role.brief === true ? [...role.writes, briefFolder(slug)] : [...role.writes]
+  return folders.filter((folder) => !folders.some((other) => other.startsWith(`${folder}/`)))
+}
 
 /** What an agent with no role of its own (a repository agent) starts from. @type {Role} */
 const NO_ROLE = Object.freeze({ outputs: Object.freeze([]), writes: Object.freeze([]), components: Object.freeze([]), records: false, scan: false, tdd: null, prose: false })

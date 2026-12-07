@@ -8,7 +8,6 @@ tools:
   - edit/createFile
   - edit/editFiles
   - search/codebase
-  - execute/runInTerminal
   - skraft/skraft_precheck
   - skill
 skills:
