@@ -3,6 +3,12 @@
 Toutes les modifications notables de ce projet sont documentées ici.
 Format basé sur [Conventional Commits](https://www.conventionalcommits.org/) — versionnage [SemVer](https://semver.org/).
 
+## [2.0.0-alpha.121](https://github.com/SebastienDegodez/skraft-plugin/compare/v2.0.0-alpha.120...v2.0.0-alpha.121) (2026-12-07)
+
+### 🐛 Bug Fixes
+
+* **engine:** create the light brief's folder before the light designer starts ([#685](https://github.com/SebastienDegodez/skraft-plugin/issues/685)) ([074af7a](https://github.com/SebastienDegodez/skraft-plugin/commit/074af7ae96d72fbe997c4af6f38acc6018ecb32a)), closes [#498](https://github.com/SebastienDegodez/skraft-plugin/issues/498)
+
 ## [2.0.0-alpha.120](https://github.com/SebastienDegodez/skraft-plugin/compare/v2.0.0-alpha.119...v2.0.0-alpha.120) (2026-12-07)
 
 ### 🐛 Bug Fixes
