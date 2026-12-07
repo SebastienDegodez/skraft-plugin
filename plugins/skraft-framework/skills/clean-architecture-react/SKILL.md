@@ -11,13 +11,14 @@ Business rules live in the backend: the front end has no domain layer. It sends 
 
 | Folder | Holds | May import |
 |---|---|---|
-| `src/<feature>/application/` | use cases (one class per action), `*ViewModel` types, the `*Gateway` interfaces they call | its own `application/` |
-| `src/<feature>/infrastructure/` | the gateways: `fetch`, storage | its own `application/`, `src/shared/` |
-| `src/<feature>/ui/` | components and hooks | its own `application/` and `ui/`, `src/shared/` |
+| `src/<feature>/application/` | use cases (one class per action), `*ViewModel` types, the `*Gateway` interfaces they call | its own `application/`, `src/shared/kernel/` |
+| `src/<feature>/infrastructure/` | the gateways: `fetch`, storage | its own `application/`, `src/shared/`, `src/shared/kernel/` |
+| `src/<feature>/ui/` | components and hooks | its own `application/` and `ui/`, `src/shared/`, `src/shared/kernel/` |
+| `src/shared/kernel/` | shared kernel: the API's data types, labels and pure helpers the use cases of several features read; no React, no `fetch` | itself only |
 | `src/shared/` | UI primitives and helpers several features use | `src/shared/` |
 | `src/app/` | providers, routes, the only code that builds the gateways and hands the use cases to each feature | everything |
 
-- A feature never imports another feature; what two features need moves to `src/shared/`.
+- A feature never imports another feature; what two features need moves to `src/shared/`, and what their use cases need (data types, labels) to `src/shared/kernel/`, the shared kernel. Each feature still declares its own `*Gateway` with only the calls it makes, typed with the kernel's types.
 - `application/` uses no React, no `fetch`, no browser API.
 - A component reaches its use cases through a hook of its feature that reads a context; `src/app/` provides the value.
 - The API owns the data, so the interface is a `*Gateway`. Call it a `*Repository` only when the browser owns the data (an offline store).
