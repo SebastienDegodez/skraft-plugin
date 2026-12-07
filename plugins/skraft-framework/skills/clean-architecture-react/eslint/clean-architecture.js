@@ -50,10 +50,11 @@ const componentFolder = {
       Program(node) {
         const file = context.filename.split(path.sep).join('/')
         const base = path.posix.basename(file)
+        const stem = base.replace(/\.(tsx|ts|jsx|js)$/, '')
         // A test or story sits beside the file it covers: Button/Button.test.tsx belongs to Button.
-        const name = base.replace(/\.(tsx|ts|jsx|js)$/, '').replace(/\.(test|spec|stories)$/, '')
+        const name = stem.replace(/\.(test|spec|stories)$/, '')
         const dir = path.posix.basename(path.posix.dirname(file))
-        if (name === 'index') {
+        if (stem === 'index') {
           context.report({ node, messageId: 'barrel', data: { dir } })
           return
         }
