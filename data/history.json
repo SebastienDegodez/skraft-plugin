@@ -2977,6 +2977,78 @@
             "tokenDeltaPercent": 3
           }
         }
+      },
+      {
+        "id": "47770077938:skill:clean-architecture-react:2026-12-07T07:23:07.419Z",
+        "timestamp": "2026-12-07T07:23:07.419Z",
+        "commit": "eeff6a77448bcc0853944fa00b4f6ca37262d263",
+        "run": "47770077938",
+        "url": "https://github.com/SebastienDegodez/skraft-plugin/actions/runs/47770077938",
+        "runner": "vally",
+        "model": "claude-sonnet-5.5",
+        "judgeModel": "gpt-5.6-luna",
+        "state": "no-improvement",
+        "reason": "no credible improvement (10W/5T/5L, sign test p=0.302, Wilcoxon p=0.587)",
+        "descriptorSha": null,
+        "netWin": 0.25,
+        "trialCount": 20,
+        "meanScore": 0,
+        "confidenceInterval": {
+          "low": -0.08589490763656911,
+          "high": 0.08589490763656911
+        },
+        "signTest": {
+          "wins": 10,
+          "ties": 5,
+          "losses": 5,
+          "pValue": 0.3017578125
+        },
+        "metrics": {
+          "quality": {
+            "baseline": 0.607,
+            "skilled": 0.616,
+            "delta": 0.009
+          },
+          "activation": {
+            "expected": 15,
+            "actual": 15,
+            "unexpected": 0,
+            "rate": 1
+          },
+          "efficiency": {
+            "baseline": {
+              "durationMs": 35778,
+              "tokens": 106069,
+              "turns": 5.5,
+              "toolCalls": 4.5
+            },
+            "skilled": {
+              "durationMs": 42014,
+              "tokens": 85315,
+              "turns": 4,
+              "toolCalls": 4
+            },
+            "durationDeltaPercent": 17.4,
+            "tokenDeltaPercent": -19.6
+          },
+          "efficiencyPaired": {
+            "pairCount": 15,
+            "baseline": {
+              "durationMs": 37001,
+              "tokens": 95965,
+              "turns": 5,
+              "toolCalls": 4
+            },
+            "skilled": {
+              "durationMs": 53695,
+              "tokens": 84891,
+              "turns": 4,
+              "toolCalls": 4
+            },
+            "durationDeltaPercent": 45.1,
+            "tokenDeltaPercent": -11.5
+          }
+        }
       }
     ],
     "quality-gates-typescript": [

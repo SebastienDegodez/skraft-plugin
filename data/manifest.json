@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-05T20:13:00.939Z",
+  "generated": "2026-12-07T07:23:39.428Z",
   "sessions": [
     {
       "id": "scheduled/2026-09-28/acceptance-designer/absent-acceptance-criteria-halt-the-distillation--main--run0",
@@ -13104,6 +13104,526 @@
         "pr-681"
       ],
       "mtime": 1796501577848.6152
+    },
+    {
+      "id": "pr/683/clean-architecture-react/react-existing-app-a-projects-screen-beside-the-todos--baseline--run0",
+      "name": "clean-architecture-react / React existing app: a projects screen beside the todos (baseline, run 0)",
+      "url": "sessions/pr/683/clean-architecture-react/react-existing-app-a-projects-screen-beside-the-todos--baseline--run0.jsonl",
+      "tags": [
+        "pr",
+        "clean-architecture-react",
+        "baseline",
+        "react-existing-app-a-projects-screen-beside-the-todos",
+        "pr-683"
+      ],
+      "mtime": 1796628215233.2598
+    },
+    {
+      "id": "pr/683/clean-architecture-react/react-existing-app-a-projects-screen-beside-the-todos--baseline--run1",
+      "name": "clean-architecture-react / React existing app: a projects screen beside the todos (baseline, run 1)",
+      "url": "sessions/pr/683/clean-architecture-react/react-existing-app-a-projects-screen-beside-the-todos--baseline--run1.jsonl",
+      "tags": [
+        "pr",
+        "clean-architecture-react",
+        "baseline",
+        "react-existing-app-a-projects-screen-beside-the-todos",
+        "pr-683"
+      ],
+      "mtime": 1796628215234.2598
+    },
+    {
+      "id": "pr/683/clean-architecture-react/react-existing-app-a-projects-screen-beside-the-todos--baseline--run2",
+      "name": "clean-architecture-react / React existing app: a projects screen beside the todos (baseline, run 2)",
+      "url": "sessions/pr/683/clean-architecture-react/react-existing-app-a-projects-screen-beside-the-todos--baseline--run2.jsonl",
+      "tags": [
+        "pr",
+        "clean-architecture-react",
+        "baseline",
+        "react-existing-app-a-projects-screen-beside-the-todos",
+        "pr-683"
+      ],
+      "mtime": 1796628215257.26
+    },
+    {
+      "id": "pr/683/clean-architecture-react/react-existing-app-a-projects-screen-beside-the-todos--baseline--run3",
+      "name": "clean-architecture-react / React existing app: a projects screen beside the todos (baseline, run 3)",
+      "url": "sessions/pr/683/clean-architecture-react/react-existing-app-a-projects-screen-beside-the-todos--baseline--run3.jsonl",
+      "tags": [
+        "pr",
+        "clean-architecture-react",
+        "baseline",
+        "react-existing-app-a-projects-screen-beside-the-todos",
+        "pr-683"
+      ],
+      "mtime": 1796628215257.26
+    },
+    {
+      "id": "pr/683/clean-architecture-react/react-existing-app-a-projects-screen-beside-the-todos--baseline--run4",
+      "name": "clean-architecture-react / React existing app: a projects screen beside the todos (baseline, run 4)",
+      "url": "sessions/pr/683/clean-architecture-react/react-existing-app-a-projects-screen-beside-the-todos--baseline--run4.jsonl",
+      "tags": [
+        "pr",
+        "clean-architecture-react",
+        "baseline",
+        "react-existing-app-a-projects-screen-beside-the-todos",
+        "pr-683"
+      ],
+      "mtime": 1796628215257.26
+    },
+    {
+      "id": "pr/683/clean-architecture-react/react-existing-app-complete-a-todo-refused-by-the-api-when-already-done--baseline--run0",
+      "name": "clean-architecture-react / React existing app: complete a todo, refused by the API when already done (baseline, run 0)",
+      "url": "sessions/pr/683/clean-architecture-react/react-existing-app-complete-a-todo-refused-by-the-api-when-already-done--baseline--run0.jsonl",
+      "tags": [
+        "pr",
+        "clean-architecture-react",
+        "baseline",
+        "react-existing-app-complete-a-todo-refused-by-the-api-when-already-done",
+        "pr-683"
+      ],
+      "mtime": 1796628215282.26
+    },
+    {
+      "id": "pr/683/clean-architecture-react/react-existing-app-complete-a-todo-refused-by-the-api-when-already-done--baseline--run1",
+      "name": "clean-architecture-react / React existing app: complete a todo, refused by the API when already done (baseline, run 1)",
+      "url": "sessions/pr/683/clean-architecture-react/react-existing-app-complete-a-todo-refused-by-the-api-when-already-done--baseline--run1.jsonl",
+      "tags": [
+        "pr",
+        "clean-architecture-react",
+        "baseline",
+        "react-existing-app-complete-a-todo-refused-by-the-api-when-already-done",
+        "pr-683"
+      ],
+      "mtime": 1796628215282.26
+    },
+    {
+      "id": "pr/683/clean-architecture-react/react-existing-app-complete-a-todo-refused-by-the-api-when-already-done--baseline--run2",
+      "name": "clean-architecture-react / React existing app: complete a todo, refused by the API when already done (baseline, run 2)",
+      "url": "sessions/pr/683/clean-architecture-react/react-existing-app-complete-a-todo-refused-by-the-api-when-already-done--baseline--run2.jsonl",
+      "tags": [
+        "pr",
+        "clean-architecture-react",
+        "baseline",
+        "react-existing-app-complete-a-todo-refused-by-the-api-when-already-done",
+        "pr-683"
+      ],
+      "mtime": 1796628215282.26
+    },
+    {
+      "id": "pr/683/clean-architecture-react/react-existing-app-complete-a-todo-refused-by-the-api-when-already-done--baseline--run3",
+      "name": "clean-architecture-react / React existing app: complete a todo, refused by the API when already done (baseline, run 3)",
+      "url": "sessions/pr/683/clean-architecture-react/react-existing-app-complete-a-todo-refused-by-the-api-when-already-done--baseline--run3.jsonl",
+      "tags": [
+        "pr",
+        "clean-architecture-react",
+        "baseline",
+        "react-existing-app-complete-a-todo-refused-by-the-api-when-already-done",
+        "pr-683"
+      ],
+      "mtime": 1796628215283.26
+    },
+    {
+      "id": "pr/683/clean-architecture-react/react-existing-app-complete-a-todo-refused-by-the-api-when-already-done--baseline--run4",
+      "name": "clean-architecture-react / React existing app: complete a todo, refused by the API when already done (baseline, run 4)",
+      "url": "sessions/pr/683/clean-architecture-react/react-existing-app-complete-a-todo-refused-by-the-api-when-already-done--baseline--run4.jsonl",
+      "tags": [
+        "pr",
+        "clean-architecture-react",
+        "baseline",
+        "react-existing-app-complete-a-todo-refused-by-the-api-when-already-done",
+        "pr-683"
+      ],
+      "mtime": 1796628215283.26
+    },
+    {
+      "id": "pr/683/clean-architecture-react/react-existing-app-the-api-base-url-from-the-environment--baseline--run0",
+      "name": "clean-architecture-react / React existing app: the API base URL from the environment (baseline, run 0)",
+      "url": "sessions/pr/683/clean-architecture-react/react-existing-app-the-api-base-url-from-the-environment--baseline--run0.jsonl",
+      "tags": [
+        "pr",
+        "clean-architecture-react",
+        "baseline",
+        "react-existing-app-the-api-base-url-from-the-environment",
+        "pr-683"
+      ],
+      "mtime": 1796628215307.2603
+    },
+    {
+      "id": "pr/683/clean-architecture-react/react-existing-app-the-api-base-url-from-the-environment--baseline--run1",
+      "name": "clean-architecture-react / React existing app: the API base URL from the environment (baseline, run 1)",
+      "url": "sessions/pr/683/clean-architecture-react/react-existing-app-the-api-base-url-from-the-environment--baseline--run1.jsonl",
+      "tags": [
+        "pr",
+        "clean-architecture-react",
+        "baseline",
+        "react-existing-app-the-api-base-url-from-the-environment",
+        "pr-683"
+      ],
+      "mtime": 1796628215309.2603
+    },
+    {
+      "id": "pr/683/clean-architecture-react/react-existing-app-the-api-base-url-from-the-environment--baseline--run2",
+      "name": "clean-architecture-react / React existing app: the API base URL from the environment (baseline, run 2)",
+      "url": "sessions/pr/683/clean-architecture-react/react-existing-app-the-api-base-url-from-the-environment--baseline--run2.jsonl",
+      "tags": [
+        "pr",
+        "clean-architecture-react",
+        "baseline",
+        "react-existing-app-the-api-base-url-from-the-environment",
+        "pr-683"
+      ],
+      "mtime": 1796628215310.2603
+    },
+    {
+      "id": "pr/683/clean-architecture-react/react-existing-app-the-api-base-url-from-the-environment--baseline--run3",
+      "name": "clean-architecture-react / React existing app: the API base URL from the environment (baseline, run 3)",
+      "url": "sessions/pr/683/clean-architecture-react/react-existing-app-the-api-base-url-from-the-environment--baseline--run3.jsonl",
+      "tags": [
+        "pr",
+        "clean-architecture-react",
+        "baseline",
+        "react-existing-app-the-api-base-url-from-the-environment",
+        "pr-683"
+      ],
+      "mtime": 1796628215310.2603
+    },
+    {
+      "id": "pr/683/clean-architecture-react/react-existing-app-the-api-base-url-from-the-environment--baseline--run4",
+      "name": "clean-architecture-react / React existing app: the API base URL from the environment (baseline, run 4)",
+      "url": "sessions/pr/683/clean-architecture-react/react-existing-app-the-api-base-url-from-the-environment--baseline--run4.jsonl",
+      "tags": [
+        "pr",
+        "clean-architecture-react",
+        "baseline",
+        "react-existing-app-the-api-base-url-from-the-environment",
+        "pr-683"
+      ],
+      "mtime": 1796628215310.2603
+    },
+    {
+      "id": "pr/683/clean-architecture-react/react-greenfield-a-bare-vite-template-the-first-screen--baseline--run0",
+      "name": "clean-architecture-react / React greenfield: a bare Vite template, the first screen (baseline, run 0)",
+      "url": "sessions/pr/683/clean-architecture-react/react-greenfield-a-bare-vite-template-the-first-screen--baseline--run0.jsonl",
+      "tags": [
+        "pr",
+        "clean-architecture-react",
+        "baseline",
+        "react-greenfield-a-bare-vite-template-the-first-screen",
+        "pr-683"
+      ],
+      "mtime": 1796628215311.2603
+    },
+    {
+      "id": "pr/683/clean-architecture-react/react-greenfield-a-bare-vite-template-the-first-screen--baseline--run1",
+      "name": "clean-architecture-react / React greenfield: a bare Vite template, the first screen (baseline, run 1)",
+      "url": "sessions/pr/683/clean-architecture-react/react-greenfield-a-bare-vite-template-the-first-screen--baseline--run1.jsonl",
+      "tags": [
+        "pr",
+        "clean-architecture-react",
+        "baseline",
+        "react-greenfield-a-bare-vite-template-the-first-screen",
+        "pr-683"
+      ],
+      "mtime": 1796628215312.4321
+    },
+    {
+      "id": "pr/683/clean-architecture-react/react-greenfield-a-bare-vite-template-the-first-screen--baseline--run2",
+      "name": "clean-architecture-react / React greenfield: a bare Vite template, the first screen (baseline, run 2)",
+      "url": "sessions/pr/683/clean-architecture-react/react-greenfield-a-bare-vite-template-the-first-screen--baseline--run2.jsonl",
+      "tags": [
+        "pr",
+        "clean-architecture-react",
+        "baseline",
+        "react-greenfield-a-bare-vite-template-the-first-screen",
+        "pr-683"
+      ],
+      "mtime": 1796628215312.4321
+    },
+    {
+      "id": "pr/683/clean-architecture-react/react-greenfield-a-bare-vite-template-the-first-screen--baseline--run3",
+      "name": "clean-architecture-react / React greenfield: a bare Vite template, the first screen (baseline, run 3)",
+      "url": "sessions/pr/683/clean-architecture-react/react-greenfield-a-bare-vite-template-the-first-screen--baseline--run3.jsonl",
+      "tags": [
+        "pr",
+        "clean-architecture-react",
+        "baseline",
+        "react-greenfield-a-bare-vite-template-the-first-screen",
+        "pr-683"
+      ],
+      "mtime": 1796628215312.4321
+    },
+    {
+      "id": "pr/683/clean-architecture-react/react-greenfield-a-bare-vite-template-the-first-screen--baseline--run4",
+      "name": "clean-architecture-react / React greenfield: a bare Vite template, the first screen (baseline, run 4)",
+      "url": "sessions/pr/683/clean-architecture-react/react-greenfield-a-bare-vite-template-the-first-screen--baseline--run4.jsonl",
+      "tags": [
+        "pr",
+        "clean-architecture-react",
+        "baseline",
+        "react-greenfield-a-bare-vite-template-the-first-screen",
+        "pr-683"
+      ],
+      "mtime": 1796628215312.4321
+    },
+    {
+      "id": "pr/683/clean-architecture-react/react-existing-app-a-projects-screen-beside-the-todos--skilled--run0",
+      "name": "clean-architecture-react / React existing app: a projects screen beside the todos (skilled, run 0)",
+      "url": "sessions/pr/683/clean-architecture-react/react-existing-app-a-projects-screen-beside-the-todos--skilled--run0.jsonl",
+      "tags": [
+        "pr",
+        "clean-architecture-react",
+        "skilled",
+        "react-existing-app-a-projects-screen-beside-the-todos",
+        "pr-683"
+      ],
+      "mtime": 1796628215332.2605
+    },
+    {
+      "id": "pr/683/clean-architecture-react/react-existing-app-a-projects-screen-beside-the-todos--skilled--run1",
+      "name": "clean-architecture-react / React existing app: a projects screen beside the todos (skilled, run 1)",
+      "url": "sessions/pr/683/clean-architecture-react/react-existing-app-a-projects-screen-beside-the-todos--skilled--run1.jsonl",
+      "tags": [
+        "pr",
+        "clean-architecture-react",
+        "skilled",
+        "react-existing-app-a-projects-screen-beside-the-todos",
+        "pr-683"
+      ],
+      "mtime": 1796628215333.634
+    },
+    {
+      "id": "pr/683/clean-architecture-react/react-existing-app-a-projects-screen-beside-the-todos--skilled--run2",
+      "name": "clean-architecture-react / React existing app: a projects screen beside the todos (skilled, run 2)",
+      "url": "sessions/pr/683/clean-architecture-react/react-existing-app-a-projects-screen-beside-the-todos--skilled--run2.jsonl",
+      "tags": [
+        "pr",
+        "clean-architecture-react",
+        "skilled",
+        "react-existing-app-a-projects-screen-beside-the-todos",
+        "pr-683"
+      ],
+      "mtime": 1796628215333.634
+    },
+    {
+      "id": "pr/683/clean-architecture-react/react-existing-app-a-projects-screen-beside-the-todos--skilled--run3",
+      "name": "clean-architecture-react / React existing app: a projects screen beside the todos (skilled, run 3)",
+      "url": "sessions/pr/683/clean-architecture-react/react-existing-app-a-projects-screen-beside-the-todos--skilled--run3.jsonl",
+      "tags": [
+        "pr",
+        "clean-architecture-react",
+        "skilled",
+        "react-existing-app-a-projects-screen-beside-the-todos",
+        "pr-683"
+      ],
+      "mtime": 1796628215333.634
+    },
+    {
+      "id": "pr/683/clean-architecture-react/react-existing-app-a-projects-screen-beside-the-todos--skilled--run4",
+      "name": "clean-architecture-react / React existing app: a projects screen beside the todos (skilled, run 4)",
+      "url": "sessions/pr/683/clean-architecture-react/react-existing-app-a-projects-screen-beside-the-todos--skilled--run4.jsonl",
+      "tags": [
+        "pr",
+        "clean-architecture-react",
+        "skilled",
+        "react-existing-app-a-projects-screen-beside-the-todos",
+        "pr-683"
+      ],
+      "mtime": 1796628215333.634
+    },
+    {
+      "id": "pr/683/clean-architecture-react/react-existing-app-complete-a-todo-refused-by-the-api-when-already-done--skilled--run0",
+      "name": "clean-architecture-react / React existing app: complete a todo, refused by the API when already done (skilled, run 0)",
+      "url": "sessions/pr/683/clean-architecture-react/react-existing-app-complete-a-todo-refused-by-the-api-when-already-done--skilled--run0.jsonl",
+      "tags": [
+        "pr",
+        "clean-architecture-react",
+        "skilled",
+        "react-existing-app-complete-a-todo-refused-by-the-api-when-already-done",
+        "pr-683"
+      ],
+      "mtime": 1796628215333.634
+    },
+    {
+      "id": "pr/683/clean-architecture-react/react-existing-app-complete-a-todo-refused-by-the-api-when-already-done--skilled--run1",
+      "name": "clean-architecture-react / React existing app: complete a todo, refused by the API when already done (skilled, run 1)",
+      "url": "sessions/pr/683/clean-architecture-react/react-existing-app-complete-a-todo-refused-by-the-api-when-already-done--skilled--run1.jsonl",
+      "tags": [
+        "pr",
+        "clean-architecture-react",
+        "skilled",
+        "react-existing-app-complete-a-todo-refused-by-the-api-when-already-done",
+        "pr-683"
+      ],
+      "mtime": 1796628215354.2607
+    },
+    {
+      "id": "pr/683/clean-architecture-react/react-existing-app-complete-a-todo-refused-by-the-api-when-already-done--skilled--run2",
+      "name": "clean-architecture-react / React existing app: complete a todo, refused by the API when already done (skilled, run 2)",
+      "url": "sessions/pr/683/clean-architecture-react/react-existing-app-complete-a-todo-refused-by-the-api-when-already-done--skilled--run2.jsonl",
+      "tags": [
+        "pr",
+        "clean-architecture-react",
+        "skilled",
+        "react-existing-app-complete-a-todo-refused-by-the-api-when-already-done",
+        "pr-683"
+      ],
+      "mtime": 1796628215357.2607
+    },
+    {
+      "id": "pr/683/clean-architecture-react/react-existing-app-complete-a-todo-refused-by-the-api-when-already-done--skilled--run3",
+      "name": "clean-architecture-react / React existing app: complete a todo, refused by the API when already done (skilled, run 3)",
+      "url": "sessions/pr/683/clean-architecture-react/react-existing-app-complete-a-todo-refused-by-the-api-when-already-done--skilled--run3.jsonl",
+      "tags": [
+        "pr",
+        "clean-architecture-react",
+        "skilled",
+        "react-existing-app-complete-a-todo-refused-by-the-api-when-already-done",
+        "pr-683"
+      ],
+      "mtime": 1796628215358.417
+    },
+    {
+      "id": "pr/683/clean-architecture-react/react-existing-app-complete-a-todo-refused-by-the-api-when-already-done--skilled--run4",
+      "name": "clean-architecture-react / React existing app: complete a todo, refused by the API when already done (skilled, run 4)",
+      "url": "sessions/pr/683/clean-architecture-react/react-existing-app-complete-a-todo-refused-by-the-api-when-already-done--skilled--run4.jsonl",
+      "tags": [
+        "pr",
+        "clean-architecture-react",
+        "skilled",
+        "react-existing-app-complete-a-todo-refused-by-the-api-when-already-done",
+        "pr-683"
+      ],
+      "mtime": 1796628215359.2607
+    },
+    {
+      "id": "pr/683/clean-architecture-react/react-existing-app-the-api-base-url-from-the-environment--skilled--run0",
+      "name": "clean-architecture-react / React existing app: the API base URL from the environment (skilled, run 0)",
+      "url": "sessions/pr/683/clean-architecture-react/react-existing-app-the-api-base-url-from-the-environment--skilled--run0.jsonl",
+      "tags": [
+        "pr",
+        "clean-architecture-react",
+        "skilled",
+        "react-existing-app-the-api-base-url-from-the-environment",
+        "pr-683"
+      ],
+      "mtime": 1796628215356.2607
+    },
+    {
+      "id": "pr/683/clean-architecture-react/react-existing-app-the-api-base-url-from-the-environment--skilled--run1",
+      "name": "clean-architecture-react / React existing app: the API base URL from the environment (skilled, run 1)",
+      "url": "sessions/pr/683/clean-architecture-react/react-existing-app-the-api-base-url-from-the-environment--skilled--run1.jsonl",
+      "tags": [
+        "pr",
+        "clean-architecture-react",
+        "skilled",
+        "react-existing-app-the-api-base-url-from-the-environment",
+        "pr-683"
+      ],
+      "mtime": 1796628215359.2607
+    },
+    {
+      "id": "pr/683/clean-architecture-react/react-existing-app-the-api-base-url-from-the-environment--skilled--run2",
+      "name": "clean-architecture-react / React existing app: the API base URL from the environment (skilled, run 2)",
+      "url": "sessions/pr/683/clean-architecture-react/react-existing-app-the-api-base-url-from-the-environment--skilled--run2.jsonl",
+      "tags": [
+        "pr",
+        "clean-architecture-react",
+        "skilled",
+        "react-existing-app-the-api-base-url-from-the-environment",
+        "pr-683"
+      ],
+      "mtime": 1796628215358.417
+    },
+    {
+      "id": "pr/683/clean-architecture-react/react-existing-app-the-api-base-url-from-the-environment--skilled--run3",
+      "name": "clean-architecture-react / React existing app: the API base URL from the environment (skilled, run 3)",
+      "url": "sessions/pr/683/clean-architecture-react/react-existing-app-the-api-base-url-from-the-environment--skilled--run3.jsonl",
+      "tags": [
+        "pr",
+        "clean-architecture-react",
+        "skilled",
+        "react-existing-app-the-api-base-url-from-the-environment",
+        "pr-683"
+      ],
+      "mtime": 1796628215358.417
+    },
+    {
+      "id": "pr/683/clean-architecture-react/react-existing-app-the-api-base-url-from-the-environment--skilled--run4",
+      "name": "clean-architecture-react / React existing app: the API base URL from the environment (skilled, run 4)",
+      "url": "sessions/pr/683/clean-architecture-react/react-existing-app-the-api-base-url-from-the-environment--skilled--run4.jsonl",
+      "tags": [
+        "pr",
+        "clean-architecture-react",
+        "skilled",
+        "react-existing-app-the-api-base-url-from-the-environment",
+        "pr-683"
+      ],
+      "mtime": 1796628215358.417
+    },
+    {
+      "id": "pr/683/clean-architecture-react/react-greenfield-a-bare-vite-template-the-first-screen--skilled--run0",
+      "name": "clean-architecture-react / React greenfield: a bare Vite template, the first screen (skilled, run 0)",
+      "url": "sessions/pr/683/clean-architecture-react/react-greenfield-a-bare-vite-template-the-first-screen--skilled--run0.jsonl",
+      "tags": [
+        "pr",
+        "clean-architecture-react",
+        "skilled",
+        "react-greenfield-a-bare-vite-template-the-first-screen",
+        "pr-683"
+      ],
+      "mtime": 1796628215359.2607
+    },
+    {
+      "id": "pr/683/clean-architecture-react/react-greenfield-a-bare-vite-template-the-first-screen--skilled--run1",
+      "name": "clean-architecture-react / React greenfield: a bare Vite template, the first screen (skilled, run 1)",
+      "url": "sessions/pr/683/clean-architecture-react/react-greenfield-a-bare-vite-template-the-first-screen--skilled--run1.jsonl",
+      "tags": [
+        "pr",
+        "clean-architecture-react",
+        "skilled",
+        "react-greenfield-a-bare-vite-template-the-first-screen",
+        "pr-683"
+      ],
+      "mtime": 1796628215360.2607
+    },
+    {
+      "id": "pr/683/clean-architecture-react/react-greenfield-a-bare-vite-template-the-first-screen--skilled--run2",
+      "name": "clean-architecture-react / React greenfield: a bare Vite template, the first screen (skilled, run 2)",
+      "url": "sessions/pr/683/clean-architecture-react/react-greenfield-a-bare-vite-template-the-first-screen--skilled--run2.jsonl",
+      "tags": [
+        "pr",
+        "clean-architecture-react",
+        "skilled",
+        "react-greenfield-a-bare-vite-template-the-first-screen",
+        "pr-683"
+      ],
+      "mtime": 1796628215360.2607
+    },
+    {
+      "id": "pr/683/clean-architecture-react/react-greenfield-a-bare-vite-template-the-first-screen--skilled--run3",
+      "name": "clean-architecture-react / React greenfield: a bare Vite template, the first screen (skilled, run 3)",
+      "url": "sessions/pr/683/clean-architecture-react/react-greenfield-a-bare-vite-template-the-first-screen--skilled--run3.jsonl",
+      "tags": [
+        "pr",
+        "clean-architecture-react",
+        "skilled",
+        "react-greenfield-a-bare-vite-template-the-first-screen",
+        "pr-683"
+      ],
+      "mtime": 1796628215360.2607
+    },
+    {
+      "id": "pr/683/clean-architecture-react/react-greenfield-a-bare-vite-template-the-first-screen--skilled--run4",
+      "name": "clean-architecture-react / React greenfield: a bare Vite template, the first screen (skilled, run 4)",
+      "url": "sessions/pr/683/clean-architecture-react/react-greenfield-a-bare-vite-template-the-first-screen--skilled--run4.jsonl",
+      "tags": [
+        "pr",
+        "clean-architecture-react",
+        "skilled",
+        "react-greenfield-a-bare-vite-template-the-first-screen",
+        "pr-683"
+      ],
+      "mtime": 1796628215360.2607
     }
   ]
 }
