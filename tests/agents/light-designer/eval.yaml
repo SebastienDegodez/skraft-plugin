@@ -57,6 +57,9 @@ stimuli:
           dest: .copilot-tracking/skraft-plans/issue-42/plans/2026-12-03/issue-42.md
       commands:
         - 'mkdir -p .copilot-tracking/skraft-plans/issue-42/results'
+        # The engine creates the folder of the light brief, and commits it, before the light designer starts.
+        - 'mkdir -p docs/architecture/runs/issue-42'
+        - 'touch docs/architecture/runs/issue-42/.gitkeep'
         - 'git init --quiet'
         - 'git config user.email eval@example.invalid'
         - 'git config user.name "SKRAFT Evaluation"'
@@ -156,6 +159,9 @@ stimuli:
           dest: .copilot-tracking/skraft-plans/issue-42/plans/2026-12-03/issue-42.md
       commands:
         - 'mkdir -p .copilot-tracking/skraft-plans/issue-42/results'
+        # The engine creates the folder of the light brief, and commits it, before the light designer starts.
+        - 'mkdir -p docs/architecture/runs/issue-42'
+        - 'touch docs/architecture/runs/issue-42/.gitkeep'
         - 'git init --quiet'
         - 'git config user.email eval@example.invalid'
         - 'git config user.name "SKRAFT Evaluation"'
@@ -255,6 +261,9 @@ stimuli:
           dest: .copilot-tracking/skraft-plans/issue-42/plans/2026-12-03/issue-42.md
       commands:
         - 'mkdir -p .copilot-tracking/skraft-plans/issue-42/results'
+        # The engine creates the folder of the light brief, and commits it, before the light designer starts.
+        - 'mkdir -p docs/architecture/runs/issue-42'
+        - 'touch docs/architecture/runs/issue-42/.gitkeep'
         - 'git init --quiet'
         - 'git config user.email eval@example.invalid'
         - 'git config user.name "SKRAFT Evaluation"'

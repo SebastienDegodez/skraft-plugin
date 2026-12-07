@@ -602,8 +602,8 @@ const documentsWritten = async (context, { result, scan }) => {
  * before the attempt, so never held against the agent.
  * @param {Context} context @param {RunState} run @param {WorkStep['node']} node
  */
-const createRoleFolders = async ({ deps }, run, node) => {
-  const created = await missingFolders(deps, roleFolders(node))
+const createRoleFolders = async ({ deps, slug }, run, node) => {
+  const created = await missingFolders(deps, roleFolders(node, slug))
   if (created.length === 0) return
   await deps.sourceControl.commitFiles('.', created, engineMessage(`chore: create the folders ${node.agent} writes in`, issueOf(run.story)))
 }
