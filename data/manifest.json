@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-07T07:23:39.428Z",
+  "generated": "2026-12-07T07:48:48.375Z",
   "sessions": [
     {
       "id": "scheduled/2026-09-28/acceptance-designer/absent-acceptance-criteria-halt-the-distillation--main--run0",
@@ -13116,7 +13116,7 @@
         "react-existing-app-a-projects-screen-beside-the-todos",
         "pr-683"
       ],
-      "mtime": 1796628215233.2598
+      "mtime": 1796629723374.8374
     },
     {
       "id": "pr/683/clean-architecture-react/react-existing-app-a-projects-screen-beside-the-todos--baseline--run1",
@@ -13129,7 +13129,7 @@
         "react-existing-app-a-projects-screen-beside-the-todos",
         "pr-683"
       ],
-      "mtime": 1796628215234.2598
+      "mtime": 1796629723374.8374
     },
     {
       "id": "pr/683/clean-architecture-react/react-existing-app-a-projects-screen-beside-the-todos--baseline--run2",
@@ -13142,7 +13142,7 @@
         "react-existing-app-a-projects-screen-beside-the-todos",
         "pr-683"
       ],
-      "mtime": 1796628215257.26
+      "mtime": 1796629723425.8376
     },
     {
       "id": "pr/683/clean-architecture-react/react-existing-app-a-projects-screen-beside-the-todos--baseline--run3",
@@ -13155,7 +13155,7 @@
         "react-existing-app-a-projects-screen-beside-the-todos",
         "pr-683"
       ],
-      "mtime": 1796628215257.26
+      "mtime": 1796629723425.8376
     },
     {
       "id": "pr/683/clean-architecture-react/react-existing-app-a-projects-screen-beside-the-todos--baseline--run4",
@@ -13168,7 +13168,7 @@
         "react-existing-app-a-projects-screen-beside-the-todos",
         "pr-683"
       ],
-      "mtime": 1796628215257.26
+      "mtime": 1796629723481.8376
     },
     {
       "id": "pr/683/clean-architecture-react/react-existing-app-complete-a-todo-refused-by-the-api-when-already-done--baseline--run0",
@@ -13181,7 +13181,7 @@
         "react-existing-app-complete-a-todo-refused-by-the-api-when-already-done",
         "pr-683"
       ],
-      "mtime": 1796628215282.26
+      "mtime": 1796629723483.8376
     },
     {
       "id": "pr/683/clean-architecture-react/react-existing-app-complete-a-todo-refused-by-the-api-when-already-done--baseline--run1",
@@ -13194,7 +13194,7 @@
         "react-existing-app-complete-a-todo-refused-by-the-api-when-already-done",
         "pr-683"
       ],
-      "mtime": 1796628215282.26
+      "mtime": 1796629723483.8376
     },
     {
       "id": "pr/683/clean-architecture-react/react-existing-app-complete-a-todo-refused-by-the-api-when-already-done--baseline--run2",
@@ -13207,7 +13207,7 @@
         "react-existing-app-complete-a-todo-refused-by-the-api-when-already-done",
         "pr-683"
       ],
-      "mtime": 1796628215282.26
+      "mtime": 1796629723483.8376
     },
     {
       "id": "pr/683/clean-architecture-react/react-existing-app-complete-a-todo-refused-by-the-api-when-already-done--baseline--run3",
@@ -13220,7 +13220,7 @@
         "react-existing-app-complete-a-todo-refused-by-the-api-when-already-done",
         "pr-683"
       ],
-      "mtime": 1796628215283.26
+      "mtime": 1796629723535.838
     },
     {
       "id": "pr/683/clean-architecture-react/react-existing-app-complete-a-todo-refused-by-the-api-when-already-done--baseline--run4",
@@ -13233,7 +13233,7 @@
         "react-existing-app-complete-a-todo-refused-by-the-api-when-already-done",
         "pr-683"
       ],
-      "mtime": 1796628215283.26
+      "mtime": 1796629723537.838
     },
     {
       "id": "pr/683/clean-architecture-react/react-existing-app-the-api-base-url-from-the-environment--baseline--run0",
@@ -13246,7 +13246,7 @@
         "react-existing-app-the-api-base-url-from-the-environment",
         "pr-683"
       ],
-      "mtime": 1796628215307.2603
+      "mtime": 1796629723535.838
     },
     {
       "id": "pr/683/clean-architecture-react/react-existing-app-the-api-base-url-from-the-environment--baseline--run1",
@@ -13259,7 +13259,7 @@
         "react-existing-app-the-api-base-url-from-the-environment",
         "pr-683"
       ],
-      "mtime": 1796628215309.2603
+      "mtime": 1796629723536.838
     },
     {
       "id": "pr/683/clean-architecture-react/react-existing-app-the-api-base-url-from-the-environment--baseline--run2",
@@ -13272,7 +13272,7 @@
         "react-existing-app-the-api-base-url-from-the-environment",
         "pr-683"
       ],
-      "mtime": 1796628215310.2603
+      "mtime": 1796629723537.838
     },
     {
       "id": "pr/683/clean-architecture-react/react-existing-app-the-api-base-url-from-the-environment--baseline--run3",
@@ -13285,7 +13285,7 @@
         "react-existing-app-the-api-base-url-from-the-environment",
         "pr-683"
       ],
-      "mtime": 1796628215310.2603
+      "mtime": 1796629723537.838
     },
     {
       "id": "pr/683/clean-architecture-react/react-existing-app-the-api-base-url-from-the-environment--baseline--run4",
@@ -13298,7 +13298,7 @@
         "react-existing-app-the-api-base-url-from-the-environment",
         "pr-683"
       ],
-      "mtime": 1796628215310.2603
+      "mtime": 1796629723588.838
     },
     {
       "id": "pr/683/clean-architecture-react/react-greenfield-a-bare-vite-template-the-first-screen--baseline--run0",
@@ -13311,7 +13311,7 @@
         "react-greenfield-a-bare-vite-template-the-first-screen",
         "pr-683"
       ],
-      "mtime": 1796628215311.2603
+      "mtime": 1796629723592.086
     },
     {
       "id": "pr/683/clean-architecture-react/react-greenfield-a-bare-vite-template-the-first-screen--baseline--run1",
@@ -13324,7 +13324,7 @@
         "react-greenfield-a-bare-vite-template-the-first-screen",
         "pr-683"
       ],
-      "mtime": 1796628215312.4321
+      "mtime": 1796629723592.086
     },
     {
       "id": "pr/683/clean-architecture-react/react-greenfield-a-bare-vite-template-the-first-screen--baseline--run2",
@@ -13337,7 +13337,7 @@
         "react-greenfield-a-bare-vite-template-the-first-screen",
         "pr-683"
       ],
-      "mtime": 1796628215312.4321
+      "mtime": 1796629723592.086
     },
     {
       "id": "pr/683/clean-architecture-react/react-greenfield-a-bare-vite-template-the-first-screen--baseline--run3",
@@ -13350,7 +13350,7 @@
         "react-greenfield-a-bare-vite-template-the-first-screen",
         "pr-683"
       ],
-      "mtime": 1796628215312.4321
+      "mtime": 1796629723592.086
     },
     {
       "id": "pr/683/clean-architecture-react/react-greenfield-a-bare-vite-template-the-first-screen--baseline--run4",
@@ -13363,7 +13363,7 @@
         "react-greenfield-a-bare-vite-template-the-first-screen",
         "pr-683"
       ],
-      "mtime": 1796628215312.4321
+      "mtime": 1796629723592.086
     },
     {
       "id": "pr/683/clean-architecture-react/react-existing-app-a-projects-screen-beside-the-todos--skilled--run0",
@@ -13376,7 +13376,7 @@
         "react-existing-app-a-projects-screen-beside-the-todos",
         "pr-683"
       ],
-      "mtime": 1796628215332.2605
+      "mtime": 1796629723641.8381
     },
     {
       "id": "pr/683/clean-architecture-react/react-existing-app-a-projects-screen-beside-the-todos--skilled--run1",
@@ -13389,7 +13389,7 @@
         "react-existing-app-a-projects-screen-beside-the-todos",
         "pr-683"
       ],
-      "mtime": 1796628215333.634
+      "mtime": 1796629723644.3638
     },
     {
       "id": "pr/683/clean-architecture-react/react-existing-app-a-projects-screen-beside-the-todos--skilled--run2",
@@ -13402,7 +13402,7 @@
         "react-existing-app-a-projects-screen-beside-the-todos",
         "pr-683"
       ],
-      "mtime": 1796628215333.634
+      "mtime": 1796629723644.3638
     },
     {
       "id": "pr/683/clean-architecture-react/react-existing-app-a-projects-screen-beside-the-todos--skilled--run3",
@@ -13415,7 +13415,7 @@
         "react-existing-app-a-projects-screen-beside-the-todos",
         "pr-683"
       ],
-      "mtime": 1796628215333.634
+      "mtime": 1796629723644.3638
     },
     {
       "id": "pr/683/clean-architecture-react/react-existing-app-a-projects-screen-beside-the-todos--skilled--run4",
@@ -13428,7 +13428,7 @@
         "react-existing-app-a-projects-screen-beside-the-todos",
         "pr-683"
       ],
-      "mtime": 1796628215333.634
+      "mtime": 1796629723644.3638
     },
     {
       "id": "pr/683/clean-architecture-react/react-existing-app-complete-a-todo-refused-by-the-api-when-already-done--skilled--run0",
@@ -13441,7 +13441,7 @@
         "react-existing-app-complete-a-todo-refused-by-the-api-when-already-done",
         "pr-683"
       ],
-      "mtime": 1796628215333.634
+      "mtime": 1796629723698.8381
     },
     {
       "id": "pr/683/clean-architecture-react/react-existing-app-complete-a-todo-refused-by-the-api-when-already-done--skilled--run1",
@@ -13454,7 +13454,7 @@
         "react-existing-app-complete-a-todo-refused-by-the-api-when-already-done",
         "pr-683"
       ],
-      "mtime": 1796628215354.2607
+      "mtime": 1796629723700.8381
     },
     {
       "id": "pr/683/clean-architecture-react/react-existing-app-complete-a-todo-refused-by-the-api-when-already-done--skilled--run2",
@@ -13467,7 +13467,7 @@
         "react-existing-app-complete-a-todo-refused-by-the-api-when-already-done",
         "pr-683"
       ],
-      "mtime": 1796628215357.2607
+      "mtime": 1796629723700.8381
     },
     {
       "id": "pr/683/clean-architecture-react/react-existing-app-complete-a-todo-refused-by-the-api-when-already-done--skilled--run3",
@@ -13480,7 +13480,7 @@
         "react-existing-app-complete-a-todo-refused-by-the-api-when-already-done",
         "pr-683"
       ],
-      "mtime": 1796628215358.417
+      "mtime": 1796629723700.8381
     },
     {
       "id": "pr/683/clean-architecture-react/react-existing-app-complete-a-todo-refused-by-the-api-when-already-done--skilled--run4",
@@ -13493,7 +13493,7 @@
         "react-existing-app-complete-a-todo-refused-by-the-api-when-already-done",
         "pr-683"
       ],
-      "mtime": 1796628215359.2607
+      "mtime": 1796629723702.8384
     },
     {
       "id": "pr/683/clean-architecture-react/react-existing-app-the-api-base-url-from-the-environment--skilled--run0",
@@ -13506,7 +13506,7 @@
         "react-existing-app-the-api-base-url-from-the-environment",
         "pr-683"
       ],
-      "mtime": 1796628215356.2607
+      "mtime": 1796629723698.8381
     },
     {
       "id": "pr/683/clean-architecture-react/react-existing-app-the-api-base-url-from-the-environment--skilled--run1",
@@ -13519,7 +13519,7 @@
         "react-existing-app-the-api-base-url-from-the-environment",
         "pr-683"
       ],
-      "mtime": 1796628215359.2607
+      "mtime": 1796629723701.8384
     },
     {
       "id": "pr/683/clean-architecture-react/react-existing-app-the-api-base-url-from-the-environment--skilled--run2",
@@ -13532,7 +13532,7 @@
         "react-existing-app-the-api-base-url-from-the-environment",
         "pr-683"
       ],
-      "mtime": 1796628215358.417
+      "mtime": 1796629723701.8384
     },
     {
       "id": "pr/683/clean-architecture-react/react-existing-app-the-api-base-url-from-the-environment--skilled--run3",
@@ -13545,7 +13545,7 @@
         "react-existing-app-the-api-base-url-from-the-environment",
         "pr-683"
       ],
-      "mtime": 1796628215358.417
+      "mtime": 1796629723701.8384
     },
     {
       "id": "pr/683/clean-architecture-react/react-existing-app-the-api-base-url-from-the-environment--skilled--run4",
@@ -13558,7 +13558,7 @@
         "react-existing-app-the-api-base-url-from-the-environment",
         "pr-683"
       ],
-      "mtime": 1796628215358.417
+      "mtime": 1796629723701.8384
     },
     {
       "id": "pr/683/clean-architecture-react/react-greenfield-a-bare-vite-template-the-first-screen--skilled--run0",
@@ -13571,7 +13571,7 @@
         "react-greenfield-a-bare-vite-template-the-first-screen",
         "pr-683"
       ],
-      "mtime": 1796628215359.2607
+      "mtime": 1796629723703.8384
     },
     {
       "id": "pr/683/clean-architecture-react/react-greenfield-a-bare-vite-template-the-first-screen--skilled--run1",
@@ -13584,7 +13584,7 @@
         "react-greenfield-a-bare-vite-template-the-first-screen",
         "pr-683"
       ],
-      "mtime": 1796628215360.2607
+      "mtime": 1796629723703.8384
     },
     {
       "id": "pr/683/clean-architecture-react/react-greenfield-a-bare-vite-template-the-first-screen--skilled--run2",
@@ -13597,7 +13597,7 @@
         "react-greenfield-a-bare-vite-template-the-first-screen",
         "pr-683"
       ],
-      "mtime": 1796628215360.2607
+      "mtime": 1796629723703.8384
     },
     {
       "id": "pr/683/clean-architecture-react/react-greenfield-a-bare-vite-template-the-first-screen--skilled--run3",
@@ -13610,7 +13610,7 @@
         "react-greenfield-a-bare-vite-template-the-first-screen",
         "pr-683"
       ],
-      "mtime": 1796628215360.2607
+      "mtime": 1796629723703.8384
     },
     {
       "id": "pr/683/clean-architecture-react/react-greenfield-a-bare-vite-template-the-first-screen--skilled--run4",
@@ -13623,7 +13623,7 @@
         "react-greenfield-a-bare-vite-template-the-first-screen",
         "pr-683"
       ],
-      "mtime": 1796628215360.2607
+      "mtime": 1796629723740.71
     }
   ]
 }
