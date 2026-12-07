@@ -3,6 +3,8 @@
  *
  *   src/app/                      entry wiring: providers, routes, the only place that builds infrastructure
  *   src/shared/                   code every feature may use (UI primitives, helpers); imports no feature
+ *   src/shared/kernel/            shared kernel: the API's data types, labels, pure helpers every use case reads;
+ *                                 no React, no HTTP; imports only itself
  *   src/<feature>/application/    use cases, view models, the gateway interfaces they call; no React, no HTTP
  *   src/<feature>/infrastructure/ implementations of those gateways (fetch, storage)
  *   src/<feature>/ui/             components and hooks; call use cases, never infrastructure
@@ -31,6 +33,7 @@ const sameFeature = (...types) =>
   types.map((type) => ({ element: { type, captured: { feature: '{{ from.element.captured.feature }}' } } }))
 
 const shared = { element: { type: 'shared' } }
+const kernel = { element: { type: 'kernel' } }
 
 /** A component or hook lives in a folder of its own name; a folder is imported by its file, never by a barrel. */
 const componentFolder = {
@@ -47,9 +50,11 @@ const componentFolder = {
       Program(node) {
         const file = context.filename.split(path.sep).join('/')
         const base = path.posix.basename(file)
-        const name = base.replace(/\.(tsx|ts|jsx|js)$/, '')
+        const stem = base.replace(/\.(tsx|ts|jsx|js)$/, '')
+        // A test or story sits beside the file it covers: Button/Button.test.tsx belongs to Button.
+        const name = stem.replace(/\.(test|spec|stories)$/, '')
         const dir = path.posix.basename(path.posix.dirname(file))
-        if (name === 'index') {
+        if (stem === 'index') {
           context.report({ node, messageId: 'barrel', data: { dir } })
           return
         }
@@ -68,7 +73,7 @@ export default function cleanArchitecture({
 } = {}) {
   const sources = `${root}/**/*.{ts,tsx,js,jsx}`
   const ignored = entrypoints.map((file) => `${root}/${file}`)
-  const inner = [`${root}/*/application/**/*.{ts,tsx,js,jsx}`]
+  const inner = [`${root}/*/application/**/*.{ts,tsx,js,jsx}`, `${root}/shared/kernel/**/*.{ts,tsx,js,jsx}`]
 
   return [
     {
@@ -81,6 +86,7 @@ export default function cleanArchitecture({
         'boundaries/ignore': ignored,
         'boundaries/elements': [
           { type: 'app', pattern: `${root}/app`, partialMatch: false },
+          { type: 'kernel', pattern: `${root}/shared/kernel`, partialMatch: false },
           { type: 'shared', pattern: `${root}/shared`, partialMatch: false },
           { type: 'application', pattern: `${root}/*/application`, capture: ['feature'], partialMatch: false },
           { type: 'infrastructure', pattern: `${root}/*/infrastructure`, capture: ['feature'], partialMatch: false },
@@ -93,13 +99,14 @@ export default function cleanArchitecture({
           {
             default: 'disallow',
             message:
-              'A feature never imports another feature, and inside a feature dependencies point inward: ui → application, infrastructure → application. Only app/ builds infrastructure and wires it in; what several features need goes in shared/.',
+              'A feature never imports another feature, and inside a feature dependencies point inward: ui → application, infrastructure → application. Only app/ builds infrastructure and wires it in; what several features need goes in shared/, and what their use cases need (data types, labels) in shared/kernel/.',
             policies: [
-              { from: { element: { type: 'app' } }, allow: { to: { element: { type: ['app', 'shared', 'application', 'infrastructure', 'ui'] } } } },
-              { from: { element: { type: 'shared' } }, allow: { to: shared } },
-              { from: { element: { type: 'application' } }, allow: { to: sameFeature('application') } },
-              { from: { element: { type: 'infrastructure' } }, allow: { to: [...sameFeature('application', 'infrastructure'), shared] } },
-              { from: { element: { type: 'ui' } }, allow: { to: [...sameFeature('application', 'ui'), shared] } },
+              { from: { element: { type: 'app' } }, allow: { to: { element: { type: ['app', 'kernel', 'shared', 'application', 'infrastructure', 'ui'] } } } },
+              { from: { element: { type: 'kernel' } }, allow: { to: kernel } },
+              { from: { element: { type: 'shared' } }, allow: { to: [shared, kernel] } },
+              { from: { element: { type: 'application' } }, allow: { to: [...sameFeature('application'), kernel] } },
+              { from: { element: { type: 'infrastructure' } }, allow: { to: [...sameFeature('application', 'infrastructure'), shared, kernel] } },
+              { from: { element: { type: 'ui' } }, allow: { to: [...sameFeature('application', 'ui'), shared, kernel] } },
             ],
           },
         ],
