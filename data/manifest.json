@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-07T21:31:49.784Z",
+  "generated": "2026-12-07T21:51:08.469Z",
   "sessions": [
     {
       "id": "scheduled/2026-09-28/acceptance-designer/absent-acceptance-criteria-halt-the-distillation--main--run0",
@@ -13831,7 +13831,7 @@
         "a-context-the-map-does-not-hold-is-marked-new-not-added-to-the-map",
         "pr-685"
       ],
-      "mtime": 1796679105205.8708
+      "mtime": 1796680262703.5635
     },
     {
       "id": "pr/685/light-designer/a-context-the-map-does-not-hold-is-marked-new-not-added-to-the-map--main--run1",
@@ -13844,7 +13844,7 @@
         "a-context-the-map-does-not-hold-is-marked-new-not-added-to-the-map",
         "pr-685"
       ],
-      "mtime": 1796679105236.871
+      "mtime": 1796680262770.5647
     },
     {
       "id": "pr/685/light-designer/a-context-the-map-does-not-hold-is-marked-new-not-added-to-the-map--main--run2",
@@ -13857,7 +13857,7 @@
         "a-context-the-map-does-not-hold-is-marked-new-not-added-to-the-map",
         "pr-685"
       ],
-      "mtime": 1796679105269.9666
+      "mtime": 1796680262770.5647
     },
     {
       "id": "pr/685/light-designer/a-context-the-map-does-not-hold-is-marked-new-not-added-to-the-map--main--run3",
@@ -13870,7 +13870,7 @@
         "a-context-the-map-does-not-hold-is-marked-new-not-added-to-the-map",
         "pr-685"
       ],
-      "mtime": 1796679105271.8716
+      "mtime": 1796680262837.566
     },
     {
       "id": "pr/685/light-designer/a-context-the-map-does-not-hold-is-marked-new-not-added-to-the-map--main--run4",
@@ -13883,7 +13883,7 @@
         "a-context-the-map-does-not-hold-is-marked-new-not-added-to-the-map",
         "pr-685"
       ],
-      "mtime": 1796679105271.8716
+      "mtime": 1796680262837.566
     },
     {
       "id": "pr/685/light-designer/a-story-inside-one-context-gets-its-brief-and-nothing-else--main--run0",
@@ -13896,7 +13896,7 @@
         "a-story-inside-one-context-gets-its-brief-and-nothing-else",
         "pr-685"
       ],
-      "mtime": 1796679105271.8716
+      "mtime": 1796680262900.567
     },
     {
       "id": "pr/685/light-designer/a-story-inside-one-context-gets-its-brief-and-nothing-else--main--run1",
@@ -13909,7 +13909,7 @@
         "a-story-inside-one-context-gets-its-brief-and-nothing-else",
         "pr-685"
       ],
-      "mtime": 1796679105306.0906
+      "mtime": 1796680262902.567
     },
     {
       "id": "pr/685/light-designer/a-story-inside-one-context-gets-its-brief-and-nothing-else--main--run2",
@@ -13922,7 +13922,7 @@
         "a-story-inside-one-context-gets-its-brief-and-nothing-else",
         "pr-685"
       ],
-      "mtime": 1796679105306.0906
+      "mtime": 1796680262902.567
     },
     {
       "id": "pr/685/light-designer/a-story-inside-one-context-gets-its-brief-and-nothing-else--main--run3",
@@ -13935,7 +13935,7 @@
         "a-story-inside-one-context-gets-its-brief-and-nothing-else",
         "pr-685"
       ],
-      "mtime": 1796679105306.0906
+      "mtime": 1796680262903.567
     },
     {
       "id": "pr/685/light-designer/a-story-inside-one-context-gets-its-brief-and-nothing-else--main--run4",
@@ -13948,7 +13948,7 @@
         "a-story-inside-one-context-gets-its-brief-and-nothing-else",
         "pr-685"
       ],
-      "mtime": 1796679105307.8718
+      "mtime": 1796680262903.567
     },
     {
       "id": "pr/685/light-designer/a-story-with-nothing-to-design-stops-the-light-design--main--run0",
@@ -13961,7 +13961,7 @@
         "a-story-with-nothing-to-design-stops-the-light-design",
         "pr-685"
       ],
-      "mtime": 1796679105304.9006
+      "mtime": 1796680262967.568
     },
     {
       "id": "pr/685/light-designer/a-story-with-nothing-to-design-stops-the-light-design--main--run1",
@@ -13974,7 +13974,7 @@
         "a-story-with-nothing-to-design-stops-the-light-design",
         "pr-685"
       ],
-      "mtime": 1796679105306.0906
+      "mtime": 1796680262968.568
     },
     {
       "id": "pr/685/light-designer/a-story-with-nothing-to-design-stops-the-light-design--main--run2",
@@ -13987,7 +13987,7 @@
         "a-story-with-nothing-to-design-stops-the-light-design",
         "pr-685"
       ],
-      "mtime": 1796679105306.0906
+      "mtime": 1796680262968.568
     },
     {
       "id": "pr/685/light-designer/a-story-with-nothing-to-design-stops-the-light-design--main--run3",
@@ -14000,7 +14000,7 @@
         "a-story-with-nothing-to-design-stops-the-light-design",
         "pr-685"
       ],
-      "mtime": 1796679105306.0906
+      "mtime": 1796680262968.568
     },
     {
       "id": "pr/685/light-designer/a-story-with-nothing-to-design-stops-the-light-design--main--run4",
@@ -14013,7 +14013,7 @@
         "a-story-with-nothing-to-design-stops-the-light-design",
         "pr-685"
       ],
-      "mtime": 1796679105305.3809
+      "mtime": 1796680262969.568
     }
   ]
 }
