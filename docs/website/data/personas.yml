@@ -25,3 +25,10 @@
   need_fr: "Argumentaire chiffré en 5 minutes pour pousser ses équipes"
   need_en: "A data-driven argument in 5 minutes to push their teams"
   citation_key: forsgren-accelerate-2018
+
+- key: product-owner
+  name_fr: "Product Owner"
+  name_en: "Product Owner"
+  need_fr: "Décider d'un découpage de backlog en connaissant ses conséquences"
+  need_en: "Decide a backlog slicing knowing its consequences"
+  citation_key: wake-invest-2003

@@ -137,6 +137,7 @@ back to the developer. The detail of the criteria and the computation:
 
 ## See also <!-- #see-also -->
 
+- [For product owners](./for-product-owners.md) — the framing questions, their consequences and the recommended profile.
 - [Turn a PRD into a backlog (GitHub or Azure Boards)](../how-to/prd-to-backlog.md) — the `skraft-prd-backlog` workflow step by step.
 - [Refine a backlog issue](../how-to/refine-backlog.md) — `/skraft-refine` and the gh-aw workflow.
 - [Reference: DISCOVER and DISCUSS](../reference/phases.md#discover) — inputs, outputs, effects on GitHub.
