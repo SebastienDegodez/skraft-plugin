@@ -316,7 +316,7 @@
     "description": "The generated-index page title for category 'Special contexts' in sidebar 'explanation'"
   },
   "sidebar.explanation.category.special-contexts.link.generated-index.description": {
-    "message": "skraft vu par un décideur.",
+    "message": "skraft vu par un décideur ou un Product Owner.",
     "description": "The generated-index page description for category 'Special contexts' in sidebar 'explanation'"
   },
   "sidebar.explanation.doc.explanation/pipeline/index": {
@@ -426,6 +426,10 @@
   "sidebar.explanation.doc.explanation/for-executives": {
     "message": "Pour décideurs",
     "description": "The label for the doc item 'For executives' in sidebar 'explanation', linking to the doc explanation/for-executives"
+  },
+  "sidebar.explanation.doc.explanation/for-product-owners": {
+    "message": "Pour Product Owners",
+    "description": "The label for the doc item 'For product owners' in sidebar 'explanation', linking to the doc explanation/for-product-owners"
   },
   "sidebar.reference.category.reference": {
     "message": "Référence — consulter",

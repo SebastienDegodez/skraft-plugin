@@ -702,8 +702,8 @@ parts:
       - id: special-contexts
         title_fr: "Contextes particuliers"
         title_en: "Special contexts"
-        intro_fr: "skraft vu par un décideur."
-        intro_en: "skraft seen by a decision maker."
+        intro_fr: "skraft vu par un décideur ou un Product Owner."
+        intro_en: "skraft seen by a decision maker or a product owner."
         sidebar_position: 7
         pages:
           - id: for-executives
@@ -714,6 +714,14 @@ parts:
             doc: explanation/for-executives
             purpose_fr: "Pourquoi une organisation qui livre avec des assistants IA a besoin d'une discipline imposee par un moteur teste, ce qui est disponible aujourd'hui et les objectifs du plan V2."
             purpose_en: "Why an organisation that ships with AI assistants needs a discipline enforced by a tested engine, what is available today and the V2 plan's goals."
+          - id: for-product-owners
+            type: editorial
+            label_fr: "Pour Product Owners"
+            label_en: "For product owners"
+            sidebar_position: 2
+            doc: explanation/for-product-owners
+            purpose_fr: "Ce que skraft-backlog fait d'un PRD, le profil recommande (PO accompagne du Scrum Master), les questions de cadrage et leurs consequences, et pourquoi les stories sont fiables : scripts et quatre relecteurs independants."
+            purpose_en: "What skraft-backlog does with a PRD, the recommended profile (product owner with the Scrum Master), the framing questions and their consequences, and why the stories hold up: scripts and four independent reviewers."
 
   # ---------------------------------------------------------------- REFERENCE
   - id: reference
