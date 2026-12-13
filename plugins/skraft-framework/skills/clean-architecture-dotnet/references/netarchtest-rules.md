@@ -12,16 +12,11 @@ interfaces (`typeof(IDomainMarker).Assembly`, `IApplicationMarker`, `IInfrastruc
 | Infrastructure ignores Api | No dependency on the Api namespace |
 | Domain classes are sealed | Non-abstract Domain classes are `sealed` |
 | A use case takes no use case | No `*UseCase` constructor takes a `*UseCase`, nor a type whose constructor graph reaches one |
-| Adapters call no use case | No Infrastructure type but the composition roots (`DependencyInjection*`, `Add<Context>Module`) depends on a `*UseCase` type |
-| Domain services stay pure | No Domain service references an Application port |
-| Features meet through the published API | An Application feature uses another feature only through its `Published` namespace or `Shared` |
-| Contexts meet only through the published API | A context's types depend on another context only through its `*.Contracts` or `.Published` |
+| Infrastructure calls no use case | Only `DependencyInjection*` / `Add<Context>Module` in Infrastructure depend on a `*UseCase` |
+| Contexts meet through the published API | A feature or context uses another only through its `*.Contracts` / `.Published` or `Shared` |
 | The published API stands alone | `*.Contracts` / `.Published` depend only on the domain and themselves, and hold no `*UseCase` and no domain entity |
 | A constructor takes at most six parameters | No public constructor in Domain or Application has more than six parameters |
-| A use case sits in its own folder | The namespace or file path of `XxxUseCase` ends with `Xxx` |
-| Outward interfaces end with `Gateway` | An Application interface implemented by an Infrastructure adapter that does I/O ends with `Gateway` |
 
 Each assertion reports `result.FailingTypeNames` in its message. Add a rule when a constraint of
 SKILL.md can be expressed as a type dependency; never weaken an existing one to make a change pass.
-Every rule has a counter-example proving it can fail. An exclusion list of a rule (known gaps) only
-shrinks: never add a type to it, fix the code; a stale entry fails the build.
+Every rule has a counter-example; its known-gaps list only shrinks, a stale entry fails the build.
