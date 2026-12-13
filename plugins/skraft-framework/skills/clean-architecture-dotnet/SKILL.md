@@ -16,7 +16,8 @@ The layer rules are those of `architecture-patterns`. This skill maps them onto 
 | `<Context>.Infrastructure` | implementations of those interfaces, DI registration (`AddInfrastructure()`) | `<Context>.Application` |
 | `<Context>.Api` | endpoints, `Program.cs` | `<Context>.Infrastructure` |
 
-- Inside each project, one folder per feature (`Application/Loans/BorrowBookUseCase.cs`, `Infrastructure/Loans/SqlLoanRepository.cs`), never a technical one (`Persistence`, `Repositories`, `Services`). The `DbContext` and `DependencyInjection.cs` stay at the project root. A feature uses no other feature's Application namespace; what two features use moves to a `Shared` folder.
+- Inside each project, one folder per feature (`Application/Loans/BorrowBook/BorrowBookUseCase.cs`, `Infrastructure/Loans/SqlLoanRepository.cs`), never a technical one (`Persistence`, `Repositories`, `Services`). The `DbContext` and `DependencyInjection.cs` stay at the project root. A feature uses no other feature's Application namespace; records two features use move to a `Shared` folder, never a use case.
+- Move a type to another folder with `git mv`.
 - Use types reached transitively; never add a `<ProjectReference>` to reach them.
 - EF Core, ASP.NET Core and `HttpClient` appear only in Infrastructure and Api. Domain uses nothing beyond the BCL.
 - Tests live in the test projects `clean-architecture-testing` defines, never in a layer project.
@@ -24,19 +25,25 @@ The layer rules are those of `architecture-patterns`. This skill maps them onto 
 
 ## Use cases
 
-- A use case is a `sealed` class in Application named `*UseCase`, never `*Service`. The endpoint injects it directly.
-- A command method returns `Task`; the caller creates the new id and passes it in. A query returns a `*ViewModel` record built in Application (never a `*Dto`, never a domain object), or comes from a read-service interface in Application that Infrastructure implements.
+- A use case is a `sealed` class in Application named `*UseCase`, never `*Service`, in its own folder `Application/<Feature>/<UseCase>/` with its command or query and the view models only it returns. The endpoint injects it directly. Name `*UseCase` only a class an endpoint calls.
+- A use case never takes, calls or reaches another use case, directly or through a service or a port adapter. Logic two use cases share goes to an aggregate, a domain service or a domain event.
+- A use case takes at most five constructor parameters; past that, extract a domain service or a consumer port.
+- A command method returns `Task`; the caller creates the new id and passes it in. An endpoint that answers with the new state calls the command use case, then the query use case. A query returns a `*ViewModel` record built in Application (never a `*Dto`, never a domain object), or comes from a read-service interface in Application that Infrastructure implements.
 - Application declares an interface only where it calls out (repository, read service, gateway, `ICurrentUser`). A repository interface sits in Domain when it persists an aggregate, in Application otherwise.
+- An interface whose adapter reaches the outside (HTTP API, broker, files, AI provider) ends with `Gateway`. An interface to another feature or bounded context is declared by its consumer, in the consumer's feature folder, holds only the methods it calls, and takes no `Gateway` suffix.
+- A log that only bounds its size is not an aggregate: its adapter checks the bound under the log's lock.
 - Who may *read* a resource is checked in the use case. Who may *change* it is an aggregate rule: the mutation method takes the caller's id and throws.
 - A use case orchestrates. Every other `if`/`throw` that protects state belongs in a Domain method.
 - No `ICommandBus` / `IQueryBus` unless all three hold: a pipeline every command or query needs (validation, logging), more than three use cases, and read and write models that differ. With a bus, endpoints go through it and never inject a handler.
-- A domain event is raised by the aggregate and dispatched by the use case after the save, never from Domain or a repository.
+- A domain event is raised by the aggregate and dispatched by the use case after the save, never from Domain or a repository. Use it for an effect in another aggregate or context that may fail without refusing the command: dispatch in process, register each handler explicitly (no reflection), log a failing handler and never undo the command. Never add MediatR.
 
 ## Domain
 
 - An aggregate is a `sealed` class created through a static factory over a `private` constructor, and identified by a typed id record (`OrderId`), never a raw `Guid`.
 - Name an aggregate after the business term (`Order`), never `OrderAggregate`.
 - Data with no rule to protect stays a plain record: no aggregate base class, no domain events.
+- Apply Object Calisthenics in Domain: at most two instance fields, no `else`, one level of indentation, first-class collections, wrapped primitives, no abbreviation.
+- Never rebuild a domain value by reading a view model.
 
 ## Guard
 
