@@ -26,7 +26,7 @@ The layer rules are those of `architecture-patterns`. This skill maps them onto 
 ## Use cases
 
 - A use case is a `sealed` class in Application named `*UseCase`, never `*Service`, in its own folder `Application/<Feature>/<UseCase>/` with its command or query and the view models only it returns. The endpoint injects it directly. Name `*UseCase` only a class an endpoint calls.
-- Each use case is independent of every other: it never depends on another use case, directly or indirectly (through a service, a port or an adapter that calls one). Only endpoints call use cases; an Infrastructure adapter never does. Logic two use cases share goes to an aggregate, a domain service or a domain event.
+- Each use case is independent of every other: it never depends on another use case, directly or indirectly (through a service, a port or an adapter that calls one). Only endpoints call use cases; Infrastructure only registers them. Logic two use cases share goes to an aggregate, a domain service or a domain event.
 - A constructor takes at most six parameters; past that, extract a domain service or a consumer port.
 - A command method returns `Task`; the caller creates the new id and passes it in. An endpoint that answers with the new state calls the command use case, then the query use case. A query returns a `*ViewModel` record built in Application (never a `*Dto`, never a domain object), or comes from a read-service interface in Application that Infrastructure implements.
 - Application declares an interface only where it calls out (repository, read service, gateway, `ICurrentUser`). A repository interface sits in Domain when it persists an aggregate, in Application otherwise.
