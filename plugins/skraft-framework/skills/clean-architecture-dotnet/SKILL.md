@@ -62,5 +62,6 @@ The project graph and a framework-free core are enforced by NetArchTest, placed 
 
 ## References
 
+- `references/use-cases-and-contexts.md`: read before writing or reviewing a use case, a domain service, a repository or gateway interface, or a call between bounded contexts — application vs domain service, repository vs gateway, published API, CQS across contexts, visibility, architecture guardrails, orchestrator example.
 - `references/examples.md`: read before writing a use case, an aggregate or an ownership rule — command and query use case, typed id and factory, read policy vs cancel invariant, event dispatch after the save.
 - `references/bus.md`: read only once the three bus conditions hold — handler and bus interfaces, explicit handler registration, endpoints through the bus.
