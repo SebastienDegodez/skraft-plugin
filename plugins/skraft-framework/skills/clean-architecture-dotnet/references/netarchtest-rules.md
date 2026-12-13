@@ -12,7 +12,7 @@ interfaces (`typeof(IDomainMarker).Assembly`, `IApplicationMarker`, `IInfrastruc
 | Infrastructure ignores Api | No dependency on the Api namespace |
 | Domain classes are sealed | Non-abstract Domain classes are `sealed` |
 | A use case takes no use case | No `*UseCase` constructor takes a `*UseCase`, nor a type whose constructor graph reaches one |
-| A use case takes at most five parameters | The widest public constructor of each `*UseCase` has at most five parameters |
+| A constructor takes at most six parameters | No public constructor in Domain or Application has more than six parameters |
 | A use case sits in its own folder | The namespace or file path of `XxxUseCase` ends with `Xxx` |
 | Outward interfaces end with `Gateway` | An Application interface implemented by an Infrastructure adapter that does I/O ends with `Gateway` |
 
