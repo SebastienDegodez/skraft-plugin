@@ -119,6 +119,12 @@ repository. Any I/O abstraction (publisher, gateway, read store) is an Applicati
 implemented in Infrastructure, injected, and exposes no framework type (`DbContext`,
 `IQueryable`).
 
+A use case never depends on another use case, directly or indirectly; logic two use cases share is a
+business decision and goes to the Domain. Read
+[references/use-cases-and-contexts.md](references/use-cases-and-contexts.md) before writing or
+reviewing a use case, a domain service, a repository or gateway interface, or a call between
+bounded contexts.
+
 ## CQRS
 
 Apply when read and write shapes diverge, reads dominate, or reporting needs projections; never

@@ -1,6 +1,6 @@
 # Architecture rules: use cases, domain services, contexts, CQS
 
-Read before writing or reviewing a use case, a domain service, a repository or gateway interface, or a call between bounded contexts.
+Read before writing or reviewing a use case, a domain service, a repository or gateway interface, or a call between bounded contexts. Language-agnostic: names follow the conventions of `clean-architecture-<language>`; the examples use C#-like syntax.
 
 These rules are constraints, not suggestions. When in doubt, do not work around them: ask.
 
@@ -49,12 +49,12 @@ Where business logic goes, in order: **entity or value object first**, domain se
 
 Vocabulary: Context Map (Evans, Vernon IDDD ch. 3).
 
-- **Upstream**: exposes a published API = Open Host Service + Published Language. Form: a `<Context>.Contracts` project (one assembly per context) or a `<Root>.<Context>.Published` namespace (one assembly per layer). Below, "published" means either one.
+- **Upstream**: exposes a published API = Open Host Service + Published Language. Form: a contracts module of its own (`<Context>.Contracts` project, package or module) or a `Published` namespace or package inside the context (one module per layer). Below, "published" means either one.
   - **queries** only, DTOs and published events;
   - no domain entity;
   - no outgoing dependency.
 - **Downstream**: defines a port in its own `Application` (the downstream's language). The adapter in `Infrastructure` calls the upstream's published API (never one of its use cases) and **translates** into the downstream's model: this is the Anti-Corruption Layer (Evans; Vernon ch. 13).
-- Forbidden from another context: calling an upstream use case, gateway, repository, table, or `internal` type (Fowler, Integration Database).
+- Forbidden from another context: calling an upstream use case, gateway, repository, table, or module-private type (Fowler, Integration Database).
 
 ## 6. CQS across contexts
 
@@ -63,25 +63,25 @@ Vocabulary: Context Map (Evans, Vernon IDDD ch. 3).
 - Another context reacting: **domain event** (Vernon ch. 8, 13). The target context reacts with its own handler, eventually consistent. No direct call.
 - A command receives its identifier (the caller creates it) and returns nothing; an endpoint that answers with the new state calls the command use case, then the query use case. A query changes nothing.
 
-## 7. Namespaces and visibility (modular monolith, same solution)
+## 7. Namespaces and visibility (modular monolith, one repository)
 
-- One namespace per context under Application (`<Root>.Application.<Context>`), plus `Shared`. Each context exposes its published API in `<Context>.Published` (queries and DTOs only).
+- One namespace or package per context under Application, plus `Shared`. Each context exposes its published API in its `Published` namespace (queries and DTOs only).
 - Visibility:
 
 | Element | Visibility |
 |---|---|
-| Port implementations (adapters, concrete repositories) in `Infrastructure` | `internal`, registered by `Add<Context>Module()` |
-| Use cases, Commands, Queries, ViewModels | `public` (Api and Cli call them from another assembly) |
-| `I…Gateway` ports and `I…Repository` interfaces | `public` (Infrastructure implements them from another assembly) |
-| Published API (`Published` or `Contracts`) | `public` |
-| Helpers and technical types of a context | `internal` |
+| Port implementations (adapters, concrete repositories) in `Infrastructure` | module-private (`internal`, package-private, not exported), registered by the context's module wiring |
+| Use cases, Commands, Queries, ViewModels | public (entry points call them from another module) |
+| `I…Gateway` ports and `I…Repository` interfaces | public (Infrastructure implements them from another module) |
+| Published API (`Published` or `Contracts`) | public |
+| Helpers and technical types of a context | module-private |
 
-- Limit: with **a single assembly**, `internal` does not isolate one context from another. Only the namespace-based architecture tests (rule 8) guarantee it. One assembly per context would give compiler-enforced protection.
-- Wiring in the Host: one `Add<Context>Module()` method per context.
+- Limit: with **one module per layer**, module-private does not isolate one context from another. Only the namespace-based architecture tests (rule 8) guarantee it. One module per context would give compiler-enforced protection.
+- Wiring in the host: one module-registration entry per context (e.g. `Add<Context>Module()` in .NET).
 
 ## 8. Executable guardrails
 
-Architecture tests (NetArchTest), in `tests/.../Architecture/`. Every rule has a **known gaps** list that only shrinks (a new use case never joins it) and a **counter-example** proving the rule can fail.
+Architecture tests (NetArchTest, ArchUnit, import-linter, dependency-cruiser…), placed as `clean-architecture-testing` says. Every rule has a **known gaps** list that only shrinks (a new use case never joins it) and a **counter-example** proving the rule can fail.
 
 Rules to maintain:
 
@@ -93,7 +93,7 @@ Rules to maintain:
 Rules to add:
 
 - **an Application feature uses another feature only through its `Published` namespace**, or `Shared`;
-- **no Infrastructure adapter depends on a `*UseCase`**, except composition roots (`DependencyInjection*`, `Add<Context>Module`);
+- **no Infrastructure adapter depends on a `*UseCase`**, except composition roots (dependency-injection wiring);
 - `Published` depends only on the domain and itself, and contains no `*UseCase` and no domain entity.
 
 ATDD approach: write the use case's acceptance test first, then the code that makes it pass.
@@ -130,7 +130,7 @@ public sealed class RunPipelineGenerationUseCase(
 { /* reads through ports, decides through the domain: never a *UseCase */ }
 ```
 
-The orchestration plumbing duplicated between use cases is thin; that cost is acceptable compared with coupling use cases together. If it becomes heavy, the orchestrator belongs in the entry adapter (Cli, Api).
+The orchestration plumbing duplicated between use cases is thin; that cost is acceptable compared with coupling use cases together. If it becomes heavy, the orchestrator belongs in the entry adapter (API, CLI).
 
 ## References
 
