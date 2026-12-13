@@ -3,6 +3,16 @@
 Toutes les modifications notables de ce projet sont documentées ici.
 Format basé sur [Conventional Commits](https://www.conventionalcommits.org/) — versionnage [SemVer](https://semver.org/).
 
+## [2.0.0-alpha.122](https://github.com/SebastienDegodez/skraft-plugin/compare/v2.0.0-alpha.121...v2.0.0-alpha.122) (2026-12-13)
+
+### ✨ Features
+
+* **skills:** forbid a use case that takes a use case, in every language ([#688](https://github.com/SebastienDegodez/skraft-plugin/issues/688)) ([3d709d7](https://github.com/SebastienDegodez/skraft-plugin/commit/3d709d759a396bbb76ca8b1facc4febcc219ace8))
+
+### 📝 Documentation
+
+* **backlog:** add a product owner page for slicing a PRD ([#687](https://github.com/SebastienDegodez/skraft-plugin/issues/687)) ([39a10d5](https://github.com/SebastienDegodez/skraft-plugin/commit/39a10d588797d72766b6432858bb5c2226ca4d37))
+
 ## [2.0.0-alpha.121](https://github.com/SebastienDegodez/skraft-plugin/compare/v2.0.0-alpha.120...v2.0.0-alpha.121) (2026-12-07)
 
 ### 🐛 Bug Fixes
