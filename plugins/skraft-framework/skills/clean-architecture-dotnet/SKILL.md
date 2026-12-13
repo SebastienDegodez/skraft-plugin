@@ -27,6 +27,7 @@ The layer rules are those of `architecture-patterns`. This skill maps them onto 
 
 - Use cases, domain services, repositories vs gateways and calls between contexts follow `architecture-patterns` (`references/use-cases-and-contexts.md`); read it before writing one.
 - A use case is a `sealed` class in Application named `*UseCase`, never `*Service`, in its own folder `Application/<Feature>/<UseCase>/` with its command or query and the view models only it returns. The endpoint injects it directly.
+- A port shared by the feature's use cases stays at the feature root. A policy interface an aggregate method receives stays in Domain.
 - A constructor takes at most six parameters.
 - A command method returns `Task`; the caller creates the new id and passes it in. A query returns a `*ViewModel` record built in Application (never a `*Dto`, never a domain object).
 - An interface whose implementation reaches the outside (HTTP API, broker, files, AI provider) ends with `Gateway`; an interface to another context takes no suffix.
@@ -38,6 +39,8 @@ The layer rules are those of `architecture-patterns`. This skill maps them onto 
 
 ## Domain
 
+- `Domain/<Context>/` keeps at its root the aggregates, their typed ids, `I<Aggregate>Repository` and the policy interfaces an aggregate method receives (each with a remark saying why it stays in Domain). The rest goes to `Entities/`, `ValueObjects/` (records, enums), `Exceptions/` and `Services/`; no folder per aggregate.
+- One namespace per context: folders add no namespace segment.
 - An aggregate is a `sealed` class created through a static factory over a `private` constructor, and identified by a typed id record (`OrderId`), never a raw `Guid`.
 - Name an aggregate after the business term (`Order`), never `OrderAggregate`.
 - Data with no rule to protect stays a plain record: no aggregate base class, no domain events.
@@ -45,7 +48,7 @@ The layer rules are those of `architecture-patterns`. This skill maps them onto 
 
 ## Guard
 
-The project graph and a framework-free core are enforced by NetArchTest, placed as `clean-architecture-testing` says: read `references/netarchtest-rules.md` when adding or changing an architecture test.
+The project graph, a framework-free core, exceptions under `Exceptions/`, a use case in its own folder and the `Gateway` suffix are enforced by NetArchTest, placed as `clean-architecture-testing` says: read `references/netarchtest-rules.md` when adding or changing an architecture test. Move files with `git mv` only.
 
 ## References
 
