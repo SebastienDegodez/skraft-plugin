@@ -26,7 +26,7 @@ The layer rules are those of `architecture-patterns`. This skill maps them onto 
 ## Use cases
 
 - A use case is a `sealed` class in Application named `*UseCase`, never `*Service`, in its own folder `Application/<Feature>/<UseCase>/` with its command or query and the view models only it returns. The endpoint injects it directly. Name `*UseCase` only a class an endpoint calls.
-- Each use case is independent of every other: it never depends on another use case, directly or indirectly (through a service, a port or an adapter that calls one). Only endpoints call use cases; Infrastructure only registers them. Logic two use cases share goes to an aggregate, a domain service or a domain event.
+- Each use case is independent of every other: it never depends on another use case, directly or indirectly (through a service, a port or an adapter that calls one). Only endpoints call use cases; Infrastructure only registers them. Logic two use cases share goes to the Domain or to an application service that is not a use case. Steps are chained by the endpoint, or by an orchestrating use case that depends only on ports and application services.
 - A constructor takes at most six parameters; past that, extract a domain service or a consumer port.
 - A command method returns `Task`; the caller creates the new id and passes it in. An endpoint that answers with the new state calls the command use case, then the query use case. A query returns a `*ViewModel` record built in Application (never a `*Dto`, never a domain object), or comes from a read-service interface in Application that Infrastructure implements.
 - Application declares an interface only where it calls out (repository, read service, gateway, `ICurrentUser`). A repository interface sits in Domain when it persists an aggregate, in Application otherwise.
@@ -35,7 +35,15 @@ The layer rules are those of `architecture-patterns`. This skill maps them onto 
 - Who may *read* a resource is checked in the use case. Who may *change* it is an aggregate rule: the mutation method takes the caller's id and throws.
 - A use case orchestrates. Every other `if`/`throw` that protects state belongs in a Domain method.
 - No `ICommandBus` / `IQueryBus` unless all three hold: a pipeline every command or query needs (validation, logging), more than three use cases, and read and write models that differ. With a bus, endpoints go through it and never inject a handler.
+- A command changes one aggregate of its own context per transaction and references other aggregates by identity.
 - A domain event is raised by the aggregate and dispatched by the use case after the save, never from Domain or a repository. Use it for an effect in another aggregate or context that may fail without refusing the command: dispatch in process, register each handler explicitly (no reflection), log a failing handler and never undo the command. Never add MediatR.
+
+## Bounded contexts in one solution
+
+- An upstream context publishes a `<Context>.Contracts` project: queries, DTOs and published events only, no domain entity, no project reference.
+- A downstream context declares its own port in its Application, in its own language; its Infrastructure adapter calls the upstream `Contracts` and translates (Anti-Corruption Layer). It never reaches an upstream use case, gateway, repository, table or `internal` type.
+- Another context reacts to a command only through a domain event and its own handler.
+- Every type of a context is `internal`, except its `Contracts`. The host wires each context through one `Add<Context>Module()` method.
 
 ## Domain
 
