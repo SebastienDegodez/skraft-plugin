@@ -37,6 +37,8 @@ The layer rules are those of `architecture-patterns`. This skill maps them onto 
 - Who may *read* a resource is checked in the use case. Who may *change* it is an aggregate rule: the mutation method takes the caller's id and throws.
 - A use case orchestrates. Every other `if`/`throw` that protects state belongs in a Domain method.
 - No `ICommandBus` / `IQueryBus` unless all three hold: a pipeline every command or query needs (validation, logging), more than three use cases, and read and write models that differ. With a bus, endpoints go through it and never inject a handler.
+- Every I/O is async end to end: ports and adapters return `Task` or `ValueTask`, callers await them; never `.Result`, `.Wait()`, `.GetAwaiter().GetResult()` or `async void`.
+- The endpoint passes its `CancellationToken` (`HttpContext.RequestAborted`, Ctrl+C in a CLI) through the use case to every async port and adapter, as the last parameter. Domain stays synchronous: no `Task`, no `CancellationToken`.
 - A command changes one aggregate of its own context per transaction and references other aggregates by identity.
 - A domain event is raised by the aggregate and dispatched by the use case after the save, never from Domain or a repository. Use it for an effect in another aggregate or context that may fail without refusing the command: dispatch in process, register each handler explicitly (no reflection), log a failing handler and never undo the command. Never add MediatR.
 
