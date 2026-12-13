@@ -3,6 +3,12 @@
 Toutes les modifications notables de ce projet sont documentées ici.
 Format basé sur [Conventional Commits](https://www.conventionalcommits.org/) — versionnage [SemVer](https://semver.org/).
 
+## [2.0.0-alpha.123](https://github.com/SebastienDegodez/skraft-plugin/compare/v2.0.0-alpha.122...v2.0.0-alpha.123) (2026-12-13)
+
+### ✨ Features
+
+* **skills:** only domain repositories may be async in clean-architecture-dotnet ([#689](https://github.com/SebastienDegodez/skraft-plugin/issues/689)) ([e7f795c](https://github.com/SebastienDegodez/skraft-plugin/commit/e7f795c67e24211ab9edc46bb7c0c0ddab855bab))
+
 ## [2.0.0-alpha.122](https://github.com/SebastienDegodez/skraft-plugin/compare/v2.0.0-alpha.121...v2.0.0-alpha.122) (2026-12-13)
 
 ### ✨ Features
