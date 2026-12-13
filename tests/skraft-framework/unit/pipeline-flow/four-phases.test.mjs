@@ -356,21 +356,32 @@ test('an agent a person stops without finishing stops the run; one that answers 
   assert.equal(host.agentRunner.dispatches.at(-1).agent, 'solution-architect')
 })
 
-test('a step records what its dispatch cost and how long it took', async () => {
+test('a step records what its dispatch cost and how long its agent took, whichever command records it, the time the run waited on an answer left out', async () => {
   const host = scripted({}, (it) => [
     async (dispatch) => {
       it.clock.advance(90_000)
       await agent()(it)(dispatch)
       return { ok: true, text: 'done', costUsd: 0.42 }
     },
+    async (dispatch) => {
+      it.clock.advance(240_000)
+      it.git.commits = async () => null
+      return agent()(it)(dispatch)
+    },
     () => ({ ok: false, unavailable: true, text: '' }),
   ])
 
-  await host.start()
+  const waiting = await host.start()
+  host.clock.sleep(2 * 3_600_000)
+  delete host.git.commits
+  await host.decide({ answer: 'RETRY' })
+  await host.run()
 
-  const recorded = host.events().find((event) => event.type === 'step.recorded' && event.step === 'research')
+  assert.equal(waiting.code, 'environment')
+  const [recorded, design] = ['research', 'design'].map((step) => host.events().find((event) => event.type === 'step.recorded' && event.step === step))
   assert.equal(recorded.durationMs, 90_000)
   assert.equal(recorded.cost, 0.42)
+  assert.equal(design.durationMs, 240_000)
   assert.ok(host.agentRunner.dispatches[0].prompt.includes('- Story: none\n'))
 })
 

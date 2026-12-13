@@ -4,7 +4,7 @@ import { InMemoryGit } from '../support/in-memory-host.mjs'
 import { agent, scripted, SLUG, TRACKING } from '../support/pipeline-host.mjs'
 import { ADR_1, ADR_2, adrText, afterDesign, architect, dispatched, eventsOf, withoutReportSummary } from '../support/decisions.mjs'
 
-const REASON = 'Stripe is not allowed here: use the bank gateway'
+const REASON = 'Stripe is not allowed here, as the gateway says at src/Gateway.cs:12: use the bank gateway'
 const refused = (it) => [agent()(it), architect({ [ADR_1]: adrText() })(it)]
 
 test('a rejected ADR sends the architect back with the human\'s reason, on a new pass of DESIGN', async () => {

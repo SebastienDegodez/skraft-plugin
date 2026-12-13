@@ -38,8 +38,9 @@ Some documents belong to the repository, not to the run. The phase writes them u
 
 | Document | Phase | Path |
 | --- | --- | --- |
-| context map, tactical design | DESIGN | `docs/architecture/context-map.md`, `docs/architecture/{bounded-context}.md` |
-| event model | DESIGN | `docs/domain/event-model/{bounded-context}.md` |
+| context map, tactical design | DESIGN | `docs/architecture/context-map.md`, `docs/architecture/contexts/{bounded-context}/tactical-design.md` |
+| event model, one file per slice | DESIGN | `docs/architecture/contexts/{bounded-context}/event-model/{slice}.md` |
+| one brief per story | DESIGN of a [design run](./phases.md#design-run) | `docs/architecture/runs/{run}/{issue}-{title}.md` |
 | ADRs, decision index, supersession registry | DESIGN | `docs/adr/` |
 | Gherkin scenarios | DISTILL | the feature's folder of the component's unit-test place, beside their acceptance tests |
 
@@ -51,7 +52,7 @@ The slug and a line break, written by `skraft init <slug>`. Blanks are trimmed; 
 
 ## `events.jsonl` <!-- #events-jsonl -->
 
-One JSON object per line. Every event carries `type`, `at` (ISO-8601 UTC) and `prev`, the lowercase hex SHA-256 of the previous line (`null` on the first). Each line ends with `sig`, the HMAC of the line without that field under the run's key; the first line names the key by `keyId`, kept in `~/.skraft/journal-keys/<keyId>.key` on the machine that started the run.
+One JSON object per line. Every event carries `type`, `at` (ISO-8601 UTC) and `prev`, the lowercase hex SHA-256 of the previous line (`null` on the first). Each line ends with `sig`, the HMAC of the line without that field under the run's key; the first line names the key by `keyId`, kept in `~/.skraft/journal-keys/<keyId>.key` on the machine that started the run. A CI workflow gives every runner of the repository one key, the secret `SKRAFT_JOURNAL_KEY` (64 hexadecimal characters, `openssl rand -hex 32`): the run is then signed under it, `keyId` is `repository-secret`, no key file is written, and the job that resumes the run verifies what the job that paused it wrote; a job without the secret reads such a journal as unverifiable.
 
 - **Chain check.** Each time it opens the journal, the engine checks every line. The first break gives `journal-tampered`: `journal tampered: events.jsonl line N <detail>; restore the file or start a new slug` (not JSON, does not open the chain, does not chain to line N-1, names no signing key, is not signed, does not carry the signature of the run's key).
 - **Without the key** on this machine, or with no home folder, or for a journal written before signing: `journal-unverifiable`. `skraft journal adopt` writes a `journal.adopted` line (`keyId`, `previousKeyId`, `unverified`) naming a new key; earlier lines stay unverified.
@@ -59,16 +60,25 @@ One JSON object per line. Every event carries `type`, `at` (ISO-8601 UTC) and `p
 
 | `type` | Written by | Main fields |
 | --- | --- | --- |
-| `run.started` | init | `slug`, `story`, `workflow`, `base` (`{ component, root, repository, ref, source, sha }` each) |
+| `run.started` | init, `skraft design` | `slug`, `story`, `workflow`, `base` (`{ component, root, repository, ref, source, sha }` each); `kind: "design"` on a design run, absent on a pipeline's; `mode: "ci"` on a run a CI workflow started, absent on a developer's |
+| `architecture.scope`, `architecture.bound` | `skraft design`, `skraft deliver` | `root` (the issue the run started from), `stories` (each with its `bodySha256`), `excluded` (the stories left out because closed); `artifacts`, the files handed to the agents: under `plans/`, and for a delivery under `architecture/` (a snapshot of each document bound, and `architecture/context.json`) and `plans/light-design.json` |
+| `architecture.accepted` | a delivery, when it binds a brief | `path` (the brief in the repository), `sha` (the base commit it was read at, `null` for a light design's), `status` (`merged` or `light`) |
+| `architecture.retired` | a delivery, before its pull request | `path`, the brief the engine removed from the branch |
+| `architecture.research-published` | a design run, before the architect is dispatched | `url` of the comment that keeps the research on the issue, `hash` (SHA-256 of its body) |
+| `architecture.excluded` | a design run, on `CONTINUE` to `architecture-blocked` | `key`, `step`, `visit`, `stories` (each `{ issue, reason }`, the architect's reason) |
+| `architecture.pass-completed` | the `architecture_pass` node of a design run | `step`, `visit`, `stories` (the numbers the pass designed), `next` (`NEXT` or `COMPLETE`) |
 | `step.started` | the pipeline, before an agent | `step`, `phase`, `agent`, `attempt`, `outputs`, `missing`, `assignment`, `host`; `sentBy` when sent back |
 | `step.recorded` | the pipeline, after the agent | `step`, `attempt`, `outcome`, `missing`, `failures`, `durationMs`, `cost`, `model`, `documents`; on the DISTILL and DELIVER nodes the scenarios and their oracles |
-| `question.asked`, `question.answered` | the pipeline, `skraft decide` | `key`, `kind`, `text`, `options`; `answer`, `reason`, `by` (`host`, `decide`, `host-confirmed`, `cli-tty`) |
+| `question.asked`, `question.answered` | the pipeline, `skraft decide` | `key`, `kind`, `text`, `options`, and what the question is about when its CI comment lays it out (`questions`, `facts`, `block`); `answer`, `reason`, `by` (`host`, `decide`, `host-confirmed`, `cli-tty`, `pr-comment` with `author`, `interpreted` with `author`) |
 | `phase.closed`, `run.finished`, `run.stopped` | the pipeline | `phase`; `status`, `code`, `reason` |
+| `run.refreshed` | a design run answered [`REFRESH`](./phases.md#refresh) | `key` (the question answered), `from` and `to` (the commits of the base branch the run left and took), `base` (the run's bases from then on: those of the working copy's repository on `to`) |
 | `review.lens`, `review.refuted`, `review.noted`, `review.cost` | a review node | `lens`, `verdict`, `findings`, `fingerprint`; the refuter's verdict per finding |
 | `commits.checked` | after an attempt that made commits | `commits`, each `{ repository, sha, subject, kind, verdict }` |
 | `evidence.checked` | after a DELIVER attempt | `runs`, each `{ run, gate, cwd, log, sha256 }`; for a trace that does not read through its signatures, `runs: []` and `invalid` (`unsigned-line`, `no-key`, `wrong-signature`); `red: true` for the designer's red run ([Quality evidence](#gate-evidence)) |
 | `visuals.recorded` | `playwright-visuals` | each front end's screenshots |
-| `publish.requested`, `pull-request.opened`, `pull-request.updated`, `pull-request.details-kept`, `pull-request.details-skipped`, `pull-request.screenshots-skipped` | `skraft publish`, the `publish` node | `number`, `url`, `bodyHash`, `part`, `screenshots` (the paths sent with the body, or left out of it), `reason` |
+| `question.posted`, `question.marked` | a step of a CI run (`--mode ci`) | `key`; `on` (`issue` or `pull-request`), `number`, `url` of the comment that asks the question; `question.marked`: the comment rewritten once the question is answered |
+| `reply.received`, `reply.interpreted`, `reply.uninterpretable` | `skraft ci reply`, the `open_questions` node of a CI design | `key`, `author`; `text`, the reply in a writer's own words kept for the `reply-interpreter` agent; `answers`, its reading, which records the question answered `by: "interpreted"`; `reason`, why a reading answers nothing (the question still waits) |
+| `publish.requested`, `pull-request.opened`, `pull-request.updated`, `pull-request.ready` (a draft made ready for review), `pull-request.details-kept`, `pull-request.details-skipped`, `pull-request.screenshots-skipped` | `skraft publish`, the `publish` node | `number`, `url`, `bodyHash`, `part`, `screenshots` (the paths sent with the body, or left out of it), `reason` |
 | `issue.commented`, `issue.comment-skipped` | the run | `issue`, `kind`, `url` or `reason` |
 | `lease.reclaimed`, `journal.adopted` | the pipeline, `skraft journal adopt` | `renewed`, `gapMs`; `keyId`, `unverified` |
 
@@ -80,7 +90,7 @@ A question is journaled when asked and when answered. With no answer the run wai
 
 | Question | Asked when | Answers |
 | --- | --- | --- |
-| `adr-ratification` | an ADR is `Proposed` | `RATIFIED` sets each to `Accepted` and commits alone; `REJECTED` runs DESIGN again |
+| `adr-ratification` | an ADR is `Proposed` | `RATIFIED` sets each to `Accepted` and commits alone; `REJECTED` runs DESIGN again. A CI run whose `Proposed` ADRs are all its own asks nothing: the engine accepts them for the merge of the pull request and records the step `RATIFIED` with their paths in `subjects` |
 | `scenario-review` | the DISTILL review approved | `APPROVED` starts DELIVER; `REVISE` runs DISTILL again with the corrections |
 | `environment` | a step cannot run on this machine ([below](#environment-question)) | `RETRY` or `ABORT` |
 | `blocked` | an agent is blocked or refused the same way twice, a loop reached its `max_visits`, a lens answered `inconclusive` | an instruction runs the node again on a new pass; `STOP` ends the run |

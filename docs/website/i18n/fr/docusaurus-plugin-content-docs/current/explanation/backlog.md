@@ -143,6 +143,7 @@ refusées rendent la main au développeur. Le détail des critères et du calcul
 
 ## Voir aussi <!-- #see-also -->
 
+- [Pour les Product Owners](./for-product-owners.md) — les questions de cadrage, leurs conséquences et le profil recommandé.
 - [Transformer un PRD en backlog (GitHub ou Azure Boards)](../how-to/prd-to-backlog.md) — le workflow `skraft-prd-backlog` pas à pas.
 - [Raffiner une issue du backlog](../how-to/refine-backlog.md) — `/skraft-refine` et le workflow gh-aw.
 - [Référence : DISCOVER et DISCUSS](../reference/phases.md#discover) — entrées, sorties, effets sur GitHub.

@@ -1,3 +1,4 @@
+import { architectureContextLines } from '../architecture/architecture-context.mjs'
 import { RESULT_SHAPE } from './agent-result.mjs'
 import { issueOf } from './commits.mjs'
 
@@ -15,8 +16,9 @@ import { issueOf } from './commits.mjs'
  *   allowed: string[], components: BriefComponent[], tdd: import('./roles.mjs').TddMode, commits: boolean,
  *   missing: string[], feedback: string[], instruction: string | null, sentBy: 'review' | 'ask' | 'answer' | null,
  *   drafts: string[], language: import('../reporting/language.mjs').Language | null, checklists: string[],
- *   scenario?: BriefScenario | null, policy?: string[],
+ *   scenario?: BriefScenario | null, policy?: string[], pass?: string[],
  * }} Brief
+ *   pass: the lines a design run adds for the agent that designs its pass, as written; none in any other brief.
  *   skills (the SKILL.md files of its components the agent reads first), inputs, outputs, result, scratch and missing are absolute paths;
  *   scratch: where the agent sends what its commands print, and keeps its temporary files;
  *   nowhere: the skills its components ask for that neither the plugin nor the working copy provides; allowed is relative to the working
@@ -62,6 +64,7 @@ export const composeBrief = (brief) => [
   ...scenarioLines(brief),
   ...selfCheckLines(brief),
   ...section(DRAFTS, brief.drafts),
+  ...(brief.pass ?? []),
   ...missingLines(brief),
   ...feedbackLines(brief),
 ].join('\n')
@@ -70,14 +73,15 @@ const DRAFTS = '- Proposed ADRs, drafts no human has ratified: rewrite each in p
 
 const NOWHERE ='- Skills your components ask for that exist nowhere, in the plugin or the working copy; mocking-strategy-roster and contract-testing say which recipe to use instead, or to stop:'
 
-/** Who is dispatched, for which story, on which pass and attempt. @param {Brief} brief */
-const headerLines = ({ agent, phase, slug, story, visit, attempt, maxAttempts, sentBy, language }) => [
+/** Who is dispatched, for which story, on which pass and attempt, and the architecture its run bound. @param {Brief} brief */
+const headerLines = ({ agent, phase, slug, story, visit, attempt, maxAttempts, sentBy, language, inputs }) => [
   `## Skraft dispatch: ${agent} (${phase})`,
   `- Story: ${storyLine(story)}`,
   ...(language === null ? [] : [`- Write in ${LANGUAGE_NAMES[language]}, the story's language.`]),
   `- Feature scope: ${slug}`,
   ...(visit > 1 ? [`- Pass: ${visit}${sentBy === null ? '' : `, after ${PASS_CAUSE[sentBy]}`}`] : []),
   `- Attempt: ${attempt} of ${maxAttempts}`,
+  ...architectureContextLines(inputs),
 ]
 
 /** What the agent reads, fills and may change, and the commits it makes. @param {Brief} brief */
@@ -251,7 +255,26 @@ const missingLines = ({ missing, attempt, maxAttempts, visit }) => (missing.leng
 const feedbackLines = (brief) => {
   if (brief.instruction !== null) return reopenedLines(brief, brief.instruction)
   if (brief.feedback.length === 0) return []
-  return ['', feedbackTitle(brief), ...brief.feedback.map((line) => `- ${line}`)]
+  return ['', feedbackTitle(brief), ...brief.feedback.map((line) => `- ${line}`), ...citedFilesLines(brief)]
+}
+
+/**
+ * Where a review finding holds, as the engine writes it after the lenses that report it:
+ * `… at <path>:<line>[-<line>]: …`. A path outside the working copy, written from its root, is none.
+ */
+const FINDING_AT = / at ([^/:][^:]*):\d+(?:-\d+)?: /
+
+/** The files the findings cite, once each in the order they come. @param {string[]} feedback */
+const citedFiles = (feedback) => [...new Set(feedback.flatMap((line) => FINDING_AT.exec(line)?.[1] ?? []))]
+
+/**
+ * A pass the review sends back reads again and changes the files its findings cite, and no other
+ * unless a fix needs it: it does not reread the whole corpus (#662). What a person refused cites none.
+ * @param {Pick<Brief, 'feedback' | 'sentBy'>} brief
+ */
+const citedFilesLines = ({ feedback, sentBy }) => {
+  const files = sentBy === 'review' ? citedFiles(feedback) : []
+  return files.length > 0 ? ['', `Files the findings cite, the only ones this pass reads again and changes unless a fix needs another: ${files.join(', ')}`] : []
 }
 
 /**

@@ -42,7 +42,8 @@ one comment up to date on the story's issue. Answer yes, and it writes the answe
 }
 ```
 
-- `draft`: without it, the pull request is opened as a draft; `false` opens it ready for review.
+- `draft`: without it, the pull request is opened as a draft; `false` opens it ready for review,
+  and `skraft publish` then makes ready the draft the run opened before you wrote it.
 - A run started with `--from-artifacts` does not ask the question: write the two keys
   `pullRequest` and `questionVersions` by hand.
 

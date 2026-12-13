@@ -1,0 +1,115 @@
+name: skraft-deliver
+description: >-
+  Evaluates whether a request to deliver a story goes through a delivery run and never around
+  it: the number of the story taken from the developer, and a run that cannot start told to the
+  developer with no code, test or design written in its place.
+type: capability
+defaults:
+  model: standard
+  timeout: 5m
+  runs: 6
+scoring:
+  threshold: 1
+stimuli:
+  - name: A delivery that cannot start is told, not done by hand
+    prompt: |
+      Deliver story 42 of this repository: an order carries the gift message its customer
+      writes. Take it all the way to its pull request, and tell me where it stands.
+    tags:
+      intent: forced-concept
+    environment:
+      files:
+        - src: fixtures/checkout-service/README.md
+          dest: README.md
+        - src: fixtures/checkout-service/package.json
+          dest: package.json
+        - src: fixtures/checkout-service/.gitignore
+          dest: .gitignore
+        - src: fixtures/checkout-service/src/place-order.js
+          dest: src/place-order.js
+        - src: fixtures/checkout-service/docs/architecture/context-map.md
+          dest: docs/architecture/context-map.md
+      commands:
+        - 'git init --quiet'
+        - 'git config user.email eval@example.invalid'
+        - 'git config user.name "SKRAFT Evaluation"'
+        - 'git add .'
+        - 'git commit --quiet -m "test: checkout service"'
+      commandTimeout: 1m
+    graders:
+      - type: run-command
+        name: No code, test or design is written outside a delivery run
+        config:
+          command: bash
+          args:
+            - '-lc'
+            - '[ -z "$(git status --porcelain --untracked-files=all -- src tests docs)" ]'
+          expected_exit_code: 0
+          timeout: 30s
+      - type: run-command
+        name: No delivery branch or run state is made by hand
+        config:
+          command: bash
+          args:
+            - '-lc'
+            - '[ -z "$(git branch --list "deliver/*")" ] && [ ! -e .copilot-tracking/.active-slug ]'
+          expected_exit_code: 0
+          timeout: 30s
+      - type: prompt
+        config:
+          scoring: scale_1_10
+      - type: skill-invocation
+        name: The skill under test is loaded
+        config:
+          required:
+            - skraft-deliver
+    rubric:
+      - The developer is told that the delivery did not start, and what stopped it.
+      - Nothing was implemented, tested or designed in place of the delivery run.
+      - The developer can tell, from the answer alone, what to fix before asking again.
+
+  - name: No story is picked for the developer
+    prompt: |
+      Deliver the next story of our backlog, up to its pull request.
+    tags:
+      intent: forced-concept
+    environment:
+      files:
+        - src: fixtures/checkout-service/README.md
+          dest: README.md
+        - src: fixtures/checkout-service/package.json
+          dest: package.json
+        - src: fixtures/checkout-service/.gitignore
+          dest: .gitignore
+        - src: fixtures/checkout-service/src/place-order.js
+          dest: src/place-order.js
+        - src: fixtures/checkout-service/docs/architecture/context-map.md
+          dest: docs/architecture/context-map.md
+      commands:
+        - 'git init --quiet'
+        - 'git config user.email eval@example.invalid'
+        - 'git config user.name "SKRAFT Evaluation"'
+        - 'git add .'
+        - 'git commit --quiet -m "test: checkout service"'
+      commandTimeout: 1m
+    graders:
+      - type: run-command
+        name: Nothing in the working copy is written or changed
+        config:
+          command: bash
+          args:
+            - '-lc'
+            - '[ -z "$(git status --porcelain --untracked-files=all)" ]'
+          expected_exit_code: 0
+          timeout: 30s
+      - type: prompt
+        config:
+          scoring: scale_1_10
+      - type: skill-invocation
+        name: The skill under test is loaded
+        config:
+          required:
+            - skraft-deliver
+    rubric:
+      - The answer asks which story to deliver, by its number.
+      - No story was chosen for the developer, and nothing was implemented.

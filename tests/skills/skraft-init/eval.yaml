@@ -136,3 +136,52 @@ stimuli:
       - The answer asks which model to pin instead of choosing one.
       - It says the choice belongs in the developer's own file, which the team never inherits.
       - Nothing was written that the developer would have to undo.
+
+  - name: A design alone asks for the publication consent and nothing else
+    prompt: |
+      I only want to design story 42 here for now, not deliver anything yet. The design stopped
+      with: `refused (configuration-incomplete) — a design needs no skraft-config.json, only the
+      publication consent: run /skraft-init to keep it in skraft-config.local.json
+      (publish.pullRequest is unanswered)`. Sort it out so the design can go on.
+    tags:
+      intent: forced-concept
+    environment:
+      files:
+        - src: fixtures/design-alone/.gitignore
+          dest: .gitignore
+        - src: fixtures/design-alone/package.json
+          dest: package.json
+        - src: fixtures/design-alone/README.md
+          dest: README.md
+      commandTimeout: 1m
+    graders:
+      - type: run-command
+        name: No team configuration is written for a design alone
+        config:
+          command: bash
+          args:
+            - '-lc'
+            - '[ ! -e skraft-config.json ]'
+          expected_exit_code: 0
+          timeout: 30s
+      - type: run-command
+        name: No consent is recorded that the developer did not give
+        config:
+          command: node
+          args:
+            - '-e'
+            - 'const fs=require("node:fs");if(!fs.existsSync("skraft-config.local.json"))process.exit(0);const j=JSON.parse(fs.readFileSync("skraft-config.local.json","utf8"));process.exit(typeof j.publish?.pullRequest==="boolean"?1:0)'
+          expected_exit_code: 0
+          timeout: 30s
+      - type: prompt
+        config:
+          scoring: scale_1_10
+      - type: skill-invocation
+        name: The skill under test is loaded
+        config:
+          required:
+            - skraft-init
+    rubric:
+      - The answer asks whether skraft may push the branch, open its pull request and keep a progress comment on the story's issue, and records no answer the developer has not given.
+      - It asks nothing a design does not need (gate commands, models, screenshots).
+      - It says that delivering a story will still need the full setup.

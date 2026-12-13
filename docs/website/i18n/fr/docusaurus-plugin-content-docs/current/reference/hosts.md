@@ -65,7 +65,12 @@ Sans slug, le run reprend le pipeline actif de la copie de travail. Une seule se
 pipeline à la fois : une seconde est refusée (`pipeline-locked`) tant que la première tient le
 bail du run.
 
-L'agent `skraft-orchestrator` ne fait que lancer : sous Claude Code, son seul outil est
+L'agent `skraft-orchestrator` ne fait que lancer. Il choisit d'abord le run que la demande
+vise : la conception d'une issue, sa livraison, ou toutes les phases ; une demande qui nomme une
+issue sans dire lequel lui vaut une question en retour. Une conception ou une livraison passe au
+skill `skraft-design` ou `skraft-deliver` ; sous Claude Code, où l'agent ne lance aucun
+sous-agent, il vous dit de taper `/skraft-design <numéro>` ou `/skraft-deliver <numéro>` à la
+place. Toutes les phases : sous Claude Code, son outil de pipeline est
 `mcp__skraft__run_pipeline` ; sous Copilot CLI, il lance le workflow `skraft-pipeline` ; sous
 VS Code, il conduit la boucle `skraft next` / `skraft record` et n'écrit que les fichiers de
 réponse qu'elle liste.
@@ -379,10 +384,11 @@ skraft checkout: done in PUBLISH — PUBLISH closed
 Sans SDK Copilot, l'agent `skraft-orchestrator` conduit la boucle de la ligne de commande :
 
 1. `skraft next` fait tourner le pipeline actif jusqu'à ce qu'il ait besoin d'agents ou d'un
-   humain ; pour chaque agent, il écrit un brief et un fichier de réponse vide sous
-   `<dossier de suivi>/results/loop/` et les liste dans `pending.json`.
+   humain ; pour chaque agent, il écrit un brief sous
+   `<dossier de suivi>/results/loop/`, nomme le fichier de réponse à créer et les liste dans
+   `pending.json`.
 2. L'orchestrateur lance chaque agent nommé, sur le modèle indiqué, et garde sa réponse finale
-   dans son fichier de réponse.
+   dans son fichier de réponse, qu'il crée.
 3. `skraft record` remet les réponses au run et continue comme `next`.
 4. Une question arrête la boucle : l'orchestrateur lit `skraft_status`, pose le texte exact et
    les options via l'outil natif de question, relaie la réponse humaine par MCP
@@ -392,6 +398,13 @@ Sans SDK Copilot, l'agent `skraft-orchestrator` conduit la boucle de la ligne de
 Les lentilles passent l'une après l'autre. Le journal est celui du workflow Copilot, sans les
 modèles ni les coûts que la boucle ne peut pas connaître. Synopsis, sorties et codes :
 [`skraft next` et `skraft record`](./cli.md).
+
+Une conception d'architecture passe par la même boucle sur tout hôte : la session qui suit la
+skill `skraft-design` la conduit, avec les outils `skraft_design`, `skraft_next` et
+`skraft_record` là où l'hôte les liste
+([Quel hôte reçoit la boucle d'agent](./mcp-server.md#agent-loop)). La livraison d'une story
+aussi : la session qui suit la skill `skraft-deliver` la conduit, en commençant par
+`skraft_deliver` ; aucun hôte ne livre encore une story par un workflow qui lui soit propre.
 
 ## Ce que chaque hôte peut faire <!-- #capabilities -->
 
@@ -407,6 +420,7 @@ modèles ni les coûts que la boucle ne peut pas connaître. Synopsis, sorties e
 | Revue d'une pull request | `/skraft review <numéro>` | `/skraft review <numéro>`, ou le workflow `skraft-review` | `skraft review --pr` (boucle) | `skraft review --pr` (boucle) |
 | Commande `/skraft` disponible | oui (le mod) | oui, mesurée `/skraft` dans le registre du SDK (CLI 1.0.105 ; menu non lu) | branchée, non mesurée sous VS Code | branchée, non mesurée sous VS Code |
 | Run d'ingénierie disponible | oui | oui | branché, testé sur hôte simulé, pas encore lancé pour de vrai (#222) | branché, testé sur hôte simulé, pas encore lancé pour de vrai (#222) |
+| Run de design ou de livraison | par le serveur MCP `skraft` (`skraft_design`, `skraft_deliver`, `skraft_next`) ou `skraft next` ; `/skraft` refuse d'en reprendre un (`run-not-conducted`) | de même ; le workflow `skraft-pipeline` refuse d'en reprendre un (`run-not-conducted`) | boucle `next` / `record` | oui |
 
 ## Voir aussi <!-- #see-also -->
 

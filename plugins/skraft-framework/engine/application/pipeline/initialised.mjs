@@ -1,6 +1,8 @@
 import { consentsAsked, unsettledConsents } from '../../domain/decisions/consents.mjs'
 import { isFrontend } from '../../domain/reporting/visuals.mjs'
 import { forgeMissing } from '../config/forge.mjs'
+import { CONFIG_FILE, LOCAL_CONFIG_FILE } from '../../domain/config/skraft-config.mjs'
+import { DESIGN, kindOf } from '../../domain/pipeline/run-kind.mjs'
 
 /**
  * What stops a run before its first agent: a configuration nobody settled, or a forge out of this
@@ -25,8 +27,17 @@ export const cannotStart = async (context) => configurationIncomplete(context)
 const configurationIncomplete = (context) => {
   const unsettled = unsettledConsents(context.config.publish, consentsAsked(publicationsOf(context))).map(stateLine)
   if (unsettled.length === 0) return null
-  return { status: 'refused', slug: context.slug, phase: null, code: 'configuration-incomplete', reason: `skraft is not initialised: ${SETTLE} (${unsettled.join(', ')})` }
+  return { status: 'refused', slug: context.slug, phase: null, code: 'configuration-incomplete', reason: `${settleIn(context)} (${unsettled.join(', ')})` }
 }
+
+/**
+ * What the developer does to settle the consents: a design asks no team file, so its working copy
+ * may keep them in the developer's own.
+ * @param {Context} context
+ */
+const settleIn = ({ journal, teamFile }) => (kindOf(journal.events[0]) === DESIGN && !teamFile
+  ? `a design needs no ${CONFIG_FILE}, only the publication consent: ${SETTLE} to keep it in ${LOCAL_CONFIG_FILE}`
+  : `skraft is not initialised: ${SETTLE}`)
 
 /** Why one consent is not settled. @param {{ key: ConsentKey, state: ConsentState }} unsettled */
 const stateLine = ({ key, state }) => `publish.${key} ${state === 'outdated' ? 'answers an earlier question' : 'is unanswered'}`

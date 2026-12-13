@@ -34,6 +34,9 @@ test('a working copy whose publication consents nobody settled starts nothing, a
   })
   assert.deepEqual(host.agentRunner.dispatches, [])
   assert.deepEqual(host.human.questions, [])
+  const bare = starting()
+  bare.workspace.files.delete('skraft-config.json')
+  assert.equal((await bare.start()).reason, 'skraft is not initialised: run /skraft-init (publish.pullRequest is unanswered)', 'a delivery needs skraft-config.json')
 })
 
 test('a front end makes the screenshots consent part of what a run needs, named beside the others; without one it is not asked for', async () => {

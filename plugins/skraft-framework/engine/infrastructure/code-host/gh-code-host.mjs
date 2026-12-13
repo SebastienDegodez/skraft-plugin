@@ -1,5 +1,9 @@
 import { ANYWHERE, holdsMarker, OPENS } from '../../domain/pipeline/forge-comment.mjs'
 import { branchOnRemote } from './git-push.mjs'
+import { mergeMessagesOf } from './gh-merge-messages.mjs'
+import { boardCards } from './gh-board.mjs'
+import { ancestorsOf } from './gh-issue-hierarchy.mjs'
+import { startWorkflow, workflowRunsSince } from './gh-workflow-runs.mjs'
 
 /**
  * @typedef {import('../../domain/pipeline/forge-comment.mjs').MarkerAt} MarkerAt
@@ -24,13 +28,27 @@ export const createGhCodeHost = ({ commandRunner }) => Object.freeze({
   ...pullRequestsOf(commandRunner),
   ...screenshotsOf(commandRunner),
   ...comments(commandRunner),
+  ...conductorReads(commandRunner),
   issue: (number) => findIssue(commandRunner, number),
+  mergeMessages: async (/** @type {number} */ number) => mergeMessagesOf(commandRunner, await repositoryOf(commandRunner), number),
   storyLink: (issue, closes) => `${closes ? 'Closes' : 'Refs'} #${issue}`,
   ...LIMITS,
 })
 
 /**
- * The pull request of a branch, found, read whole by its number, opened, its body replaced.
+ * What the conductor reads and starts on the repository: its boards, the parents of an issue, the
+ * runs of a workflow, and a new one.
+ * @param {CommandRunner} commandRunner
+ */
+const conductorReads = (commandRunner) => ({
+  boardCards: async () => boardCards(commandRunner, await repositoryOf(commandRunner)),
+  ancestors: async (/** @type {number} */ number) => ancestorsOf(commandRunner, await repositoryOf(commandRunner), number),
+  workflowRunsSince: async (/** @type {string} */ workflow, /** @type {string} */ day) => workflowRunsSince(commandRunner, await repositoryOf(commandRunner), workflow, day),
+  startWorkflow: async (/** @type {string} */ workflow, /** @type {string} */ input) => startWorkflow(commandRunner, await repositoryOf(commandRunner), workflow, input),
+})
+
+/**
+ * The pull request of a branch, found, read whole by its number, opened, its body replaced, made ready for review.
  * @param {CommandRunner} commandRunner
  */
 const pullRequestsOf = (commandRunner) => ({
@@ -38,6 +56,7 @@ const pullRequestsOf = (commandRunner) => ({
   readPullRequest: (/** @type {number} */ number) => readOwn(commandRunner, number),
   create: (/** @type {PullRequestRequest} */ request) => create(commandRunner, request),
   edit: (/** @type {{ number: number, bodyFile: string }} */ request) => edit(commandRunner, request),
+  markReady: (/** @type {number} */ number) => markReady(commandRunner, number),
 })
 
 /**
@@ -68,6 +87,8 @@ const LIMITS = Object.freeze({
   commentLimit: 60_000,
   // gh takes the body file itself.
   takesRequestFile: false,
+  // The file whose catch-all names the repository's owners, whom a question mentions when no one is assigned.
+  ownersFile: '.github/CODEOWNERS',
   // The screenshots gh is handed in one command, at most: GitHub's limit on one upload batch is not measured, so the engine stays under it.
   attachLimit: 50,
 })
@@ -81,6 +102,11 @@ const whereTo = (commandRunner) => ({
   remotes: async () => lines((await run(commandRunner, ['git', 'remote'])).stdout),
   repository: () => repositoryOf(commandRunner),
   currentBranch: () => currentBranch(commandRunner),
+  permissionOf: (login) => permissionOf(commandRunner, login),
+  assignees: (number) => assignees(commandRunner, number),
+  ownIssueComments: (number) => ownIssueComments(commandRunner, number),
+  keptRuns: (name) => keptRuns(commandRunner, name),
+  fetchKept: (request) => fetchKept(commandRunner, request),
   defaultBranch: () => defaultBranch(commandRunner),
 })
 
@@ -194,6 +220,71 @@ const repositoryOf = async (commandRunner, locate = remoteOf) => {
   return remote === null ? null : { host: remote.host, repository: remote.repository.slice(remote.host.length + 1) }
 }
 
+/**
+ * The access a login has to the repository of origin, as the forge answers it now; null for a
+ * login that is not one, or when gh cannot tell.
+ * @param {CommandRunner} commandRunner @param {string} login
+ */
+const permissionOf = async (commandRunner, login) => {
+  const repository = LOGIN.test(login) ? await repositoryOf(commandRunner) : null
+  if (repository === null) return null
+  const answer = await run(commandRunner, ['gh', 'api', `--hostname=${repository.host}`, '--jq=.permission', `repos/${repository.repository}/collaborators/${login}/permission`])
+  return succeeded(answer) ? answer.stdout.trim() || null : null
+}
+
+/**
+ * The bodies of the comments the signed-in user wrote on an issue of origin, oldest first: the
+ * questions a CI run asked there, which no one else's comment stands in for.
+ * @param {CommandRunner} commandRunner @param {number} number
+ * @returns {Promise<{ ok: true, bodies: string[] } | { ok: false, reason: string }>}
+ */
+const ownIssueComments = async (commandRunner, number) => {
+  const remote = await remoteOf(commandRunner)
+  if (remote === null) return { ok: false, reason: 'the working copy has no Git remote whose URL names a host and a repository' }
+  const forge = { commandRunner, remote }
+  const login = await signedIn(forge)
+  const listed = login === null ? null : await api(forge, `issues/${number}/comments`, ['--paginate', '--jq=.[]'])
+  const comments = listed !== null && succeeded(listed) ? readJsonLines(listed.stdout) : null
+  if (comments === null) return { ok: false, reason: `gh could not list the comments of issue #${number}` }
+  return { ok: true, bodies: comments.filter((comment) => comment.user?.login === login).map((comment) => String(comment.body)) }
+}
+
+/**
+ * The logins assigned to an issue or a pull request of origin; none when gh cannot tell.
+ * @param {CommandRunner} commandRunner @param {number} number
+ */
+const assignees = async (commandRunner, number) => {
+  const remote = await remoteOf(commandRunner)
+  const read = remote === null ? null : await api({ commandRunner, remote }, `issues/${number}`, ['--jq=.assignees[].login'])
+  return read !== null && succeeded(read) ? read.stdout.split('\n').map((line) => line.trim()).filter((login) => LOGIN.test(login)) : []
+}
+
+/**
+ * What CI jobs kept under that name on the repository of origin, expired ones included: the
+ * workflow run that kept each, when, and whether GitHub still holds it.
+ * @param {CommandRunner} commandRunner @param {string} name
+ */
+const keptRuns = async (commandRunner, name) => {
+  const remote = await remoteOf(commandRunner)
+  if (remote === null) return { ok: false, reason: NO_REMOTE }
+  const listed = await api({ commandRunner, remote }, 'actions/artifacts', ['--method=GET', `--raw-field=name=${name}`, '--paginate', '--jq=.artifacts[]'])
+  const artifacts = succeeded(listed) ? readJsonLines(listed.stdout) : null
+  if (artifacts === null) return { ok: false, reason: `gh could not list what CI kept as ${name}` }
+  return { ok: true, kept: artifacts.map((/** @type {any} */ artifact) => ({ job: Number(artifact.workflow_run?.id), at: String(artifact.created_at ?? ''), expired: artifact.expired === true })).filter(({ job }) => Number.isSafeInteger(job)) }
+}
+
+/**
+ * One artifact of a workflow run, unpacked into the folder. gh 2.102.0, given one --name and no
+ * pattern, unpacks into --dir itself, under no folder of the artifact's name.
+ * @param {CommandRunner} commandRunner @param {{ job: number, name: string, folder: string }} request
+ */
+const fetchKept = async (commandRunner, { job, name, folder }) => {
+  const remote = await remoteOf(commandRunner)
+  if (remote === null) return { ok: false, reason: NO_REMOTE }
+  const got = await run(commandRunner, ['gh', 'run', 'download', String(job), `--repo=${remote.repository}`, `--name=${name}`, `--dir=${folder}`])
+  return succeeded(got) ? { ok: true } : { ok: false, reason: `gh could not download ${name}, kept by workflow run ${job}, into ${folder}` }
+}
+
 /** `https://host/owner/repo(.git)`, `ssh://git@host:22/owner/repo.git`. */
 const URL_REMOTE = /^[a-z][a-z+]*:\/\/(?:[^@/]+@)?([^/:]+)(?::\d+)?\/([^/]+\/[^/]+?)(?:\.git)?\/?$/i
 /** `git@host:owner/repo.git`. */
@@ -242,7 +333,7 @@ const readList = (text) => {
 }
 
 /** What `gh pr view` prints of a pull request the run opened, read back. */
-const OWN_VIEWED = 'number,url,state,body,headRefName,isCrossRepository'
+const OWN_VIEWED = 'number,url,state,body,headRefName,isCrossRepository,isDraft'
 
 /**
  * The pull request of that number on the remote pull requests go to, its body whole (a listing
@@ -262,8 +353,8 @@ const readOwn = async (commandRunner, number) => {
 /** @param {string} text @returns {import('../../application/ports/code-host.mjs').ReadPullRequest | null} */
 const readOwnJson = (text) => {
   try {
-    const { number, url, state, body, headRefName, isCrossRepository } = JSON.parse(text)
-    return typeof body === 'string' && typeof headRefName === 'string' ? { number, url, state: /** @type {any} */ (String(state).toLowerCase()), body, head: headRefName, fromFork: isCrossRepository !== false } : null
+    const { number, url, state, body, headRefName, isCrossRepository, isDraft } = JSON.parse(text)
+    return typeof body === 'string' && typeof headRefName === 'string' ? { number, url, state: /** @type {any} */ (String(state).toLowerCase()), body, head: headRefName, fromFork: isCrossRepository !== false, draft: isDraft === true } : null
   } catch {
     return null
   }
@@ -375,6 +466,17 @@ const edit = async (commandRunner, { number, bodyFile, attachments = [] }) => {
   const sent = (await sendable(commandRunner, attachments)).attachments
   const result = await runBeside(commandRunner, ['gh', 'pr', 'edit', String(number), `--repo=${remote.repository}`, `--body-file=${bodyFile}`, ...attachArgs(sent)], bodyFile)
   return answered(result, sent) ? { ok: /** @type {const} */ (true) } : failedWrite(result, `gh could not update pull request #${number} on ${remote.repository}`)
+}
+
+/**
+ * Makes a draft pull request ready for review (`gh pr ready`, not measured on a forge); gh's exit
+ * code alone tells it. @param {CommandRunner} commandRunner @param {number} number
+ */
+const markReady = async (commandRunner, number) => {
+  const remote = await remoteOf(commandRunner)
+  if (remote === null) return refused(NO_REMOTE)
+  const result = await run(commandRunner, ['gh', 'pr', 'ready', String(number), `--repo=${remote.repository}`])
+  return succeeded(result) ? { ok: /** @type {const} */ (true) } : failedWrite(result, `gh could not make pull request #${number} ready for review on ${remote.repository}`)
 }
 
 /** gh's `--attach <file>#<alt>`, the file named as the body refers to it, from the body file's folder. @param {import('../../application/ports/code-host.mjs').Attachment[]} attachments */
@@ -571,19 +673,19 @@ const findComment = async (forge, number, request) => {
   const login = await signedIn(forge)
   if (login === null) return refused(`gh could not tell which user is signed in on ${forge.remote.host}, so the run's comment on issue #${number} is neither found nor posted`)
   const listed = await api(forge, `issues/${number}/comments`, ['--paginate', '--jq=.[]'])
-  const comments = succeeded(listed) ? readComments(listed.stdout) : null
+  const comments = succeeded(listed) ? readJsonLines(listed.stdout) : null
   if (comments === null) return undefined
   const mine = comments.filter((comment) => comment.user?.login === login && holdsMarker(String(comment.body), request) && COMMENT_URL.test(comment.html_url))
   return mine.at(-1)?.html_url ?? null
 }
 
 /**
- * The comments gh printed one JSON object per line; null when a line is not one. The filter runs
- * here, not in a --jq argument: quotes, pipes and the marker's <!-- --> in an argument do not
- * survive a gh started through a .cmd under Windows.
- * @param {string} text @returns {Array<{ user?: { login?: string }, body?: string, html_url?: string }> | null}
+ * The items gh printed one JSON object per line, comments or issues; null when a line is not one.
+ * The filter runs here, not in a --jq argument: quotes, pipes and the marker's <!-- --> in an
+ * argument do not survive a gh started through a .cmd under Windows.
+ * @param {string} text @returns {Array<{ user?: { login?: string }, body?: string, html_url?: string, number?: unknown, repository_url?: unknown }> | null}
  */
-const readComments = (text) => {
+const readJsonLines = (text) => {
   try {
     return lines(text).map((line) => JSON.parse(line))
   } catch {
@@ -593,3 +695,6 @@ const readComments = (text) => {
 
 /** @param {string} reason */
 const refused = (reason) => ({ ok: /** @type {const} */ (false), reason })
+
+// What the GitHub adapter of a design run's forge shares with this one.
+export { api, keepIssueComment, NO_SUCH_ISSUE, readComment, readJsonLines, reviewedRemote, run, signedIn, succeeded }

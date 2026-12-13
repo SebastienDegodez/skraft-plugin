@@ -2,6 +2,7 @@ import { groupFindings } from '../review/finding-groups.mjs'
 import { isMatrix } from '../pipeline/design-records.mjs'
 import { acceptedFindings } from './accepted-findings.mjs'
 import { reviewModels } from './agent-models.mjs'
+import { HUMAN_PROVENANCES } from '../journal/run-state.mjs'
 
 /**
  * The facts of a run a pull request description shows, read from its journal alone: the red
@@ -149,3 +150,33 @@ export const testPlanPaths = (events) => latestNamed(events, 'outputs', isTestPl
 
 /** The consistency matrices the last attempt that wrote one wrote. @param {RunEvent[]} events */
 export const matrixPaths = (events) => latestNamed(events, 'documents', isMatrix)
+
+/** A person answered: through a host, a comment, or in words the reply interpreter read. */
+const BY_PEOPLE = Object.freeze([...HUMAN_PROVENANCES, 'interpreted'])
+
+/** The questions about the machine, which a person answers to fix it: none is a decision of the run. */
+const MACHINE_QUESTIONS = Object.freeze(['environment', 'unforeseen'])
+
+/** The keys of the questions the run asked about the machine. @param {RunEvent[]} events */
+const machineKeys = (events) => new Set(events.filter(({ type, kind }) => type === 'question.asked' && MACHINE_QUESTIONS.includes(kind)).map(({ key }) => key))
+
+/**
+ * Each decision a person took in the run, in the order they answered, with who answered when
+ * the journal holds it; a question about the machine is none.
+ * @param {RunEvent[]} events
+ * @returns {Array<{ key: string, answer: string, reason: string | null, author: string | null }>}
+ */
+export const answersOfPeople = (events) => {
+  const machine = machineKeys(events)
+  return events
+    .filter(({ type, by, key }) => type === 'question.answered' && BY_PEOPLE.includes(by) && !machine.has(key))
+    .map(({ key, answer, reason = null, author = null }) => ({ key, answer: String(answer), reason, author }))
+}
+
+/**
+ * Each reply the reply interpreter read, with what the engine took from it, else why it took nothing.
+ * @param {RunEvent[]} events @returns {Array<{ author: string, answers: Record<string, string> | null, reason: string | null }>}
+ */
+export const interpretedReplies = (events) => events
+  .filter(({ type }) => type === 'reply.interpreted' || type === 'reply.uninterpretable')
+  .map(({ author, answers = null, reason = null }) => ({ author, answers, reason }))

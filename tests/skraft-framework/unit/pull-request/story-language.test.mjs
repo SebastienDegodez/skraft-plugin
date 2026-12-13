@@ -28,7 +28,7 @@ test('a French story\'s pull request is in French: the pr-writer fills a French 
 
   assert.deepEqual(seen, [PROSE_TEMPLATE_FR])
   assert.ok(writes(host)[0].prompt.startsWith('## Skraft dispatch: pr-writer (PUBLISH)\n- Story: #42 — Payer par carte\n- Write in French, the story\'s language.\n'), writes(host)[0].prompt)
-  assert.ok(host.codeHost.calls.includes('create main <- checkout (draft): Payer par carte au passage en caisse'), host.codeHost.calls.join('\n'))
+  assert.ok(host.codeHost.calls.includes('create main <- checkout (draft): feat: Payer par carte au passage en caisse (#42)'), host.codeHost.calls.join('\n'))
   assert.equal(await bodyOf(host), [
     'Closes #42',
     '',
@@ -250,7 +250,7 @@ test('a French story whose run has no pr-writer, no red commit, no gate, no test
   assert.equal((await host.start(FRENCH)).status, 'done')
 
   const description = await host.tracking.read(SLUG, 'pull-request.md')
-  assert.ok(description.startsWith('Payer par carte\n\nCloses #42\n\n## Ce qui change\n\nNon rédigé : le run n\'a aucune étape pr-writer qui ait rédigé ce qui change.\n\n## Pourquoi\n\nNon rédigé : le run n\'a aucune étape pr-writer qui ait rédigé le pourquoi.\n'), description)
+  assert.ok(description.startsWith('feat: Payer par carte (#42)\n\nCloses #42\n\n## Ce qui change\n\nNon rédigé : le run n\'a aucune étape pr-writer qui ait rédigé ce qui change.\n\n## Pourquoi\n\nNon rédigé : le run n\'a aucune étape pr-writer qui ait rédigé le pourquoi.\n'), description)
   assert.equal(section(description, 'Hors périmètre et limites'), 'Non rédigé : le run n\'a aucune étape pr-writer qui ait rédigé ce qui est hors périmètre.')
   assert.deepEqual(['Matrice de cohérence', 'Tests', 'Preuves RED', 'Preuves de qualité'].map((heading) => section(description, heading)), [
     'Aucune consignée : le dossier de suivi ne contient aucune matrice de cohérence de ce run (DESIGN l\'écrit).',

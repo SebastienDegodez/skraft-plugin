@@ -69,6 +69,11 @@ export const CONFIG_FILE = 'skraft-config.json'
 export const LOCAL_CONFIG_FILE = 'skraft-config.local.json'
 /** The developer's layer for every working copy, as messages name it. */
 export const USER_CONFIG_FILE = '~/.skraft/config.json'
+/**
+ * Where the REPL journals the programs of its live kernels, so that a server killed mid-run leaves
+ * them findable: the engine's, outside any run's tracking folder, never an agent's write.
+ */
+export const REPL_ORPHANS = '.copilot-tracking/skraft-repl'
 const MERGED = 'the merged configuration'
 export const STACKS = Object.freeze(['dotnet', 'java', 'python', 'typescript', 'javascript', 'react'])
 export const MOCKING_STRATEGIES = Object.freeze(['microcks', 'inprocess'])

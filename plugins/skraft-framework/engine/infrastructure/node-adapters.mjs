@@ -1,5 +1,6 @@
 import { homedir } from 'node:os'
 import { join } from 'node:path'
+import { REPL_ORPHANS } from '../domain/config/skraft-config.mjs'
 import { createNodeFiles, listFolder, writeSecret } from './files/node-files.mjs'
 import { createReviewStore, createTrackingStore, REVIEWS_FOLDER } from './tracking/tracking-store.mjs'
 import { createReviewFolder } from './tracking/review-folder.mjs'
@@ -13,9 +14,11 @@ import { createWorkspaceFiles } from './workspace/workspace-files.mjs'
 import { createUserSettings } from './settings/user-settings.mjs'
 import { createHostSettings } from './settings/host-settings.mjs'
 import { createGitSourceControl } from './source-control/git-source-control.mjs'
+import { createGitArchitectureRepository } from './source-control/git-architecture-repository.mjs'
 import { createForges } from './code-host/forges.mjs'
 import { createAgentCatalog } from './agents/agent-catalog.mjs'
 import { createPluginWorkflows } from './workflows/plugin-workflows.mjs'
+import { createPluginCiWorkflows } from './workflows/plugin-ci-workflows.mjs'
 import { createNodeCommandRunner, createNodeExecutables } from './process/node-processes.mjs'
 import { createCopilotSdkLocator } from './copilot/copilot-sdk-locator.mjs'
 import { createProgramLauncher } from './process/program-launcher.mjs'
@@ -53,7 +56,7 @@ export const createNodeAdapters = ({ cwd, pluginRoot, env = process.env, agentHo
 const configuration = (files, { cwd, home, env }) => ({
   workspace: createWorkspaceFiles({ files, root: cwd, list: listFolder }),
   userSettings: createUserSettings({ files, home }),
-  journalKeys: createJournalKeys({ files, home: async () => home, writeSecret }),
+  journalKeys: createJournalKeys({ files, home: async () => home, writeSecret, repositoryKey: env.SKRAFT_JOURNAL_KEY || null }),
   hostSettings: createHostSettings({ files, home, env }),
   copilotSdk: createCopilotSdkLocator({ home }),
 })
@@ -80,6 +83,7 @@ const trackedState = (files, cwd) => {
 const pluginContent = (files, { pluginRoot, cwd, agentHost }) => ({
   templates: createPluginTemplates({ files, pluginRoot }),
   workflowSource: createPluginWorkflows({ files, pluginRoot }),
+  ciWorkflows: createPluginCiWorkflows({ files, pluginRoot }),
   agentCatalog: createAgentCatalog({ files, pluginRoot, root: cwd, host: agentHost }),
 })
 
@@ -94,13 +98,25 @@ const COMMAND_TIMEOUT_MS = 7_200_000
  */
 const programs = (cwd, env, signal) => {
   const commandRunner = createNodeCommandRunner({ root: cwd, env, signal, timeoutMs: COMMAND_TIMEOUT_MS })
-  const forge = createNodeCommandRunner({ root: cwd, env, signal, timeoutMs: GIT_TIMEOUT_MS })
   return {
     commandRunner,
-    sourceControl: createGitSourceControl({ commandRunner: createNodeCommandRunner({ root: cwd, env, signal, timeoutMs: GIT_TIMEOUT_MS }) }),
-    forges: createForges({ commandRunner: forge }),
+    ...gitPrograms(cwd, env, signal),
     executables: createNodeExecutables({ root: cwd, env }),
     repl: replAdapters(cwd, env),
+  }
+}
+
+/**
+ * Git and each forge's client, each call within Git's time limit.
+ * @param {string} cwd @param {NodeJS.ProcessEnv} env @param {AbortSignal | undefined} signal
+ */
+const gitPrograms = (cwd, env, signal) => {
+  const forge = createNodeCommandRunner({ root: cwd, env, signal, timeoutMs: GIT_TIMEOUT_MS })
+  const sourceControl = createGitSourceControl({ commandRunner: createNodeCommandRunner({ root: cwd, env, signal, timeoutMs: GIT_TIMEOUT_MS }) })
+  return {
+    sourceControl,
+    architectureRepository: createGitArchitectureRepository({ commandRunner: forge, sourceControl }),
+    forges: createForges({ commandRunner: forge }),
   }
 }
 
@@ -133,7 +149,7 @@ const replAdapters = (cwd, env) => Object.freeze({
   kernels: createNodeKernelHost(),
   launcher: createProgramLauncher({ root: cwd, env }),
   digests: createRunDigests(),
-  orphans: createOrphanJournal({ folder: join(cwd, '.copilot-tracking', 'skraft-repl') }),
+  orphans: createOrphanJournal({ folder: join(cwd, ...REPL_ORPHANS.split('/')) }),
   locks: createNodeRunLock({ root: cwd }),
   get server() { return thisServer() },
 })

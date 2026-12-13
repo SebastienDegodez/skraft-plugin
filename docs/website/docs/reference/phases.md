@@ -26,7 +26,8 @@ The detail of each gate cited: [Gates](./gates.md).
 | PUBLISH | `skraft` | the engine | `pr-writer` | pull request prose | — |
 
 DISCOVER and DISCUSS do not go through the engine: no journal, no gate run. RESEARCH to
-PUBLISH are the phases of `workflows/pipeline.skraft.dot`; an ejected workflow may add more. In
+PUBLISH are the phases of `workflows/pipeline.skraft.dot`; an ejected workflow may add more. A
+design run follows `workflows/design.skraft.dot` instead ([The design run](#design-run)). In
 any engine phase, a human may get the `environment` and `blocked` questions
 ([below](#human-questions)).
 
@@ -113,7 +114,7 @@ Verdict: `review-verdict.mjs --phase discuss`, same rules and same budget as DIS
 | --- | --- |
 | Inputs | the durable documentation under `docs/`, read first; research document; `details/{date}/structural-scan.json`, written by the engine before each attempt; story |
 | Declared output | `details/{date}/consistency-matrix-{slug}.md` |
-| Other outputs | in the tracking folder: `details/{date}/supersession-plan-{story}.md` (when an `Accepted` ADR is replaced); in the repository: `docs/architecture/context-map.md`, `docs/architecture/{bounded-context}.md` (tactical design), `docs/domain/event-model/{bounded-context}.md`, `docs/adr/adr-{NNN}-{subject}.md`, `docs/adr/decisions-index.md`, `docs/adr/supersessions.md` |
+| Other outputs | in the tracking folder: `details/{date}/supersession-plan-{story}.md` (when an `Accepted` ADR is replaced); in the repository: `docs/architecture/context-map.md`, `docs/architecture/contexts/{bounded-context}/tactical-design.md`, `docs/architecture/contexts/{bounded-context}/event-model/{slice}.md` (a document the repository keeps at an older path, `docs/architecture/{bounded-context}.md` or `docs/domain/event-model/{bounded-context}.md`, stays there), `docs/adr/adr-{NNN}-{subject}.md`, `docs/adr/decisions-index.md`, `docs/adr/supersessions.md` |
 | Allowed writes | the tracking folder, `docs/adr/`, `docs/architecture/` and `docs/domain/event-model/` |
 | Commits | none by the architect, which has no shell: once `design` is done, the engine commits what it changed under its allowed paths as `docs(<story>): design <story>`, ending with `Refs: #<issue>` when the story has one, and journals it as `committed` on the step's `step.recorded` |
 | Existing documentation | instruction to the agent: a file of `docs/` is completed, not rewritten. When `docs/` already covers the story, the consistency matrix says so and cites the files of `docs/`, and the phase moves on. Engine check: the matrix's `docs-relied-on:` line lists at least one file of `docs/adr`, `docs/architecture`, `docs/domain/event-model` or `docs/features`, or a `.feature` wherever its component keeps it, and each listed file exists in the working copy |
@@ -266,14 +267,111 @@ with `scenarios`. Why the walking skeleton walks S1: [Walking Skeleton](../expla
 | Publication | with `publish.pullRequest` accepted: a draft pull request (unless `publish.draft: false`), described from the journal; without consent, a remote or `gh`: `pull-request.md` stays, and `skraft publish` opens it later |
 | End | `run.finished` `completed`, reason `PUBLISH closed` |
 
+## The design run <!-- #design-run -->
+
+A design run ([`skraft design`](./cli.md), the `skraft_design` tool) designs the architecture of
+one story, or of the open stories of an epic, and publishes documents only. Its journal opens
+with the kind `design`, and it follows `workflows/design.skraft.dot`
+(`.skraft/design.skraft.dot` when the working copy holds one) instead of the pipeline: the phases
+RESEARCH, DESIGN and PUBLISH, with the agents, the lenses and the checks described above, and
+what this section adds.
+
+| Node | Kind | Role |
+| --- | --- | --- |
+| `research` | agent `solution-researcher` | the research. Before the architect is dispatched, with `publish.pullRequest` accepted, the engine keeps it in one comment of the issue the run started from, whose first line is `<!-- skraft:research:v1 -->`, and rewrites that comment when the research changed; it keeps it there too whenever the run waits on a person, a researcher that cannot go on included; the next design run of that issue is handed it as `plans/prior-research.md`. A comment the forge refuses ends the call `blocked` (`research-publication-failed`) |
+| `design` | agent `solution-architect` | the stories of the pass: the shared documents, the ADRs, one brief per story |
+| `blocked_stories` | question `architecture-blocked` | the stories the architect lists in `details/blocked-stories.json`; the engine answers `CONTINUE` itself when the list is empty |
+| `open_questions` | question `architecture-questions` | in a CI run only (`--mode ci`), the open questions the architect lists in `details/open-questions.json`, each with its options and the option it assumed; the engine answers `NONE` itself when there are none, in a developer's run, or when they are the ones a person answered already |
+| `design_review` | review | lenses `consistency`, `architecture-compliance`, `fitness` |
+| `adr` | question `adr-ratification` | ratification of the `Proposed` ADRs |
+| `architecture_pass` | question `architecture-pass`, which the engine answers itself | accounts for the stories of the pass (`architecture.pass-completed`) and hands the architect the next ones: `NEXT` while stories are left, else `COMPLETE`. Before it accounts for the last pass, it pins in each brief of the run the documents it cites and commits the briefs (`docs(<run>): pin the documents its briefs cite`); when Git refuses that commit, the node asks a person to fix the machine (`RETRY`, `ABORT`) |
+| `concurrent_designs` | question `architecture-concurrent` | the other `design/*` branches of `origin` that change a bounded context the run changes |
+| `pr_writer`, `publish` | as in [PUBLISH](#publish) | the pull request, titled `docs: …`, starting with `Refs #<issue>` and never `Closes` |
+
+| | |
+| --- | --- |
+| Scope | `plans/architecture-scope.json`: the issue the run started from, its stories (each as the forge gave it: number, title, body, state, labels, `forge`, `repository`; and `bodySha256`, the SHA-256 of the body with `\r\n` read as `\n`) and the stories left out because they were closed |
+| Pass | `plans/architecture-pass.json`: the stories the architect designs now, twenty at most. A pass is designed, reviewed and ratified before the next starts |
+| Layout | `docs/architecture/context-map.md` (the map and its `## Glossary` table); `docs/architecture/contexts/<context>/tactical-design.md`; `docs/architecture/contexts/<context>/event-model/<slice>.md`; names in kebab-case. A document the repository held at the run's base keeps its path |
+| Brief | one per story, `docs/architecture/runs/<run>/<issue>-<title in kebab-case>.md`: the line `<!-- skraft-architecture-brief:v1`, a JSON header, a line `-->`, then the story's design |
+| Brief header | `version`, `1` as the architect writes it, `2` once the engine pinned its documents; `issue`, `forge`, `repository`, `bodySha256`, copied from the story's entry in the pass file; `components`, at least one, each once; `criteria`, at least one, each `{ id, components, adrs }` with a unique `id` and only components and ADRs the header lists; `adrs`, files `docs/adr/adr-<number>-*.md`; `documents`, Markdown files of `docs/architecture/`, `docs/adr/` or `docs/domain/event-model/`; `pins`, which only the engine writes, with `version` `2`: the SHA-256 of each file of `documents` as the working copy holds it when the last pass ends, `\r\n` read as `\n`. A brief with no document keeps `version` `1`; the ADRs of `adrs` are not pinned |
+| Blocked stories | `details/blocked-stories.json`: one JSON array of `{ "issue": <number>, "reason": "<what a person must decide>" }`, `[]` when the architect designs every story of the pass. A listed story gets no brief |
+| Engine checks | on top of [DESIGN](#design)'s, after each attempt of the architect: the blocked list reads and names stories of the pass only; each other story of the pass has exactly one brief; its header reads and bears the identity the run read; each component it cites is one `plans/components.json` lists, by root or name; `details/open-questions.json`, when the architect leaves it, is a JSON array whose questions each have a unique id, a story of the pass, a criterion, a question, at least two options with an id, a label and a consequence, and an assumption that is one of them; each document it cites is in the working copy, each ADR it cites is `Accepted` or `Proposed`; an architecture document the run created sits in the layout; a shared document the run changed names no story, issue nor acceptance criterion; the context map, when the run changed it, holds its `## Glossary` table |
+| Pull request | under "Decisions applied": the stories the run left out, each with its reason, and each shared document past 15 KB, to split |
+
+| Edge | Label | `max_visits` |
+| --- | --- | --- |
+| `blocked_stories -> design_review_lenses` | `CONTINUE` | — |
+| `design_review -> design` | `NEEDS_REWORK` | 2 |
+| `design_review -> adr` | `APPROVED` | — |
+| `adr -> architecture_pass` | `RATIFIED` | — |
+| `adr -> design` | `REJECTED` (reason required, sent back to the architect) | 1 |
+| `architecture_pass -> design` | `NEXT` | 50 |
+| `architecture_pass -> concurrent_designs` | `COMPLETE` | — |
+| `concurrent_designs -> pr_writer` | `CONTINUE` | — |
+
+The engine's brief to each agent adds these rules to the agent's own instructions, which are a
+pipeline run's too. How to start one and answer it:
+[Design the architecture before delivery](../how-to/design-the-architecture.md).
+
+## The delivery run <!-- #delivery-run -->
+
+A delivery run ([`skraft deliver`](./cli.md), the `skraft_deliver` tool) delivers one story on
+the architecture a design run merged for it on the base branch, else on a light design of its
+own, as one pull request. Its journal opens with the kind `delivery`, and it follows
+`workflows/delivery.skraft.dot` (`.skraft/delivery.skraft.dot` when the working copy holds one,
+[`skraft workflow eject delivery`](./cli.md)): the phases DESIGN, DISTILL, DELIVER and PUBLISH,
+with the agents, the lenses and the checks of the pipeline from DISTILL on, and what this
+section adds.
+
+| Node | Kind | Role |
+| --- | --- | --- |
+| `architecture_mode` | question `architecture-mode`, which the engine answers itself | reads the base branch as `origin` holds it (`baseBranch`, else `main`): `BRIEF` binds the brief merged for the story and what it cites; `ABSENT`, with none, writes the light design's plan; `WAIT` when the delivery cannot rely on what it holds (below); `CHANGED` when the brief was designed on another body of the issue. A base branch Git cannot read asks the `environment` question |
+| `architecture_refresh` | question `architecture-refresh` | the issue changed since its brief was designed: `KEEP` reads the base branch again and binds the brief, `REDESIGN` waits for a new design |
+| `design_wait` | question `architecture-wait` | why the delivery waits for a design: `RESUME` reads the base branch again, `CONTINUE` delivers with a light design, `STOP` ends the run |
+| `light_design` | agent `light-designer` | the brief of the story at the path its plan names, and an ADR only for a decision that deserves one |
+| `light_design_review` | question `light-design-review` | asked when the light design wrote an ADR, assumed something or goes beyond a light design; the engine answers `APPROVED` itself otherwise |
+| `distill` … `publish` | as in the pipeline | before the pull request, the engine retires the brief from the branch (below); the pull request is titled `feat: … (#<issue>)` and closes the issue on the default branch |
+
+| | |
+| --- | --- |
+| Binding | the brief and each document it cites, as the base branch holds them, kept under `architecture/` of the tracking folder, and `architecture/context.json` (`version`, `mode` `merged`, `light` or `absent`, `sha`, `brief`, `documents`: each `{ source, snapshot }`). Each agent whose inputs list it is told how to read it, and so is each lens of the run's reviews |
+| Waits for a design | several briefs name the story; its brief has an invalid header, or names another issue, repository or forge; a document it cites is missing; an ADR it cites is not `Accepted`; a document it pins changed since the design (`<path> changed on the merged base since the design; design the story again before delivery.`); the working copy or a `design/*` branch holds a brief of the story the base branch does not (at most 100 designs read); after a wait, no brief at all. Each is told in the `architecture-wait` question |
+| Light design plan | `plans/light-design.json`: `issue`, `forge`, `repository`, `bodySha256`, `brief` (`docs/architecture/runs/<run>/<issue>-<title in kebab-case>.md`), `components` (`name`, `root`, `stack`) |
+| Light brief checks | after each attempt of the light designer, failure code `light-brief`: a brief at the plan's path that reads and bears the plan's identity; components `skraft-config.json` declares, by name or root; each document it cites in the working copy; each ADR it cites `Accepted` or a `Proposed` one the run wrote; each ADR the run wrote cited; no ADR number an open design branch gives another ADR; no other file under `docs/architecture/`. Write scope: `docs/adr`, `docs/architecture/runs` |
+| Beyond a light design | an ADR that supersedes or amends another; a bounded context marked `(new)` under `## Context`; more than 2 ADRs, 8 acceptance criteria, 3 components, 2 bounded contexts or 6 use cases (`## Use cases`). The review names each, and each item of `## Assumptions`, as many whole items as fit in 1500 characters |
+| Brief retired | before the pull request, the engine removes the brief it bound from the branch in one commit, `docs(<run>): retire the architecture brief this story delivers` (`architecture.retired`); the documents it cites stay. A branch that no longer holds it publishes as it is; a removal Git refuses asks the `environment` question |
+
+| Edge | Label | `max_visits` |
+| --- | --- | --- |
+| `architecture_mode -> distill` | `BRIEF` | — |
+| `architecture_mode -> light_design` | `ABSENT` | — |
+| `architecture_mode -> design_wait` | `WAIT` | — |
+| `architecture_mode -> architecture_refresh` | `CHANGED` | — |
+| `architecture_refresh -> architecture_mode` | `KEEP` | 50 |
+| `architecture_refresh -> design_wait` | `REDESIGN` | — |
+| `design_wait -> architecture_mode` | `RESUME` | 50 |
+| `design_wait -> light_design` | `CONTINUE` | — |
+| `light_design_review -> distill` | `APPROVED` | — |
+| `light_design_review -> light_design` | `REVISE` (reason required, sent back to the light designer) | 2 |
+| `light_design_review -> design_wait` | `DESIGN` | 2 |
+
+How to start one and answer it: [Deliver a story](../how-to/deliver-a-story.md).
+
 ## Questions to a human <!-- #human-questions -->
 
 | Question | Asked by | Options | Refusal (reason required) | Header |
 | --- | --- | --- | --- | --- |
 | `adr-ratification` | node `adr` | `RATIFIED`, `REJECTED` | `REJECTED` | `ADR` |
 | `scenario-review` | node `scenario_review` | `APPROVED`, `REVISE` | `REVISE` | `Scenarios` |
+| `architecture-blocked` | node `blocked_stories` of a design run, before any review, when the architect lists stories it cannot design before a person decides something; its text names each story and the architect's reason | `CONTINUE` (the run goes on without them; they are designed by a later run, once refined), `REFRESH` (the run takes the base branch again and designs them again, [below](#refresh)), `STOP` | — | `Stories` |
+| `architecture-questions` | node `open_questions` of a CI design run, before any review, when the architect left open questions | the answers, one per question by its id (an option or the person's own words; in a comment, one line per question `Q1: B`), which run the design once again with them (`ANSWERED`); a reply in the person's own words is read by the `reply-interpreter` agent when the run resumes, and answers only when it answers every question; `STOP` | — | `Questions` |
+| `architecture-concurrent` | node `concurrent_designs` of a design run, once every story is designed and before the pull request is written, when another `design/*` branch of `origin` changes a bounded context (a folder of `docs/architecture/contexts/`) the run changes too; its text names each such branch and those contexts. A branch already merged into the base branch changes nothing, and a design that changes no bounded context asks `origin` nothing | `CONTINUE` (the design is published beside them), `STOP` (the run ends, to design again once they are merged) | — | `Concurrent` |
+| `architecture-refresh` | node `architecture_refresh` of a delivery run, when the brief merged for the story was designed on another body of its issue; a `KEEP` holds for the reading of the base branch that follows it only | `KEEP`, `REDESIGN` | — | `Issue` |
+| `architecture-wait` | node `design_wait` of a delivery run, naming why the delivery cannot rely on what the base branch holds, or that a person asked for a design | `RESUME`, `CONTINUE`, `STOP` | — | `Design` |
+| `light-design-review` | node `light_design_review` of a delivery run, naming the brief, each ADR the light design wrote with its decision, what it assumed and what takes it beyond a light design | `APPROVED` (ratifies its ADRs, binds the brief), `REVISE`, `DESIGN` (waits for a design run), `STOP` | `REVISE` | `Light design` |
 | `environment` | the engine, when a step cannot run on the machine or with what `skraft-config.json` gives it; its text names the cause and the log ([causes](./run-journal.md#environment-question)) | `RETRY`, `ABORT` | — | `Environment` |
-| `blocked` | the engine, when an agent answers `blocked`, an agent is refused the same way on two attempts in a row or on its last attempt, a loop reaches its `max_visits` or a lens answers `inconclusive` | an instruction, or `STOP` | — | `Blocked` |
+| `blocked` | the engine, when an agent answers `blocked`, an agent is refused the same way on two attempts in a row or on its last attempt, a loop reaches its `max_visits` or a lens answers `inconclusive` | an instruction, or `STOP`; in a design run, `REFRESH` too, unless a review reached its ceiling ([below](#refresh)) | — | `Blocked` |
 | `review-consent` | `skraft review --pr --publish` | `ACCEPTED`, `DECLINED` | — | `PR comment` |
 
 No run asks for a publication consent: `/skraft-init` settles them before any run, in
@@ -282,6 +380,25 @@ question it answers under `publish.questionVersions`). A run whose workflow publ
 before its first agent while a consent it needs is unanswered, or answers an earlier version of
 its question; `publish.visuals` is needed only when a component is a front end. Keys, answers and
 journal: [Tracking folder and journal](./run-journal.md#human-questions).
+
+### `REFRESH` in a design run <!-- #refresh -->
+
+`REFRESH` answers a design run that waits on what the base branch now holds: a
+component, a configuration, a document merged since the run left it. Its `blocked` question
+offers it, and so does `architecture-blocked`, which leaves no story out on that answer. The engine fetches the base
+branch (`baseBranch`, else `main`) from `origin` and merges it into the run's branch (a
+fast-forward, else a commit `chore(<run>): take the base branch as it is now`), reads
+`skraft-config.json` again, lists the components again, journals `run.refreshed` and designs
+again from the first step of the workflow, each step on a new pass, in the same run and on the
+same branch. A merge that stops on a conflict is undone and asks a new `blocked` question: merge
+the base branch yourself, then answer `REFRESH` again, give an instruction or `STOP`; on
+`architecture-blocked` it asks the `environment` question instead: merge the base branch
+yourself, then answer `RETRY`. Until its node is worked again, the step of an
+`architecture-blocked` question answered `REFRESH` shows the outcome `refreshed` in the run
+report. A base
+branch `origin` does not give, a merge Git does not start, a branch other than the run's checked
+out or a configuration that no longer reads end the call (`architecture-repository-unavailable`,
+`config-invalid`) with nothing journaled: the next `skraft next` takes the base branch again.
 
 ## See also <!-- #see-also -->
 

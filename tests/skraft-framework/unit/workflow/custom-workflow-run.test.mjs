@@ -87,7 +87,7 @@ test('a family is any kebab-case word with a tier, such as gpt-luna; a review no
 
   assert.equal((await host.start()).status, 'done')
 
-  assert.deepEqual([...new Set(host.agentRunner.dispatches.filter(({ agent: id }) => id === 'acceptance-designer').map(({ model }) => model))], ['gpt-luna'])
+  assert.deepEqual(host.agentRunner.dispatches.filter(({ agent: id }) => id === 'acceptance-designer').map(({ model }) => model), ['gpt-luna', 'standard'])
   assert.deepEqual(host.agentRunner.batches[0].map(({ model }) => model), ['gpt-luna', 'reviewer', 'reviewer'])
   const checks = host.agentRunner.reviewed().filter((dispatch) => dispatch.agent === 'finding-refuter')
   assert.deepEqual(checks.map(({ label, model }) => `${label.split(' · ')[1]} ${model}`), ['design_review gpt-luna', 'distill_review standard'])
@@ -118,7 +118,7 @@ test('the model each agent, lens and check ran on is journaled, null when the ho
   await host.start()
 
   assert.deepEqual(host.events().filter((event) => event.type === 'step.recorded' && !event.step.endsWith('review') && event.step !== 'gates' && event.step !== 'adr' && !event.step.startsWith('publish') && !event.step.startsWith('visuals')).map(({ step, model }) => `${step} ${model}`), [
-    'research null', 'design claude-planner-5.5', 'design claude-planner-5.5', 'distill claude-implementer-5.5', 'deliver claude-implementer-5.5', 'pr_writer null',
+    'research null', 'design claude-planner-5.5', 'design claude-standard-5.5', 'distill claude-implementer-5.5', 'deliver claude-implementer-5.5', 'pr_writer null',
   ])
   const lensModels = host.events().filter((event) => event.type === 'review.lens' && event.step !== 'design_review').map(({ lens, model }) => `${lens} ${model}`)
   assert.ok(lensModels.includes('cold-reader null') && lensModels.includes('coverage claude-reviewer-5.5'), lensModels.join('\n'))

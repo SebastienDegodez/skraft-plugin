@@ -27,6 +27,7 @@ export const createAzCodeHost = ({ commandRunner }) => Object.freeze({
   ...pullRequestsOf(commandRunner),
   ...comments(commandRunner),
   issue: (number) => workItem(commandRunner, number),
+  ...GITHUB_ONLY,
   // Azure Repos links `#N`; `Fixes #N` also completes the work item when the pull request merges.
   storyLink: (issue, closes) => `${closes ? 'Fixes ' : ''}#${issue}`,
   // Azure DevOps refuses a pull request description past 4,000 characters.
@@ -67,7 +68,7 @@ const extensionMissing = async (commandRunner) => {
 }
 
 /**
- * The pull request of a branch, found, read whole by its number, opened, its description replaced.
+ * The pull request of a branch, found, read whole by its number, opened, its description replaced, its draft published.
  * @param {CommandRunner} commandRunner
  */
 const pullRequestsOf = (commandRunner) => ({
@@ -75,6 +76,7 @@ const pullRequestsOf = (commandRunner) => ({
   readPullRequest: (/** @type {number} */ number) => readOwn(commandRunner, number),
   create: (/** @type {PullRequestRequest} */ request) => create(commandRunner, request),
   edit: (/** @type {{ number: number, bodyFile: string }} */ request) => edit(commandRunner, request),
+  markReady: (/** @type {number} */ number) => markReady(commandRunner, number),
 })
 
 /**
@@ -100,7 +102,27 @@ const whereTo = (commandRunner) => ({
   remotes: async () => lines((await run(commandRunner, ['git', 'remote'])).stdout),
   repository: async () => null,
   currentBranch: () => currentBranch(commandRunner),
+  // Azure DevOps names no access level a reply's author can be checked against: no reply is recorded there.
+  permissionOf: async () => null,
+  assignees: async () => [],
+  ownIssueComments: async () => ({ ok: false, reason: 'a CI workflow of skraft runs on GitHub: Azure DevOps lists no question to answer' }),
+  keptRuns: async () => ({ ok: false, reason: 'a CI workflow of skraft runs on GitHub: Azure DevOps keeps no run of it' }),
+  fetchKept: async () => ({ ok: false, reason: 'a CI workflow of skraft runs on GitHub: Azure DevOps keeps no run of it' }),
   defaultBranch: () => defaultBranch(commandRunner),
+})
+
+/** @param {string} reason */
+const refusing = (reason) => async () => ({ ok: /** @type {const} */ (false), reason })
+
+/** What skraft reads on GitHub alone: the messages a merge keeps, and what the conductor reads and starts. */
+const GITHUB_ONLY = Object.freeze({
+  mergeMessages: refusing('The messages a merge keeps are read on GitHub only.'),
+  boardCards: refusing('A board is read on GitHub only.'),
+  ancestors: refusing('The parents of an issue are read on GitHub only.'),
+  workflowRunsSince: refusing('The runs of a workflow are read on GitHub only.'),
+  startWorkflow: refusing('A workflow is started on GitHub only.'),
+  // Azure Repos names required reviewers in branch policies, not in a file of the working copy.
+  ownersFile: null,
 })
 
 /**
@@ -193,13 +215,13 @@ const NO_SUCH_PULL_REQUEST = /TF401180/
 
 /**
  * The pull request az showed, when it is of the remote's repository: forkSource names the fork a
- * pull request comes from. @param {Remote} remote @param {number} number @param {any} json
+ * pull request comes from, isDraft tells a draft (not measured: docs/v2/host-verification.md). @param {Remote} remote @param {number} number @param {any} json
  * @returns {import('../../application/ports/code-host.mjs').ReadPullRequest | null}
  */
 const ownPullRequestOf = (remote, number, json) => {
   if (json?.pullRequestId !== number || typeof json.sourceRefName !== 'string' || !isTextOrNone(json.description)) return null
   if (String(json.repository?.name).toLowerCase() !== remote.repository.toLowerCase()) return null
-  return { ...foundOf(remote, json), head: json.sourceRefName.replace(/^refs\/heads\//, ''), fromFork: json.forkSource != null }
+  return { ...foundOf(remote, json), head: json.sourceRefName.replace(/^refs\/heads\//, ''), fromFork: json.forkSource != null, draft: json.isDraft === true }
 }
 
 /**
@@ -240,4 +262,15 @@ const edit = async (commandRunner, { number, bodyFile }) => {
   if (remote === null) return refused(NO_AZURE_REMOTE)
   const result = await run(commandRunner, ['az', 'repos', 'pr', 'update', `--id=${number}`, `--description=@${bodyFile}`, `--organization=${remote.organization}`, ...QUIET])
   return succeeded(result) ? { ok: /** @type {const} */ (true) } : failedWrite(result, `az could not update pull request #${number} on ${remote.project}/${remote.repository}`)
+}
+
+/**
+ * Publishes a draft pull request, as Azure DevOps names making it ready for review (`--draft=false`,
+ * not measured on a forge). @param {CommandRunner} commandRunner @param {number} number
+ */
+const markReady = async (commandRunner, number) => {
+  const remote = await remoteOf(commandRunner)
+  if (remote === null) return refused(NO_AZURE_REMOTE)
+  const result = await run(commandRunner, ['az', 'repos', 'pr', 'update', `--id=${number}`, '--draft=false', `--organization=${remote.organization}`, ...QUIET])
+  return succeeded(result) ? { ok: /** @type {const} */ (true) } : failedWrite(result, `az could not publish draft pull request #${number} on ${remote.project}/${remote.repository}`)
 }

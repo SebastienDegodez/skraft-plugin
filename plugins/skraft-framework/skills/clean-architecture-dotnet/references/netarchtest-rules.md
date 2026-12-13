@@ -14,9 +14,15 @@ interfaces (`typeof(IDomainMarker).Assembly`, `IApplicationMarker`, `IInfrastruc
 | Exceptions under `Exceptions/` | A Domain file `*Exception.cs` is at `<Context>/Exceptions/` |
 | Use case in its own folder | A file `*UseCase.cs` is at `<Feature>/<UseCase>/<UseCase>UseCase.cs` |
 | `Gateway` suffix | An Application interface implemented by an adapter that depends on `System.Net.Http`, `System.IO.File`, `System.IO.Directory`, `System.IO.FileStream` or `Grpc` ends with `Gateway` |
+| A use case takes no use case | No `*UseCase` constructor takes a `*UseCase`, nor a type whose constructor graph reaches one |
+| Infrastructure calls no use case | Only `DependencyInjection*` / `Add<Context>Module` in Infrastructure depend on a `*UseCase` |
+| Contexts meet through the published API | A feature or context uses another only through its `*.Contracts` / `.Published` or `Shared` |
+| The published API stands alone | `*.Contracts` / `.Published` depend only on the domain and themselves, and hold no `*UseCase` and no domain entity |
+| A constructor takes at most six parameters | No public constructor in Domain or Application has more than six parameters |
 
 Each assertion reports `result.FailingTypeNames` in its message. Add a rule when a constraint of
 SKILL.md can be expressed as a type dependency; never weaken an existing one to make a change pass.
+Every rule has a counter-example; its known-gaps list only shrinks, a stale entry fails the build.
 
 ## Layout rules
 

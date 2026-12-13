@@ -31,11 +31,11 @@ const findingIn = ({ design = 'consistency', distill = 'coverage', deliver = 'co
 /**
  * A run to its end on these configuration layers. config: skraft-config.json beside its
  * components; local: skraft-config.local.json; user: ~/.skraft/config.json.
- * @param {{ config?: object, local?: object, user?: object, files?: Record<string, string>, review?: Function, workflow?: string }} [layers]
- *   workflow: the plugin's own workflow, the shipped one by default
+ * @param {{ config?: object, local?: object, user?: object, files?: Record<string, string>, review?: Function, workflow?: string, script?: Function }} [layers]
+ *   workflow: the plugin's own workflow, the shipped one by default; script: what each agent does, the nominal run by default
  */
-const runOn = async ({ config = {}, local, user, files = {}, review = findingIn(), workflow } = {}) => {
-  const host = scripted({ config, workflow, user: user === undefined ? undefined : JSON.stringify(user), files: { ...files, ...(local === undefined ? {} : { [LOCAL]: JSON.stringify(local) }) } }, everyLens)
+const runOn = async ({ config = {}, local, user, files = {}, review = findingIn(), workflow, script = everyLens } = {}) => {
+  const host = scripted({ config, workflow, user: user === undefined ? undefined : JSON.stringify(user), files: { ...files, ...(local === undefined ? {} : { [LOCAL]: JSON.stringify(local) }) } }, script)
   host.agentRunner.review = review
   const outcome = await host.start()
   assert.equal(outcome.status, 'done', outcome.reason)
@@ -286,6 +286,62 @@ test('a resumed run replays the family, the models, the effort and their sources
   assert.deepEqual(rows(host)['coverage-lens'], ['reviewer', 'haiku · -', '- · -'])
 })
 
+/** The nominal run with one more pass of the architect, which the design review sends back once. */
+const architectSentBack = (host) => {
+  const [research, design, ...rest] = everyLens(host)
+  return [research, design, agent()(host), ...rest]
+}
+
+/** A design review whose first pass confirms a blocker. */
+const blockerInDesign = () => lenses({ consistency: [says('consistency', 'fail', [finding('F1', 'blocker', 'the ADR contradicts the context map')])] })
+
+/** What each attempt of a node's agent ran on: the family, where it comes from, and why the attempt was opened. */
+const attemptsOf = (host, step) => host.events().filter((event) => event.type === 'step.started' && event.step === step).map(({ visit, attempt, sentBy, assignment }) => [`${visit}.${attempt}`, sentBy ?? '-', assignment.family, assignment.source])
+
+/** The families of the architect's two passes, the second one sent back by the review, on these layers. */
+const architectPasses = async (layers) => attemptsOf(await runOn({ ...layers, review: blockerInDesign(), script: architectSentBack }), 'design').map(([, , family, source]) => [family, source])
+
+test('a pass that fixes what the review sent back, an attempt after a refused one and a pass a person\'s instruction opens run on the rework family, standard by default; a first attempt runs on the agent\'s own', async () => {
+  const sentBack = await runOn({ local: DEVELOPER, review: blockerInDesign(), script: architectSentBack })
+
+  assert.deepEqual(attemptsOf(sentBack, 'design'), [['1.1', '-', 'planner', 'agent'], ['2.1', 'review', 'standard', 'rework']])
+  const [first, second] = sentBack.agentRunner.dispatches.filter(({ agent: id }) => id === 'solution-architect')
+  assert.deepEqual(modelFields(first), { model: 'planner', models: { 'claude-code': ['opus'], copilot: ['gpt-6.0'] }, effort: { 'claude-code': 'max', copilot: 'xhigh' } })
+  assert.deepEqual(modelFields(second), { model: 'standard', models: { 'claude-code': ['sonnet'], copilot: ['gpt-5.5'] }, effort: { 'claude-code': 'max', copilot: 'high' } })
+  assert.deepEqual(sentBack.events().filter(({ type, step }) => type === 'step.started' && step === 'design').at(-1).assignment, {
+    family: 'standard', tier: 'standard', source: 'rework',
+    hosts: { 'claude-code': { model: ['sonnet'], effort: 'max', source: { model: 'family', effort: 'agent' } }, copilot: { model: ['gpt-5.5'], effort: 'high', source: { model: 'family', effort: 'family' } } },
+  })
+
+  const refused = await runOn({ script: (host) => {
+    const [research, design, ...rest] = everyLens(host)
+    return [research, agent({ result: '{ "status": "finished" }' })(host), design, ...rest]
+  } })
+  assert.deepEqual(attemptsOf(refused, 'design'), [['1.1', '-', 'planner', 'agent'], ['1.2', '-', 'standard', 'rework']])
+
+  const told = scripted({}, (host) => {
+    const [research, design, ...rest] = everyLens(host)
+    return [research, agent({ result: { status: 'blocked', summary: 'The story names no payment provider.' } })(host), design, ...rest]
+  })
+  assert.equal((await told.start()).code, 'blocked')
+  await told.decide({ key: 'design-1', answer: 'Use the bank gateway of Acme' })
+  assert.equal((await told.run()).status, 'done')
+  assert.deepEqual(attemptsOf(told, 'design'), [['1.1', '-', 'planner', 'agent'], ['2.1', 'ask', 'standard', 'rework']])
+})
+
+test('the rework family holds only when it ranks below the agent\'s own: an agent on the same tier or a lower one, or left to the host, keeps what its first pass ran on, and inherit or null for rework leaves every pass on the agent\'s own', async () => {
+  const cheap = { models: { 'cheap-fix': { tier: 'economy', copilot: { model: 'gpt-5.5-mini' } } }, assign: { types: { rework: 'cheap-fix' } } }
+
+  assert.deepEqual(await architectPasses({ config: cheap }), [['planner', 'agent'], ['cheap-fix', 'rework']])
+  assert.deepEqual(await architectPasses({ config: { assign: { types: { rework: 'frontier' } } } }), [['planner', 'agent'], ['planner', 'agent']])
+  assert.deepEqual(await architectPasses({ config: { assign: { types: { rework: 'premium' } } } }), [['planner', 'agent'], ['planner', 'agent']])
+  assert.deepEqual(await architectPasses({ config: { assign: { agents: { 'solution-architect': 'implementer' } } } }), [['implementer', 'agent'], ['implementer', 'agent']])
+  assert.deepEqual(await architectPasses({ config: { assign: { agents: { 'solution-architect': 'economy' } } } }), [['economy', 'agent'], ['economy', 'agent']])
+  assert.deepEqual(await architectPasses({ config: { assign: { agents: { 'solution-architect': 'inherit' } } } }), [[null, 'host'], [null, 'host']])
+  assert.deepEqual(await architectPasses({ config: { assign: { types: { rework: 'inherit' } } } }), [['planner', 'agent'], ['planner', 'agent']])
+  assert.deepEqual(await architectPasses({ config: cheap, local: { assign: { types: { rework: null } } } }), [['planner', 'agent'], ['planner', 'agent']])
+})
+
 /** Why init refuses the run on these layers. */
 const refusal = async ({ config = {}, local, user }) => (await scripted({ config, user: user === undefined ? undefined : JSON.stringify(user), files: local === undefined ? {} : { [LOCAL]: typeof local === 'string' ? local : JSON.stringify(local) } }, () => []).init()).reason
 
@@ -366,7 +422,7 @@ test('assign names a family or inherit by default, by type and by agent, an obje
     'assign.default must be a model family or inherit',
     'assign.types.lens.family must be a model family or inherit',
     'assign.types.lens: a model is chosen in models, by family, never in assign',
-    'assign.types: unknown type judge (allowed: phase, lens, refuter, worker)',
+    'assign.types: unknown type judge (allowed: phase, lens, refuter, worker, rework)',
     'assign.types.phase must be a model family, inherit, or { "family": ..., "<host>": { "effort": ... } }',
     'assign.agents: "Cold_Reader" must be a kebab-case agent id',
     'assign.agents: "fitness-lens.v2" must be a kebab-case agent id',

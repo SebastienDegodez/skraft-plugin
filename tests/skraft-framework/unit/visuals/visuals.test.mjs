@@ -427,7 +427,7 @@ test('a traced e2e run that failed is told in the pull request with its log, not
   assert.deepEqual(host.git.engineCommits, [])
   assert.deepEqual(visualsStep(host), { outcome: 'e2e-failed', next: 'publish', reason: 'the e2e run of web failed' })
   assert.equal(await screenshots(host), '- web: e2e run failed (`npx playwright test`, evidence `logs/runs/deliver-1-1/1.log`); no screenshots: the traced e2e run did not exit 0')
-  assert.equal(host.codeHost.calls.find((call) => call.startsWith('create ')), 'create main <- checkout (draft): Pay by card')
+  assert.equal(host.codeHost.calls.find((call) => call.startsWith('create ')), 'create main <- checkout (draft): feat: Pay by card (#42)')
 })
 
 test('a front end with no traced e2e run is told how to trace one: the engine starts no e2e command', async () => {

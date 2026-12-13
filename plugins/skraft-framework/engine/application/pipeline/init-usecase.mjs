@@ -4,6 +4,9 @@ import { dayOf } from '../../domain/pipeline/outputs.mjs'
 import { loadConfig, resolveBases } from '../config/bases.mjs'
 import { forgeAdapters } from '../config/forge.mjs'
 import { loadWorkflow } from '../workflow/load-workflow.mjs'
+import { following } from '../workflow/run-workflow.mjs'
+import { PIPELINE } from '../../domain/pipeline/run-kind.mjs'
+import { INTERACTIVE, namedMode } from '../../domain/pipeline/run-mode.mjs'
 import { openJournal } from '../journal/run-journal.mjs'
 
 /**
@@ -20,7 +23,9 @@ import { openJournal } from '../journal/run-journal.mjs'
  *   sourceControl: import('../ports/source-control.mjs').SourceControl,
  *   files: Pick<import('../ports/tracking-files.mjs').TrackingFiles, 'list' | 'write'>,
  * } & import('../config/forge.mjs').ForgeDeps & import('../workflow/load-workflow.mjs').WorkflowDeps & Parameters<typeof openJournal>[0]} InitDeps
- * @typedef {{ slug: string, story: Story, base: unknown, fromArtifacts: boolean }} StartRequest
+ * @typedef {import('../../domain/pipeline/run-kind.mjs').RunKind} RunKind
+ * @typedef {{ slug: string, story: Story, base: unknown, fromArtifacts: boolean, kind: RunKind, mode: import('../../domain/pipeline/run-mode.mjs').RunMode, issue: import('../ports/code-host.mjs').Issue | null }} StartRequest
+ *   kind: what the run is, the workflow it follows; mode: who drives it, a developer or a CI workflow; issue: the story's issue when the caller read it already, so that the forge is not asked twice
  * @typedef {Extract<Awaited<ReturnType<typeof loadWorkflow>>, { ok: true }>} LoadedWorkflow
  */
 
@@ -34,15 +39,15 @@ import { openJournal } from '../journal/run-journal.mjs'
  */
 export const createInit = (deps) => Object.freeze({
   /**
-   * @param {{ slug?: unknown, story?: Story, base?: unknown, fromArtifacts?: boolean }} request
+   * @param {{ slug?: unknown, story?: Story, base?: unknown, fromArtifacts?: boolean, kind?: RunKind, mode?: StartRequest['mode'], issue?: StartRequest['issue'] }} request
    * @returns {Promise<InitOutcome>}
    */
-  init: ({ slug, story = null, base = null, fromArtifacts = false }) => init(deps, { slug, story, base, fromArtifacts }),
+  init: ({ slug, story = null, base = null, fromArtifacts = false, kind = PIPELINE, mode = INTERACTIVE, issue = null }) => init(deps, { slug, story, base, fromArtifacts, kind, mode, issue }),
 })
 
 /**
  * @param {InitDeps} deps
- * @param {{ slug: unknown, story: Story, base: unknown, fromArtifacts: boolean }} request
+ * @param {Omit<StartRequest, 'slug'> & { slug: unknown }} request
  * @returns {Promise<InitOutcome>}
  */
 const init = async (deps, request) => {
@@ -90,7 +95,7 @@ const activate = async (deps, slug, created) => {
  */
 const start = async (deps, journal, request) => {
   if (!(await deps.journalKeys.available())) return refusal(request.slug, 'journal-key-unavailable', NO_KEY_FOLDER)
-  const checked = await checkConfigAndWorkflow(deps, request.slug)
+  const checked = await checkConfigAndWorkflow(following(deps, request.kind), request.slug)
   if (checked.refusal) return checked.refusal
   const artifacts = discussArtifacts(await deps.files.list(request.slug, 'plans'))
   const found = findEntry(checked.workflow, artifacts, request)
@@ -128,10 +133,10 @@ const NO_ISSUE = Object.freeze({ refusal: null, artifacts: [] })
  * @param {InitDeps} deps @param {StartRequest} request @param {import('../config/forge.mjs').Forge | null} forge the forge skraft-config.json names
  * @returns {Promise<{ refusal: InitOutcome } | KeptIssue>}
  */
-const keepIssue = async (deps, { slug, story, fromArtifacts }, forge) => {
+const keepIssue = async (deps, { slug, story, fromArtifacts, issue }, forge) => {
   const number = story?.issue
   if (!number || fromArtifacts) return NO_ISSUE
-  const reading = await (await forgeAdapters(deps, forge)).codeHost.issue(number)
+  const reading = issue === null ? await (await forgeAdapters(deps, forge)).codeHost.issue(number) : { read: /** @type {const} */ ('issue'), issue }
   if (reading.read === 'failed') return { refusal: refusal(slug, 'issue-unreadable', `issue #${number} could not be read (${reading.reason}); make the forge readable, or start the run without an issue`) }
   if (reading.read !== 'issue') return { refusal: notAnIssue(slug, number, reading) }
   const path = issuePath({ date: dayOf(deps.clock.now()), number })
@@ -191,10 +196,13 @@ const findEntry = (workflow, artifacts, { slug, fromArtifacts }) => {
  * @param {{ workflow: LoadedWorkflow, bases: any, artifacts: string[], entry: string | null, issue: KeptIssue }} started
  *   artifacts: the DISCUSS ones, after the issue kept
  */
-const journalStart = async (journal, { slug, story }, { workflow, bases, artifacts, entry, issue }) => {
-  await journal.append('run.started', { slug, story, workflow: workflow.name, base: bases, artifacts: [...issue.artifacts, ...artifacts], start: entry })
+const journalStart = async (journal, { slug, story, kind, mode }, { workflow, bases, artifacts, entry, issue }) => {
+  await journal.append('run.started', { slug, story, ...namedKind(kind), ...namedMode(mode), workflow: workflow.name, base: bases, artifacts: [...issue.artifacts, ...artifacts], start: entry })
   for (const phase of skippedPhases(workflow, entry)) await journal.append('phase.closed', { phase, skipped: 'from-artifacts' })
 }
+
+/** A pipeline's journal names no kind, as before a run had one. @param {RunKind} kind */
+const namedKind = (kind) => (kind === PIPELINE ? {} : { kind })
 
 /** The phases a run started after DISCUSS never runs. @param {LoadedWorkflow} workflow @param {string | null} entry */
 const skippedPhases = (workflow, entry) => {

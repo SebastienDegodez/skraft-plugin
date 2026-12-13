@@ -113,6 +113,15 @@ The per-agent rule wins over the family an ejected workflow names (`model=`, `re
 comes the per-type rule, then `assign.default`. `finding-refuter` runs one tier above the
 strongest lens it checks, `frontier` at most, unless a rule names it.
 
+`assign.types` also takes `rework`, which is no agent type: the family a phase agent fixes its
+work on. An attempt that follows a review sending the work back, an attempt the engine refused,
+or a block you answered with an instruction runs on that family, `standard` by default, when it
+ranks below the agent's own. An agent already on that tier or lower keeps its family, so by
+default only `solution-architect` changes: `planner` on its first attempt, `standard` on the
+next ones. `"rework": null` removes the rule, and every attempt runs on the agent's own family.
+Only the family of `rework` is read, never an `effort` written there: the attempt gets the
+effort of the agent's own rule, else of the family it runs on.
+
 ## 5. Check
 
 ```console

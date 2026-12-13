@@ -1,5 +1,5 @@
 import { readOrName } from '../shared/workspace-reading.mjs'
-import { CONFIG_FILE } from '../../domain/config/skraft-config.mjs'
+import { CONFIG_FILE, REPL_ORPHANS } from '../../domain/config/skraft-config.mjs'
 import { joinRelative, pathUnder } from '../../domain/config/relative-path.mjs'
 import { readResult } from '../../domain/pipeline/agent-result.mjs'
 import { breaksConvention, commitFailure, issueOf, judgeCommits } from '../../domain/pipeline/commits.mjs'
@@ -8,6 +8,7 @@ import { proseProblems, readProse } from '../../domain/reporting/pull-request-pr
 import { allowedPaths, makesCommits, rootFiles, trackingFolder } from '../../domain/pipeline/roles.mjs'
 import { adrFailures } from '../decisions/adr-checks.mjs'
 import { checkDesignRecords } from './design-records.mjs'
+import { lightBriefFailures } from '../architecture/light-design.mjs'
 import { checkResearchRecords } from './research-records.mjs'
 import { EJECTED } from '../workflow/called-workflows.mjs'
 import { redRunOf, tracedRuns } from './evidence-checks.mjs'
@@ -18,7 +19,7 @@ import { planOf, scenarioFailures, scenarioJudging, scenarioRecord } from './sce
  * @typedef {import('../../domain/pipeline/commits.mjs').JudgedCommit} JudgedCommit
  * @typedef {import('../../domain/config/skraft-config.mjs').Component} Component
  * @typedef {import('../../domain/config/skraft-config.mjs').SkraftConfig} SkraftConfig
- * @typedef {'missing-outputs' | 'invalid-result' | 'design-records' | 'research-records' | 'scenarios' | 'pull-request-prose' | 'agent-blocked' | 'write-scope' | 'uncommitted' | 'adr-lifecycle' | 'commit-convention' | 'tdd'} FailureCode
+ * @typedef {'missing-outputs' | 'invalid-result' | 'design-records' | 'research-records' | 'light-brief' | 'scenarios' | 'pull-request-prose' | 'agent-blocked' | 'write-scope' | 'uncommitted' | 'adr-lifecycle' | 'commit-convention' | 'tdd'} FailureCode
  * @typedef {{ repository: string, sha: string, subject: string, kind: string, verdict: string }} CheckedCommit
  * @typedef {{
  *   missing: string[], failures: string[], code: FailureCode | null, commits: CheckedCommit[],
@@ -45,7 +46,9 @@ import { planOf, scenarioFailures, scenarioJudging, scenarioRecord } from './sce
  * @typedef {{
  *   deps: CheckDeps, slug: string, config: import('../../domain/config/skraft-config.mjs').SkraftConfig,
  *   base: import('../config/bases.mjs').Base[], story: { issue?: number | null } | null,
+ *   pass?: import('../../domain/architecture/passes.mjs').DesignPass | null,
  * }} CheckContext
+ *   pass: the pass a design run is on, null or absent for a run of another kind
  * @typedef {import('./scenario-checks.mjs').ScenarioPass} ScenarioPass
  * @typedef {{ heads: Head[], shas: string[] }} Carried
  *   what a delivery pass reopened after a block carries from the visits before it: the heads of
@@ -54,7 +57,7 @@ import { planOf, scenarioFailures, scenarioJudging, scenarioRecord } from './sce
  */
 
 /** Failure codes, the first one found naming the step's refusal. */
-const PRIORITY = /** @type {const} */ (['missing-outputs', 'invalid-result', 'design-records', 'research-records', 'scenarios', 'pull-request-prose', 'write-scope', 'uncommitted', 'adr-lifecycle', 'commit-convention', 'tdd'])
+const PRIORITY = /** @type {const} */ (['missing-outputs', 'invalid-result', 'design-records', 'research-records', 'light-brief', 'scenarios', 'pull-request-prose', 'write-scope', 'uncommitted', 'adr-lifecycle', 'commit-convention', 'tdd'])
 
 /**
  * Where each repository of the run stands before an attempt: its HEAD and the files already
@@ -88,15 +91,16 @@ export const engineHashes = async (deps) => Promise.all(ENGINE_FILES.map(async (
 const ENGINE_FILES = Object.freeze([CONFIG_FILE])
 
 /**
- * The changed files without the engine files still as they were when the attempt started: a person
- * who changed one between attempts, or before a run resumed, does not make the agent answer for it.
+ * The changed files without the engine files still as they were when the attempt started, a person
+ * who changed one between attempts, or before a run resumed, does not make the agent answer for it;
+ * and without the journal the REPL keeps of its live programs, which no agent writes.
  * @param {Pick<CheckDeps, 'workspace' | 'hasher'>} deps @param {string[]} touched
  * @param {Array<{ path: string, hash: string | null }> | undefined} before
  */
 const withoutKeptEngineFiles = async (deps, touched, before) => {
   const kept = []
   for (const entry of before ?? []) if (entry.hash === (await contentHash(deps, entry.path))) kept.push(entry.path)
-  return touched.filter((path) => !kept.includes(path))
+  return touched.filter((path) => !kept.includes(path) && !path.startsWith(`${REPL_ORPHANS}/`))
 }
 
 /** @param {Pick<CheckDeps, 'workspace' | 'hasher'>} deps @param {string} path relative to the working copy */
@@ -191,14 +195,14 @@ const readAttempt = async (context, step) => {
  * read one of them.
  * @param {CheckContext} context @param {Parameters<typeof checkStep>[1]} step
  */
-const readWritten = async ({ deps, slug, config, base }, step) => {
+const readWritten = async ({ deps, slug, config, base, pass }, step) => {
   const missing = await missingOutputs(deps, slug, step)
   const changed = await touchedPaths(deps, step.visitHeads)
   if (typeof changed === 'string') return { stopped: changed }
   const touched = await withoutKeptEngineFiles(deps, changed, step.engineBefore)
   const scope = await scopeFailures(deps, step, { slug, config, touched })
   if (typeof scope === 'string') return { stopped: scope }
-  const records = await keptRecords(deps, step, { slug, base, config })
+  const records = await keptRecords(deps, step, { slug, base, config, pass })
   if (typeof records === 'string') return { stopped: records }
   return { missing, touched, scope, records, prose: await proseFailures(deps, slug, step, missing), plan: await planOf(deps, { slug, components: config.components }, step, missing) }
 }
@@ -244,12 +248,13 @@ const proseFailures = async ({ files }, slug, { role, outputs }, missing) => {
  * The records a role keeps, each failure under its own code: the DESIGN records of a role that
  * keeps them, the citations of a role whose research document the engine checks.
  * @param {CheckDeps} deps @param {Parameters<typeof checkStep>[1]} step
- * @param {{ slug: string, base: import('../config/bases.mjs').Base[], config: SkraftConfig }} run
+ * @param {{ slug: string, base: import('../config/bases.mjs').Base[], config: SkraftConfig, pass?: CheckContext['pass'] }} run
  * @returns {Promise<Failure[] | string>} a string: why the machine could not read them
  */
-const keptRecords = async (deps, { role, precreated }, { slug, base, config }) => {
-  if (role.records) return coded('design-records', await checkDesignRecords(deps, { slug, base }))
+const keptRecords = async (deps, { role, precreated }, { slug, base, config, pass }) => {
+  if (role.records) return coded('design-records', await checkDesignRecords(deps, { slug, base, pass }))
   if (role.citations) return researchRecords(deps, slug, precreated, config)
+  if (role.brief) return coded('light-brief', await lightBriefFailures(deps, { slug, base, config }))
   return []
 }
 
@@ -288,7 +293,8 @@ const resultFailures = (reading) => (reading.ok ? [] : [{ code: 'invalid-result'
 /**
  * The files the attempt changed out of its write scope, then those in its scope it left
  * uncommitted outside the tracking folder: an agent with a shell commits its changes, refused
- * otherwise; the engine commits those of an agent with none, once its step is done.
+ * otherwise; the engine commits those of an agent with none, once its step is done, whichever
+ * attempt of the step wrote them: a pass that resumes a blocked one leaves its work as it was.
  * @param {Pick<CheckDeps, 'sourceControl' | 'files'>} deps
  * @param {{ role: import('../../domain/pipeline/roles.mjs').Role, visitHeads: Head[] }} step
  * @param {{ slug: string, config: import('../../domain/config/skraft-config.mjs').SkraftConfig, touched: string[] }} attempt
@@ -298,8 +304,10 @@ const scopeFailures = async (deps, { role, visitHeads }, { slug, config, touched
   const left = await uncommittedPaths(deps, visitHeads)
   if (typeof left === 'string') return left
   const folder = deps.files.folder
-  const refused = outOfScope(touched, writeScopeOf(role, { slug, folder, config }))
-  const kept = left.filter(({ path }) => touched.includes(path) && !refused.includes(path) && pathUnder(path, trackingFolder(slug, folder)) === null)
+  const scope = writeScopeOf(role, { slug, folder, config })
+  const refused = outOfScope(touched, scope)
+  const inScope = left.filter(({ path }) => !isRefused(scope, path) && pathUnder(path, trackingFolder(slug, folder)) === null)
+  const kept = makesCommits(role) ? inScope.filter(({ path }) => touched.includes(path)) : inScope
   const failures = [...refused.map((path) => failure('write-scope', `out of write scope: ${path}`)), ...(makesCommits(role) ? kept.map(uncommittedLine) : [])]
   return { failures, uncommitted: kept }
 }

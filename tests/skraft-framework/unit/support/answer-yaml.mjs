@@ -23,3 +23,30 @@ export const answerYaml = (document) => Object.entries(document)
  * @param {Record<string, any>} given
  */
 export const withContext = (given) => ({ severityReason: `${given.severity} by the criterion`, drift: 'structural', occurrences: given.location || 'nowhere:0', ...given })
+
+/** The findings a refuter dispatch checks, as its label cites them: `consistency F1`, … @param {{ label: string }} dispatch */
+export const citedBy = ({ label }) => label.split(' · ').find((part) => part.startsWith('refute ')).slice('refute '.length).split(', ')
+
+/** One verdict of the refuter on one finding, as answerYaml writes it. */
+const VERDICT = /^verdict: (\w+)\nreason: (.*)$/
+
+/** @param {unknown} answer */
+const isVerdict = (answer) => typeof answer === 'string' && VERDICT.test(answer)
+
+/** @param {string} answer one verdict @returns {{ verdict: string, reason: string }} */
+const verdictOf = (answer) => {
+  const [, verdict, reason] = /** @type {RegExpExecArray} */ (VERDICT.exec(answer))
+  return { verdict, reason: reason.startsWith('"') ? JSON.parse(reason) : reason }
+}
+
+/**
+ * What a scripted refuter answers a check. On one finding, the next answer of the queue as it is. On
+ * several, one check each from the next verdicts of the queue, in the order the check cites them;
+ * an answer that is not one verdict (checks already written, a failure, an object) is given whole.
+ * What the queue does not script is answered by `unscripted`, one verdict.
+ * @param {Array<string | object>} queue @param {string[]} cited each finding as `<lens> <id>` @param {string} unscripted
+ */
+export const refuterAnswer = (queue, cited, unscripted) => {
+  if (cited.length === 1 || !isVerdict(queue[0] ?? unscripted)) return queue.shift() ?? unscripted
+  return answerYaml({ checks: cited.map((finding) => ({ finding, ...verdictOf(/** @type {string} */ (isVerdict(queue[0]) ? queue.shift() : unscripted)) })) })
+}

@@ -79,12 +79,12 @@ test('files out of scope stay refused on the next attempt of the pass, resumed o
   ])
 })
 
-test('the software engineer writing the source and test paths of its components is accepted', async () => {
-  const host = scripted({}, (it) => [agent()(it), agent()(it), agent()(it), agent({ work: (h) => { h.git.commit('feat(checkout): S1 Checkout pays by card', ['src/Checkout.cs', 'tests/CheckoutTests.cs', 'tests/Fixtures/card.json']); h.git.change(`.copilot-tracking/skraft-plans/${SLUG}/notes.md`) } })(it)])
+test('the software engineer writing the source and test paths of its components is accepted; the journal the REPL keeps of its live programs is no write of its attempt', async () => {
+  const host = scripted({}, (it) => [agent()(it), agent()(it), agent()(it), agent({ work: (h) => { h.git.commit('feat(checkout): S1 Checkout pays by card', ['src/Checkout.cs', 'tests/CheckoutTests.cs', 'tests/Fixtures/card.json']); h.git.change(`.copilot-tracking/skraft-plans/${SLUG}/notes.md`, '.copilot-tracking/skraft-repl/4242.json') } })(it), unavailable])
 
   const outcome = await host.start()
 
-  assert.equal(outcome.status, 'done')
+  assert.equal(outcome.status, 'done', outcome.reason)
   assert.deepEqual(recorded(host, 'deliver').map((event) => [event.outcome, event.failures]), [['done', []]])
 })
 
@@ -279,6 +279,27 @@ test('an architect, with no shell, is told to commit nothing; once DESIGN is don
   assert.deepEqual(await host.git.changedFiles('.', await host.git.head('.')), [notes])
   const prompt = host.agentRunner.dispatches[1].prompt
   assert.ok(!prompt.includes('Commit every file') && !prompt.includes('Refs: #42'), prompt)
+})
+
+test('what a blocked architect pass wrote is committed with the pass that resumes it, though that pass left most of it as it was', async () => {
+  const written = ['docs/adr/adr-001-card-payment.md', ...DESIGN_DOCUMENTS]
+  const host = scripted({}, (it) => [
+    agent()(it),
+    agent({ work: ({ git }) => git.change(...written), result: { status: 'blocked', summary: 'The product owner decides the receipt proof.' } })(it),
+    agent({ work: ({ git }) => git.change(DESIGN_DOCUMENTS[1]) })(it),
+    unavailable,
+  ])
+  await host.start({ story: { issue: 42, title: 'Pay by card' } })
+  await host.decide({ answer: 'Prove it through the HTTP entry point.' })
+
+  await host.run()
+
+  assert.deepEqual(recorded(host, 'design').map(({ visit, outcome, failures, committed }) => [visit, outcome, failures, committed?.files]), [
+    [1, 'failed', ['The product owner decides the receipt proof.'], undefined],
+    [2, 'done', [], written],
+  ])
+  assert.deepEqual(host.git.engineCommits.map(({ paths }) => paths), [written])
+  assert.deepEqual(await host.git.changedFiles('.', await host.git.head('.')), [])
 })
 
 test('the engine commits what an agent with no shell left in a neighbour repository in that repository, and nothing for a refused attempt', async () => {

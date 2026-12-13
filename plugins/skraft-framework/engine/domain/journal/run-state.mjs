@@ -233,15 +233,19 @@ const asked = (run, event) => {
   const { key, kind, step, visit, text, options, refusals, header, subjects } = event
   run.questions[key] = { key, kind, step, visit, text, options, refusals, header, subjects, answer: null, reason: null }
   if (event.incident) Object.assign(run.questions[key], { incident: event.incident, incidents: event.incidents ?? [] })
+  if (event.questions) run.questions[key].questions = event.questions
+  if (event.facts) run.questions[key].facts = event.facts
+  if (event.block) run.questions[key].block = event.block
   run.question = run.questions[key]
 }
 
 /**
  * Who may answer a question: a host's dialog or a button a person pressed in its pane (`host`), a
  * typed `skraft decide` (`decide`), a person confirming in Copilot's dialog (`host-confirmed`), a
- * person confirming at an interactive terminal prompt (`cli-tty`). Decide records no other provenance.
+ * person confirming at an interactive terminal prompt (`cli-tty`), a reply in a comment from someone the forge
+ * says may write to the repository (`pr-comment`, with its `author`). Decide records no other provenance.
  */
-export const HUMAN_PROVENANCES = Object.freeze(['host', 'decide', 'host-confirmed', 'cli-tty'])
+export const HUMAN_PROVENANCES = Object.freeze(['host', 'decide', 'host-confirmed', 'cli-tty', 'pr-comment'])
 
 /**
  * An environment question answered RETRY needs nothing more: the open step runs again. An
@@ -253,6 +257,7 @@ const answered = (run, event) => {
   const question = run.questions[event.key]
   question.answer = event.answer
   question.reason = event.reason
+  question.author = event.author ?? null
   if (question.kind === 'unforeseen' && event.answer.startsWith('RETRY')) retryIncident(run, question, event)
   if (question.kind === 'environment' && event.answer === 'RETRY') run.question = null
   if (instructionOf(question) !== null) untraverse(run, question.step)
@@ -280,6 +285,34 @@ const finished = (run, event) => {
   run.finished = event
 }
 
+/** What a design run hands its agents is theirs to read from then on, each file once. @param {RunState} run @param {RunEvent} event */
+const bound = (run, event) => {
+  run.artifacts = [...new Set([...run.artifacts, ...event.artifacts])]
+}
+
+/**
+ * A pass of a design run accounted for: the next one has its own ceilings, so every edge is as never
+ * taken but those leaving the node that ends the passes, whose ceiling bounds the passes themselves.
+ * @param {RunState} run @param {RunEvent} event
+ */
+const passCompleted = (run, event) => {
+  for (const key of Object.keys(run.traversals)) if (!key.startsWith(edgeKey(event.step, ''))) delete run.traversals[key]
+}
+
+/**
+ * A design run that took its base branch again designs again from its first step: no node is the
+ * last one, no phase is closed, no edge is taken and no question waits; each node keeps the passes
+ * it made, so that the next one is a new pass, and the step of the question answered REFRESH is
+ * open no more.
+ * @param {RunState} run @param {RunEvent} event
+ */
+const refreshed = (run, event) => {
+  Object.assign(run, untraversed(), { nodes: ended(run.nodes), base: event.base, question: null })
+}
+
+/** The nodes with no step left open. @param {RunState['nodes']} nodes @returns {RunState['nodes']} */
+const ended = (nodes) => Object.fromEntries(Object.entries(nodes).map(([id, node]) => [id, { ...node, open: null }]))
+
 /** @type {Readonly<Record<string, (run: RunState, event: RunEvent) => void>>} */
 const ON_EVENT = Object.freeze({
   __proto__: null,
@@ -289,4 +322,7 @@ const ON_EVENT = Object.freeze({
   'question.asked': asked,
   'question.answered': answered,
   'run.finished': finished,
+  'architecture.bound': bound,
+  'architecture.pass-completed': passCompleted,
+  'run.refreshed': refreshed,
 })

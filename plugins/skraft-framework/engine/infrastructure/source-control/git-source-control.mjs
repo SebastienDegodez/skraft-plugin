@@ -18,6 +18,8 @@ export const createGitSourceControl = ({ commandRunner }) => Object.freeze({
   branch: (/** @type {string} */ dir) => branch(gitThrough(commandRunner), dir),
   isAncestor: (/** @type {string} */ dir, /** @type {string} */ ancestor, /** @type {string} */ descendant) => isAncestor(gitThrough(commandRunner), dir, { ancestor, descendant }),
   commitFiles: (/** @type {string} */ dir, /** @type {string[]} */ paths, /** @type {string} */ message) => commitFiles(commandRunner, dir, { paths, message }),
+  retireFiles: (/** @type {string} */ dir, /** @type {string[]} */ paths, /** @type {string} */ message) => retireFiles(commandRunner, dir, { paths, message }),
+  ...branchHistory(commandRunner),
   commitCopies: (/** @type {string} */ dir, /** @type {Copy[]} */ copies, /** @type {string} */ message) => commitCopies(commandRunner, dir, { copies, message }),
   refusedImages: (/** @type {string} */ dir, /** @type {Array<{ from: string, within: string }>} */ files) => refusedOf(commandRunner, dir, files),
 })
@@ -163,6 +165,42 @@ const commitFiles = async (commandRunner, dir, { paths, message }) => {
   if (!succeeded(added)) return failed('git add', added)
   return commitStaged(git, paths, message)
 }
+
+/**
+ * Removes the files from the branch and the working copy, and commits their removal alone.
+ * @param {CommandRunner} commandRunner @param {string} dir @param {{ paths: string[], message: string }} request
+ */
+const retireFiles = async (commandRunner, dir, { paths, message }) => {
+  const git = (/** @type {string[]} */ args) => commandRunner.run({ argv: ['git', ...args], cwd: dir })
+  const removed = await git(['rm', '--quiet', '--', ...paths])
+  if (!succeeded(removed)) return failed('git rm', removed)
+  return commitStaged(git, paths, message)
+}
+
+/**
+ * What a CI job reads of a run's branch: its commits, and those no remote holds, bundled.
+ * @param {CommandRunner} commandRunner
+ */
+const branchHistory = (commandRunner) => ({
+  bundle: (/** @type {string} */ dir, /** @type {string} */ path, /** @type {string} */ branch) => bundle(commandRunner, dir, { path, branch }),
+  lineage: (/** @type {string} */ dir, /** @type {string} */ branch, /** @type {number} */ limit) => lineage(commandRunner, dir, { branch, limit }),
+})
+
+/**
+ * The commits of a local branch, newest first, at most limit; null for a branch the working copy lacks.
+ * @param {CommandRunner} commandRunner @param {string} dir @param {{ branch: string, limit: number }} request
+ */
+const lineage = async (commandRunner, dir, { branch, limit }) => {
+  const listed = await commandRunner.run({ argv: ['git', 'rev-list', `--max-count=${limit}`, `refs/heads/${branch}`, '--'], cwd: dir })
+  return succeeded(listed) ? listed.stdout.split('\n').map((line) => line.trim()).filter((line) => line !== '') : null
+}
+
+/**
+ * The commits of a branch that no remote-tracking branch holds, in one bundle file.
+ * @param {CommandRunner} commandRunner @param {string} dir @param {{ path: string, branch: string }} request
+ */
+const bundle = async (commandRunner, dir, { path, branch }) =>
+  ({ ok: succeeded(await commandRunner.run({ argv: ['git', 'bundle', 'create', path, `refs/heads/${branch}`, '--not', '--remotes'], cwd: dir })) })
 
 /**
  * @typedef {{ from: string, to: string, within: string }} Copy

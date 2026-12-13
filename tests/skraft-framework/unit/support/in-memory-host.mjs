@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { answerYaml } from './answer-yaml.mjs'
+import { answerYaml, citedBy, refuterAnswer } from './answer-yaml.mjs'
 
 // Hand-written doubles for the engine ports. No mock library: each double is a small
 // working implementation over plain JavaScript values.
@@ -220,7 +220,7 @@ export class ScriptedAgentRunner {
     /** @type {Array<Array<{agent: string, label: string, prompt: string}>>} */
     this.batches = []
     /** @type {(dispatch: {agent: string, label: string, prompt: string}) => Promise<object|string>|object|string} */
-    this.review = (dispatch) => (dispatch.agent === 'finding-refuter' ? answerYaml({ verdict: 'confirmed', reason: 'the patch shows it' }) : passing(dispatch))
+    this.review = (dispatch) => (dispatch.agent === 'finding-refuter' ? refuterAnswer([], citedBy(dispatch), answerYaml({ verdict: 'confirmed', reason: 'the patch shows it' })) : passing(dispatch))
     /** @type {number | undefined} what each batch costs, beside what each answer says */
     this.batchCostUsd = undefined
     /** @type {((dispatch: {agent: string, label: string, prompt: string}) => Promise<object|void>) | null} what answers a pr-writer, apart from the queue */
@@ -452,6 +452,8 @@ export class InMemoryGit {
     this.commitFails = commitFails
     /** @type {Array<{ dir: string, paths: string[], message: string }>} */
     this.engineCommits = []
+    /** @type {string[]} */
+    this.retired = []
     /** @type {Array<{ from: string, to: string }>} */
     this.copies = []
     /** The files commitCopies refuses to copy: a symbolic link, outside its folder, not a PNG. @type {string[]} */
@@ -564,6 +566,19 @@ export class InMemoryGit {
     const upTo = at.repo.history.findIndex((commit) => commit.sha === sha)
     return this.published.has(file) || at.repo.history.slice(1, upTo + 1).some((commit) => commit.files.includes(at.inner))
   }
+  /** Git removes the files from the branch and commits their removal; retired lists them, relative to the working copy. */
+  async retireFiles(dir, paths, message) {
+    const committed = await this.commitFiles(dir, paths, message)
+    if (committed.ok) this.retired.push(...paths.map((path) => tidy(`${dir}/${path}`)))
+    return committed
+  }
+  /** The commits of a branch, newest first, at most limit; null for a branch the working copy lacks. @param {string} dir @param {string} branch @param {number} limit */
+  async lineage(dir, branch, limit) { return this.lineages?.[branch]?.slice(0, limit) ?? null }
+  /** Bundles the commits of a branch no remote holds into a file; records each. @param {string} dir @param {string} path @param {string} branch */
+  async bundle(dir, path, branch) {
+    (this.bundles ??= []).push({ dir, path, branch })
+    return { ok: true }
+  }
   async commitFiles(dir, paths, message) {
     if (this.commitFails !== null) return { ok: false, error: this.commitFails, output: `${this.commitFails}\nhusky - pre-commit script failed (code 1)\n` }
     this.engineCommits.push({ dir, paths, message })
@@ -615,7 +630,7 @@ export const PLUGIN_AGENTS = Object.freeze([
   'consistency-lens', 'architecture-compliance-lens', 'fitness-lens',
   'coverage-lens', 'business-alignment-lens', 'testability-lens', 'boundary-enforcement-lens',
   'test-integrity-lens', 'architecture-boundaries-lens', 'cold-reader-lens', 'quality-gates-lens', 'mock-fidelity-lens', 'contract-fidelity-lens',
-  'finding-refuter', 'pr-writer',
+  'finding-refuter', 'pr-writer', 'light-designer',
 ])
 
 /** The mocking and contract testing skills the plugin ships, the skills a component asks for. */
@@ -763,6 +778,37 @@ export class InMemoryCodeHost {
   async remotes() { return this.remoteNames }
   async repository() { return this.named }
   async currentBranch() { return this.branch }
+  /** What CI jobs kept under that name, expired ones included. @param {string} name */
+  async keptRuns(name) {
+    this.calls.push(`kept ${name}`)
+    if (this.fails.kept) return { ok: false, reason: this.fails.kept }
+    return { ok: true, kept: (this.kept?.[name] ?? []).map(({ job, at, expired = false }) => ({ job, at, expired })) }
+  }
+  /** One kept run unpacked into the folder, as the test unpacks it. @param {{ job: number, name: string, folder: string }} request */
+  async fetchKept(request) {
+    this.calls.push(`download ${request.job} ${request.name}`)
+    if (this.fails.download) return { ok: false, reason: this.fails.download }
+    await this.unpack?.(request)
+    return { ok: true }
+  }
+  /** The bodies of the comments the signed-in user wrote on an issue, oldest first. @param {number} number */
+  async ownIssueComments(number) {
+    this.calls.push(`comments #${number}`)
+    if (this.fails.comments) return { ok: false, reason: this.fails.comments }
+    return { ok: true, bodies: this.comments.filter((comment) => comment.number === number && !comment.foreign).map(({ body }) => body) }
+  }
+  /** The remote's branches whose name starts so, as `git ls-remote` lists them; `fails.lsRemote` makes it fail. @param {string} prefix */
+  async remoteBranches(prefix) {
+    this.reads.push(`ls-remote ${prefix}*`)
+    if (this.fails.lsRemote) return { ok: false, reason: this.fails.lsRemote }
+    return { ok: true, branches: Object.keys(this.remote).filter((branch) => branch.startsWith(prefix)) }
+  }
+  /** The logins assigned to an issue or a pull request. @param {number} number */
+  async assignees(number) { return this.assigned?.[number] ?? [] }
+  /** The file whose catch-all names the repository's owners: GitHub's, unless a test sets another forge's null. */
+  ownersFile = '.github/CODEOWNERS'
+  /** The access a login has to the repository, as the forge tells it; null when it cannot tell. @param {string} login */
+  async permissionOf(login) { this.calls.push(`permission ${login}`); return this.permissions?.[login] ?? null }
   async defaultBranch() { return this.default }
   async push(branch) {
     this.calls.push(`push ${branch}`)
@@ -790,7 +836,7 @@ export class InMemoryCodeHost {
     this.calls.push(`view #${number}`)
     if (this.fails.view) return { ok: false, reason: this.fails.view }
     const found = this.unseen.has('view') ? undefined : this.pullRequests.find((pull) => pull.number === number && !pull.hidden)
-    return { ok: true, found: found ? { number: found.number, url: found.url, state: found.state, body: found.body, head: found.head, fromFork: found.fork === true } : null }
+    return { ok: true, found: found ? { number: found.number, url: found.url, state: found.state, body: found.body, head: found.head, fromFork: found.fork === true, draft: found.draft === true } : null }
   }
   async create({ base, head, title, bodyFile, draft, issue, attachments }) {
     this.calls.push(`create ${base} <- ${head}${draft ? ' (draft)' : ''}: ${title}`)
@@ -807,6 +853,12 @@ export class InMemoryCodeHost {
     if (this.refusesAttach(attachments)) return { ok: false, reason: 'gh could not update the pull request' }
     if (!this.unseen.has('edit')) this.pullRequests.find((pull) => pull.number === number).body = this.uploaded(this.read(bodyFile), attachments)
     return this.answered('edit')
+  }
+  async markReady(number) {
+    this.calls.push(`ready #${number}`)
+    if (this.fails.ready) return { ok: false, reason: this.fails.ready }
+    this.pullRequests.find((pull) => pull.number === number).draft = false
+    return this.answered('ready')
   }
   async keepIssueComment({ number, marker, url, bodyFile }) {
     this.calls.push(`keep comment #${number}${url === null ? '' : ` ${url.slice(url.indexOf('#'))}`}`)
@@ -918,12 +970,16 @@ export const BUILT_IN_WORKFLOW = readFileSync(new URL('../../../../plugins/skraf
 
 export const BUILT_IN_REVIEW = readFileSync(new URL('../../../../plugins/skraft-framework/workflows/review.skraft.dot', import.meta.url), 'utf8')
 
+export const BUILT_IN_DESIGN = readFileSync(new URL('../../../../plugins/skraft-framework/workflows/design.skraft.dot', import.meta.url), 'utf8')
+
+export const BUILT_IN_DELIVERY = readFileSync(new URL('../../../../plugins/skraft-framework/workflows/delivery.skraft.dot', import.meta.url), 'utf8')
+
 export class InMemoryWorkflowSource {
   /**
    * @param {string} [text] @param {Record<string, string>} [called] the plugin's other workflows, by file
    * @param {string} [name] the workflow a run follows, by its base name
    */
-  constructor(text = BUILT_IN_WORKFLOW, called = { review: BUILT_IN_REVIEW }, name = 'pipeline') {
+  constructor(text = BUILT_IN_WORKFLOW, called = { review: BUILT_IN_REVIEW, design: BUILT_IN_DESIGN, delivery: BUILT_IN_DELIVERY }, name = 'pipeline') {
     this.text = text
     this.workflows = called
     this.name = name

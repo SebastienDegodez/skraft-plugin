@@ -34,10 +34,26 @@ page writes `skraft <command>`: the command the npm package `@skraft/cli` instal
 usage: skraft --version
        skraft init [--add <folder>]...                                   detect the components into skraft-config.json
        skraft init <slug> [--issue <number>] [--title <text>] [--base <ref>] [--from-artifacts]   start or resume a pipeline
+       skraft design (--issue <number> | --epic <number>) [--mode interactive|ci] [--json]   start or resume the architecture design of one story, or of the open stories of an epic
+       skraft deliver --issue <number> [--mode interactive|ci] [--json]  start or resume the delivery of one story, on the architecture merged for it, else a light design of its own
        skraft status [--json]
        skraft report [--json]                                            time, cost and retries of each step of the active pipeline
        skraft decide [<key>] <answer> [--reason <text>]                answer the question the active pipeline waits on
        skraft publish                                                    push the branch and open or update the pull request of the completed run
+       skraft ci reply --author <login> --comment-file <path> [--json]   record a /skraft-answer comment a CI workflow read, when its author may write to the repository
+       skraft ci scope --workflow design|delivery --event <name> [--issue <n>] [--epic <n>] [--author <login> --number <n> --comment-file <path> [--pull-request]]   decide what a CI event asks: start a run, resume the one a reply answers, or nothing
+       skraft ci check [--json]                                          fail a CI job whose run waits on a question no comment asks, or neither finished nor waits
+       skraft ci keep                                                    push a CI run's branch and name what its job keeps for the next reply
+       skraft ci restore --branch <branch>                               restore the run a reply resumes, kept at the newest commit of its branch
+       skraft ci install [pr-checks | conductor] [--check] [--force] [--json]   write the plugin's CI workflows into .github/workflows/ (pr-checks: the checks of every pull request; conductor: the conductor of a board; neither calls a model), and list the secrets and variables they read
+       skraft ci consent                                                 consent to publish on this repository, in the CI job's own skraft-config.local.json
+       skraft ci launch --workflow design|delivery --kind start|resume --host claude|copilot [--issue <n>] [--epic <n>] --workspace <path> --plugin <path>   print the host a CI job starts: its npm package, its program, then its arguments
+       skraft ci tests --base <branch> [--json]                          run each component's test command on a pull request, then on its base with the tests it changes: they should pass here and fail there
+       skraft ci scenarios --base <branch> [--json]                      list the scenarios, Then steps and Examples rows a pull request removes or changes, as a Markdown summary
+       skraft ci messages --pull-request <n> [--json]                    judge each message the merge of a pull request keeps by the commit convention, as a Markdown summary
+       skraft ci conduct [--mode shadow|act] [--paused true|false] [--daily-launches <n>] [--running-runs <n>] [--json]   say what each card in Ready on a board of the repository asks to launch, and launch it in act mode, within the guard rails
+       skraft ci design-state --issue <n> [--json]                       tell where the design of an issue stands: delivered, in-progress, designed, stale or absent
+       skraft draft [--json]                                             push the branch and open or update a draft pull request while a design waits on a person for stories its architect cannot design
        skraft journal show [--last <n>] [--json]                         the active pipeline's journal: the state of its chain, then its last steps and decisions
        skraft journal adopt [--pr <number>]                              sign a journal this machine cannot verify with a key of this machine (--pr: a pull request's review journal)
        skraft migrate [--dry-run] [--json]                               turn the v1 runs in progress and skraft-config.json into V2 ones
@@ -46,9 +62,9 @@ usage: skraft --version
        skraft precheck [--json]                                          run, inside the open attempt, the mechanical checks the engine runs on its submission, and keep what it read
        skraft doctor [--json]                                            check the configuration and list each component's commands (it starts none)
        skraft review --pr <number> [--publish] [--record] [--json]       review one pull request with the review workflow (--publish: keep its verdict in a comment)
-       skraft workflow eject [review]                                    copy the plugin pipeline into .skraft/ (review: the review alone)
-       skraft workflow check [--json]                                    validate the workflow a run follows
-       skraft workflow diff [--json]                                     compare the repository workflow with the plugin one
+       skraft workflow eject [review | design | delivery]                copy the plugin pipeline into .skraft/ (review: the review alone; design, delivery: a design or a delivery run's alone)
+       skraft workflow check [design | delivery] [--json]                validate the workflow a run follows (design, delivery: a design or a delivery run's)
+       skraft workflow diff [design | delivery] [--json]                 compare the repository workflow with the plugin one (design, delivery: a design or a delivery run's)
        skraft commands --json                                            every command, its synopsis and summary, as JSON (help and completion of the skraft command)
        skraft mcp                                                        serve these commands to an agent host as MCP tools, over stdin and stdout (the host starts it from mcp.json)
 ```
@@ -68,6 +84,8 @@ Option rules shared by every command:
 | `--version` | always | — | — |
 | `init` (no slug) | components written or already listed | invalid config, `--add` refused | malformed line |
 | `init <slug>` | the slug is the active pipeline | refusal (`invalid-slug`, `invalid-base`, `config-invalid`, `base-unresolved`, `source-control-unavailable`, `journal-tampered`, `journal-unverifiable`, `journal-key-unavailable`, `workflow-invalid`, `no-artifacts`, `already-started`, `issue-not-found`, `issue-is-pull-request`, `issue-not-a-story`, `issue-in-other-project`) | malformed line, `--issue` not a positive integer |
+| `design` | the design run is the active run (`ready`) | `refused` or `blocked` (below) | neither or both of `--issue` and `--epic`, a number that is not a positive integer, malformed line |
+| `deliver` | the delivery run is the active run (`ready`) | `refused` (below) | no `--issue`, `--epic`, a number that is not a positive integer, malformed line |
 | `status`, `report` | any status but `tampered` | status `tampered` | argument other than `--json` |
 | `decide` | answer recorded | refusal or not confirmed (below) | no answer, more than two words, option other than `--reason` |
 | `publish` | pull request opened, updated or up to date | refusal (below) | any argument |
@@ -145,9 +163,79 @@ message on stderr, code 1, for example:
 `init <slug>` starts no agent: the mod, the workflow, the Copilot SDK driver or `skraft next`
 runs the pipeline ([Hosts](./hosts.md)).
 
+## `skraft design (--issue <number> | --epic <number>) [--mode interactive|ci] [--json]`
+
+**Effect.** Starts the architecture design of one story (`--issue`), or of the open stories
+under an epic (`--epic`), or resumes the one this working copy left. The engine reads the
+issue on the forge the working copy names (`forge` of `skraft-config.json`, else the Git
+remote), names the run after it (`issue-42`, `epic-40`, then `-run-2` once that one is
+finished), creates the branch `design/<run>` from the base branch as `origin` has it
+(`baseBranch`, else `main`), makes the run the active one and opens its journal with the kind
+`design`. Under `<run>/plans/` it keeps `architecture-scope.json` (the stories, with the
+SHA-256 of each body), `architecture-pass.json` (the stories of the current pass, twenty at
+most), `prior-research.md` (the research comment an earlier run left on the issue) and
+`components.json` (the name, root and stack of each component a brief may cite).
+
+| Option | Value | Rule |
+| --- | --- | --- |
+| `--issue <number>` | positive integer with no leading zero | an open issue (on Azure DevOps, a work item of a story type); exactly one of `--issue` and `--epic`, otherwise malformed line (code 2) |
+| `--epic <number>` | positive integer with no leading zero | the open stories found under it, however deep: on GitHub the issues that have no sub-issue, on Azure DevOps the work items of a story type; closed ones are left out |
+| `--mode interactive\|ci` | `interactive` (default) or `ci` | `ci` only in a CI workflow: `run.started` says `mode: "ci"`, and no one is asked to ratify the `Proposed` ADRs the run wrote: they are accepted on its branch (`ratified_by: "architecture PR merge"`, commit `docs(adr): accept on PR merge …`) and take effect when its pull request merges, which lists them under *Decisions applied*; a `Proposed` ADR the run did not write still asks `adr-ratification`; any other value is refused (`invalid-mode`) |
+| `--json` | flag | prints the outcome as JSON: `status`, `slug`, `phase` (`null`), `code`, `reason` |
+
+**Output.** One line on stdout, `skraft <run>: ready — <run> is the active design run`, code
+0. A start that is not ready prints `skraft: refused (<code>) — <reason>` or
+`skraft <run>: blocked (<code>) — <reason>` on stdout, code 1:
+
+| Code | When |
+| --- | --- |
+| `config-invalid` | `skraft-config.json` is missing or invalid |
+| `forge-unreachable` | the working copy names no forge, or its command line (`gh`, `az`) is missing or not signed in |
+| `forge-unreadable` | the issue, a sub-issue or the hierarchy could not be read; the reason names the case, never the forge's own message |
+| `invalid-scope`, `issue-not-a-story`, `issue-not-open`, `no-open-story` | the number names nothing to design: an Azure DevOps Epic or Feature given as `--issue`, a closed issue, an epic with no open story |
+| `architecture-repository-unavailable` | tracked changes are not committed, the base could not be fetched from `origin`, or the run's branch exists without being checked out |
+| `run-limit` | 1000 runs already bear this issue's name |
+| `journal-tampered`, `journal-unverifiable`, `journal-key-unavailable`, `workflow-invalid` | as for `init <slug>` |
+| `research-unreadable` (`blocked`) | the research comment of an earlier run could not be read; start the design again once the forge answers |
+
+`design` starts no agent: `skraft next` runs the design graph from there (research, design,
+review, ADR ratification, then the pull request, titled `docs: …` and referring to the issue
+with `Refs #<number>`). Before the pull request is written, the engine compares the run with
+the other `design/*` branches of `origin`: one that changes a bounded context the run changes
+asks the [`architecture-concurrent`](./phases.md#human-questions) question. A design run an
+agent blocks, or whose architect lists stories it cannot design, takes the base branch again
+when its question is answered [`REFRESH`](./phases.md#refresh).
+
+## `skraft deliver --issue <number> [--mode interactive|ci] [--json]`
+
+**Effect.** Starts the delivery of one story, or resumes the one this working copy left. The
+engine reads the issue on the forge the working copy names, names the run after it (`issue-42`,
+then `-run-2` once a design or a delivery run holds that name or is finished), creates the
+branch `deliver/<run>` from the base branch as `origin` has it (`baseBranch`, else `main`),
+makes the run the active one and opens its journal with the kind `delivery`. It keeps the story
+as the forge gave it, with the SHA-256 of its body, by which a brief names the body it was
+designed for.
+
+| Option | Value | Rule |
+| --- | --- | --- |
+| `--issue <number>` | positive integer with no leading zero | an open issue of a story (on Azure DevOps, a work item of a story type); required, otherwise malformed line (code 2) |
+| `--mode interactive\|ci` | `interactive` (default) or `ci` | `ci` only in a CI workflow: `run.started` says `mode: "ci"`, and `APPROVED` at `light-design-review` accepts the light design's ADRs on the branch, to take effect when the pull request merges, in place of ratifying them; any other value is refused (`invalid-mode`) |
+| `--json` | flag | prints the outcome as JSON: `status`, `slug`, `phase` (`null`), `code`, `reason` |
+
+**Output.** One line on stdout, `skraft <run>: ready — <run> is the active delivery run`, code
+0. A start that is not ready prints `skraft: refused (<code>) — <reason>` on stdout, code 1,
+with the codes of `skraft design` above and
+`issue-not-a-story` for an epic or a feature.
+
+`deliver` starts no agent: `skraft next` runs the delivery graph from there
+([The delivery run](./phases.md#delivery-run)): it reads what the base branch holds for the
+story, has a light designer write a brief when it holds none, then DISTILL, DELIVER and the pull
+request, titled `feat: … (#<number>)`, which closes the issue on the default branch.
+
 ## `skraft status [--json]`
 
-**Effect.** Reads the active pipeline and its journal, writes nothing.
+**Effect.** Reads the active pipeline and its journal, writes nothing. The phases and the graph
+shown are those of the workflow the run follows: a design run's are the design workflow's.
 
 **Text output** — in this order, each line only when it applies:
 
@@ -313,7 +401,9 @@ runs when that step is submitted — the outputs the attempt owes, its write sco
 role keeps, the prose it writes, the scenarios its plan names, the lifecycle of the decisions it
 touched — and answers every anomaly with the check that found it, the artefact and the rule it
 breaks. It reads no result file and no commit, which an agent writes last, so `invalid-result`,
-`commit-convention` and `tdd` stay for the submission. A step with no open attempt, or one whose
+`commit-convention` and `tdd` stay for the submission. In a design run the step is
+found on the design workflow, and the architect's records include what its pass owes each story
+([The design run](./phases.md#design-run)). A step with no open attempt, or one whose
 node is no agent's, is refused. It starts no agent, changes nothing the agent wrote and approves
 nothing: the engine runs these checks again at the submission, and the review still happens. It
 writes what the checks read beside the step's trail, in
@@ -395,7 +485,8 @@ while the question waits. Code 1 only for
 
 ## `skraft publish`
 
-**Effect.** Opens or updates the pull request of the active pipeline's **completed** run, as
+**Effect.** Opens or updates the pull request of the active pipeline's **completed** run, on
+the workflow that run follows (a design run's is the design workflow), as
 its `publish` node would have, once what stopped it there is fixed (no remote, `gh` missing,
 no consent…). Typed by the developer, it consents for this publication whatever
 `publish.pullRequest` says in `skraft-config.json`; the setting is not changed and the journal
@@ -409,7 +500,10 @@ pull request #<n> updated: <url>
 pull request #<n> is up to date: <url>
 ```
 
-(`opened: <url>` without `as a draft` when `publish.draft` is `false`.) Refusal (stderr,
+(`opened: <url>` without `as a draft` when `publish.draft` is `false`. A draft the run opened,
+still a draft on the code host while `publish.draft` is `false`, is made ready for review once
+its description is up to date: the line then ends with `; made ready for review`. A pull
+request a person made ready, or turned back into a draft, is left as it is.) Refusal (stderr,
 code 1):
 
 | Code | Message |
@@ -426,19 +520,231 @@ of the Azure CLI is not installed; run az extension add --name azure-devops` or 
 signed in to the Azure DevOps organization <organization URL>, …`, `HEAD is detached, on no branch to push`, `HEAD is on <branch>, the branch the
 pull request would merge into`, a base that names no branch, and so on.
 
+## `skraft ci reply --author <login> --comment-file <path> [--json]`
+
+**Effect.** For a CI workflow only, never offered to an agent: records the `/skraft-answer`
+comment the job saved at `--comment-file`, posted by `--author`. The comment answers the
+question the run waits on, or the one a key names first (`/skraft-answer light_design_review-1
+REVISE …`), as `skraft decide` reads it: one option in any case, a refusal followed
+by its corrections on its line or the next ones, or one JSON object
+`{"key":"…","answer":"…","reason":"…"}`; the architect's open questions also take one line
+per question (`Q1: B`) or their answers by ids, `{"Q1":"B"}`, alone or as the `answer`. The engine then asks the forge the author's access to
+the repository: only `admin`, `maintain` or `write` is recorded, `by: "pr-comment"` with the
+author in the journal; Azure DevOps names no such access, so no reply is recorded there.
+
+**Output.** `skraft <run>: answered — <reason>`, code 0; `skraft <run>: refused (<code>) —
+<reason>`, code 1: `not-an-answer`, `comment-unreadable`, `not-a-writer`,
+`writer-unverifiable`, `invalid-answer`, `no-question`.
+
+## `skraft ci scope --workflow design|delivery --event <name> …`
+
+**Effect.** For a CI workflow only, before anything is installed: what the event that woke the
+workflow asks of it. A launch by hand (`workflow_dispatch`) starts a run of the issue it names
+(`--issue`), or for `design` of an epic (`--epic`). A comment (`issue_comment`) that is a
+`/skraft-answer` reply, from someone the forge says may write to the repository, resumes the run
+it answers when that run is the workflow's kind: on a pull request, the run whose branch it
+brings (`design/<run>` or `deliver/<run>`), never one from a fork; on an issue, the run that
+asked the last question there, which its comment's marker names
+(`<!-- skraft:question:v1 branch=<branch> key=<key> -->`), among the comments of the user the
+forge client is signed in as. Anything else runs nothing and fails no job.
+
+**Output.** stdout holds only the step's outputs, for `$GITHUB_OUTPUT`: `run=true|false`,
+`kind=start|resume|`, `branch=` (the run's branch to check out, empty for a start), `lane=`
+(the branch of the run, in which one job works at a time). stderr holds
+`skraft ci scope: <code or run> — <reason>`. Code 1 when the workflow cannot decide:
+`invalid-request`, `unknown-event`, `unknown-workflow`, `writer-unverifiable`,
+`pull-request-unreadable`, `comments-unreadable`, `config-invalid`.
+
+## `skraft ci check [--json]`
+
+**Effect.** For a CI workflow only: what the job ends on. It passes on a finished run, and on a
+run that waits on a question a comment asks (`question.posted`). It fails, code 1, on a run that
+waits on a question no comment asks (`question-unasked`: the forge refused the comment, or the
+branch could not be pushed), on a run that neither finished nor waits on a person
+(`run-incomplete`), and when the working copy holds no run, so that a question is never lost
+behind a job that reads as passed.
+
+## `skraft ci keep`
+
+**Effect.** For a CI workflow only, its last step whatever the job's end: pushes the branch of a
+run started with `--mode ci` (never forced), and names what the job keeps for the reply that
+resumes it: the tracking folder, under `skraft-<design|deliver>-<run>-at-<sha>`, the commit the
+branch is at (a design and a delivery of one issue never share a name), so that the job of the reply restores the state that goes with its commits. Commits the remote
+does not take are bundled into `<run>/ci-commits.bundle` and the job fails (`push-failed`). A
+developer's run (`not-a-ci-run`) and a job that started no run (`no-active-run`) keep nothing
+and fail nothing.
+
+**Output.** stdout holds only `name=<name>` and `path=<tracking folder>`, both empty when
+nothing is kept, for `$GITHUB_OUTPUT`; stderr holds `skraft ci keep: <code or kept> — <reason>`.
+
+## `skraft ci restore --branch <branch>`
+
+**Effect.** For a CI workflow only, in the job of a reply, on the run's branch checked out:
+restores into an empty tracking folder the run kept by `skraft ci keep` at the newest of the
+last 20 commits of the branch that has one (the tip, or a commit under what a person added
+since), the latest the forge still holds (`gh run download`). One line on stdout; code 1 with
+`invalid-request`, `run-present`, `history-unreadable`, `kept-runs-unreadable`,
+`kept-run-expired` (start a new run of the issue), `no-kept-run`, `download-failed`,
+`kept-run-unusable` (what was kept is not the run of the branch).
+
+## `skraft ci install [--check] [--force] [--json]`
+
+**Effect.** Writes the plugin's two GitHub Actions workflows into the project, word for word:
+`.github/workflows/skraft-design.yml` (a design, launched by hand with an issue or an epic) and
+`.github/workflows/skraft-deliver.yml` (a delivery, launched with a story). Both resume their
+own runs on a `/skraft-answer` comment. A file the project holds as the plugin ships it, line
+endings aside, is left alone (`kept`); one it changed is left as it is (`changed`, code 1)
+unless `--force` replaces it. `--check` writes nothing and fails on a missing or changed file.
+Every outcome lists the secrets (`SKRAFT_JOURNAL_KEY`, one for both workflows;
+`ANTHROPIC_API_KEY`; optional `SKRAFT_FORGE_TOKEN`) and the variables (`SKRAFT_HOST`,
+`SKRAFT_PLUGIN_REF`, `SKRAFT_PLUGIN_REPOSITORY`) they read.
+
+## `skraft ci install pr-checks [--check] [--force] [--json]`
+
+**Effect.** Writes the plugin's two workflows of the checks of every pull request, word for
+word, as for the runs: `.github/workflows/skraft-pr-tests.yml` (`ci scenarios`, then
+`ci tests`) and `.github/workflows/skraft-pr-messages.yml` (`ci messages`, also on every edit of
+the title). They call no model and write nothing on the forge. They read no secret; the
+variables `SKRAFT_PLUGIN_REF` and `SKRAFT_PLUGIN_REPOSITORY` only.
+
+## `skraft ci tests --base <branch> [--json]`
+
+**Effect.** For each component of `skraft-config.json` whose tests folders (`paths.tests`) the
+pull request changes, runs its `commands.test` on the pull request, then on the base (where the
+pull request forks from `origin/<branch>`, checked out in a worktree under
+`.copilot-tracking/skraft-pr-tests/base` with the pull request's files of those folders). The
+tests should pass here and fail there; only the exit code is read, so a test that does not
+compile on the base fails there as a failing test does. Each run lasts 60 minutes at most. The
+commands' output goes to stderr as it comes; stdout holds the summary in Markdown. Verdicts:
+`proved`, `passes-on-base`, `fails-here`, `not-run` (code 1, `tests-not-proved`), `no-tests`,
+`not-examined` (no test command, a root outside the repository, or tests that share a folder
+with the sources). Other codes: `invalid-request`, `config-invalid`, `base-unreadable` (fetch
+the base: `fetch-depth: 0`). It is the one project command skraft starts without an agent: a
+workflow runs it, never an agent.
+
+## `skraft ci scenarios --base <branch> [--json]`
+
+**Effect.** Compares each scenario of the `.feature` files the pull request changes or deletes
+with the base's: a scenario removed, a `Then` removed or changed, a row of `Examples` removed or
+changed is listed in the summary for a person to judge. It fails nothing. Only English Gherkin is
+read; a file in another language is named, not compared. Codes: `invalid-request`,
+`base-unreadable`, `scenarios-unreadable`.
+
+## `skraft ci messages --pull-request <n> [--json]`
+
+**Effect.** Reads the pull request, its commits and the repository's merge settings with `gh`,
+and judges each message the merge keeps, by every way the repository allows: a squash keeps one
+message (the pull request's title, or its one commit's when the repository says so), a rebase or
+a merge commit keeps every commit. Each follows `type(scope): subject`, and a `feat` or a `fix`
+cites its issue (`#12`, `GH-12` or its URL). A message that breaks it fails (code 1,
+`messages-not-kept-right`). GitHub only; `pull-request-unreadable` otherwise.
+
+## `skraft ci install conductor [--check] [--force] [--json]`
+
+**Effect.** Writes the conductor's workflow, `.github/workflows/skraft-conductor.yml`, word for
+word, as for the runs. It runs by hand only (`workflow_dispatch`), calls no model and moves no
+card. It reads the secret `SKRAFT_BOARD_TOKEN` (a token that reads the boards; the workflow's own
+token reads none) and the variables `SKRAFT_CONDUCTOR_MODE`, `SKRAFT_CONDUCTOR_PAUSED`,
+`SKRAFT_CONDUCTOR_DAILY_LAUNCHES`, `SKRAFT_CONDUCTOR_RUNNING_RUNS`, `SKRAFT_PLUGIN_REF` and
+`SKRAFT_PLUGIN_REPOSITORY`.
+
+## `skraft ci conduct [--mode shadow|act] [--paused true|false] [--daily-launches <n>] [--running-runs <n>] [--json]`
+
+**Effect.** Reads each card in the column `Ready` of a board (project) of the repository and where
+its design stands (`ci design-state`), then decides: a story is delivered
+(`skraft-deliver.yml -f issue=<n>`), with a light design when it has none; an issue with stories
+is designed (`skraft-design.yml -f epic=<n>`) while one of its open stories has no design or a
+stale one. A card's `Design` field changes that: `full` designs a story first, `light` designs no
+epic, any other value blocks the card. A card waits while a design or a delivery of it is on the
+way, while an issue it is blocked by is open, or while a delivery in one of its bounded contexts
+is going. In `shadow`, the default, nothing is launched; in `act`, each launch starts with
+`gh workflow run`. A launch past a guard rail is held: a pause, the launches of a day (5 by
+default), the runs at once (2). Each option takes the repository variable as it is; empty keeps
+the default. stdout holds the summary in Markdown. Codes: `invalid-request` (the variable named,
+its value never repeated), `config-invalid`, `forge-unavailable`, `board-unreadable`,
+`branches-unreadable`, `runs-unreadable`, `cards-unread`, `launches-failed`. GitHub only.
+
+## `skraft ci design-state --issue <n> [--json]`
+
+**Effect.** Tells where the design of an issue stands, and writes nothing: `delivered` (closed),
+`in-progress` (a design run of it or of a parent is on the remote with its pull request not
+merged, or its brief sits on a branch not merged), `designed` (its merged brief reads the issue as
+it is now), `stale` (a merged brief delivery cannot rely on as it is), `absent`. An issue with
+stories is as designed as the least designed of its open stories. The merged brief is read as a
+delivery reads it. Codes: `invalid-request`, `config-invalid`, `forge-unavailable`,
+`forge-unreadable`, `branches-unreadable`, `hierarchy-unreadable`, `pull-request-unreadable`,
+`architecture-unreadable`.
+
+## `skraft ci consent` and `skraft ci launch …`
+
+**Effect.** For a CI workflow only. `ci consent` writes the publication consent
+(`publish.pullRequest: true`), `publish.draft: false` and `configurationConfirmed: true` into the
+job's own `skraft-config.local.json`, read over the team's file: committing the workflow is the
+team's consent. A draft the run opened to ask a question is made ready for review once the run
+publishes. It touches no tracked file; the workflow keeps the file out of Git through
+`.git/info/exclude`.
+
+`ci launch` prints what the job starts the host with: the npm package to install on the first
+line, then the program, then one argument per line. The host is `claude` (Claude Code
+2.1.332, `--plugin-dir`, `--permission-mode acceptEdits`, the tools of the `skraft` MCP server and
+a fixed list of others) or `copilot` (Copilot CLI 1.0.115, `--allow-tool=skraft` and a fixed
+list); never a program a project names. The prompt is one line: the run's skill
+(`skraft-design`, `skraft-deliver`) with `mode ci` for a start, `skraft_next` for a resume, then
+CI's rule: never answer a question, report and stop when the engine waits. A resumed delivery
+may also delete tracked files with `git rm`. A start is refused while the remote holds the
+branch of a run of the same issue (`run-exists`); a resume, unless the run restored is the
+workflow's kind (`not-this-workflow`) on its branch (`not-on-run-branch`). Nothing is printed
+on stdout for a refusal, code 1.
+
+## `skraft draft [--json]`
+
+**Effect.** While the active architecture design waits on a person for the stories its architect
+cannot design (the `architecture-blocked` question), pushes its branch and opens its pull request
+as a draft, or brings it up to date, so that person reads the briefs and the shared documents on
+the code host before answering. It answers no question: the run still waits, and once answered
+it publishes into the same pull request, which it makes ready for review when `publish.draft`
+is `false`. Until then the pull request is a draft whatever `publish.draft` says. It publishes only where `skraft-config.json` sets `publish.pullRequest` to `true`. No
+argument.
+
+**Output.** Success (stdout, code 0): one of the three lines of
+[`skraft publish`](#skraft-publish). Refusal (stderr, code 1):
+
+| Code | Message |
+| --- | --- |
+| `no-active-pipeline`, `journal-tampered`, `journal-unverifiable` | see [Tracking folder and journal](./run-journal.md) |
+| `draft-not-allowed` | `<slug> does not wait on a person for stories its architect cannot design: skraft draft publishes a draft pull request only then` |
+| `config-invalid`, `workflow-invalid` | the invalid file and its errors; the workflow is the one a design run follows |
+| `publication-not-consented` | `skraft-config.json does not set publish.pullRequest to true: skraft draft publishes nothing without that consent` |
+| `not-published` | `pull request not opened: <reason>; pull-request.md holds its description, and skraft draft opens it once that is fixed` |
+| `journal-changed` | another writer appended to the journal meanwhile |
+
+`--json` prints `{ ok, slug, code, reason }` on stdout, code 0 when `ok`, else 1.
+
 ## `skraft next [--json]` and `skraft record [--json]`
 
 **Effect.** The agent loop, the VS Code driver when the Copilot SDK is missing: the
 `skraft-orchestrator` agent conducts it ([Hosts](./hosts.md#agent-loop)). `next` runs the active pipeline until it needs agents
-or a human. For each agent it needs, it writes a brief and an empty reply file under
-`.copilot-tracking/skraft-plans/<slug>/results/loop/` (`dispatch-<n>.brief.md`,
-`dispatch-<n>.reply.md`), lists them in `pending.json`, leaves the run's lease for the time the
+or a human. For each agent it needs, it writes a brief under
+`.copilot-tracking/skraft-plans/<slug>/results/loop/` (`dispatch-<n>.brief.md`) and names the
+reply file the host creates (`dispatch-<n>.<token>.reply.md`, a name no earlier reply holds), lists them in `pending.json`, leaves the run's lease for the time the
 agents take, and stops. `record` reads the reply files, hands them to the run, takes the lease
 back and goes on as `next` does. Lenses run one after the other. The journal is the one the
 Copilot workflow writes, without the models and costs the loop cannot know.
 
 Each brief ends with a one-time token the reply must end with: a reply without it is no
 answer. A `next` while agents are handed over and not recorded is refused.
+
+In a run started with `--mode ci`, each step then asks the question the run waits on in a
+comment of its own: on the run's issue while its branch holds no commit past its base, the
+branch pushed first; else on its draft pull request, opened or brought up to date. The comment
+mentions the assignees of the issue or pull request, else the owners of the `*` rule of
+`.github/CODEOWNERS`, quotes the question, lists the answers and what each does, and gives the `/skraft-answer`
+reply to copy; once the question is answered, its comment is rewritten to say what was
+recorded, the question folded. A question is asked once, in the story's language (English or French), the engine's question quoted as it is written. The step then prints
+`question: <where, or why not>` before `then:`, and `--json` adds `asked` (`ok`, `on`:
+`issue` or `pull-request`, `url`, `code`, `reason`). Nothing is asked without
+`publish.pullRequest: true` (`publication-not-consented`), nor while the branch is not on the
+remote (`not-pushed`). A developer's run is never asked in a comment.
 
 **Text output** — the first line, then the agents, then the command to run:
 

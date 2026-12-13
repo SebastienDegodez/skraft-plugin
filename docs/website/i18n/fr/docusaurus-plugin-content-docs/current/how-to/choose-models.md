@@ -119,6 +119,16 @@ La règle par agent l'emporte sur la famille que nomme un workflow éjecté (`mo
 un palier au-dessus de la lentille la plus forte qu'il vérifie, `frontier` au plus, sauf règle
 qui le nomme.
 
+`assign.types` accepte aussi `rework`, qui n'est pas un type d'agent : la famille sur laquelle
+un agent de phase corrige son travail. Une tentative qui suit un renvoi par la revue, une
+tentative refusée par le moteur ou un blocage auquel vous avez répondu par une consigne tourne
+sur cette famille, `standard` par défaut, quand elle se classe sous celle de l'agent. Un agent
+déjà à ce palier ou plus bas garde sa famille : par défaut, seul `solution-architect` change,
+`planner` à sa première tentative, `standard` aux suivantes. `"rework": null` retire la règle,
+et chaque tentative tourne sur la famille de l'agent. Seule la famille de `rework` est lue,
+jamais un `effort` écrit là : la tentative reçoit le niveau de la règle de l'agent, sinon celui
+de la famille sur laquelle elle tourne.
+
 ## 5. Vérifier
 
 ```console

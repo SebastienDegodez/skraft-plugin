@@ -21,6 +21,7 @@ and keep it up to date with the plugin.
 |---|---|---|
 | the pipeline (phases, DESIGN and DISTILL reviews, DELIVER and its review, publication) | `skraft workflow eject` | `.skraft/pipeline.skraft.dot` |
 | the DELIVER review, also run by `skraft review --pr` | `skraft workflow eject review` | `.skraft/review.skraft.dot` |
+| the [design run](../reference/phases.md#design-run) (`skraft design`): its research, design, review and publication | `skraft workflow eject design` | `.skraft/design.skraft.dot` |
 
 ```text
 .skraft/pipeline.skraft.dot holds the skraft 2.0.0-alpha.19 pipeline; the run follows it
@@ -49,12 +50,18 @@ The pipeline holds no gate node: the software engineer runs the gates through `s
 the `deliver_review` call and, in the review, `verdict`, `test_integrity` and
 `architecture_boundaries` are mandatory: no copy can remove or bypass them.
 
+In `.skraft/delivery.skraft.dot`, send the run back to `light_design` only before
+`light_design_review` answers APPROVED: the engine does not check that an ADR a person approved
+there stays unchanged, and the light designer may rewrite it on a later visit.
+
 ## 3. Validate and compare
 
 ```console
 $ skraft workflow check
 $ skraft workflow diff
 ```
+
+For the copy of the design run, add `design`: `skraft workflow check design`, `skraft workflow diff design`.
 
 Expected result, for a loop given more rework:
 

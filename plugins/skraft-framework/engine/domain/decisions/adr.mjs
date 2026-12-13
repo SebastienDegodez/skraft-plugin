@@ -52,11 +52,23 @@ export const adrStatus = (text) => {
  * `**Status:**` line, every other byte kept.
  * @param {string} text @param {string} day YYYY-MM-DD
  */
-export const ratified = (text, day) => {
+export const ratified = (text, day) => acceptedBy(text, `human ${day}`)
+
+/** Who accepts the ADRs a CI run wrote: the merge of its pull request, which brings them to the base branch. */
+export const ADR_MERGE_ACCEPTANCE = 'architecture PR merge'
+
+/**
+ * The ADR marked Accepted by the merge of the run's pull request: it reaches the base branch, and
+ * so takes effect, only then. @param {string} text
+ */
+export const acceptedOnMerge = (text) => acceptedBy(text, ADR_MERGE_ACCEPTANCE)
+
+/** @param {string} text @param {string} by */
+const acceptedBy = (text, by) => {
   const header = headerOf(text)
   const stamped = header === null ? text : text.replace(header, () => header
     .replace(/^status:.*$/m, 'status: Accepted')
-    .replace(/^ratified_by:.*$/m, () => `ratified_by: "human ${day}"`))
+    .replace(/^ratified_by:.*$/m, () => `ratified_by: "${by}"`))
   return stamped.replace(/^\*\*Status:\*\*.*$/m, '**Status:** Accepted')
 }
 
@@ -65,14 +77,20 @@ export const ratified = (text, day) => {
  * text as it was when it has no such row.
  * @param {string} index @param {number} number @param {string} day YYYY-MM-DD
  */
-export const ratifiedInIndex = (index, number, day) => {
+export const ratifiedInIndex = (index, number, day) => acceptedInIndex(index, number, `human ${day}`)
+
+/** The decisions index with the ADR's row marked Accepted by the merge of the run's pull request. @param {string} index @param {number} number */
+export const acceptedOnMergeInIndex = (index, number) => acceptedInIndex(index, number, ADR_MERGE_ACCEPTANCE)
+
+/** @param {string} index @param {number} number @param {string} by */
+const acceptedInIndex = (index, number, by) => {
   const lines = index.split('\n')
   const header = lines.findIndex((line) => /^\|\s*ADR\s*\|/i.test(line))
   if (header < 0) return index
   const columns = cellsOf(lines[header]).map((cell) => cell.toLowerCase())
   const status = columns.indexOf('status')
-  const by = columns.indexOf('ratified by')
-  return lines.map((line, at) => (at > header + 1 && rowNumber(line) === number ? withCells(line, { [status]: 'Accepted', [by]: `human ${day}` }) : line)).join('\n')
+  const byColumn = columns.indexOf('ratified by')
+  return lines.map((line, at) => (at > header + 1 && rowNumber(line) === number ? withCells(line, { [status]: 'Accepted', [byColumn]: by }) : line)).join('\n')
 }
 
 /** @param {string} line */

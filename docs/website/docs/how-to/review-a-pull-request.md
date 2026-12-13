@@ -48,13 +48,13 @@ pr-42: review of pull request #42 (test-integrity, architecture-boundaries, cold
 skraft review #42: dispatch — start these 3 agents, one after the other, save each final reply as it is to its reply file, then record
 agent 1: test-integrity-lens on the session's model
   prompt: Your brief is the file ~/shop/.copilot-tracking/skraft-reviews/pr-42/results/loop/dispatch-1.brief.md. Read it whole and do what it asks. Your last message is the reply it asks for.
-  reply: ~/shop/.copilot-tracking/skraft-reviews/pr-42/results/loop/dispatch-1.reply.md
+  reply: ~/shop/.copilot-tracking/skraft-reviews/pr-42/results/loop/dispatch-1.<token>.reply.md
 agent 2: architecture-boundaries-lens on the session's model
   prompt: Your brief is the file ~/shop/.copilot-tracking/skraft-reviews/pr-42/results/loop/dispatch-2.brief.md. Read it whole and do what it asks. Your last message is the reply it asks for.
-  reply: ~/shop/.copilot-tracking/skraft-reviews/pr-42/results/loop/dispatch-2.reply.md
+  reply: ~/shop/.copilot-tracking/skraft-reviews/pr-42/results/loop/dispatch-2.<token>.reply.md
 agent 3: cold-reader-lens on the session's model
   prompt: Your brief is the file ~/shop/.copilot-tracking/skraft-reviews/pr-42/results/loop/dispatch-3.brief.md. Read it whole and do what it asks. Your last message is the reply it asks for.
-  reply: ~/shop/.copilot-tracking/skraft-reviews/pr-42/results/loop/dispatch-3.reply.md
+  reply: ~/shop/.copilot-tracking/skraft-reviews/pr-42/results/loop/dispatch-3.<token>.reply.md
 then: node "<plugin folder>/engine/drivers/cli/skraft.mjs" review --pr 42 --record
 ```
 

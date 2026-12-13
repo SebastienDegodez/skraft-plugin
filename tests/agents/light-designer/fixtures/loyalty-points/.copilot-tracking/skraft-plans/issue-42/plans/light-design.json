@@ -1,0 +1,10 @@
+{
+  "issue": 42,
+  "forge": "github",
+  "repository": "shop/checkout-service",
+  "bodySha256": "4f9c2a7d1e8b3c6a5f0e9d2c1b4a7f6e3d8c5b2a1f0e9d8c7b6a5f4e3d2c1b0a",
+  "brief": "docs/architecture/runs/issue-42/42-loyalty-points.md",
+  "components": [
+    { "name": "checkout", "root": ".", "stack": "javascript" }
+  ]
+}
