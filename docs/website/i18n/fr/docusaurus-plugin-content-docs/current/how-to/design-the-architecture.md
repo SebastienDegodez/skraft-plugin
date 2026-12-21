@@ -29,10 +29,10 @@ ne livre aucune story et ne lance aucune commande du projet.
 
 ## 1. Démarrer le design
 
-Demandez à votre chat le design de l'issue, ou appelez la skill `skraft-design` avec son numéro :
+Demandez à votre chat le design de l'issue, ou appelez la skill `sk-design` avec son numéro :
 
 ```text
-/skraft-design 42
+/sk-design 42
 ```
 
 La skill démarre le run, puis le conduit : elle lance chaque agent que le moteur liste et vous

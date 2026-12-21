@@ -29,10 +29,10 @@ no project command.
 
 ## 1. Start the design
 
-Ask your chat for the design of the issue, or call the `skraft-design` skill with its number:
+Ask your chat for the design of the issue, or call the `sk-design` skill with its number:
 
 ```text
-/skraft-design 42
+/sk-design 42
 ```
 
 The skill starts the run, then conducts it: it starts each agent the engine lists and brings you

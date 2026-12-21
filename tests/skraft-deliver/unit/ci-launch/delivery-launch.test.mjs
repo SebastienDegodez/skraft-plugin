@@ -6,7 +6,7 @@ import { createCiRun } from '../../../../plugins/skraft-deliver/engine/applicati
 const PLUGIN = '/opt/skraft/plugins/skraft-deliver/'
 const ON_ITS_BRANCH = 'Keep every change on the delivery\'s branch: check it with git branch --show-current before you change a file. Delete a tracked file with git rm only, never with rm.'
 const IN_CI = `The workspace is /work. ${ON_ITS_BRANCH} This is a CI run: never answer a question yourself. When the engine waits, report its result and stop. Run every agent in the foreground and wait for its final reply: never end your turn while an agent is still running.`
-const RESUME = `Use the skraft-deliver skill to resume the active delivery: call skraft_deliver_next. ${IN_CI}`
+const RESUME = `Use the sk-deliver skill to resume the active delivery: call skraft_deliver_next. ${IN_CI}`
 const CLAUDE_TOOLS = 'mcp__plugin_skraft-deliver_skraft-deliver,Agent,Read,Write,Edit,Glob,Grep,Skill,Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(mkdir -p:*)'
 const COPILOT_RULES = ['--no-ask-user', '--trust-folder', '--disable-builtin-mcps', '--allow-tool=skraft-deliver', '--allow-tool=write',
   '--allow-tool=shell(git status:*)', '--allow-tool=shell(git diff:*)', '--allow-tool=shell(git log:*)', '--allow-tool=shell(mkdir:*)',
@@ -24,9 +24,9 @@ test('a story is delivered in CI on its own branch, whatever the design plugin r
   codeHost.remote = { 'design/issue-42': 'a', 'deliver/issue-420': 'b' }
   const launched = await launch({ kind: 'start', issue: 42 })
   assert.deepEqual({ ok: launched.ok, program: launched.program, code: launched.code }, { ok: true, program: 'claude', code: null })
-  assert.deepEqual(launched.args, ['-p', `Use the skraft-deliver skill to deliver issue #42 with mode ci. ${IN_CI}`,
+  assert.deepEqual(launched.args, ['-p', `Use the sk-deliver skill to deliver issue #42 with mode ci. ${IN_CI}`,
     '--plugin-dir', PLUGIN, '--permission-mode', 'acceptEdits', '--allowedTools', CLAUDE_TOOLS])
-  assert.deepEqual((await launch({ kind: 'start', host: 'copilot', issue: 42 })).args, ['-p', `Use the skraft-deliver skill to deliver issue #42 with mode ci. ${IN_CI}`, ...COPILOT_RULES])
+  assert.deepEqual((await launch({ kind: 'start', host: 'copilot', issue: 42 })).args, ['-p', `Use the sk-deliver skill to deliver issue #42 with mode ci. ${IN_CI}`, ...COPILOT_RULES])
   assert.deepEqual(codeHost.reads, ['ls-remote deliver/*', 'ls-remote deliver/*'])
 })
 

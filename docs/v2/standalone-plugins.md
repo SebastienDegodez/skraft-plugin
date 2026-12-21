@@ -385,8 +385,8 @@ Each tracking root owns its mandatory `.active-slug`, signed `events.jsonl` jour
 lease and agent handover files. No mutable state is shared. The engines preserve configured
 component commands, quality thresholds, write scopes and publication consents.
 
-On Claude Code and Copilot, code conducts the run: the `/sk-design` and `/sk-deliver` commands (Claude
-Code; `/skraft-design` and `/skraft-deliver` on Copilot) start a Claude Code mod (`hooks/`, `engine/drivers/claude-mod/`) or a Copilot dynamic
+On Claude Code and Copilot, code conducts the run: the `/skraft-design` and `/skraft-deliver`
+commands start a Claude Code mod (`hooks/`, `engine/drivers/claude-mod/`) or a Copilot dynamic
 workflow (`com.github.copilot/extensions/`, `engine/drivers/copilot-workflow/`). Both drive the
 same host conductor (`application/pipeline/host-conductor.mjs`): start, next, start each listed
 agent by its qualified name `<plugin>:<agent>` with its exact prompt, save its last message
@@ -395,6 +395,9 @@ and journaled `by: 'host'`; an unforeseen incident goes to a judge agent, journa
 `by: 'host-llm'` with its observed model and cost. A host reconnect resumes the same run; it
 never selects a run by guessing its folder. Workers never dispatch workers. No user CLI is
 installed.
+
+The skills are named `sk-design` and `sk-deliver`, in these plugins and in `skraft-framework`: a
+skill named like a command hides it in the typeahead of Claude Code.
 
 The MCP agent loop is the fallback where no driver runs (VS Code without the SDK, a session
 without the command): the model conducts the same protocol, asks through native `ask_user` or

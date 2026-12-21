@@ -1,4 +1,4 @@
-name: skraft-deliver
+name: sk-deliver
 description: >-
   Evaluates whether a request to deliver a story goes through a delivery run and never around
   it: the number of the story taken from the developer, and a run that cannot start told to the

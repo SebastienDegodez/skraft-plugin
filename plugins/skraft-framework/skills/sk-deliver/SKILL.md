@@ -1,6 +1,6 @@
 ---
-name: skraft-deliver
-description: Use when the developer asks to deliver one story on the architecture merged for it, or without one, or to resume a delivery left waiting (`/skraft-deliver <issue number>`). Starts the delivery run of the skraft engine and conducts it to its pull request. Not for designing an architecture (the skraft-design skill), nor for refining a backlog (the skraft-backlog plugin).
+name: sk-deliver
+description: Use when the developer asks to deliver one story on the architecture merged for it, or without one, or to resume a delivery left waiting (`/sk-deliver <issue number>`). Starts the delivery run of the skraft engine and conducts it to its pull request. Not for designing an architecture (the sk-design skill), nor for refining a backlog (the skraft-backlog plugin).
 ---
 
 # skraft deliver
@@ -70,7 +70,7 @@ Act on the status of each answer of `skraft_next` or `<cli> next`, and only on i
    developer's consent, report that blocker and ask them to run the line themselves.
 5. After a successful record: `skraft_next` in the same workspace, else what `then` names.
 
-When the delivery waits for a design, the developer designs the story with the skraft-design
+When the delivery waits for a design, the developer designs the story with the sk-design
 skill and merges its pull request before answering `RESUME`; do not start that design yourself.
 
 ## 5. In CI

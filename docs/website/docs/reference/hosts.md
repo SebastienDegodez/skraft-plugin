@@ -67,9 +67,9 @@ lease.
 
 The `skraft-orchestrator` agent only launches. It first chooses the run the request asks for:
 the design of an issue, its delivery, or every phase; a request that names an issue but none of
-these is asked back. A design or a delivery goes to the `skraft-design` or `skraft-deliver`
+these is asked back. A design or a delivery goes to the `skraft-design` or `sk-deliver`
 skill; under Claude Code, where the agent starts no subagent, it tells you to run
-`/skraft-design <number>` or `/skraft-deliver <number>` instead. Every phase: under Claude Code
+`/sk-design <number>` or `/sk-deliver <number>` instead. Every phase: under Claude Code
 its pipeline tool is `mcp__skraft__run_pipeline`; under Copilot CLI it runs the `skraft-pipeline`
 workflow; under VS Code it conducts the `skraft next` / `skraft record` loop and writes only the
 reply files it lists.
@@ -392,10 +392,10 @@ costs the loop cannot know. Synopsis, outputs and codes:
 [`skraft next` and `skraft record`](./cli.md).
 
 An architecture design runs through the same loop on every host: the session that follows the
-`skraft-design` skill conducts it, with the `skraft_design`, `skraft_next` and `skraft_record`
+`sk-design` skill conducts it, with the `skraft_design`, `skraft_next` and `skraft_record`
 tools where the host lists them
 ([Which host gets the agent loop](./mcp-server.md#agent-loop)). A story's delivery too: the
-session that follows the `skraft-deliver` skill conducts it, starting with `skraft_deliver`; no
+session that follows the `sk-deliver` skill conducts it, starting with `skraft_deliver`; no
 host delivers a story through a workflow of its own yet.
 
 ## What each host can do <!-- #capabilities -->

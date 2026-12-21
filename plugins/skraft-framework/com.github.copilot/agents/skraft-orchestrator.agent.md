@@ -29,12 +29,12 @@ person whether they want its design, its development or every phase, with the ho
 tool when it offers one, else as the only question of your answer; start nothing before the
 answer.
 
-The design run and the delivery run are conducted by their skills, `skraft-design` and
-`skraft-deliver`, with the issue (or the epic) number:
+The design run and the delivery run are conducted by their skills, `sk-design` and
+`sk-deliver`, with the issue (or the epic) number:
 
 - When you can start subagents, load that skill with the skill tool and follow it.
-- When you cannot, start nothing: tell the person to run `/skraft-design <number>` or
-  `/skraft-deliver <number>` in their main session, and stop.
+- When you cannot, start nothing: tell the person to run `/sk-design <number>` or
+  `/sk-deliver <number>` in their main session, and stop.
 
 ## The pipeline
 

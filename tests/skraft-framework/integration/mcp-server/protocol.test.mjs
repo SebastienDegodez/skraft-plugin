@@ -57,7 +57,7 @@ test('VS Code, which has no pipeline of its own, gets the agent loop, kept for t
   }
 })
 
-test('a host that runs the pipeline itself, an unknown one or one that gives no name is offered neither the tools that start a pipeline or a review nor their prompts, and calling one is refused before anything runs; it is offered the tools that conduct an architecture design, kept for the session that follows the skraft-design skill', async () => {
+test('a host that runs the pipeline itself, an unknown one or one that gives no name is offered neither the tools that start a pipeline or a review nor their prompts, and calling one is refused before anything runs; it is offered the tools that conduct an architecture design, kept for the session that follows the sk-design skill', async () => {
   for (const client of ['GitHub Copilot CLI', 'claude-code', 'Visual Studio Code Extension', 'Cursor', null]) {
     const host = mcpHost({ client, workingDirectory: '/no/such/folder' })
 
@@ -70,11 +70,11 @@ test('a host that runs the pipeline itself, an unknown one or one that gives no 
     assert.deepEqual(tools.map(({ name }) => name), TOOL_NAMES.filter((name) => !LOOP_TOOLS.includes(name)), String(client))
     assert.deepEqual(prompts.map(({ name }) => name), ['init', 'status'])
     assert.doesNotMatch(instructions, /skraft_start|Only the Skraft - Orchestrator agent/)
-    assert.match(instructions, /A story or a review runs through the host's own skraft pipeline \(the skraft-pipeline and skraft-review workflows on GitHub Copilot CLI, \/skraft on Claude Code\), which the Skraft orchestrator agent starts; this server starts none\. An architecture design runs through this server, conducted by the session that follows the skraft-design skill: skraft_design, then skraft_next and skraft_record as each answer's then names; a story's delivery too, conducted by the session that follows the skraft-deliver skill, starting with skraft_deliver\./)
+    assert.match(instructions, /A story or a review runs through the host's own skraft pipeline \(the skraft-pipeline and skraft-review workflows on GitHub Copilot CLI, \/skraft on Claude Code\), which the Skraft orchestrator agent starts; this server starts none\. An architecture design runs through this server, conducted by the session that follows the sk-design skill: skraft_design, then skraft_next and skraft_record as each answer's then names; a story's delivery too, conducted by the session that follows the sk-deliver skill, starting with skraft_deliver\./)
     const byName = Object.fromEntries(tools.map((tool) => [tool.name, tool]))
-    assert.match(byName.skraft_design.description, /^For the session that follows the skraft-design skill only\. /)
-    assert.match(byName.skraft_deliver.description, /^For the session that follows the skraft-deliver skill only\. /)
-    for (const name of ['skraft_next', 'skraft_record']) assert.match(byName[name].description, /^For the session that follows the skraft-design or the skraft-deliver skill only\. /, name)
+    assert.match(byName.skraft_design.description, /^For the session that follows the sk-design skill only\. /)
+    assert.match(byName.skraft_deliver.description, /^For the session that follows the sk-deliver skill only\. /)
+    for (const name of ['skraft_next', 'skraft_record']) assert.match(byName[name].description, /^For the session that follows the sk-design or the sk-deliver skill only\. /, name)
     assert.deepEqual([...DESIGN_TOOLS, ...DELIVERY_TOOLS].map((name) => byName[name].title), ['Start or resume an architecture design', 'Run the architecture design or the delivery', 'Record the agent replies', 'Start or resume a delivery'])
     assert.match(byName.skraft_next.description, /Runs the active architecture design or story delivery until it needs agents or a person; a story's pipeline is refused: the host runs it itself\./)
     assert.doesNotMatch([...DESIGN_TOOLS, ...DELIVERY_TOOLS].map((name) => byName[name].description).join(' '), /Orchestrator|pipeline until/)

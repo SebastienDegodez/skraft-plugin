@@ -7,7 +7,7 @@
 export const SCOPE = 'a delivery is started with one story issue, by its number'
 
 /** What a reply has the host do. */
-export const RESUME_TASK = 'Use the skraft-deliver skill to resume the active delivery: call skraft_deliver_next.'
+export const RESUME_TASK = 'Use the sk-deliver skill to resume the active delivery: call skraft_deliver_next.'
 
 /** @param {unknown} value */
 const named = (value) => value !== undefined && value !== null
@@ -22,7 +22,7 @@ const numbered = (value) => Number.isInteger(value) && Number(value) > 0
  */
 export const started = ({ issue, epic }) => {
   if (named(epic) || !numbered(issue)) return null
-  return { number: Number(issue), slug: `issue-${issue}`, label: `issue #${issue}`, task: `Use the skraft-deliver skill to deliver issue #${issue} with mode ci.` }
+  return { number: Number(issue), slug: `issue-${issue}`, label: `issue #${issue}`, task: `Use the sk-deliver skill to deliver issue #${issue} with mode ci.` }
 }
 
 /** What a delivery is told, whatever the host: it changes the project's files, on its own branch only. */

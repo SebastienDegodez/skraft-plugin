@@ -25,11 +25,11 @@ test('a launch by hand has the host start the run its workflow starts, with the 
 
   assert.deepEqual(launched(await launch({ workflow: 'design', host: 'claude', epic: 40 })), {
     ok: true, program: 'claude', install: '@anthropic-ai/claude-code@2.1.332', code: null, reason: 'claude starts the design of epic #40',
-    args: ['-p', `Use the skraft-design skill to design epic #40 with mode ci. ${IN_CI}`, '--plugin-dir', PLUGIN, '--permission-mode', 'acceptEdits', '--allowedTools', CLAUDE_TOOLS],
+    args: ['-p', `Use the sk-design skill to design epic #40 with mode ci. ${IN_CI}`, '--plugin-dir', PLUGIN, '--permission-mode', 'acceptEdits', '--allowedTools', CLAUDE_TOOLS],
   })
   assert.deepEqual(launched(await launch({ workflow: 'delivery', host: 'copilot', issue: 42 })), {
     ok: true, program: 'copilot', install: '@github/copilot@1.0.115', code: null, reason: 'copilot starts the delivery of #42',
-    args: ['-p', `Use the skraft-deliver skill to deliver issue #42 with mode ci. The workspace is /work. ${CARE} ${IN_CI.slice('The workspace is /work. '.length)}`, ...COPILOT_TOOLS, '--add-dir', PLUGIN, '--deny-tool=shell(rm:*)'],
+    args: ['-p', `Use the sk-deliver skill to deliver issue #42 with mode ci. The workspace is /work. ${CARE} ${IN_CI.slice('The workspace is /work. '.length)}`, ...COPILOT_TOOLS, '--add-dir', PLUGIN, '--deny-tool=shell(rm:*)'],
   })
 })
 
@@ -66,7 +66,7 @@ test('a reply has the host resume the run restored on its branch, with what that
   host.git.branchName = 'deliver/issue-42'
 
   const resumed = await launch({ workflow: 'delivery' })
-  assert.deepEqual([resumed.ok, resumed.reason, resumed.args[1], resumed.args.at(-1)], [true, 'claude resumes issue-42', `Use the skraft-deliver skill to resume the active delivery: call skraft_next. The workspace is /work. ${CARE} ${IN_CI.slice('The workspace is /work. '.length)}`, `${CLAUDE_TOOLS},Bash(git rm:*)`])
+  assert.deepEqual([resumed.ok, resumed.reason, resumed.args[1], resumed.args.at(-1)], [true, 'claude resumes issue-42', `Use the sk-deliver skill to resume the active delivery: call skraft_next. The workspace is /work. ${CARE} ${IN_CI.slice('The workspace is /work. '.length)}`, `${CLAUDE_TOOLS},Bash(git rm:*)`])
   assert.deepEqual(launched(await launch({ workflow: 'design' })), { ok: false, program: null, install: null, args: [], code: 'not-this-workflow', reason: 'issue-42 is a delivery run: the design workflow does not resume it' })
   host.git.branchName = 'main'
   assert.equal((await launch({ workflow: 'delivery' })).code, 'not-on-run-branch')
@@ -95,6 +95,6 @@ test('skraft ci launch prints the package, the program and one argument per line
   const common = ['--workflow', 'design', '--kind', 'start', '--workspace', '/work', '--plugin', PLUGIN]
 
   const started = await run([...common, '--host', 'claude', '--issue', '42'])
-  assert.deepEqual([started.code, started.out.slice(0, 4), started.err], [0, ['@anthropic-ai/claude-code@2.1.332', 'claude', '-p', `Use the skraft-design skill to design issue #42 with mode ci. ${IN_CI}`], ['skraft ci launch: ready — claude starts the design of #42']])
+  assert.deepEqual([started.code, started.out.slice(0, 4), started.err], [0, ['@anthropic-ai/claude-code@2.1.332', 'claude', '-p', `Use the sk-design skill to design issue #42 with mode ci. ${IN_CI}`], ['skraft ci launch: ready — claude starts the design of #42']])
   assert.deepEqual(await run([...common, '--host', 'bash', '--issue', '42']), { code: 1, out: [], err: ['skraft ci launch: unknown-host — a run is launched on claude or copilot: the host asked for is neither'] })
 })

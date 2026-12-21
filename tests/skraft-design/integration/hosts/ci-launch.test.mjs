@@ -72,7 +72,7 @@ test('a start writes the launch one argument per line and names the Claude Code 
   assert.equal(outputs, 'install=@anthropic-ai/claude-code@2.1.332\n')
   assert.deepEqual({ ok: outcome.ok, program: outcome.program, code: outcome.code }, { ok: true, program: 'claude', code: null })
   assert.deepEqual(lines, ['claude', ...outcome.args, ''])
-  assert.deepEqual(lines.slice(1, 3), ['-p', `Use the skraft-design skill to design the architecture of issue #42 with mode ci. The workspace is ${copy.work}. This is a CI run: never answer a question yourself. When the engine waits, report its result and stop. Run every agent in the foreground and wait for its final reply: never end your turn while an agent is still running.`])
+  assert.deepEqual(lines.slice(1, 3), ['-p', `Use the sk-design skill to design the architecture of issue #42 with mode ci. The workspace is ${copy.work}. This is a CI run: never answer a question yourself. When the engine waits, report its result and stop. Run every agent in the foreground and wait for its final reply: never end your turn while an agent is still running.`])
   assert.deepEqual(lines.slice(3, 5), ['--plugin-dir', plugin])
 })
 
@@ -97,7 +97,7 @@ test('a reply has Copilot resume the run restored on its branch', async (t) => {
   assert.equal(outputs, 'install=@github/copilot@1.0.115\n')
   assert.equal(outcome.reason, 'copilot resumes run issue-42')
   assert.deepEqual(lines.slice(0, 2), ['copilot', '-p'])
-  assert.match(lines[2], /^Use the skraft-design skill to resume the active architecture run: call skraft_design_next\. /)
+  assert.match(lines[2], /^Use the sk-design skill to resume the active architecture run: call skraft_design_next\. /)
   assert.deepEqual(lines.slice(3, 7), ['--no-ask-user', '--trust-folder', '--disable-builtin-mcps', '--allow-tool=skraft-design'])
 })
 

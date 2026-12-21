@@ -25,16 +25,16 @@ import { UNFORESEEN_GUIDANCE } from '../../domain/decisions/unforeseen.mjs'
  */
 
 /** Who conducts an architecture design on a host that runs the pipeline itself: no agent of its own does. */
-const DESIGN_ONLY = 'For the session that follows the skraft-design skill only.'
+const DESIGN_ONLY = 'For the session that follows the sk-design skill only.'
 
 /** Who conducts a story's delivery on such a host: no workflow of its own does yet. */
-const DELIVERY_ONLY = 'For the session that follows the skraft-deliver skill only.'
+const DELIVERY_ONLY = 'For the session that follows the sk-deliver skill only.'
 
 /** What the mode of a run's start tells the engine. */
 const MODE = 'interactive (the default) when a developer starts it; ci only when a CI workflow does: no one is asked to ratify the ADRs the run writes, its pull request merging accepts them'
 
 /** Who runs the loop of a design or a delivery on such a host. */
-const LOOP_ONLY = 'For the session that follows the skraft-design or the skraft-deliver skill only.'
+const LOOP_ONLY = 'For the session that follows the sk-design or the sk-deliver skill only.'
 
 /** Every tool takes it: the root folder to work in when the host shares several. */
 const WORKSPACE = Object.freeze({ kind: 'string', description: 'the working copy to work in: the absolute path of its root folder when the host shares no root folder; else a root folder of the host, by its path or its folder name, only needed when the host shares several' })

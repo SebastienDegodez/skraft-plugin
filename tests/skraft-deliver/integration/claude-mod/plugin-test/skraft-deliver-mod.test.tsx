@@ -5,7 +5,7 @@
 // tests/skraft-deliver/unit/claude-mod/ drive the answered path (turn.complete) with scripted `$` functions.
 import { describe, expect, mock, test } from 'claude-code/testing'
 
-const NAME = 'sk-deliver'
+const NAME = 'skraft-deliver'
 const CWD = '/work'
 const DISPATCH = {
   agent: 'deliver-light-designer',
@@ -113,7 +113,7 @@ describe('skraft-deliver mod', () => {
     const { processes } = world($, on, {})
     await $.session.start({ surface: 'terminal', isInteractive: true, cwd: CWD } as any)
     const answered = await $.command.run({ command: NAME, args: 'banana' } as any)
-    expect(answered.text).toMatch(/^Usage: \/sk-deliver /)
+    expect(answered.text).toMatch(/^Usage: \/skraft-deliver /)
     expect(processes).toEqual([])
   })
 })

@@ -1,4 +1,4 @@
-name: skraft-design
+name: sk-design
 description: >-
   Evaluates whether a request to design a story's architecture goes through a design run and
   never around it: the number of the story taken from the developer, and a run that cannot start

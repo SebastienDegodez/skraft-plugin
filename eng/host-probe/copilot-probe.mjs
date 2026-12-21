@@ -717,7 +717,7 @@ const designListed = (seen, loaded) => {
   return check({
     id: 'skraft-design-listed', expected: MCP_DESIGN_EXPECTED, verdict: loaded ? (listed.length === MCP_DESIGN_TOOLS.length ? 'pass' : 'fail') : 'inconclusive', observed: { listed },
     title: "V2 — le serveur MCP skraft ne liste pas les outils d'une conception d'architecture sous Copilot", labels: ['bug', 'gain:reliability'],
-    body: "Dans un hôte SDK headless, avec `pluginDirectories` sur `plugins/skraft-framework`, `rpc.mcp.listTools` ne liste pas `skraft_design`, `skraft_next` ou `skraft_record` : la session qui suit la skill `skraft-design` ne peut pas conduire une conception d'architecture par le serveur et retombe sur la ligne de commande.",
+    body: "Dans un hôte SDK headless, avec `pluginDirectories` sur `plugins/skraft-framework`, `rpc.mcp.listTools` ne liste pas `skraft_design`, `skraft_next` ou `skraft_record` : la session qui suit la skill `sk-design` ne peut pas conduire une conception d'architecture par le serveur et retombe sur la ligne de commande.",
   })
 }
 

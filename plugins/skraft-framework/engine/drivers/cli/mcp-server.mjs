@@ -73,7 +73,7 @@ const CLAUDE_CODE = 'claude-code'
 /** How a story starts, for a host that conducts the agent loop and for one that does not. */
 const STARTS = Object.freeze({
   loop: "Only the Skraft - Orchestrator agent conducts a pipeline: hand it the story. It alone calls skraft_start, then skraft_next and skraft_record as each answer's then names. An architecture design starts with skraft_design in place of skraft_start, a story's delivery with skraft_deliver, then each runs through the same loop.",
-  host: "A story or a review runs through the host's own skraft pipeline (the skraft-pipeline and skraft-review workflows on GitHub Copilot CLI, /skraft on Claude Code), which the Skraft orchestrator agent starts; this server starts none. An architecture design runs through this server, conducted by the session that follows the skraft-design skill: skraft_design, then skraft_next and skraft_record as each answer's then names; a story's delivery too, conducted by the session that follows the skraft-deliver skill, starting with skraft_deliver.",
+  host: "A story or a review runs through the host's own skraft pipeline (the skraft-pipeline and skraft-review workflows on GitHub Copilot CLI, /skraft on Claude Code), which the Skraft orchestrator agent starts; this server starts none. An architecture design runs through this server, conducted by the session that follows the sk-design skill: skraft_design, then skraft_next and skraft_record as each answer's then names; a story's delivery too, conducted by the session that follows the sk-deliver skill, starting with skraft_deliver.",
 })
 
 /** What the host passes to its model when it connects. @param {boolean} loop */

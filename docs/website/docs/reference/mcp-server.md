@@ -84,13 +84,13 @@ review through the agent loop. The server offers them only to a host that names 
 `skraft_design`, `skraft_deliver`, `skraft_next` and `skraft_record` are offered to every host:
 no host runs an architecture design or a story's delivery by itself. Outside VS Code they
 conduct a design or a delivery run alone, and their descriptions keep them for the session that
-follows the `skraft-design` skill (`skraft_design`), the `skraft-deliver` skill
+follows the `sk-design` skill (`skraft_design`), the `sk-deliver` skill
 (`skraft_deliver`), or either (`skraft_next`, `skraft_record`).
 
 | Host at the handshake | `skraft_start`, `skraft_review`, `run`, `review` | How a story's pipeline runs | How an architecture design or a story's delivery runs |
 | --- | --- | --- | --- |
 | `Visual Studio Code`, `Visual Studio Code - Insiders` | offered | the Skraft - Orchestrator agent calls `skraft_start`, then `skraft_next` and `skraft_record` | the Skraft - Orchestrator agent calls `skraft_design` or `skraft_deliver`, then `skraft_next` and `skraft_record` |
-| GitHub Copilot CLI | not offered | the `skraft-pipeline` and `skraft-review` workflows | the session that follows the `skraft-design` or the `skraft-deliver` skill calls `skraft_design` or `skraft_deliver`, then `skraft_next` and `skraft_record` |
+| GitHub Copilot CLI | not offered | the `skraft-pipeline` and `skraft-review` workflows | the session that follows the `sk-design` or the `sk-deliver` skill calls `skraft_design` or `skraft_deliver`, then `skraft_next` and `skraft_record` |
 | `claude-code` (Claude Code) | not offered | `/skraft` and the `run_pipeline` tool of the mod | the same |
 | any other name, or none | not offered | the agent loop through `node "<plugin folder>/engine/drivers/cli/skraft.mjs"` | the same |
 

@@ -11,14 +11,14 @@ lance. Personne ne valide son propre travail, et aucun agent n'en lance un autre
 
 ## Deux relais independants <!-- #standalone -->
 
-Hors du pipeline framework, le skill `skraft-design` conduit readiness, RESEARCH, DESIGN,
+Hors du pipeline framework, le skill `sk-design` conduit readiness, RESEARCH, DESIGN,
 la revue consistency / architecture-compliance / fitness et la refutation avant sa PR d'architecture.
 Chaque ADR nouveau reste Proposed sur la branche et devient Accepted seulement si une personne
 fusionne cette PR ; aucune ratification distincte n'est demandee. `design-solution-architect`
 produit chaque brief de story ; une epique est decoupee en passes d'au plus 20 stories.
 Producteurs et lentilles ne lancent aucun agent.
 
-Apres fusion humaine, le skill independant `skraft-deliver` transmet brief et documents cites
+Apres fusion humaine, le skill independant `sk-deliver` transmet brief et documents cites
 a `deliver-acceptance-designer`, puis `deliver-software-engineer`. Revue DISTILL et validation
 humaine des scenarios precedent le TDD ; gates et revue de livraison precedent visuels et PR.
 Seule la session hote lance les agents demandes par chaque moteur. Aucun skill n'invoque l'autre

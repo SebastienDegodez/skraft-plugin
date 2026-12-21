@@ -1,5 +1,5 @@
 ---
-name: skraft-deliver
+name: sk-deliver
 description: Implement one GitHub or Azure DevOps story from executable scenarios and TDD, with or without a merged architecture brief. Use for story delivery or resume an interrupted delivery run.
 ---
 
@@ -7,7 +7,7 @@ description: Implement one GitHub or Azure DevOps story from executable scenario
 
 Use only this plugin's `skraft_deliver_*` MCP tools. Never call `skraft`, a shell entry point, another plugin's engine or another plugin's tools.
 
-On Claude Code, the `/sk-deliver <issue>` command conducts the whole delivery run from code: its subagents, its questions to the person and its incidents. Tell the person to type it, or run it yourself when you can, and report its outcome; with no argument it resumes the active run. Never also conduct that run through the tools below, and never use the command in a CI workflow (`mode: "ci"`). When the command is not offered (another host, or a Claude Code without it), follow the steps below.
+On Claude Code, the `/skraft-deliver <issue>` command conducts the whole delivery run from code: its subagents, its questions to the person and its incidents. Tell the person to type it, or run it yourself when you can, and report its outcome; with no argument it resumes the active run. Never also conduct that run through the tools below, and never use the command in a CI workflow (`mode: "ci"`). When the command is not offered (another host, or a Claude Code without it), follow the steps below.
 
 1. Resolve the project's absolute Git root and one story issue number. Ask through native `ask_user` or `askQuestions` when either is ambiguous.
 2. Call `skraft_deliver_setup` with `workspace`. Ask each returned question's exact text and options through native chat; relay YES/NO to its setup boolean. Never infer publication consent. Set components' Gherkin choices and bindings in `skraft-config.json`; preserve developer commands. Configure `baseBranch` there when merged architecture is not on `main`.

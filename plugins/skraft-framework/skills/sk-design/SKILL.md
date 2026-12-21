@@ -1,6 +1,6 @@
 ---
-name: skraft-design
-description: Use when the developer asks to design the architecture of one story, or of the open stories of an epic, before any code is written, or to resume an architecture design left waiting (`/skraft-design <issue number>`). Starts the design run of the skraft engine and conducts it to its architecture pull request. Not for delivering a story, nor for refining a backlog (the skraft-backlog plugin).
+name: sk-design
+description: Use when the developer asks to design the architecture of one story, or of the open stories of an epic, before any code is written, or to resume an architecture design left waiting (`/sk-design <issue number>`). Starts the design run of the skraft engine and conducts it to its architecture pull request. Not for delivering a story, nor for refining a backlog (the skraft-backlog plugin).
 ---
 
 # skraft design

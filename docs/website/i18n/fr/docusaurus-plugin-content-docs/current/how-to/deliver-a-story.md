@@ -22,10 +22,10 @@ design léger qui lui est propre quand il n'y en a pas.
 
 ## 1. Démarrer la livraison
 
-Demandez à votre chat de livrer l'issue, ou appelez la skill `skraft-deliver` avec son numéro :
+Demandez à votre chat de livrer l'issue, ou appelez la skill `sk-deliver` avec son numéro :
 
 ```text
-/skraft-deliver 42
+/sk-deliver 42
 ```
 
 La skill démarre le run, puis le conduit : elle lance chaque agent que le moteur liste et vous
@@ -74,7 +74,7 @@ réponse ([Répondre à la question d'un run](./answer-a-question.mdx)).
 | `blocked`, `environment` | un agent ne peut pas continuer, une boucle a atteint son plafond, ou la machine ne peut pas faire tourner une étape | une instruction, `RETRY` ou `STOP` |
 
 Pour concevoir la story pendant que le run attend, démarrez son run de design avec la skill
-`skraft-design`, fusionnez sa pull request, puis revenez sur la branche de la livraison et
+`sk-design`, fusionnez sa pull request, puis revenez sur la branche de la livraison et
 répondez `RESUME`.
 
 ## 4. Fusionner la pull request

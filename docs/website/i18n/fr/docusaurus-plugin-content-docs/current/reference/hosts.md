@@ -68,8 +68,8 @@ bail du run.
 L'agent `skraft-orchestrator` ne fait que lancer. Il choisit d'abord le run que la demande
 vise : la conception d'une issue, sa livraison, ou toutes les phases ; une demande qui nomme une
 issue sans dire lequel lui vaut une question en retour. Une conception ou une livraison passe au
-skill `skraft-design` ou `skraft-deliver` ; sous Claude Code, où l'agent ne lance aucun
-sous-agent, il vous dit de taper `/skraft-design <numéro>` ou `/skraft-deliver <numéro>` à la
+skill `sk-design` ou `sk-deliver` ; sous Claude Code, où l'agent ne lance aucun
+sous-agent, il vous dit de taper `/sk-design <numéro>` ou `/sk-deliver <numéro>` à la
 place. Toutes les phases : sous Claude Code, son outil de pipeline est
 `mcp__skraft__run_pipeline` ; sous Copilot CLI, il lance le workflow `skraft-pipeline` ; sous
 VS Code, il conduit la boucle `skraft next` / `skraft record` et n'écrit que les fichiers de
@@ -400,10 +400,10 @@ modèles ni les coûts que la boucle ne peut pas connaître. Synopsis, sorties e
 [`skraft next` et `skraft record`](./cli.md).
 
 Une conception d'architecture passe par la même boucle sur tout hôte : la session qui suit la
-skill `skraft-design` la conduit, avec les outils `skraft_design`, `skraft_next` et
+skill `sk-design` la conduit, avec les outils `skraft_design`, `skraft_next` et
 `skraft_record` là où l'hôte les liste
 ([Quel hôte reçoit la boucle d'agent](./mcp-server.md#agent-loop)). La livraison d'une story
-aussi : la session qui suit la skill `skraft-deliver` la conduit, en commençant par
+aussi : la session qui suit la skill `sk-deliver` la conduit, en commençant par
 `skraft_deliver` ; aucun hôte ne livre encore une story par un workflow qui lui soit propre.
 
 ## Ce que chaque hôte peut faire <!-- #capabilities -->

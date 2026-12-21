@@ -87,13 +87,13 @@ story ou une revue par la boucle d'agent. Le serveur ne les offre qu'à un hôte
 `skraft_design`, `skraft_deliver`, `skraft_next` et `skraft_record` sont offerts à tout hôte :
 aucun hôte ne déroule lui-même une conception d'architecture ni la livraison d'une story. Hors de
 VS Code, ils ne conduisent qu'un run de design ou de livraison, et leurs descriptions les
-réservent à la session qui suit la skill `skraft-design` (`skraft_design`), la skill
-`skraft-deliver` (`skraft_deliver`), ou l'une des deux (`skraft_next`, `skraft_record`).
+réservent à la session qui suit la skill `sk-design` (`skraft_design`), la skill
+`sk-deliver` (`skraft_deliver`), ou l'une des deux (`skraft_next`, `skraft_record`).
 
 | Hôte à la poignée de main | `skraft_start`, `skraft_review`, `run`, `review` | Comment le pipeline d'une story se déroule | Comment une conception d'architecture ou la livraison d'une story se déroule |
 | --- | --- | --- | --- |
 | `Visual Studio Code`, `Visual Studio Code - Insiders` | offerts | l'agent Skraft - Orchestrator appelle `skraft_start`, puis `skraft_next` et `skraft_record` | l'agent Skraft - Orchestrator appelle `skraft_design` ou `skraft_deliver`, puis `skraft_next` et `skraft_record` |
-| GitHub Copilot CLI | non offerts | les workflows `skraft-pipeline` et `skraft-review` | la session qui suit la skill `skraft-design` ou `skraft-deliver` appelle `skraft_design` ou `skraft_deliver`, puis `skraft_next` et `skraft_record` |
+| GitHub Copilot CLI | non offerts | les workflows `skraft-pipeline` et `skraft-review` | la session qui suit la skill `sk-design` ou `sk-deliver` appelle `skraft_design` ou `skraft_deliver`, puis `skraft_next` et `skraft_record` |
 | `claude-code` (Claude Code) | non offerts | `/skraft` et l'outil `run_pipeline` du mod | de même |
 | tout autre nom, ou aucun | non offerts | la boucle d'agent par `node "<dossier du plugin>/engine/drivers/cli/skraft.mjs"` | de même |
 

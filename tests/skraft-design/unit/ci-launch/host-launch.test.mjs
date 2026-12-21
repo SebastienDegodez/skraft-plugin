@@ -23,7 +23,7 @@ test('a launch by hand has Claude Code design the issue in CI, with the plugin a
   const { launch } = runner()
   const launched = await launch({ kind: 'start', issue: 42 })
   assert.deepEqual({ ok: launched.ok, program: launched.program, install: launched.install, code: launched.code }, { ok: true, program: 'claude', install: '@anthropic-ai/claude-code@2.1.332', code: null })
-  assert.deepEqual(launched.args, ['-p', `Use the skraft-design skill to design the architecture of issue #42 with mode ci. ${IN_CI}`,
+  assert.deepEqual(launched.args, ['-p', `Use the sk-design skill to design the architecture of issue #42 with mode ci. ${IN_CI}`,
     '--plugin-dir', PLUGIN, '--permission-mode', 'acceptEdits', '--allowedTools', CLAUDE_TOOLS])
   assert.equal(launched.reason, 'claude starts a skraft-design run of issue #42')
 })
@@ -33,7 +33,7 @@ test('an epic launched on Copilot gets Copilot\'s own arguments, and other issue
   codeHost.remote = { 'design/epic-70': 'a', 'design/issue-17': 'b', 'deliver/issue-7': 'c' }
   const launched = await launch({ kind: 'start', host: 'copilot', epic: 7 })
   assert.deepEqual({ ok: launched.ok, program: launched.program, install: launched.install, code: launched.code }, { ok: true, program: 'copilot', install: '@github/copilot@1.0.115', code: null })
-  assert.deepEqual(launched.args, ['-p', `Use the skraft-design skill to design the architecture of epic #7 with mode ci. ${IN_CI}`, ...COPILOT_TOOLS])
+  assert.deepEqual(launched.args, ['-p', `Use the sk-design skill to design the architecture of epic #7 with mode ci. ${IN_CI}`, ...COPILOT_TOOLS])
   assert.deepEqual(codeHost.reads, ['ls-remote design/*'])
 })
 
@@ -42,7 +42,7 @@ test('a reply has the host resume the run restored on its branch, the forge not 
   deps.files.activeSlug = 'epic-42-run-2'
   const launched = await launch({ kind: 'resume', host: 'copilot' })
   assert.deepEqual({ ok: launched.ok, program: launched.program, install: launched.install, code: launched.code }, { ok: true, program: 'copilot', install: '@github/copilot@1.0.115', code: null })
-  assert.deepEqual(launched.args, ['-p', `Use the skraft-design skill to resume the active architecture run: call skraft_design_next. ${IN_CI}`, ...COPILOT_TOOLS])
+  assert.deepEqual(launched.args, ['-p', `Use the sk-design skill to resume the active architecture run: call skraft_design_next. ${IN_CI}`, ...COPILOT_TOOLS])
   assert.equal(launched.reason, 'copilot resumes run epic-42-run-2')
   assert.deepEqual(codeHost.reads, [])
 })

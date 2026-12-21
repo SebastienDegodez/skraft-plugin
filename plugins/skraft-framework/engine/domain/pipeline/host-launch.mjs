@@ -63,10 +63,10 @@ export const hostLaunch = ({ host, ...launch }) => HOSTS[/** @type {keyof typeof
 
 /** What a launch by hand asks the host. @param {import('./ci-routes.mjs').CiWorkflow} workflow @param {{ epic: boolean, number: number }} scope */
 export const startTask = (workflow, { epic, number }) => (workflow === 'design'
-  ? `Use the skraft-design skill to design ${epic ? 'epic' : 'issue'} #${number} with mode ci.`
-  : `Use the skraft-deliver skill to deliver issue #${number} with mode ci.`)
+  ? `Use the sk-design skill to design ${epic ? 'epic' : 'issue'} #${number} with mode ci.`
+  : `Use the sk-deliver skill to deliver issue #${number} with mode ci.`)
 
 /** What a reply asks the host. @param {import('./ci-routes.mjs').CiWorkflow} workflow */
 export const resumeTask = (workflow) => (workflow === 'design'
-  ? 'Use the skraft-design skill to resume the active design run: call skraft_next.'
-  : 'Use the skraft-deliver skill to resume the active delivery: call skraft_next.')
+  ? 'Use the sk-design skill to resume the active design run: call skraft_next.'
+  : 'Use the sk-deliver skill to resume the active delivery: call skraft_next.')

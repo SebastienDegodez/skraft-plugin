@@ -22,10 +22,10 @@ none was.
 
 ## 1. Start the delivery
 
-Ask your chat to deliver the issue, or call the `skraft-deliver` skill with its number:
+Ask your chat to deliver the issue, or call the `sk-deliver` skill with its number:
 
 ```text
-/skraft-deliver 42
+/sk-deliver 42
 ```
 
 The skill starts the run, then conducts it: it starts each agent the engine lists and brings you
@@ -71,7 +71,7 @@ The chat asks each question with the engine's exact text and options, and relays
 | `scenario-review` | before DELIVER builds the scenarios | `APPROVED`; `REVISE`, with your corrections |
 | `blocked`, `environment` | an agent cannot go on, a loop reached its ceiling, or the machine cannot run a step | an instruction, `RETRY` or `STOP` |
 
-To design the story while the run waits, start its design run with the `skraft-design` skill,
+To design the story while the run waits, start its design run with the `sk-design` skill,
 merge its pull request, then come back to the delivery's branch and answer `RESUME`.
 
 ## 4. Merge the pull request

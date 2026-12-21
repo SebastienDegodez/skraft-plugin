@@ -20,8 +20,9 @@ Le chef d'orchestre en code (`application/pipeline/host-conductor.mjs`) remplace
 | les événements `assistant.usage` d'un sous-agent (`agentId`, `copilotUsage.totalNanoAiu`) parviennent au workflow pendant `ctx.agent` | Copilot CLI | not measured ; absents, tout incident met le run en pause | — |
 | un producteur de `ctx.step` qui lève n'est pas journalisé (un dialogue fermé est reposé à la reprise) | Copilot CLI | not measured | — |
 | sans `capabilities.ui.elicitation` (`--autopilot`), le workflow s'arrête sur `ctx.pause` et reprend sur la réponse | Copilot CLI | not measured | — |
-| la commande `/skraft-design` d'un mod coexiste avec le skill du même nom | Claude Code **2.1.353** | fail | la saisie semi-automatique remplace `/skraft-design` par le skill `/skraft:skraft-design` ; `/skraft:design`, nom à deux-points, n'atteint pas le mod (`claude -p` : la commande part au modèle) ; les commandes s'appellent donc `/sk-design` et `/sk-deliver` (`/design` est déjà pris ailleurs) |
-| la même collision pour la commande Copilot `/skraft-design` | Copilot CLI | not measured | — |
+| la commande `/skraft-design` d'un mod coexiste avec un skill du même nom | Claude Code **2.1.353** | fail | la saisie semi-automatique remplace `/skraft-design` par le skill `/skraft:skraft-design` (constaté par le développeur) ; les skills s'appellent donc `sk-design` et `sk-deliver`, framework compris |
+| une commande de mod dont le nom porte deux-points (`skraft:design`) est servie | Claude Code **2.1.353** | fail | `claude -p "/skraft:design status"` part au modèle ; un nom simple répond sans modèle |
+| la commande Copilot `/skraft-design` est offerte à côté du skill `sk-design` | Copilot CLI | not measured | — |
 
 ### 2026-11-25 — skraft-design et skraft-deliver sous Copilot, sans appel de modèle (branche feat/standalone-design-deliver)
 

@@ -73,7 +73,7 @@ description keeps it for the Skraft - Orchestrator agent.
 
 `skraft_design`, `skraft_next` and `skraft_record` are offered to every host, as none runs an
 architecture design by itself. Outside VS Code their descriptions keep them for the session that
-follows the `skraft-design` skill, `skraft_next` and `skraft_record` refuse the pipeline of a
+follows the `sk-design` skill, `skraft_next` and `skraft_record` refuse the pipeline of a
 story (`run-not-conducted`, decided on the kind the journal opens with, before the pending
 agents are read), and the agents are handed over on the models and from the agent folders of the
 host named at `initialize`: Claude Code's for `claude-code` (measured on Claude Code 2.1.332),

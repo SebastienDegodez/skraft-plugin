@@ -7,7 +7,7 @@
 export const SCOPE = 'a design is started with one issue or one epic, by its number'
 
 /** What a reply has the host do. */
-export const RESUME_TASK = 'Use the skraft-design skill to resume the active architecture run: call skraft_design_next.'
+export const RESUME_TASK = 'Use the sk-design skill to resume the active architecture run: call skraft_design_next.'
 
 /** @param {unknown} value */
 const named = (value) => value !== undefined && value !== null
@@ -25,7 +25,7 @@ export const started = ({ issue, epic }) => {
   const given = [['issue', issue], ['epic', epic]].filter(([, value]) => named(value))
   if (given.length !== 1 || !numbered(given[0][1])) return null
   const [[kind, number]] = given
-  return { number: Number(number), slug: `${kind}-${number}`, label: `${kind} #${number}`, task: `Use the skraft-design skill to design the architecture of ${kind} #${number} with mode ci.` }
+  return { number: Number(number), slug: `${kind}-${number}`, label: `${kind} #${number}`, task: `Use the sk-design skill to design the architecture of ${kind} #${number} with mode ci.` }
 }
 
 /**
