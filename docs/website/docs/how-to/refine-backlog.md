@@ -34,7 +34,7 @@ the proposed story — on demand, or automatically on every new issue.
    working files are under `.copilot-tracking/skraft-refine/42/`.
 3. Expected result: one line with the readiness (ready or needs refinement), the size and the
    comment's link. The comment ends with a visible marker
-   `skraft-refine v=<version> hash=<fingerprint>`.
+   `skraft-refine v=<version> hash=<fingerprint> readiness=<READY or NEEDS_REFINEMENT>`.
 
    On issue [#5 of the demo repository](https://github.com/SebastienDegodez/skraft-demo-meetup/issues/5),
    the comment begins and ends this way:
@@ -67,9 +67,9 @@ When `.copilot-tracking/skraft-plans/backlog/` exists, `/skraft backlog …` res
    $ gh aw add SebastienDegodez/skraft-plugin/plugins/skraft-backlog@v2.0.0-alpha.19
    ```
 
-   The command installs `skraft-refine.md` and
-   `.github/workflows/shared/skraft-refine-marker.mjs`, creates the `skraft-refine` label and
-   compiles the workflow. The run copies its skills from the pinned skraft checkout, without APM.
+   The command installs `skraft-refine.md`, `skraft-refine-labels.yml` and
+   `.github/workflows/shared/skraft-refine-marker.mjs`, creates the labels and compiles the
+   workflow. The run copies its skills from the pinned skraft checkout, without APM.
 2. Add the secret `ANTHROPIC_API_KEY` to the repository or the organization: the workflow runs on
    Claude, and gh-aw accepts no Claude subscription token. To run it on Copilot instead, add
    `--engine copilot` to the command of step 1 and set `COPILOT_GITHUB_TOKEN`.
@@ -85,7 +85,12 @@ The workflow then starts on:
 | By hand | Actions → skraft-refine → Run workflow, with `issue_number` and `force`; or `gh workflow run skraft-refine.lock.yml -f issue_number=42 -f force=true` |
 
 Expected result: the run reacts 👀 to the issue or the comment, then posts the proposal; the
-workflow's older proposals are hidden.
+workflow's older proposals are hidden. The issue then carries one of two labels:
+
+| Label | Meaning | Next |
+|---|---|---|
+| `skraft/ready` | The issue is ready as it reads now | Editing its title or body removes the label |
+| `skraft/needs-answer` | Something is missing; the proposal says what | Complete the issue's text, then comment `/skraft-refine` |
 
 By default only users with write access or above start a gh-aw workflow: an issue opened by an
 outside contributor is refined only once a maintainer adds the label or comments the command.

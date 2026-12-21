@@ -82,15 +82,33 @@ test('a run started by hand is not cancelled as a bot, and comments on the issue
   assert.match(workflow, /`item_number` set to\s+\$\{\{ needs\.pre_activation\.outputs\.issue \}\}/)
 })
 
-test('the workflow writes nothing but one comment, through safe outputs', () => {
+test('the agent writes nothing but one comment, through safe outputs', () => {
   assert.match(frontmatter, /^permissions:\n\s+contents: read\n\s+issues: read$/m)
   assert.match(frontmatter, /safe-outputs:\n\s+add-comment:\n\s+max: 1/)
-  assert.doesNotMatch(frontmatter, /add-labels|create-issue|update-issue|write/)
+  assert.doesNotMatch(frontmatter, /add-labels|remove-labels|create-issue|update-issue/)
+})
+
+test('a job without a model labels the issue once the comment is posted, and alone may write', () => {
+  const job = frontmatter.match(/^ {2}label-readiness:\n(?: {4,}.*\n|\n)+/m)[0]
+  assert.match(job, /needs: \[pre_activation, activation, safe_outputs\]/)
+  assert.match(job, /permissions:\n\s+contents: read\n\s+issues: write/)
+  assert.match(job, /skraft-refine-marker\.mjs label\n?\s+--repo "\$REPO" --issue "\$ISSUE"/)
+  assert.equal(frontmatter.match(/: write/g).length, 1)
+})
+
+test('an edited issue is labelled again by a workflow that calls no model', () => {
+  const labels = read('workflows/skraft-refine-labels.yml')
+  assert.match(labels, /issues:\n\s+types: \[edited\]/)
+  assert.match(labels, /skraft-refine-marker\.mjs label\n?\s+--repo "\$REPO" --issue "\$ISSUE"/)
+  assert.match(labels, /uses: actions\/checkout@[0-9a-f]{40}/)
+  assert.doesNotMatch(labels, /secrets\./)
 })
 
 test('the gh-aw package installs the workflow and the marker check it runs before the agent', () => {
   const manifest = read('aw.yml')
   assert.match(manifest, /^includes:\n\s+- workflows\/skraft-refine\.md$/m)
+  assert.match(manifest, /source: workflows\/skraft-refine-labels\.yml\n\s+destination: \.github\/workflows\/skraft-refine-labels\.yml/)
+  for (const label of ['skraft-refine', 'skraft/ready', 'skraft/needs-answer']) assert.match(manifest, new RegExp(`^ {4}name: ${label}$`, 'm'))
   assert.match(manifest, /source: workflows\/shared\/skraft-refine-marker\.mjs\n\s+destination: \.github\/workflows\/shared\/skraft-refine-marker\.mjs/)
   assert.match(workflow, /sparse-checkout: \.github\/workflows\/shared\/skraft-refine-marker\.mjs/)
   assert.ok(existsSync(join(root, 'README.md')), 'a gh-aw package needs a README')
