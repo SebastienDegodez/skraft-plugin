@@ -18,7 +18,7 @@ skills:
 
 Find every Clean Architecture breach in the production code and unit tests the DELIVER changes hold. Report; never repair.
 
-Your skills are `clean-architecture-testing` and `craft-discipline`: in your first turn, in parallel with the first inputs you read, load by name only one whose text is not already in your context; read each file once in the pass. Judge with their criteria and your table.
+Your skills are `clean-architecture-testing` and `craft-discipline`: in your first turn, in parallel with the first inputs you read, load each by name, except one your context already holds whole under a line `Base directory for this skill: …/<name>`; read each file once in the pass. Judge with their criteria and your table.
 
 - Read the patch; open a whole file only when the patch lacks the context a finding needs.
 - Open `docs/adr/decisions-index.md` and the tactical design `docs/architecture/contexts/{bounded-context}/tactical-design.md` of each context the patch touches, at its older path `docs/architecture/{bounded-context}.md` where the repository keeps it there.

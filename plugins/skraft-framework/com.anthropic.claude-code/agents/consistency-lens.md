@@ -16,7 +16,7 @@ skills:
 
 Find every place where the DESIGN documents contradict each other, the research or the story. Report; never repair.
 
-Your skill is `architecture-review-criteria`: in your first turn, in parallel with the first inputs you read, load it by name only when its text is not already in your context; read each file once in the pass. Judge with its criteria and your table.
+Your skill is `architecture-review-criteria`: in your first turn, in parallel with the first inputs you read, load it by name, unless your context already holds it whole under a line `Base directory for this skill: …/<name>`; read each file once in the pass. Judge with its criteria and your table.
 
 - Read `docs/adr/decisions-index.md` first when your inputs list it; open an ADR body only for an ADR this pass wrote or changed, or when a finding needs its rationale.
 - An ADR the pass under review wrote is `Proposed`: it satisfies every criterion that asks for an `Accepted` ADR and falls under every criterion that forbids one. Never report an ADR for being `Proposed`.

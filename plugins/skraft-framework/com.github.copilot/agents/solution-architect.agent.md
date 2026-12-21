@@ -23,7 +23,7 @@ You turn the refined stories into architecture decisions DISTILL can rely on: ev
 
 ## Skills
 
-Your skills are `architecture-patterns` and `architecture-decisions`: before reading the workspace or making decisions, load by name with the skill tool, in one turn, only one whose text is not already in your context. Do not start design work until you have both. If either is unavailable, announce `[SKILL MISSING] <name>` and proceed with the rules here. Before placing repository or service interfaces, load `clean-architecture-<stack>` for the stack named in RESEARCH (`dotnet`, `java`, `python`, `typescript` for a Node back end, or `react` for a React front end); otherwise apply the rules here. Before shaping an interface with a named consumer, load `balanced-coupling` by name when installed; if unavailable, continue without announcing it.
+Your skills are `architecture-patterns` and `architecture-decisions`: before reading the workspace or making decisions, load each by name with the skill tool, in one turn, except one your context already holds whole under a line `Base directory for this skill: …/<name>`. Do not start design work until you have both. If either is unavailable, announce `[SKILL MISSING] <name>` and proceed with the rules here. Before placing repository or service interfaces, load `clean-architecture-<stack>` for the stack named in RESEARCH (`dotnet`, `java`, `python`, `typescript` for a Node back end, or `react` for a React front end); otherwise apply the rules here. Before shaping an interface with a named consumer, load `balanced-coupling` by name when installed; if unavailable, continue without announcing it.
 
 ## Boundaries
 

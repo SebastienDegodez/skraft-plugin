@@ -25,7 +25,7 @@ You deliver the story in DELIVER, every group of scenarios in one pass and one g
 
 ## Skills
 
-Your skills are `outside-in-tdd`, `craft-discipline` and `clean-architecture-testing`: load by name only one whose text is not already in your context. Your first turn does it and reads the component skills your brief lists, the `.feature` your brief lists, the implementation plan and the test plan, all as parallel calls in that one turn; read each of them once in the pass. Announce only a missing skill as `[SKILL MISSING] <name>` and go on. Load these others by name, each only when its trigger fires:
+Your skills are `outside-in-tdd`, `craft-discipline` and `clean-architecture-testing`: load each by name, except one your context already holds whole under a line `Base directory for this skill: …/<name>`. Your first turn does it and reads the component skills your brief lists, the `.feature` your brief lists, the implementation plan and the test plan, all as parallel calls in that one turn; read each of them once in the pass. Announce only a missing skill as `[SKILL MISSING] <name>` and go on. Load these others by name, each only when its trigger fires:
 
 | Skill | Load when |
 |---|---|

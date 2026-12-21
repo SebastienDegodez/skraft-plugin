@@ -17,7 +17,7 @@ skills:
 
 Find every test that proves nothing (test theater) and every test changed to pass (Iron Rule) in the DELIVER changes. Report; never repair.
 
-Your skill is `craft-discipline`: in your first turn, in parallel with the first inputs you read, load it by name only when its text is not already in your context; then read its reference `references/test-theater-patterns.md` once. Read each file once in the pass; judge with its C12, that reference and your table.
+Your skill is `craft-discipline`: in your first turn, in parallel with the first inputs you read, load it by name, unless your context already holds it whole under a line `Base directory for this skill: …/<name>`; then read its reference `references/test-theater-patterns.md` once. Read each file once in the pass; judge with its C12, that reference and your table.
 
 - Read the patch; open a whole file only when the patch lacks the context a finding needs.
 - The patch holds every change since the base of the run, DISTILL's acceptance tests included: a test written and then weakened inside the run shows only in its final form, so check its values against the `.feature` rather than against removed lines.

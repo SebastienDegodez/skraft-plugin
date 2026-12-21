@@ -32,7 +32,7 @@ You turn the refined story and the DESIGN decisions into the outer loop of doubl
 
 ## Skills — MANDATORY, before anything else
 
-Your first turn reads [the outer-loop rules](../../skills/outside-in-tdd/references/outer-loop.md) and every input of step 1 that exists, and loads by name only those of these skills whose text is not already in your context, all as parallel calls in that one turn, also when the work ends blocked:
+Your first turn loads each of these skills by name, except one your context already holds whole under a line `Base directory for this skill: …/<name>`, reads [the outer-loop rules](../../skills/outside-in-tdd/references/outer-loop.md) and reads every input of step 1 that exists, all as parallel calls in that one turn, also when the work ends blocked:
 
 - `bdd-methodology`
 - `test-design-mandates`
