@@ -2,6 +2,8 @@ import { deriveRun } from '../../domain/journal/run-state.mjs'
 import { openActiveRun } from '../pipeline/active-run.mjs'
 import { loadConfig } from '../config/bases.mjs'
 import { loadWorkflow } from '../workflow/load-workflow.mjs'
+import { following } from '../workflow/run-workflow.mjs'
+import { kindOf } from '../../domain/pipeline/run-kind.mjs'
 import { JournalConflict } from '../journal/run-journal.mjs'
 import { publishPullRequest } from './pull-request.mjs'
 
@@ -30,7 +32,7 @@ const publish = async (deps) => {
   if (deriveRun(journal.events).finished?.status !== 'completed') return refused(slug, 'not-done', `${slug} has not completed; skraft publish opens the pull request of a completed run`)
   const config = await loadConfig(deps)
   if (!config.ok) return refused(slug, 'config-invalid', config.reason)
-  const loaded = await loadWorkflow(deps, { agents: false })
+  const loaded = await loadWorkflow(following(deps, kindOf(journal.events[0])), { agents: false })
   if (!loaded.ok) return refused(slug, 'workflow-invalid', loaded.reason)
   return guarded(slug, () => requestedPublication(deps, { slug, journal, config: config.config, workflow: loaded.workflow }))
 }

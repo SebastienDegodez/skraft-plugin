@@ -23,7 +23,6 @@ No tests live in `src/`, and `tests/integration/` uses ordinary pytest tests, no
 |---|---|---|
 | pytest-bdd | `tests/unit/<feature>/features/` | `tests/unit/<feature>/test_<feature>.py`; reusable steps in that feature's `conftest.py` |
 | behave | `tests/unit/<feature>/features/` | `tests/unit/<feature>/features/steps/*.py` |
-| Specifications not executed | `docs/features/<context>/<feature>/` | none |
 
 ### pytest-bdd
 
@@ -43,14 +42,7 @@ registration (for example `pytest_plugins` in the root `conftest.py`). Feature p
 relative to the test module without a `bdd_features_base_dir` override; honor an existing
 override rather than silently changing path resolution.
 
-```json
-{ "runner": "pytest-bdd", "features": "tests/unit/place_order/features",
-  "steps": "tests/unit/place_order" }
-```
-
 Run `python -m pytest tests/unit/place_order` and check scenario test counts and step resolution.
-Another independently bound feature folder has its own pair; one runner binding several
-feature folders through shared fixtures may declare their common roots instead.
 
 ### behave
 
@@ -59,20 +51,13 @@ For `place_order`, run `python -m behave tests/unit/place_order/features`; its s
 the use case, not HTTP or a database. Optional `environment.py` sits in that same feature
 root, not the production packages.
 
-```json
-{ "runner": "behave", "features": "tests/unit/place_order/features",
-  "steps": "tests/unit/place_order/features/steps" }
-```
-
-Run each independent feature root with its own binding scope and declare a pair for each.
+Run each independent feature root with its own binding scope.
 Do not assume `behave tests/unit` loads every nested `features/steps/` directory. If one
 component command must run several roots and ordinary pytest tests, use a checked-in runner
 script that invokes each required suite and fails on any failed invocation; no shell chain
 in `commands.test`. A plain pytest command never runs behave scenarios.
 
-Keep existing confirmed folders and discovery settings when extending a repository. Use
-only `features` in `bdd` for specification-only files, and `bdd: false` when the team writes
-no Gherkin.
+Keep existing confirmed folders and discovery settings when extending a repository.
 
 ## Application — acceptance test (default layer)
 

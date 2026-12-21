@@ -53,11 +53,11 @@ test('a pull request can be opened once the remote names an Azure DevOps reposit
   assert.deepEqual(forge.calls().slice(-3), [['--version'], ['extension', 'show', '--name=azure-devops', '--only-show-errors', '--output=json'], ['repos', 'show', ...ON_SHOP]])
 })
 
-test('on Azure Repos a screenshot is committed, never attached: each is shown by the Items route of the repository at its commit, and doctor asks only for az and its azure-devops extension', async (t) => {
+test('on Azure Repos a screenshot is committed, never attached: each is shown by the Items route of the repository at its commit, and doctor asks only for az and its azure-devops extension; no CODEOWNERS names who a question mentions', async (t) => {
   const { forge, codeHost, withoutAz } = repository(t)
   const host = codeHost()
 
-  assert.equal(host.attachesFiles, false)
+  assert.deepEqual([host.attachesFiles, host.ownersFile], [false, null])
   assert.equal(await host.fileUrl('abc123', '.copilot-tracking/skraft-plans/pay by card/evidence/web/light-1.png'),
     'https://dev.azure.com/acme/Shop%20Team/_apis/git/repositories/payment/items?path=%2F.copilot-tracking%2Fskraft-plans%2Fpay%20by%20card%2Fevidence%2Fweb%2Flight-1.png&versionDescriptor.version=abc123&versionDescriptor.versionType=commit&api-version=7.1')
   assert.equal(await repository(t, { remote: null }).codeHost().fileUrl('abc123', 'a.png'), null)
@@ -120,7 +120,7 @@ test('the branch HEAD is on is pushed to the same branch of the remote, never fo
   assert.deepEqual(await repository(t, { remote: null }).codeHost().push('checkout'), { ok: false, reason: 'the working copy has no Git remote whose URL names an Azure DevOps organization, project and repository' })
 })
 
-test('the pull request is opened from a body file, linked to the story\'s work item, then found by its source branch whatever its state and its description replaced; az\'s output never reaches a reason', async (t) => {
+test('the pull request is opened from a body file, linked to the story\'s work item, then found by its source branch whatever its state, its description replaced and the draft published; az\'s output never reaches a reason', async (t) => {
   const { root, forge, codeHost } = repository(t)
   const host = codeHost()
   const bodyFile = join(root, 'body.md')
@@ -140,12 +140,14 @@ test('the pull request is opened from a body file, linked to the story\'s work i
   forge.set({ pulls: [{ pullRequestId: 5, status: 'completed', description: 'First.' }, { pullRequestId: 9, status: 'active', description: 'Latest.' }, { pullRequestId: 7, status: 'abandoned', description: 'Second.' }] })
   assert.deepEqual(await host.findPullRequest('checkout'), { ok: true, found: { number: 9, url: url.replace(/7$/, '9'), state: 'open', body: 'Latest.' } }, 'the latest is the highest number, whatever order Azure DevOps lists them in')
   assert.deepEqual(await host.edit({ number: 7, bodyFile }), { ok: true })
-  assert.deepEqual(forge.calls().filter(([command]) => command === 'repos').slice(0, 4).concat(forge.calls().slice(-1)), [
+  assert.deepEqual(await host.markReady(7), { ok: true })
+  assert.deepEqual(forge.calls().filter(([command]) => command === 'repos').slice(0, 4).concat(forge.calls().slice(-2)), [
     ['repos', 'pr', 'list', '--source-branch=refs/heads/checkout', '--status=all', ...ON_SHOP],
     ['repos', 'pr', 'create', '--source-branch=checkout', '--target-branch=main', '--title=-x Pay by card', `--description=@${bodyFile}`, '--draft=true', '--work-items=42', ...ON_SHOP],
     ['repos', 'pr', 'create', '--source-branch=checkout', '--target-branch=main', '--title=Pay by card', `--description=@${bodyFile}`, ...ON_SHOP],
     ['repos', 'pr', 'list', '--source-branch=refs/heads/checkout', '--status=all', ...ON_SHOP],
     ['repos', 'pr', 'update', '--id=7', `--description=@${bodyFile}`, '--organization=https://dev.azure.com/acme', '--detect=false', '--only-show-errors', '--output=json'],
+    ['repos', 'pr', 'update', '--id=7', '--draft=false', '--organization=https://dev.azure.com/acme', '--detect=false', '--only-show-errors', '--output=json'],
   ])
 
   for (const pulls of ['Not JSON at all', { pullRequestId: 7 }, [null], [{ status: 'active' }], [{ pullRequestId: '7', status: 'active' }], [{ pullRequestId: 7, status: 'active', description: 42 }]]) {
@@ -158,6 +160,8 @@ test('the pull request is opened from a body file, linked to the story\'s work i
   assert.deepEqual(await host.findPullRequest('checkout'), { ok: false, reason: 'az could not list the pull requests of Shop Team/payment' })
   assert.deepEqual(await host.create({ base: 'main', head: 'checkout', title: 'Pay by card', bodyFile, draft: true, issue: 42 }), { ok: false, reason: 'az could not open the pull request of checkout on Shop Team/payment' })
   assert.deepEqual(await host.edit({ number: 7, bodyFile }), { ok: false, reason: 'az could not update pull request #7 on Shop Team/payment' })
+  assert.deepEqual(await host.markReady(7), { ok: false, reason: 'az could not publish draft pull request #7 on Shop Team/payment' })
+  assert.deepEqual(await repository(t, { remote: null }).codeHost().markReady(7), { ok: false, reason: 'the working copy has no Git remote whose URL names an Azure DevOps organization, project and repository' })
   assert.equal(await host.defaultBranch(), null)
 })
 
@@ -581,6 +585,7 @@ test('through az, a push is read back by git ls-remote, a write az got no answer
   const cut = createAzCodeHost({ commandRunner: shortLimit(createNodeCommandRunner({ root: cwd, env: { ...envWithPath([forge.path, ...toolFolders()]), ...forge.env } })) })
   assert.deepEqual(await cut.create({ base: 'main', head: 'checkout', title: 'Pay', bodyFile, draft: true, issue: null }), { ok: false, reason: 'az could not open the pull request of checkout on Shop Team/payment', outcome: 'unknown' })
   assert.deepEqual(await cut.edit({ number: 7, bodyFile }), { ok: false, reason: 'az could not update pull request #7 on Shop Team/payment', outcome: 'unknown' })
+  assert.deepEqual(await cut.markReady(7), { ok: false, reason: 'az could not publish draft pull request #7 on Shop Team/payment', outcome: 'unknown' })
   assert.deepEqual(await cut.keepIssueComment({ number: 42, marker, url: null, bodyFile, requestFile, body: '' }), { ok: false, reason: 'az could not comment work item #42 of Shop Team', outcome: 'unknown' })
 
   forge.set({ ...SIGNED_IN, workItems: { 42: { id: 42, fields: { 'System.TeamProject': 'Shop Team' } } } })
@@ -600,16 +605,16 @@ test('through az, a push is read back by git ls-remote, a write az got no answer
   assert.ok(!JSON.stringify(forge.calls()).includes('SECRET'), 'nothing az prints reaches a reason')
 })
 
-test('a pull request the run opened is read back by its number through az repos pr show, its description whole past the 400 characters a listing keeps; a fork\'s is told, another repository\'s refused', async (t) => {
+test('a pull request the run opened is read back by its number through az repos pr show, its description whole past the 400 characters a listing keeps; a fork\'s is told and a draft\'s, another repository\'s refused', async (t) => {
   const description = `${'Checkout takes a card payment. '.repeat(30)}End.`
   const pull = { pullRequestId: 7, status: 'active', description, sourceRefName: 'refs/heads/checkout', repository: { name: 'payment' } }
-  const { forge, codeHost } = repository(t, { az: { ...SIGNED_IN, pulls: [{ ...pull, description: description.slice(0, 400) }], pullRequests: { 7: pull, 8: { ...pull, pullRequestId: 8, forkSource: { repository: { name: 'payment' } } }, 9: { ...pull, pullRequestId: 9, repository: { name: 'other' } }, 10: { pullRequestId: 10 }, 12: pull, 13: { ...pull, pullRequestId: 13, sourceRefName: 42 }, 14: { ...pull, pullRequestId: 14, description: 42 } } } })
+  const { forge, codeHost } = repository(t, { az: { ...SIGNED_IN, pulls: [{ ...pull, description: description.slice(0, 400) }], pullRequests: { 7: pull, 8: { ...pull, pullRequestId: 8, isDraft: true, forkSource: { repository: { name: 'payment' } } }, 15: { ...pull, pullRequestId: 15, isDraft: false }, 9: { ...pull, pullRequestId: 9, repository: { name: 'other' } }, 10: { pullRequestId: 10 }, 12: pull, 13: { ...pull, pullRequestId: 13, sourceRefName: 42 }, 14: { ...pull, pullRequestId: 14, description: 42 } } } })
   const host = codeHost()
 
   assert.equal((await host.findPullRequest('checkout')).found.body.length, 400, 'a listing cuts the description')
-  assert.deepEqual(await host.readPullRequest(7), { ok: true, found: { number: 7, url: 'https://dev.azure.com/acme/Shop%20Team/_git/payment/pullrequest/7', state: 'open', body: description, head: 'checkout', fromFork: false } })
+  assert.deepEqual(await host.readPullRequest(7), { ok: true, found: { number: 7, url: 'https://dev.azure.com/acme/Shop%20Team/_git/payment/pullrequest/7', state: 'open', body: description, head: 'checkout', fromFork: false, draft: false } })
   assert.deepEqual(forge.calls().at(-1), ['repos', 'pr', 'show', '--id=7', '--organization=https://dev.azure.com/acme', '--detect=false', '--only-show-errors', '--output=json'])
-  assert.equal((await host.readPullRequest(8)).found.fromFork, true)
+  assert.deepEqual([(await host.readPullRequest(8)).found.fromFork, (await host.readPullRequest(8)).found.draft, (await host.readPullRequest(15)).found.draft], [true, true, false])
   const unreadable = (number) => ({ ok: false, reason: `Azure DevOps answered pull request #${number} in a form skraft cannot read, or of another repository than Shop Team/payment` })
   assert.deepEqual(await host.readPullRequest(9), unreadable(9))
   assert.deepEqual(await host.readPullRequest(10), unreadable(10))

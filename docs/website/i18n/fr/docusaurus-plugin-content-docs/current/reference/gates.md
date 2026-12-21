@@ -173,7 +173,7 @@ Revue `distill_review` : 4 lentilles, verdict calculé par le moteur.
 | **T1** | `testability` | Chaque scénario et chaque test vérifient un comportement par un résultat observable et ne dépendent d'aucun temps, ordre ou aléa qu'ils ne fixent pas. | high |
 | **T2** | `testability` | Le patch porte le walking skeleton (sauf si l'histoire est exemptée) et le test d'acceptation de chaque scénario, chaque nom commençant par le numéro de son scénario ; un scénario sans test, ou un test sauté, est un finding. Chaque valeur d'entrée et attendue de chaque test d'acceptation égale le `.feature` mot pour mot ; le walking skeleton affirme le statut, la forme et une valeur que nomme S1, et aucune valeur absente du `.feature`. | blocker |
 | **T3** | `testability` | Le walking skeleton et le test d'acceptation du scénario en cours existent et chacun échoue sur une assertion, pas sur une erreur de compilation, d'import ou de mise en place ; le code de production du patch est un squelette dont les signatures rendent la valeur vide de leur type, avec, pour le walking skeleton, le point d'entrée, les ports et les adaptateurs de sa chaîne câblés dans la composition root. | blocker |
-| **T4** | `testability` | Gherkin bien formé : chaque `.feature` que cite le plan de test existe sous un dossier que nomme le `bdd` de son composant ; chaque scénario dit Given, When et Then ; les `Examples` d'un plan remplissent chaque variable ; deux scénarios d'un fichier ne partagent pas un titre ; mots-clés en anglais. | blocker |
+| **T4** | `testability` | Gherkin bien formé : chaque `.feature` que cite le plan de test existe dans les chemins de tests de son composant, à côté des tests d'acceptation qui le lient ; chaque scénario dit Given, When et Then ; les `Examples` d'un plan remplissent chaque variable ; deux scénarios d'un fichier ne partagent pas un titre ; mots-clés en anglais. | blocker |
 | **G7** | `boundary-enforcement` | Chaque scénario du plan de test vise un cas d'usage Application que nomme le modèle d'événements (une de ses Commands ou Queries) ; une étape du plan d'implémentation qui n'écrit le test d'acceptation d'aucun scénario (un test API ou HTTP d'un cercle suivant) est hors de sa portée. | blocker |
 | **G8** | `boundary-enforcement` | L'histoire a un walking skeleton qui parcourt S1, tagué `@walking-skeleton`, dans un composant back : un test simple sans Gherkin qui pilote le vrai point d'entrée à travers le cas d'usage jusqu'aux vraies gateways internes, S1 gardant à côté son propre test d'acceptation ; ou l'exemption déclarée (`library`, `refactoring`, `docs-only`) tient et les changements de l'histoire la confirment ; S1 seul est tagué `@walking-skeleton`. | blocker |
 | **E1** | `boundary-enforcement` | Le test d'acceptation de chaque scénario, S1 compris, ne pilote que son cas d'usage ; le walking skeleton ne pilote que le vrai point d'entrée. Ni l'un ni l'autre n'appelle ni n'affirme sur un élément interne du domaine, un repository ou une classe d'infrastructure. Construire les vrais collaborateurs du cas d'usage pour les passer à son constructeur, ou l'hôte de test et les conteneurs du walking skeleton, est du câblage, pas un finding. | blocker |
@@ -329,15 +329,19 @@ les signale pas une seconde fois ; ils partent au réfuteur comme ceux d'une len
 
 Les findings de lentilles différentes au même `chemin:ligne` (le chemin normalisé
 comme ceux du patch : `./src\Checkout.cs:12` est `src/Checkout.cs:12`) et de même sévérité
-forment un groupe. Chaque groupe de findings, de toute sévérité, part une fois chez
-`finding-refuter`, son libellé et son brief nommant chaque lentille du groupe, avec les entrées, les
-skills et le descripteur de ces lentilles (pour un contrôle du moteur, les skills et le descripteur
-de la lentille à laquelle il se rattache). Il juge selon la règle du gate que cite le finding, telle
-que la table des gates du descripteur, ces skills et leurs références l'énoncent ; une règle qu'aucune entrée n'énonce n'est pas une raison de réfuter, et
-rend le finding `unverifiable`. Il répond `confirmed`, `refuted` (sa `reason` cite le `chemin:ligne`
-lu) ou `unverifiable`, et la réponse vaut pour chaque finding du groupe. Un finding réfuté ne
-compte pas ; un finding invérifiable compte, comme celui dont la vérification a été illisible
-deux fois.
+forment un groupe, que le verdict et les rapports comptent une fois. Les groupes dont les lentilles
+sont les mêmes partent chez `finding-refuter` en un seul appel : tous les findings d'une lentille
+ensemble, et ceux que plusieurs lentilles donnent à une même ligne ensemble, sous ces lentilles. Le
+libellé et le brief d'un appel citent chaque finding qu'il vérifie, avec les entrées, les skills et
+le descripteur de ses lentilles (pour un contrôle du moteur, les skills et le descripteur de la
+lentille à laquelle il se rattache), lus une fois et non une fois par finding. Le réfuteur juge
+chaque finding pour lui-même, selon la règle du gate que cite le finding, telle que la table des
+gates du descripteur, ces skills et leurs références l'énoncent ; une règle qu'aucune entrée
+n'énonce n'est pas une raison de réfuter, et rend le finding `unverifiable`. Il répond
+`confirmed`, `refuted` (sa `reason` cite le `chemin:ligne` lu) ou `unverifiable` : une réponse
+pour un finding, une par finding sous `checks` pour plusieurs. Un finding réfuté ne compte pas ;
+un finding invérifiable compte, comme celui dont la vérification a été illisible deux fois. Une
+réponse qui ne nomme pas chaque finding de son appel exactement une fois est illisible pour tous.
 
 Comment chaque réponse se voit dans une pull request : [Du constat au statut](./pull-request.md#finding-to-status).
 

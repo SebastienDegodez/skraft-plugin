@@ -38,7 +38,7 @@ The use case boundary is the **public interface of the Application layer** — t
 - A query handler: `Handle(GetEligibilityResultQuery query)`
 - A use case class: `eligibilityUseCase.Execute(request)`
 
-The boundary is named in the event model from DESIGN (`docs/domain/event-model/{bounded-context}.md`): each Command or Query it lists is one use case.
+The boundary is named in the event model from DESIGN (`docs/architecture/contexts/{bounded-context}/event-model/` (one file per slice; `docs/domain/event-model/{bounded-context}.md` where the repository keeps it there)): each Command or Query it lists is one use case.
 
 ---
 

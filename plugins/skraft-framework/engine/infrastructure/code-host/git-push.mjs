@@ -13,12 +13,13 @@
  * The push, the local tip and the remote tip of a branch, on the remote a forge adapter picks.
  * @param {Run} run @param {() => Promise<{ name: string } | null>} locate the remote pull requests go to, null without one
  * @param {string} noRemote the forge's reason for a working copy without one
- * @returns {Pick<import('../../application/ports/code-host.mjs').CodeHost, 'push' | 'localTip' | 'remoteTip'>}
+ * @returns {Pick<import('../../application/ports/code-host.mjs').CodeHost, 'push' | 'localTip' | 'remoteTip' | 'remoteBranches'>}
  */
 export const branchOnRemote = (run, locate, noRemote) => ({
   push: (branch) => onRemote(locate, noRemote, (name) => pushBranch(run, name, branch)),
   localTip: (branch) => localTip(run, branch),
   remoteTip: (branch) => onRemote(locate, noRemote, (name) => remoteTip(run, name, branch)),
+  remoteBranches: (prefix) => onRemote(locate, noRemote, (name) => remoteBranches(run, name, prefix)),
 })
 
 /**
@@ -79,3 +80,23 @@ export const remoteTip = async (run, name, branch) => {
 const shaOf = (text, branch) => text.split(/\r?\n/)
   .map((line) => line.trim().split(/\s+/))
   .find(([, ref]) => ref === `refs/heads/${branch}`)?.[0] ?? null
+
+/**
+ * The branches of that remote whose name starts so, as `git ls-remote` lists them where a push
+ * goes; none is no failure.
+ * @param {Run} run @param {string} name the remote @param {string} prefix
+ * @returns {Promise<{ ok: true, branches: string[] } | { ok: false, reason: string }>}
+ */
+export const remoteBranches = async (run, name, prefix) => {
+  const url = await run(['git', 'remote', 'get-url', '--push', name])
+  const listed = succeeded(url) ? await run([...QUIET_GIT, 'ls-remote', '--heads', url.stdout.trim(), `${HEADS}${prefix}*`]) : url
+  return succeeded(listed) ? { ok: true, branches: branchesOf(listed.stdout, prefix) } : refused(`git ls-remote of ${prefix}* on ${name} failed`)
+}
+
+const HEADS = 'refs/heads/'
+
+/** The branches the lines name, those that start so. @param {string} text @param {string} prefix */
+const branchesOf = (text, prefix) => text.split(/\r?\n/)
+  .map((line) => line.trim().split(/\s+/)[1] ?? '')
+  .filter((ref) => ref.startsWith(`${HEADS}${prefix}`))
+  .map((ref) => ref.slice(HEADS.length))

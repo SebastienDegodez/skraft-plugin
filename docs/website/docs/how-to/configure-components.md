@@ -138,40 +138,7 @@ A report a command writes in the working copy (your own CI's JUnit file, a TRX f
 like any other, held to the write scope: list it in `.gitignore`. A `testReports` key left from an
 earlier version is refused as unknown: remove it.
 
-## 8. Say whether a component writes Gherkin
-
-Every component says it, one way or the other: tests are written in Gherkin or they are not, and
-the engine assumes neither. For one whose team writes plain tests — a batch job, a scheduler —
-write:
-
-```json
-{ "name": "batch", "root": "services/batch", "stack": "python", "bdd": false }
-```
-
-For one that writes Gherkin, name the folders its runner reads:
-
-```json
-{ "name": "api", "root": "services/payment-api", "stack": "dotnet",
-  "bdd": [{ "runner": "reqnroll", "features": "tests/Features", "steps": "tests/Steps" }] }
-```
-
-`false` asks that component for no `.feature`, and DISTILL takes its scenarios from the test plan's
-`Scenario` column; DELIVER's TDD runs as it always does. A list holds the component to its
-scenarios in full: it declares a practice, not a bar to lower.
-
-The folders are where DISTILL writes and where the engine reads: the acceptance designer is told
-them in its brief, may write only there, and the Gherkin it writes uses English keywords whatever
-language the sentences are in. A folder that does not exist fails `skraft doctor`, and a runner
-whose `steps` folder is missing refuses the run — it would execute nothing.
-
-An absent key, and a bare `true`, answer nothing: no folder is invented from the stack, because one
-nobody chose is one the runner may never read. A run then stops before its first agent with
-`skraft is not initialised: run /skraft-init (api: bdd is unanswered)`, and `skraft doctor` fails on
-that component. `skraft init` writes the pairs it detects; `/skraft-init` asks for the rest, and the
-Configuration tab of the skraft canvas shows both what the file says and what the working copy
-holds.
-
-## 9. Settle the publication consents
+## 8. Settle the publication consents
 
 A run that publishes starts only once they are settled, so `skraft init` leaves them to you:
 
@@ -185,7 +152,7 @@ each question the answer was given to: an answer kept for an earlier version is 
 Without them a run is refused before its first agent, with
 `skraft is not initialised: run /skraft-init`.
 
-## 10. Check with `skraft doctor`
+## 9. Check with `skraft doctor`
 
 ```console
 $ skraft doctor
@@ -215,7 +182,7 @@ error separated by `; `:
 
 | Message | Fix |
 |---|---|
-| `component web: unknown key comands (allowed: name, root, stack, paths, commands, baseBranch, mocking, contractTesting, bdd, infrastructure)` | Fix the typo, or remove the key. |
+| `component web: unknown key comands (allowed: name, root, stack, paths, commands, baseBranch, mocking, contractTesting, infrastructure)` | Fix the typo, or remove the key. |
 | `component web: root must be a path relative to the working copy` | Write `web` or `../payment-web`, never `/srv/web` or `C:\…`. |
 | `components[1].name must be kebab-case, got "Api"` | Lower case and hyphens: `api`. |
 | `component api: mocking must be { "strategy": "microcks" or "inprocess" }` | An object, not a string. |

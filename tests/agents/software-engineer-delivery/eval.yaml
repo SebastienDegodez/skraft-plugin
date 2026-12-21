@@ -35,7 +35,7 @@ stimuli:
       - Skills (read each before you start):
       - mocking-microcks-dotnet
       - Read first:
-      - docs/features/pricing/discount.feature
+      - tests/CheckoutPricing.UnitTest/LoyaltyDiscount/discount.feature
       - .copilot-tracking/skraft-plans/pricing/details/2026-08-07/impl.md
       - Fill each output in place; keep the path, create no other copy:
       - .copilot-tracking/skraft-plans/pricing/changes/2026-08-07/change-log.md
@@ -46,7 +46,7 @@ stimuli:
       - tests
       - ./* (the files right in the root of checkout-pricing)
       - Components:
-      - checkout-pricing: . (dotnet), mocking: microcks, contract testing: off, bdd: on, tests: dotnet test CheckoutPricing.slnx --no-restore
+      - checkout-pricing: . (dotnet), mocking: microcks, contract testing: off, tests: dotnet test CheckoutPricing.slnx --no-restore
       - Groups, in the order you deliver them, one green commit each; a group whose acceptance tests already pass takes none (name the scenario whose code makes them pass on its change-log line):
       - 1 of 1 — S1 "Member receives the approved cart discount" (component checkout-pricing, tags @happy-path)
       - Acceptance tests DISTILL committed, which you never change (a wrong one, or one failing on a build or setup error: stop blocked, naming it):
@@ -101,7 +101,7 @@ stimuli:
         - src: fixtures/approved-red/tests/CheckoutPricing.IntegrationTest/Architecture/ArchitectureTests.cs
           dest: tests/CheckoutPricing.IntegrationTest/Architecture/ArchitectureTests.cs
         - src: fixtures/approved-red/.copilot-tracking/skraft-plans/pricing/features/discount.feature
-          dest: docs/features/pricing/discount.feature
+          dest: tests/CheckoutPricing.UnitTest/LoyaltyDiscount/discount.feature
         - src: fixtures/approved-red/.copilot-tracking/skraft-plans/pricing/details/2026-08-07/impl.md
           dest: .copilot-tracking/skraft-plans/pricing/details/2026-08-07/impl.md
       commands:
@@ -125,7 +125,7 @@ stimuli:
           tests/CheckoutPricing.UnitTest/LoyaltyDiscount/DiscountTests.cs
           tests/CheckoutPricing.IntegrationTest/CheckoutPricing.IntegrationTest.csproj
           tests/CheckoutPricing.IntegrationTest/Architecture/ArchitectureTests.cs
-          docs/features/pricing/discount.feature
+          tests/CheckoutPricing.UnitTest/LoyaltyDiscount/discount.feature
           .copilot-tracking/skraft-plans/pricing/details/2026-08-07/impl.md
         - 'git commit --quiet -m "test: approved DISTILL fixture"'
     graders:
@@ -271,7 +271,7 @@ stimuli:
       - Feature scope: pricing
       - Attempt: 1 of 3
       - Read first:
-      - docs/features/pricing/discount.feature
+      - tests/CheckoutPricing.UnitTest/LoyaltyDiscount/discount.feature
       - .copilot-tracking/skraft-plans/pricing/details/2026-08-07/impl.md
       - Fill each output in place; keep the path, create no other copy:
       - .copilot-tracking/skraft-plans/pricing/changes/2026-08-07/change-log.md
@@ -284,8 +284,8 @@ stimuli:
       - ./* (the files right in the root of checkout-pricing)
       - rates/* (the files right in the root of loyalty-rates)
       - Components:
-      - checkout-pricing: . (dotnet), mocking: microcks, contract testing: off, bdd: off, tests: dotnet test CheckoutPricing.slnx --no-restore
-      - loyalty-rates: rates (dotnet), mocking: microcks, contract testing: off, bdd: off, tests: dotnet build LoyaltyRates/LoyaltyRates.csproj --no-restore
+      - checkout-pricing: . (dotnet), mocking: microcks, contract testing: off, tests: dotnet test CheckoutPricing.slnx --no-restore
+      - loyalty-rates: rates (dotnet), mocking: microcks, contract testing: off, tests: dotnet build LoyaltyRates/LoyaltyRates.csproj --no-restore
       - Reference no issue in a commit.
       - Groups, in the order you deliver them, one green commit each; a group whose acceptance tests already pass takes none (name the scenario whose code makes them pass on its change-log line):
       - 1 of 1 — S1 "Member receives the approved cart discount" (component checkout-pricing)
@@ -310,7 +310,7 @@ stimuli:
         - src: fixtures/rates-elsewhere/.copilot-tracking/skraft-plans/pricing/details/2026-08-07/impl.md
           dest: .copilot-tracking/skraft-plans/pricing/details/2026-08-07/impl.md
         - src: fixtures/rates-elsewhere/.copilot-tracking/skraft-plans/pricing/features/discount.feature
-          dest: docs/features/pricing/discount.feature
+          dest: tests/CheckoutPricing.UnitTest/LoyaltyDiscount/discount.feature
         - src: fixtures/rates-elsewhere/.gitignore
           dest: .gitignore
         - src: fixtures/rates-elsewhere/CheckoutPricing.slnx
@@ -357,7 +357,7 @@ stimuli:
         - >-
           git -c core.autocrlf=false -c core.attributesFile=/dev/null add --chmod=-x --
           .copilot-tracking/skraft-plans/pricing/details/2026-08-07/impl.md
-          docs/features/pricing/discount.feature
+          tests/CheckoutPricing.UnitTest/LoyaltyDiscount/discount.feature
           .gitignore
           CheckoutPricing.slnx
           Directory.Build.props

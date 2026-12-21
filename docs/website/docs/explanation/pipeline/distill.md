@@ -98,16 +98,13 @@ and a scenario missing now is a slice DELIVER cannot build later.
 
 ## Scenarios kept in the repository
 
-DISTILL writes its scenarios where the component's `bdd` says, as
-`<features folder>/<bounded-context>/<feature>.feature`, on the story's branch: the pull request shows them, and the next runs read them. When the component
-declares a Gherkin runner, each scenario's acceptance test is the binding of these files; either
-way it carries their values verbatim, and the `testability` lens checks it (T2).
+DISTILL writes its scenarios beside their acceptance tests, in the feature's folder of the
+component's unit-test place, where its stack's runner reads them, on the story's branch: the pull
+request shows them, and the next runs read them. Each scenario's acceptance test is the binding of
+these files; it carries their values verbatim, and the `testability` lens checks it (T2).
 
-A component says whether it describes its behaviour that way, with `bdd` in `skraft-config.json`
-([skraft-config.json](../../reference/skraft-config.md#component)). It declares a practice, not a
-bar: a component that leaves it on is held to its scenarios in full, and one that declines is
-asked for no `.feature` — DISTILL takes its scenarios from the test plan's `Scenario` column
-instead, and DELIVER's TDD runs exactly as it always does. An absent key means yes.
+Every component describes its behaviour that way: no key in `skraft-config.json` names the
+folders or turns the scenarios off. They are never written under `docs/`.
 
 ## What is not a scenario
 
@@ -123,9 +120,10 @@ cases: G1), **business alignment** (no implementation detail in a step), **testa
 can be implemented, the reds are the right ones, the tests hold the walking skeleton and the
 acceptance test of every scenario, and the Gherkin is well formed: T4), and **boundaries** (the walking skeleton walks S1 from the real entry
 point, each acceptance test drives only the use case). The lenses judge the criteria, the form of the Gherkin, the walking-skeleton tag and any exemption; the engine computes the verdict; a
-`NEEDS_REWORK` sends the acceptance-designer back with the findings that stand. Its brief gives the
-path of `acceptance-review-criteria`, the gates these lenses judge by: it checks its outputs
-against every one before it writes its result.
+`NEEDS_REWORK` sends the acceptance-designer back with the findings that stand. Each lens loads the skill of its
+own gates (`acceptance-review-coverage`, `-business-alignment`, `-testability`,
+`-boundary-enforcement`). The acceptance-designer's brief gives the paths of all four: it checks
+its outputs against every gate before it writes its result.
 
 ## Sources
 

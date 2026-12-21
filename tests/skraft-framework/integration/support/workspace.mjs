@@ -99,12 +99,12 @@ const gitFolder = () => {
  *   the terminal, who says yes by default
  * @returns {Promise<{ status: number, stdout: string, stderr: string }>}
  */
-export const skraft = async (cwd, args, { env = process.env, home = `${cwd}-home`, confirm = async () => true } = {}) => {
+export const skraft = async (cwd, args, { env = process.env, home = `${cwd}-home`, confirm = async () => true, testLog } = {}) => {
   /** @type {string[]} */
   const out = []
   /** @type {string[]} */
   const err = []
-  const status = await runCli(args, inProcessServices(cwd, { env, home, confirm }), { out: (line) => out.push(line), err: (line) => err.push(line) })
+  const status = await runCli(args, { ...inProcessServices(cwd, { env, home, confirm }), ...(testLog ? { testLog } : {}) }, { out: (line) => out.push(line), err: (line) => err.push(line) })
   const text = (/** @type {string[]} */ lines) => lines.map((line) => `${line}\n`).join('')
   return { status, stdout: text(out), stderr: text(err) }
 }

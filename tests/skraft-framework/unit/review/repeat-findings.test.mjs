@@ -128,7 +128,7 @@ test('a finding on a line the agent changed, at a place the refuter confirmed, o
 
   await host.start()
 
-  assert.deepEqual(checkedOn(host, 2), ['refute consistency F1', 'refute consistency F2', 'refute consistency F3', 'refute consistency F4', 'refute consistency F6', 'refute fitness F7'])
+  assert.deepEqual(checkedOn(host, 2), ['refute consistency F1, consistency F2, consistency F3, consistency F4, consistency F6', 'refute fitness F7'])
   assert.deepEqual(passEvents(host, 'review.refuted', 2).filter(({ carried }) => carried !== undefined), [])
   assert.deepEqual(notedOn(host, 2), ['consistency F7 since 1'])
   assert.deepEqual(host.events().find((event) => event.type === 'step.recorded' && event.step === 'design_review' && event.visit === 2).failures, [`fitness F7 G1 high at ${ADR}:3: the reworded line drops the budget`])
@@ -160,7 +160,7 @@ test('a finding at a line whose text the file now holds twice, in a file one pas
 
   await host.start()
 
-  assert.deepEqual(checkedOn(host, 2), ['refute consistency F1', 'refute consistency F3', 'refute consistency F8'])
+  assert.deepEqual(checkedOn(host, 2), ['refute consistency F1, consistency F3, consistency F8'])
   assert.deepEqual(passEvents(host, 'review.refuted', 2).map(({ finding: id, carried }) => [id, carried]), [['F4', 1], ['F1', undefined], ['F3', undefined], ['F8', undefined]])
   assert.deepEqual(notedOn(host, 2), ['consistency F2 since 1', 'consistency F6 since 1', 'consistency F7 since 1', 'consistency F9 since 1', 'consistency F11 since 1'])
   assert.deepEqual(reviews(host)[1], ['design_review', 2, 'approved', 'adr'])
@@ -182,7 +182,7 @@ test('a finding without a line is a repeat only at the same location with the sa
 
   await host.start()
 
-  assert.deepEqual(checkedOn(host, 2), ['refute consistency F1', 'refute consistency F2'])
+  assert.deepEqual(checkedOn(host, 2), ['refute consistency F1, consistency F2'])
 })
 
 test('a resumed pass journals once each finding it carried over and each it noted', async () => {

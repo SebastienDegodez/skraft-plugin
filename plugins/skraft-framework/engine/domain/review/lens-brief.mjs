@@ -12,10 +12,10 @@ import { PULL_REQUEST_FILE } from './pull-request.mjs'
  * @typedef {{
  *   lens: import('./lenses.mjs').Lens, phase: string, slug: string,
  *   story: { issue?: number | null, title?: string | null } | null,
- *   inputs: LensInput[], skills: string[], known: Finding[], unchanged: boolean, retry: string | null,
+ *   inputs: LensInput[], known: Finding[], unchanged: boolean, retry: string | null,
  *   baseRules: BaseRules, instructions: string[],
  * }} LensBrief
- *   skills: the absolute paths of the SKILL.md files the lens declares; known: the findings the
+ *   known: the findings the
  *   engine already reports on these changes; unchanged: the lens reads the changes and the run
  *   changed nothing outside the tracking folder; retry: why the previous answer was refused, on the
  *   one retry; baseRules: what the brief says of the working copy's rule files, when the
@@ -35,14 +35,13 @@ const TITLES = Object.freeze({
   context: 'Documents of the story and of the other phases',
   patch: 'Changes since the base of the run (open a whole file only when the patch lacks the context a finding needs)',
   files: 'Paths those changes touch (a path with no section in the patch is a new file: open it)',
-  components: 'Components (stack, mocking strategy, contract testing, BDD, gates with a traced run)',
+  components: 'Components (stack, mocking strategy, contract testing, gates with a traced run)',
   trace: 'Trace of each delivering step (its runs.jsonl verified or invalid, with the reason code)',
 })
 
 /** @param {LensBrief} brief */
-export const composeLensBrief = ({ lens, phase, slug, story, inputs, skills, known, unchanged, retry, baseRules, instructions }) => [
+export const composeLensBrief = ({ lens, phase, slug, story, inputs, known, unchanged, retry, baseRules, instructions }) => [
   ...(lens.blind ? [`## Skraft review lens: ${lens.name}`] : [`## Skraft review lens: ${lens.name} (${phase})`, `- Story: ${storyLine(story)}`, `- Feature scope: ${slug}`]),
-  ...skillLines(skills),
   ...inputLines(inputs, baseRules),
   ...degradedLines(lens, inputs),
   ...passLines({ unchanged, known, instructions }),
@@ -93,12 +92,12 @@ const findingLine = ({ lens, finding }, named) => `- Finding${named ? ` (${lens}
  */
 const RULE_LINE = '- Judge by the rule of the gate a finding cites, as the lens, the skills and the inputs above state it, with the references a skill names for that gate; a rule no input states is no reason to refute: say unverifiable.'
 
-/** How to judge and answer: one verdict on one finding, a check each on several at one line. @param {RefuterBrief['members']} members */
+/** How to judge and answer: one verdict on one finding, a check each on several. @param {RefuterBrief['members']} members */
 const checkLines = (members) => {
   const several = members.length > 1
   return [
     several
-      ? '- Check each finding on its own, though they share a line: confirm it only when these inputs show it; refute it when they show it is wrong, citing the path:line; say unverifiable when they cannot tell.'
+      ? '- Check each finding on its own, never one from another: confirm it only when these inputs show it; refute it when they show it is wrong, citing the path:line; say unverifiable when they cannot tell.'
       : '- Confirm the finding only when these inputs show it; refute it when they show it is wrong, citing the path:line; say unverifiable when they cannot tell.',
     RULE_LINE,
     '- Write no file, change nothing, start no agent.',

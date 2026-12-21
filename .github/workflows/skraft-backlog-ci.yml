@@ -118,8 +118,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh extension install github/gh-aw
-      # Compile it as `gh aw add` lays it out in a consumer repository: the workflow, its
-      # shared APM import and the marker check under .github/workflows/.
+      # Compile as `gh aw add` lays the workflows out in a consumer repository, without APM.
       - name: Compile the workflow in a consumer layout
         env:
           GH_TOKEN: ${{ github.token }}
@@ -128,7 +127,7 @@ jobs:
           mkdir -p "$consumer/.github/workflows/shared"
           cp plugins/skraft-backlog/workflows/skraft-refine.md "$consumer/.github/workflows/"
           cp plugins/skraft-backlog/workflows/skraft-prd-slicer.md "$consumer/.github/workflows/"
-          cp plugins/skraft-backlog/workflows/shared/apm.md plugins/skraft-backlog/workflows/shared/skraft-refine-marker.mjs plugins/skraft-backlog/workflows/shared/skraft-prd-slicer.mjs "$consumer/.github/workflows/shared/"
+          cp plugins/skraft-backlog/workflows/shared/skraft-prd-slicer-core.md plugins/skraft-backlog/workflows/shared/skraft-refine-marker.mjs "$consumer/.github/workflows/shared/"
           cd "$consumer"
           git init -q
           # A compile error becomes an annotation: readable from the pull request's checks.

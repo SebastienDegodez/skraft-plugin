@@ -77,7 +77,7 @@ test('on Azure DevOps, whose description takes 4,000 characters, the QA line sta
 
 /** A React front end in web/, whose e2e command runs Playwright. */
 const WEB = Object.freeze({
-  name: 'web', root: 'web', stack: 'react', bdd: false, mocking: { strategy: 'inprocess' },
+  name: 'web', root: 'web', stack: 'react', mocking: { strategy: 'inprocess' },
   paths: { src: ['src'], tests: ['tests'] }, commands: { build: 'npm run build', e2e: 'npx playwright test' },
 })
 

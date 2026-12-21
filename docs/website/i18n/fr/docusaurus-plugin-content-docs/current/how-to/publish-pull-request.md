@@ -42,7 +42,8 @@ et tenir à jour un commentaire sur l'issue de la story. Répondez oui, et il é
 }
 ```
 
-- `draft` : sans lui, la pull request est ouverte en brouillon ; `false` l'ouvre prête à relire.
+- `draft` : sans lui, la pull request est ouverte en brouillon ; `false` l'ouvre prête à relire,
+  et `skraft publish` rend alors prêt le brouillon que le run avait ouvert avant ce réglage.
 - Un run lancé avec `--from-artifacts` ne pose pas la question : écrivez ces deux clés
   `pullRequest` et `questionVersions` à la main.
 

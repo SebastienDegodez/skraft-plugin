@@ -4,9 +4,6 @@ import { BUILT_IN_WORKFLOW, InMemoryGit } from '../support/in-memory-host.mjs'
 import { agent, API, scripted, SLUG, TRACKING } from '../support/pipeline-host.mjs'
 import { waitingOnEnvironment } from '../support/decisions.mjs'
 
-/** A component that keeps its scenarios in docs/features, so its designer may write them there. */
-const GHERKIN = Object.freeze({ ...API, bdd: [{ features: 'docs/features', steps: 'tests/Steps' }] })
-
 const unavailable = () => ({ ok: false, unavailable: true, text: '' })
 
 test('the architect keeps ARCHITECTURE.md, CONTRIBUTING.md, AGENTS.md and the context map in step; another root file is refused', async () => {
@@ -82,12 +79,12 @@ test('files out of scope stay refused on the next attempt of the pass, resumed o
   ])
 })
 
-test('the software engineer writing the source and test paths of its components is accepted', async () => {
-  const host = scripted({}, (it) => [agent()(it), agent()(it), agent()(it), agent({ work: (h) => { h.git.commit('feat(checkout): S1 Checkout pays by card', ['src/Checkout.cs', 'tests/CheckoutTests.cs', 'tests/Fixtures/card.json']); h.git.change(`.copilot-tracking/skraft-plans/${SLUG}/notes.md`) } })(it)])
+test('the software engineer writing the source and test paths of its components is accepted; the journal the REPL keeps of its live programs is no write of its attempt', async () => {
+  const host = scripted({}, (it) => [agent()(it), agent()(it), agent()(it), agent({ work: (h) => { h.git.commit('feat(checkout): S1 Checkout pays by card', ['src/Checkout.cs', 'tests/CheckoutTests.cs', 'tests/Fixtures/card.json']); h.git.change(`.copilot-tracking/skraft-plans/${SLUG}/notes.md`, '.copilot-tracking/skraft-repl/4242.json') } })(it), unavailable])
 
   const outcome = await host.start()
 
-  assert.equal(outcome.status, 'done')
+  assert.equal(outcome.status, 'done', outcome.reason)
   assert.deepEqual(recorded(host, 'deliver').map((event) => [event.outcome, event.failures]), [['done', []]])
 })
 
@@ -148,7 +145,7 @@ test('skraft-config.json changed by the agent stays refused on its next attempt 
 })
 
 test('a component in a neighbour repository is checked in that repository, against its own paths', async () => {
-  const WEB = { name: 'web', root: '../web', stack: 'react', bdd: false, mocking: { strategy: 'inprocess' }, paths: { src: ['src'], tests: ['src'] }, commands: { test: 'npx vitest run' } }
+  const WEB = { name: 'web', root: '../web', stack: 'react', mocking: { strategy: 'inprocess' }, paths: { src: ['src'], tests: ['src'] }, commands: { test: 'npx vitest run' } }
   const git = new InMemoryGit({ repositories: { '.': { mergeBases: { main: 'root-0' } }, '../web': { mergeBases: { main: 'up-web-0' } } } })
   const host = scripted({ components: [WEB], git }, (it) => [
     agent()(it), agent()(it),
@@ -212,10 +209,10 @@ test('the agents writing a component\'s paths may change the files right in its 
   assert.deepEqual(recorded(architect, 'design')[0].failures, ['out of write scope: Checkout.sln'])
 })
 
-test('the acceptance designer writes the skeleton its failing test calls in the source paths, beside the test, and its scenarios in the folder its component declares', async () => {
-  const host = scripted({ components: [GHERKIN] }, (it) => [
+test('the acceptance designer writes the skeleton its failing test calls in the source paths, and its scenarios beside the test; a scenario under docs/ is out of its scope', async () => {
+  const host = scripted({ components: [API] }, (it) => [
     agent()(it), agent()(it),
-    agent({ work: ({ git }) => git.commit('test(checkout): pay by card', ['src/Checkout/Pay.cs', 'tests/Checkout.UnitTest/PayTests.cs', 'docs/features/payment/pay-by-card.feature']) })(it),
+    agent({ work: ({ git }) => git.commit('test(checkout): pay by card', ['src/Checkout/Pay.cs', 'tests/Checkout.UnitTest/Payment/PayTests.cs', 'tests/Checkout.UnitTest/Payment/pay-by-card.feature']) })(it),
     unavailable,
   ])
 
@@ -226,6 +223,10 @@ test('the acceptance designer writes the skeleton its failing test calls in the 
   const designing = scripted({}, (it) => [agent()(it), agent()(it), agent({ work: ({ git }) => { git.change(...DESIGN_DOCUMENTS); git.commit('test(checkout): pay by card', ['tests/Acceptance/PayTests.cs']) } })(it), unavailable])
   await designing.start()
   assert.deepEqual(recorded(designing, 'distill')[0].failures, DESIGN_DOCUMENTS.map((path) => `out of write scope: ${path}`))
+
+  const apart = scripted({}, (it) => [agent()(it), agent()(it), agent({ work: ({ git }) => git.commit('test(checkout): pay by card', ['tests/Acceptance/PayTests.cs', 'docs/features/payment/pay-by-card.feature']) })(it), unavailable])
+  await apart.start()
+  assert.deepEqual(recorded(apart, 'distill')[0].failures, ['out of write scope: docs/features/payment/pay-by-card.feature'])
 })
 
 test('a component whose paths list no folder (no tests folder yet) is written anywhere in its root', async () => {
@@ -239,8 +240,8 @@ test('a component whose paths list no folder (no tests folder yet) is written an
 })
 
 test('a change an agent leaves uncommitted in its paths is refused, and told so, until its commit holds it; the tracking folder needs none', async () => {
-  const FEATURE = 'docs/features/payment/pay-by-card.feature'
-  const host = scripted({ components: [GHERKIN] }, (it) => [
+  const FEATURE = 'tests/Acceptance/pay-by-card.feature'
+  const host = scripted({ components: [API] }, (it) => [
     agent()(it), agent()(it),
     agent({ work: ({ git }) => { git.commit('test(checkout): acceptance of the card payment', ['tests/Acceptance/Pay.cs']); git.change(FEATURE, `.copilot-tracking/skraft-plans/${SLUG}/notes.md`) } })(it),
     agent({ work: ({ git }) => git.commit('docs(checkout): state the card holder\'s age', [FEATURE]) })(it),
@@ -280,8 +281,29 @@ test('an architect, with no shell, is told to commit nothing; once DESIGN is don
   assert.ok(!prompt.includes('Commit every file') && !prompt.includes('Refs: #42'), prompt)
 })
 
+test('what a blocked architect pass wrote is committed with the pass that resumes it, though that pass left most of it as it was', async () => {
+  const written = ['docs/adr/adr-001-card-payment.md', ...DESIGN_DOCUMENTS]
+  const host = scripted({}, (it) => [
+    agent()(it),
+    agent({ work: ({ git }) => git.change(...written), result: { status: 'blocked', summary: 'The product owner decides the receipt proof.' } })(it),
+    agent({ work: ({ git }) => git.change(DESIGN_DOCUMENTS[1]) })(it),
+    unavailable,
+  ])
+  await host.start({ story: { issue: 42, title: 'Pay by card' } })
+  await host.decide({ answer: 'Prove it through the HTTP entry point.' })
+
+  await host.run()
+
+  assert.deepEqual(recorded(host, 'design').map(({ visit, outcome, failures, committed }) => [visit, outcome, failures, committed?.files]), [
+    [1, 'failed', ['The product owner decides the receipt proof.'], undefined],
+    [2, 'done', [], written],
+  ])
+  assert.deepEqual(host.git.engineCommits.map(({ paths }) => paths), [written])
+  assert.deepEqual(await host.git.changedFiles('.', await host.git.head('.')), [])
+})
+
 test('the engine commits what an agent with no shell left in a neighbour repository in that repository, and nothing for a refused attempt', async () => {
-  const WEB = { name: 'web', root: '../web', stack: 'react', bdd: false, mocking: { strategy: 'inprocess' }, paths: { src: ['src'], tests: ['src'] }, commands: { test: 'npx vitest run' } }
+  const WEB = { name: 'web', root: '../web', stack: 'react', mocking: { strategy: 'inprocess' }, paths: { src: ['src'], tests: ['src'] }, commands: { test: 'npx vitest run' } }
   const git = new InMemoryGit({ repositories: { '.': { mergeBases: { main: 'root-0' } }, '../web': { mergeBases: { main: 'up-web-0' } } } })
   const host = scripted({ components: [API, WEB], git, files: { '.skraft/pipeline.skraft.dot': BUILT_IN_WORKFLOW.replace('agent="solution-architect"', 'agent="solution-architect", writes="../web/docs"') } }, (it) => [
     agent()(it),

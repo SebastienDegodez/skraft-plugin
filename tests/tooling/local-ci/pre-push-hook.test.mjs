@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
@@ -14,7 +14,7 @@ const clone = (t) => {
   const dir = realpathSync(mkdtempSync(join(tmpdir(), 'skraft pre-push ')))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
   mkdirSync(join(dir, 'scripts'))
-  writeFileSync(join(dir, 'scripts', 'local-ci.mjs'), "import { writeFileSync } from 'node:fs'\nwriteFileSync('local-ci-ran', '')\n")
+  writeFileSync(join(dir, 'scripts', 'local-ci.mjs'), "import { writeFileSync } from 'node:fs'\nwriteFileSync('local-ci-ran', JSON.stringify({ ranges: process.env.SKRAFT_LOCAL_CI_RANGES, full: process.env.SKRAFT_LOCAL_CI_FULL }))\n")
   return dir
 }
 
@@ -43,4 +43,16 @@ test('a push that deletes a tag and updates a branch runs the local CI', (t) => 
 
   assert.equal(result.status, 0)
   assert.equal(existsSync(join(dir, 'local-ci-ran')), true)
+  assert.equal(readFileSync(join(dir, 'local-ci-ran'), 'utf8'), JSON.stringify({ ranges: '', full: 'true' }))
+})
+
+test('a push updating an existing branch passes its before/after commits to local CI', (t) => {
+  const dir = clone(t)
+  const base = '1'.repeat(40)
+  const head = '2'.repeat(40)
+
+  const result = push(dir, [`refs/heads/v2/work ${head} refs/heads/v2/work ${base}`])
+
+  assert.equal(result.status, 0)
+  assert.equal(readFileSync(join(dir, 'local-ci-ran'), 'utf8'), JSON.stringify({ ranges: `${base}:${head}`, full: 'false' }))
 })

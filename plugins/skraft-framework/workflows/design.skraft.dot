@@ -1,0 +1,45 @@
+// The skraft design run: the architecture of a story, or of the open stories of an epic, researched, designed, reviewed
+// and published as one pull request of documents. A design run follows this workflow instead of the pipeline;
+// `skraft workflow eject design` copies it into .skraft/design.skraft.dot, to add agents, lenses or questions. Its nodes
+// read as the pipeline's do.
+digraph design {
+  graph [version="2", goal="Design the architecture"]
+
+  start    [shape=Mdiamond]
+  research [shape=box, agent="solution-researcher", phase="RESEARCH"]
+  design   [shape=box, agent="solution-architect", phase="DESIGN"]
+  subgraph cluster_design_review {
+    label="DESIGN review"
+    design_review_lenses [shape=component]
+    design_review_consistency [shape=note, lens="consistency"]
+    design_review_architecture_compliance [shape=note, lens="architecture-compliance"]
+    design_review_fitness [shape=note, lens="fitness"]
+    design_review_refuter [shape=octagon, mandatory=true]
+    design_review [shape=tripleoctagon, mandatory=true]
+  }
+  blocked_stories [shape=hexagon, question="architecture-blocked"]
+  open_questions [shape=hexagon, question="architecture-questions"]
+  adr      [shape=hexagon, question="adr-ratification"]
+  architecture_pass [shape=hexagon, question="architecture-pass"]
+  concurrent_designs [shape=hexagon, question="architecture-concurrent"]
+  pr_writer [shape=box, agent="pr-writer", phase="PUBLISH"]
+  publish  [shape=parallelogram, publish="pull-request"]
+  exit     [shape=Msquare]
+
+  start -> research -> design -> blocked_stories
+  blocked_stories -> open_questions [label="CONTINUE"]
+  open_questions -> design_review_lenses [label="NONE"]
+  open_questions -> design [label="ANSWERED", max_visits=2]
+  design_review_lenses -> design_review_consistency -> design_review_refuter
+  design_review_lenses -> design_review_architecture_compliance -> design_review_refuter
+  design_review_lenses -> design_review_fitness -> design_review_refuter
+  design_review_refuter -> design_review
+  design_review -> design  [label="NEEDS_REWORK", max_visits=2]
+  design_review -> adr     [label="APPROVED"]
+  adr -> architecture_pass [label="RATIFIED"]
+  adr -> design    [label="REJECTED", max_visits=1]
+  architecture_pass -> design    [label="NEXT", max_visits=50]
+  architecture_pass -> concurrent_designs [label="COMPLETE"]
+  concurrent_designs -> pr_writer [label="CONTINUE"]
+  pr_writer -> publish -> exit
+}

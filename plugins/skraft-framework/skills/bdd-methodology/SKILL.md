@@ -95,19 +95,17 @@ Feature: Eligibility Check
 
 | Element | Convention | Example |
 |---|---|---|
-| Executable feature file | The component's declared runner folder, grouped by feature inside its unit-test suite | `orders-unit-test/src/test/resources/features/place_order/place_order.feature` |
-| Specification-only feature file | `docs/features/{bounded-context}/{feature}/{name}.feature`, unless the component already declares another folder | `docs/features/eligibility/check/check.feature` |
+| Feature file | The component's unit-test suite, in the feature's folder beside its bindings, where the stack's runner reads it; never under `docs/` | `orders-unit-test/src/test/resources/features/place_order/place_order.feature` |
 | Feature title | Business name of the feature | `Eligibility Check` |
 | Scenario title | `{Persona} {business action} {outcome}` | `Driver with clean record obtains eligibility` |
 | Steps | Business verb + domain noun | `the driver requests an eligibility check` |
 | Scenario Outline | Same as Scenario, state the variable | `Driver eligibility varies by accident count` |
 
-Read the component's `bdd` pairs before choosing a path; never append a context already
-represented by the test module or feature folder. Executable scenarios and bindings use the
-unit-test suite and call Application use cases, S1's included. Integration and walking-skeleton
-tests use ordinary test code, not a second Gherkin runner. `clean-architecture-testing` owns the
-language-specific placement and discovery rules. With specifications only, declare `features`
-without `runner` or `steps`; with `bdd: false`, write no `.feature`.
+Every component writes its scenarios in Gherkin. Never append a context already represented by
+the test module or feature folder. Scenarios and their bindings use the unit-test suite and call
+Application use cases, S1's included. Integration and walking-skeleton tests use ordinary test
+code, not a second Gherkin runner. `clean-architecture-testing` owns the language-specific
+placement and discovery rules.
 
 ## Tag Strategy
 
@@ -175,7 +173,7 @@ Each violation is a BLOCKER — do not proceed until the step is rewritten in do
 - Every scenario says `Given`, `When` and `Then`.
 - An outline's `Examples` have a column for every `<placeholder>` its title and steps open.
 - No two scenarios of one file share a title.
-- Every `.feature` the test plan's coverage matrix cites exists under the folder its component's `bdd` names.
+- Every `.feature` the test plan's coverage matrix cites exists in its component's tests paths, beside the acceptance tests that bind it.
 
 ### Forbidden tags
 

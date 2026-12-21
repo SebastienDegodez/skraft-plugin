@@ -105,18 +105,14 @@ construire plus tard.
 
 ## Des scénarios gardés dans le dépôt
 
-DISTILL écrit ses scénarios là où le dit le `bdd` du composant, sous la forme
-`<dossier features>/<bounded-context>/<feature>.feature`, sur la branche de la story : la pull request les montre, et les runs suivants les relisent. Quand
-le composant déclare un lanceur Gherkin, le test d'acceptation de chaque scénario est le binding
-de ces fichiers ; dans tous les cas il en reprend les valeurs mot pour mot, et la lentille
-`testability` le vérifie (T2).
+DISTILL écrit ses scénarios à côté de leurs tests d'acceptation, dans le dossier de la feature
+de l'emplacement des tests unitaires du composant, là où le lanceur de sa stack les lit, sur la
+branche de la story : la pull request les montre, et les runs suivants les relisent. Le test
+d'acceptation de chaque scénario est le binding de ces fichiers ; il en reprend les valeurs mot
+pour mot, et la lentille `testability` le vérifie (T2).
 
-Un composant dit s'il décrit son comportement ainsi, avec `bdd` dans `skraft-config.json`
-([skraft-config.json](../../reference/skraft-config.md#component)). C'est une pratique qui se
-déclare, pas une barre : un composant qui le laisse actif est tenu à ses scénarios en entier, et
-celui qui refuse ne se voit demander aucun `.feature` — DISTILL prend alors ses scénarios dans la
-colonne `Scenario` du plan de test, et le TDD de DELIVER tourne exactement comme toujours. Une clé
-absente vaut oui.
+Chaque composant décrit son comportement ainsi : aucune clé de `skraft-config.json` n'en nomme
+les dossiers ni ne désactive les scénarios. Ils ne s'écrivent jamais sous `docs/`.
 
 ## Ce qui n'est pas un scénario
 
@@ -135,8 +131,10 @@ portent le walking skeleton et le test d'acceptation de chaque scénario, et le 
 (le walking skeleton parcourt S1 depuis le vrai point d'entrée, chaque test d'acceptation ne
 pilote que le cas d'usage).
 Les lentilles jugent les critères, la forme du Gherkin, le tag walking skeleton et l'éventuelle exemption ; le moteur calcule le verdict ; un `NEEDS_REWORK` renvoie l'acceptance-designer avec les findings
-retenus. Son brief donne le chemin d'`acceptance-review-criteria`, les gates selon lesquels ces
-lentilles jugent : il vérifie ses sorties contre chacun avant d'écrire son résultat.
+retenus. Chaque lentille charge la skill de ses propres gates
+(`acceptance-review-coverage`, `-business-alignment`, `-testability`, `-boundary-enforcement`).
+Le brief de l'acceptance-designer donne le chemin des quatre : il vérifie ses sorties contre
+chaque gate avant d'écrire son résultat.
 
 ## Sources
 

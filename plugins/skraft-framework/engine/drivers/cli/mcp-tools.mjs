@@ -15,11 +15,26 @@ import { UNFORESEEN_GUIDANCE } from '../../domain/decisions/unforeseen.mjs'
  * @typedef {{
  *   name: string, title: string, description: string, parameters: Record<string, Parameter>,
  *   required: string[], annotations: Record<string, boolean>, argv: (args: Record<string, any>) => string[],
- *   loop?: boolean,
+ *   loop?: boolean, elsewhere?: { title: string, description: string }, oneOf?: string[], oneFlagOf?: string[],
  * }} SkraftTool
- *   loop: the tool conducts the agent loop, which only a host without a skraft pipeline of its
- *   own is offered (see `offeredTools`).
+ *   loop: the tool starts a story's pipeline or a review through the agent loop, which only a
+ *   host without a skraft pipeline of its own is offered (see `offeredTools`). elsewhere: how the
+ *   tool is told to every other host, where it conducts an architecture design or a story's delivery alone. oneOf: the
+ *   arguments of which a call gives exactly one. oneFlagOf: the flags of which a call turns on
+ *   at most one.
  */
+
+/** Who conducts an architecture design on a host that runs the pipeline itself: no agent of its own does. */
+const DESIGN_ONLY = 'For the session that follows the skraft-design skill only.'
+
+/** Who conducts a story's delivery on such a host: no workflow of its own does yet. */
+const DELIVERY_ONLY = 'For the session that follows the skraft-deliver skill only.'
+
+/** What the mode of a run's start tells the engine. */
+const MODE = 'interactive (the default) when a developer starts it; ci only when a CI workflow does: no one is asked to ratify the ADRs the run writes, its pull request merging accepts them'
+
+/** Who runs the loop of a design or a delivery on such a host. */
+const LOOP_ONLY = 'For the session that follows the skraft-design or the skraft-deliver skill only.'
 
 /** Every tool takes it: the root folder to work in when the host shares several. */
 const WORKSPACE = Object.freeze({ kind: 'string', description: 'the working copy to work in: the absolute path of its root folder when the host shares no root folder; else a root folder of the host, by its path or its folder name, only needed when the host shares several' })
@@ -79,14 +94,53 @@ export const TOOLS = Object.freeze([
     argv: (args) => ['init', args.slug, ...value('--issue', args.issue), ...value('--title', args.title), ...value('--base', args.base), ...flag('--from-artifacts', args.fromArtifacts)],
   }),
   tool({
+    name: 'skraft_design', title: 'Start or resume an architecture design',
+    description: 'For the Skraft - Orchestrator agent only. Starts the architecture design of one story, or of the open stories of an epic, or resumes it; then call skraft_next. It delivers no story and runs no project command.',
+    parameters: {
+      issue: { kind: 'count', description: 'the issue of the story to design; never invent one' },
+      epic: { kind: 'count', description: 'the epic whose open stories to design; never invent one' },
+      mode: { kind: 'string', description: MODE },
+    },
+    oneOf: ['issue', 'epic'], annotations: { ...LOCAL, openWorldHint: true },
+    elsewhere: {
+      title: 'Start or resume an architecture design',
+      description: `${DESIGN_ONLY} Starts the architecture design of one story, or of the open stories of an epic, or resumes it; then call skraft_next. It delivers no story and runs no project command.`,
+    },
+    argv: (args) => ['design', ...value('--issue', args.issue), ...value('--epic', args.epic), ...value('--mode', args.mode), '--json'],
+  }),
+  tool({
+    name: 'skraft_deliver', title: 'Start or resume a delivery',
+    description: "For the Skraft - Orchestrator agent only. Starts the delivery of one story on the architecture merged for it, else on a light design of its own, or resumes it; then call skraft_next.",
+    parameters: { issue: { kind: 'count', description: 'the issue of the story to deliver; never invent one' }, mode: { kind: 'string', description: MODE } },
+    required: ['issue'], annotations: { ...LOCAL, openWorldHint: true },
+    elsewhere: {
+      title: 'Start or resume a delivery',
+      description: `${DELIVERY_ONLY} Starts the delivery of one story on the architecture merged for it, else on a light design of its own, or resumes it; then call skraft_next.`,
+    },
+    argv: (args) => ['deliver', ...value('--issue', args.issue), ...value('--mode', args.mode), '--json'],
+  }),
+  tool({
     name: 'skraft_next', title: 'Run the pipeline',
     description: 'For the Skraft - Orchestrator agent only. Runs the active pipeline until it needs agents or a person. On dispatch, start each listed agent with exactly its prompt, one after the other, write its final reply unchanged to its reply file, then do what then says.',
-    annotations: LOCAL, loop: true, argv: () => ['next', '--json'],
+    annotations: LOCAL, argv: () => ['next', '--json'],
+    elsewhere: {
+      title: 'Run the architecture design or the delivery',
+      description: `${LOOP_ONLY} Runs the active architecture design or story delivery until it needs agents or a person; a story's pipeline is refused: the host runs it itself. On dispatch, start each listed agent with exactly its prompt, one after the other, write its final reply unchanged to its reply file, then do what then says.`,
+    },
   }),
   tool({
     name: 'skraft_record', title: 'Record the agent replies',
     description: 'For the Skraft - Orchestrator agent only. Hands the saved agent replies to the run, then goes on as skraft_next does.',
-    annotations: LOCAL, loop: true, argv: () => ['record', '--json'],
+    annotations: LOCAL, argv: () => ['record', '--json'],
+    elsewhere: {
+      title: 'Record the agent replies',
+      description: `${LOOP_ONLY} Hands the saved agent replies to the architecture design or the delivery, then goes on as skraft_next does.`,
+    },
+  }),
+  tool({
+    name: 'skraft_draft', title: 'Publish a draft pull request',
+    description: 'While the active architecture design waits on a person for stories its architect cannot design, pushes its branch and opens or updates its pull request as a draft, for that person to read the design on the code host before answering. It answers no question. It publishes only where skraft-config.json sets publish.pullRequest to true.',
+    annotations: { ...LOCAL, openWorldHint: true }, argv: () => ['draft', '--json'],
   }),
   tool({
     name: 'skraft_status', title: 'Pipeline status',
@@ -136,18 +190,25 @@ export const TOOLS = Object.freeze([
   tool({
     name: 'skraft_workflow_check', title: 'Check the workflow',
     description: 'Validates the workflow a run follows.',
-    annotations: READ_ONLY, argv: () => ['workflow', 'check', '--json'],
+    parameters: { design: { kind: 'boolean', description: 'validate the workflow a design run follows' } },
+    annotations: READ_ONLY, argv: (args) => ['workflow', 'check', ...flag('design', args.design), '--json'],
   }),
   tool({
     name: 'skraft_workflow_diff', title: 'Compare the workflow',
     description: "Compares the repository's ejected workflow with the plugin's.",
-    annotations: READ_ONLY, argv: () => ['workflow', 'diff', '--json'],
+    parameters: { design: { kind: 'boolean', description: "compare the workflow a design run follows with the plugin's" } },
+    annotations: READ_ONLY, argv: (args) => ['workflow', 'diff', ...flag('design', args.design), '--json'],
   }),
   tool({
     name: 'skraft_workflow_eject', title: 'Eject the workflow',
     description: "Copies the plugin's pipeline workflow into .skraft/ for the repository to edit.",
-    parameters: { review: { kind: 'boolean', description: 'eject the review workflow alone' } },
-    annotations: { readOnlyHint: false, openWorldHint: false }, argv: (args) => ['workflow', 'eject', ...flag('review', args.review)],
+    parameters: {
+      review: { kind: 'boolean', description: 'eject the review workflow alone' },
+      design: { kind: 'boolean', description: 'eject the workflow of a design run alone' },
+    },
+    oneFlagOf: ['review', 'design'],
+    annotations: { readOnlyHint: false, openWorldHint: false },
+    argv: (args) => ['workflow', 'eject', ...flag('review', args.review), ...flag('design', args.design)],
   }),
   tool({
     name: 'skraft_migrate', title: 'Preview the V2 migration',
@@ -157,10 +218,14 @@ export const TOOLS = Object.freeze([
 ])
 
 /**
- * The tools a host is offered: the agent loop only to one that conducts it.
+ * The tools a host is offered: a story's pipeline and a review through the agent loop only to one
+ * that conducts it; to every other, the tools that conduct an architecture design, told as such.
  * @param {boolean} loop @returns {readonly SkraftTool[]}
  */
-export const offeredTools = (loop) => TOOLS.filter((each) => loop || each.loop !== true)
+export const offeredTools = (loop) => (loop ? TOOLS : TOOLS.filter((each) => each.loop !== true).map(toldElsewhere))
+
+/** @param {SkraftTool} each @returns {SkraftTool} */
+const toldElsewhere = (each) => (each.elsewhere === undefined ? each : { ...each, ...each.elsewhere })
 
 /** The JSON Schema of each kind. @type {Record<Kind, object>} */
 const SCHEMAS = Object.freeze({
@@ -217,5 +282,15 @@ export const refusalOf = (tool, args) => {
   const wrong = Object.entries(args).find(([key, given]) => !CHECKS[tool.parameters[key].kind](given))
   if (wrong !== undefined) return `the argument ${wrong[0]} of ${tool.name} must be ${KIND_TEXT[tool.parameters[wrong[0]].kind]}`
   const missing = tool.required.find((key) => !(key in args))
-  return missing === undefined ? null : `${tool.name} needs the argument ${missing}`
+  return missing === undefined ? choiceRefusal(tool, args) : `${tool.name} needs the argument ${missing}`
+}
+
+/**
+ * Why the call does not give exactly one of the arguments the tool chooses between, or turns on
+ * two flags of which it takes one; null when it does neither, or when the tool has no such choice.
+ * @param {SkraftTool} tool @param {Record<string, unknown>} args
+ */
+const choiceRefusal = ({ name, oneOf = [], oneFlagOf = [] }, args) => {
+  if (oneOf.length > 0 && oneOf.filter((key) => key in args).length !== 1) return `${name} needs exactly one of the arguments ${oneOf.join(', ')}`
+  return oneFlagOf.filter((key) => args[key] === true).length > 1 ? `${name} takes at most one of the arguments ${oneFlagOf.join(', ')}` : null
 }

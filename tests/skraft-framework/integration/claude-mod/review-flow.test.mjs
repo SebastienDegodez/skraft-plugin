@@ -223,7 +223,7 @@ test('a blocker the refuter refutes does not count; an unverifiable high finding
 
   assert.equal(outcome.status, 'done')
   assert.deepEqual(spawns.filter((item) => item.description.includes(' · refute ')).map((item) => item.description), [
-    `skraft ${SLUG} · design_review · refute consistency F1 · attempt 1`, `skraft ${SLUG} · design_review · refute consistency F2 · attempt 1`,
+    `skraft ${SLUG} · design_review · refute consistency F1, consistency F2 · attempt 1`,
   ])
   assert.deepEqual(events.filter((event) => event.type === 'review.refuted').map(({ lens, finding: id, verdict }) => [lens, id, verdict]), [['consistency', 'F1', 'refuted'], ['consistency', 'F2', 'unverifiable']])
   assert.deepEqual(recorded(events, 'design_review')[0].failures, ['consistency F2 G1 high at docs/adr/adr-001-card-payment.md:3: Two contexts own payments (suggestion: name the provider) (not verified)'])

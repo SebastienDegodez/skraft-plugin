@@ -70,7 +70,7 @@ flowchart TD
 | `components` | array d'objets | `[]` | chaque entrée est un composant (ci-dessous) |
 | `publish` | object | `{}` | voir [publish](#publish) |
 | `models` | object | les alias Claude Code du plugin par palier | famille de modèle → `tier` et, par hôte (`claude-code`, `copilot`), `{ "model": nom ou liste, "effort": niveau }` ; un nom est un seul mot de lettres, de chiffres, de `.`, `_` et `-`, une lettre ou un chiffre en tête, sans espace, et une liste compte au moins un nom (toute autre valeur est refusée : `models.<family>.<host>.model must be a model name or a non-empty list of model names, tried in order (…)`) ; voir [Choisir les modèles des agents](../how-to/choose-models.md) |
-| `assign` | object | lentilles `reviewer`, workers `implementer`, `solution-researcher` `researcher`, `solution-architect` `planner`, `pr-writer` `economy`, défaut `implementer` | `{ "default", "types", "agents" }` : une famille, `inherit`, ou `{ "family", "<hôte>": { "effort" } }` ; lu aussi dans `~/.skraft/config.json` et `skraft-config.local.json` |
+| `assign` | object | lentilles `reviewer`, workers `implementer`, la correction d'un agent de phase `standard` quand elle se classe sous sa propre famille, `solution-researcher` `researcher`, `solution-architect` `planner`, `pr-writer` `economy`, défaut `implementer` | `{ "default", "types", "agents" }` : une famille, `inherit`, ou `{ "family", "<hôte>": { "effort" } }` ; lu aussi dans `~/.skraft/config.json` et `skraft-config.local.json` |
 | `rank`, `workflow` | — | — | refusées : `rank is no key: …`, `workflow is no key: …` |
 | `configurationConfirmed` | booléen | `false` | dans `skraft-config.local.json` seulement (refusé dans ce fichier et dans `~/.skraft/config.json`). Écrit `true` par le moteur quand vous répondez START à *Démarrer ce run avec la configuration de cette copie de travail ?*, qu'un run Copilot pose avant sa première phase tant qu'il est absent, et de nouveau avec `configure: true`. L'onglet Configuration du canvas skraft modifie la forge, les composants et les consentements de ce fichier, et l'`assign` et les `models` de `skraft-config.local.json`, vérifiés comme un run les charge |
 | toute autre clé | quelconque | — | conservée telle quelle, jamais lue ni réécrite |
@@ -92,7 +92,6 @@ Toute clé hors de cette liste est refusée.
 | `mocking` | object | `inprocess` pour `react`, `microcks` sinon | `strategy` vaut `microcks`, `inprocess` ou `null` ; absent ou `null` vaut le défaut de la stack. Le moteur la passe dans le brief et choisit la skill de mocking correspondante |
 | `paths` | object | `["."]` pour chaque clé, toute la racine | `{ "src": […], "tests": […] }`, dossiers relatifs à la racine du composant, jamais absolus ni commençant par `..` ; `skraft init` les écrit. En DELIVER, le software engineer n'écrit que là (droits d'écriture) |
 | `contractTesting` | boolean | `false` | `true` fait lire au software engineer les skills de contract testing de sa stack ; les lentilles de revue voient le réglage parmi ceux du composant |
-| `bdd` | liste ou `false` | obligatoire | où chaque runner du composant lit ses scénarios et les définitions qui les lient : une liste de `{ runner, features, steps }`, les dossiers relatifs à la racine du composant, `runner` facultatif, et `steps` facultatif aussi — omis, les scénarios sont écrits et rien ne leur est demandé, donc aucun runner ne les lit. **Une paire par runner**, parce que la portée de liaison est celle du runner : une définition d'une autre paire ne lie aucun pas de celle-ci, donc un composant qui porte plusieurs projets de tests en déclare une chacun. `false` n'en nomme aucune, et ne demande aucun `.feature` à DISTILL : l'acceptance designer prend ses scénarios dans la colonne `Scenario` du plan de test, et TDD tourne comme toujours. **Aucune clé, et un `true` nu, ne décident rien** : le moteur n'invente aucun dossier — un dossier que personne n'a choisi est un dossier que le runner peut ne jamais lire — donc un run est refusé avec `skraft is not initialised: run /skraft-init (<composant>: bdd is unanswered)` et `skraft doctor` échoue sur ce composant. C'est une pratique qui se déclare, jamais un seuil : un composant qui nomme ses dossiers est tenu à ses scénarios en entier. Les dossiers sont là où DISTILL écrit les scénarios de l'histoire et là où le moteur les relit : une seule résolution pour le brief, le périmètre d'écriture de l'acceptance designer, le dossier que le moteur crée avant sa tentative, et le contrôle. Un dossier déclaré qui n'est pas un dossier de la copie de travail fait échouer `skraft doctor`, et une paire qui nomme un runner dont le `steps` n'est pas un dossier refuse le run (`bdd-unbound`) — un runner sans liaisons n'exécute rien ; `features` en est exempté, puisque DISTILL le crée avec le premier scénario. Les mots-clés Gherkin sont en anglais, quelle que soit la langue des phrases. `skraft init` détecte les paires, `/skraft-init` demande celles qu'il n'a pas trouvées, `skraft doctor` les nomme, le moteur passe les dossiers dans le brief, et les lentilles de revue voient le réglage parmi ceux du composant |
 | `infrastructure` | object | `{}` : chaque ligne est celle du plugin ([politique d'infrastructure](#infrastructure)) | les lignes de la politique que les tests du composant surchargent : `entryPoint`, `internalGateway` et `clock`, chacune `{ "targeted", "walkingSkeleton" }` ; pour `react`, `entryPoint` et `clock` `{ "targeted" }` et `frontToBack` `{ "targeted", "e2e" }`. Chaque valeur parmi `in-process`, `real`, `in-memory`, `testcontainers`, `microcks`, `fake`, `msw`. `externalGateway` est refusée : `mocking.strategy` la fixe. Un étage omis garde le mécanisme du plugin |
 
 Les seuils qualité (couverture, mutation…) ne sont **pas** configurables : aucune clé ne les
@@ -141,7 +140,7 @@ Docker or Podman runs`. Seul `skraft-config.json` porte `infrastructure`, comme 
 | --- | --- | --- | --- |
 | `pullRequest` | boolean | absent : un run qui publie est refusé, `/skraft-init` le demande | le run peut pousser sa branche, ouvrir ou mettre à jour sa pull request et tenir un commentaire de progression sur l'issue de sa story |
 | `visuals` | boolean | absent : un run qui publie des captures est refusé, `/skraft-init` le demande (seulement avec un front end) | le run peut montrer les captures d'un front end dans la pull request (version 2 de la question ; une acceptation de la version 1, qui nommait des vidéos, est redemandée) |
-| `draft` | boolean | `true` | une pull request ouverte par skraft est un brouillon |
+| `draft` | boolean | `true` | une pull request ouverte par skraft est un brouillon ; `false` l'ouvre prête à relire, et rend prêt un brouillon que le run a ouvert plus tôt |
 | `reviewComment` | boolean | absent : demandé une fois par dépôt | `skraft review --pr --publish` peut garder un commentaire sur la pull request revue ; écrit à la main dans le fichier de l'équipe, il l'emporte sur la réponse de chaque développeur, que le moteur garde dans son `~/.skraft/config.json` (`reviewComments`) |
 | `questionVersions` | object | `1` par clé | la version du texte de la question à laquelle chaque réponse a été donnée (`visuals`, `pullRequest`, `reviewComment`, entiers à partir de 1) ; une acceptation d'une version antérieure n'est pas réglée : le run est refusé jusqu'à ce que `/skraft-init` la repose |
 
@@ -197,9 +196,11 @@ est celle que `skraft doctor` donne sur sa ligne `forge`.
 Sur `github`, le moteur lit l'issue, y tient son commentaire, retrouve, ouvre et édite la pull
 request, et lit et commente la pull request en revue par `gh`, installé et connecté à l'hôte du
 dépôt. L'issue est lue sur le dépôt où `gh` la lit (son dépôt par défaut, sinon `upstream`, sinon
-`origin`) ; la pull request et le commentaire d'issue vont sur `origin`. La pull request est
-retrouvée avant d'en ouvrir une, seul votre propre commentaire est réécrit, et chaque raison est
-fixée par le moteur, jamais la sortie de `gh`. Le push reste `git`.
+`origin`) ; la pull request et le commentaire d'issue vont sur `origin`. Un run de conception
+tient son commentaire de recherche sur le dépôt où son issue est lue : dans le clone d'un fork,
+la prochaine conception de cette issue l'y retrouve. La pull request est retrouvée avant d'en
+ouvrir une, seul votre propre commentaire est réécrit, et chaque raison est fixée par le moteur,
+jamais la sortie de `gh`. Le push reste `git`.
 
 ### Azure DevOps par az <!-- #azure-devops-through-az -->
 
@@ -259,7 +260,7 @@ Dans les messages, `<label>` vaut `component <name>` si le nom est une chaîne, 
 | entrée pas un objet | `components[<index>] must be an object` |
 | nom | `components[<index>].name must be kebab-case, got <valeur JSON>` |
 | nom en double | `component name <name> is used twice` |
-| clé inconnue | `<label>: unknown key <clé> (allowed: name, root, stack, paths, commands, baseBranch, mocking, contractTesting, bdd, infrastructure)` |
+| clé inconnue | `<label>: unknown key <clé> (allowed: name, root, stack, paths, commands, baseBranch, mocking, contractTesting, infrastructure)` |
 | racine | `<label>: root must be a path relative to the working copy` |
 | stack | `<label>: stack must be one of dotnet, java, python, typescript, javascript, react` |
 | `commands` pas un objet | `<label>: commands must be an object of command lines` |
@@ -269,7 +270,6 @@ Dans les messages, `<label>` vaut `component <name>` si le nom est une chaîne, 
 | `mocking` | `<label>: mocking must be { "strategy": "microcks" or "inprocess" }` |
 | `paths` | `<label>: paths must be { "src": [...], "tests": [...] }` ; `<label>: paths.<key> must list folders inside the component root` |
 | `contractTesting` | `<label>: contractTesting must be true or false` |
-| `bdd` | `<label>: bdd must be true, false, or a list of { runner, features, steps } whose folders are inside the component root; steps may be left out when nothing binds the scenarios` |
 | `mutationReport` | `<label>: mutationReport is gone; have the mutation command write its result to the file SKRAFT_MUTATION_RESULT names, or leave its tool's report where the tool writes it` |
 | `infrastructure` | `<label>: infrastructure must be an object of rows (allowed: <rangées>)` ; `<label>: infrastructure.externalGateway is set by mocking.strategy; write "mocking": { "strategy": ... } instead` ; `<label>: unknown infrastructure row <rangée> (allowed: <rangées>)` ; `<label>: infrastructure.<rangée> must be an object of <étages>` ; `<label>: infrastructure.<rangée>: unknown field <étage> (allowed: <étages>)` ; `<label>: infrastructure.<rangée>.<étage> must be one of in-process, real, in-memory, testcontainers, microcks, fake, msw` |
 
@@ -442,37 +442,10 @@ existe ou dépendance `typescript`, sinon `javascript`. Les dépendances lues so
 
 **Nom** : nom du dossier en kebab-case (`PaymentApi` devient `payment-api`), le nom du dossier
 de la copie de travail pour la racine, `app` s'il ne reste rien ; `-2`, `-3`… si le nom est
-pris. Une racine déjà listée n'est pas reproposée.
-
-**Paires BDD** : un projet nomme son runner dans son propre manifeste, donc l'init l'y lit —
-Reqnroll ou SpecFlow dans un `.csproj`, Cucumber dans un `package.json` ou un `pom.xml`, behave ou
-pytest-bdd dans un manifeste Python. Un dossier du projet nommé comme des liaisons les porte —
-`Steps`, `StepDefinitions`, `step_definitions`, `step_defs`, `Bindings` ou `glue`, quel que soit le
-runner nommé par le projet, parce que savoir lequel de ces noms un runner donné lit est la règle du
-runner et que l'init n'en lit rien — et le dossier où se trouvent ses `.feature` est celui des
-scénarios. L'init propose le premier dossier rencontré de chacun, quatre dossiers sous la racine du
-composant et quatre sous un projet, sans passer par les dépendances installées ni par les dossiers
-cachés. Un projet qui nomme un runner mais ne montre qu'un des deux est écrit sans `bdd` : une paire
-à moitié devinée est pire qu'une question, et la question est posée plutôt que tranchée par un
-défaut. Chaque projet de tests d'un composant donne sa propre paire, dans l'ordre des dossiers.
-
-**Aucun stack ne décide des dossiers.** Le stack ne détermine pas le runner — behave et pytest-bdd
-lisent des dossiers différents, Cucumber-JS et jest-cucumber aussi — et un composant qui porte
-plusieurs projets de tests (une solution avec `Cart.Tests` et `Billing.Tests` sous un seul
-`dotnet test`) recevrait une paire n'appartenant à aucun des deux. Les dossiers viennent donc de la
-détection, de `/skraft-init`, ou de la liste écrite à la main, jamais du stack du composant. Un
-composant dont le `bdd` ne dit rien, ou dit un `true` nu, arrête le run jusqu'à ce que l'une des
-trois réponses tranche ; `skraft doctor` le nomme en attendant. La ligne de partage entre paires est
-l'unité de commandes : des projets de tests qui partagent une commande `test` font un composant à
-plusieurs paires ; des projets avec leurs propres stacks et commandes font des composants séparés.
-
-`skraft init` ne regarde pas un composant déjà listé : un fichier existant garde ce qu'il dit
-jusqu'à ce que `/skraft-init` ou une édition à la main réponde pour lui.
-
-Le moteur n'écrit ni `mocking` ni
+pris. Une racine déjà listée n'est pas reproposée. Le moteur n'écrit ni `mocking` ni
 `baseBranch` : les défauts s'appliquent.
 
-### Nouvelles suites de tests et chemins BDD <!-- #test-layouts -->
+### Nouvelles suites de tests et Gherkin <!-- #test-layouts -->
 
 Le [skill de tests](pathname:///dashboard/#skill-clean-architecture-testing) définit deux suites
 par contexte : `UnitTest` cible Application et Domain via les cas d'usage, avec un dossier par
@@ -481,28 +454,27 @@ avec des tests ordinaires, sans Gherkin. Aucun test dans les modules de producti
 déjà confirmés sont conservés ; ce sont des conventions pour les nouveaux projets, pas des
 défauts de détection.
 
+Chaque composant écrit ses scénarios en Gherkin : aucune clé n'en nomme les dossiers. DISTILL
+écrit chaque `.feature` à côté des tests d'acceptation qui le lient, dans le dossier de la feature
+de l'emplacement des tests unitaires, là où le lanceur de la stack le lit ; jamais sous `docs/`.
 Les chemins sont relatifs à la racine du composant (racine du dépôt avec un seul composant).
 `<package>` désigne le chemin du package Java, par exemple `com/example/orders/unittest`.
 
-| Runner | Dossier `features` | Dossier `steps` | Condition de découverte |
+| Runner | Scénarios | Liaisons | Condition de découverte |
 | --- | --- | --- | --- |
 | Cucumber-JVM | `<context>-unit-test/src/test/resources/features` (un sous-dossier par fonctionnalité) | `<context>-unit-test/src/test/java/<package>` (sous-packages par fonctionnalité avec `steps/`) | Sélecteur de ressources du classpath, package Java de glue correspondant et runner JUnit collecté par le build |
 | pytest-bdd | `tests/unit/<feature>/features` | `tests/unit/<feature>` | Module `test_*.py` collecté qui lie les scénarios ; steps décorés dans ce module, un `conftest.py` applicable ou des plugins enregistrés |
 | behave | `tests/unit/<feature>/features` | `tests/unit/<feature>/features/steps` | Appel explicite de cette racine de fonctionnalités ; ses fichiers `steps/*.py` y sont chargés |
-| Spécifications non exécutées | `docs/features/<context>/<feature>` | omis | `features` seul, sans `runner` ; aucune liaison générée |
 
-Chaque portée de liaisons indépendante a sa propre entrée ; un runner configuré pour lier
-plusieurs sous-dossiers de fonctionnalités peut déclarer leurs racines communes. Nommer un
-dossier `steps` ne suffit pas à sa collecte par pytest. Pytest ne lance pas behave ; un composant
+Nommer un dossier `steps` ne suffit pas à sa collecte par pytest. Pytest ne lance pas behave ; un composant
 qui utilise les deux a besoin d'un script versionné qui lance les suites nécessaires et propage
 les échecs. Vérifier le nombre de scénarios exécutés et leurs liaisons, pas seulement un code
-de sortie nul. Sans pratique Gherkin, utiliser `"bdd": false`.
+de sortie nul.
 
 ## Pièges & anti-patterns
 
 - **Accepter la détection sans la relire** : `skraft init` propose à partir de ce qu'il voit, et le
-  fichier est le vôtre ensuite. Une paire `bdd` qui nomme un dossier qu'aucun runner ne lit laisse
-  les scénarios sans exécution, tous les gates au vert.
+  fichier est le vôtre ensuite.
 - **Une chaîne shell dans `commands`** (`npm ci && npm test`) : refusée. Mettez les étapes
   dans un script et appelez-le.
 - **Compter sur une variable d'environnement** (`$HOME`, `%PATH%`) dans une ligne : elle part

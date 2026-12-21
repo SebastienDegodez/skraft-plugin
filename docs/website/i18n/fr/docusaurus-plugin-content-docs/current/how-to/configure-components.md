@@ -145,41 +145,7 @@ dossier TRX) est un changement comme un autre, tenu au périmètre d'écriture :
 `.gitignore`. Une clé `testReports` restée d'une version précédente est refusée comme inconnue :
 retirez-la.
 
-## 8. Dire si un composant écrit du Gherkin
-
-Chaque composant le dit, d'une façon ou de l'autre : ses tests s'écrivent en Gherkin ou non, et le
-moteur ne suppose ni l'un ni l'autre. Pour celui dont l'équipe écrit des tests ordinaires — un
-batch, un ordonnanceur — écrivez :
-
-```json
-{ "name": "batch", "root": "services/batch", "stack": "python", "bdd": false }
-```
-
-Pour celui qui écrit du Gherkin, nommez les dossiers que son runner lit :
-
-```json
-{ "name": "api", "root": "services/payment-api", "stack": "dotnet",
-  "bdd": [{ "runner": "reqnroll", "features": "tests/Features", "steps": "tests/Steps" }] }
-```
-
-`false` ne demande aucun `.feature` à ce composant, et DISTILL prend ses scénarios dans la colonne
-`Scenario` du plan de test ; le TDD de DELIVER tourne comme toujours. Une liste tient le composant à
-ses scénarios en entier : c'est une pratique qui se déclare, pas une barre à baisser.
-
-Les dossiers sont là où DISTILL écrit et là où le moteur lit : l'acceptance designer les reçoit dans
-son brief, ne peut écrire que là, et le Gherkin qu'il écrit utilise des mots-clés anglais quelle que
-soit la langue des phrases. Un dossier qui n'existe pas fait échouer `skraft doctor`, et un runner
-dont le dossier `steps` manque refuse le run — il n'exécuterait rien.
-
-Une clé absente, et un `true` nu, ne répondent rien : aucun dossier n'est inventé depuis le stack,
-parce qu'un dossier que personne n'a choisi est un dossier que le runner peut ne jamais lire. Un run
-s'arrête alors avant son premier agent avec
-`skraft is not initialised: run /skraft-init (api: bdd is unanswered)`, et `skraft doctor` échoue sur
-ce composant. `skraft init` écrit les paires qu'il détecte ; `/skraft-init` demande les autres, et
-l'onglet Configuration du canvas skraft montre à la fois ce que dit le fichier et ce que porte la
-copie de travail.
-
-## 9. Régler les consentements de publication
+## 8. Régler les consentements de publication
 
 Un run qui publie ne démarre qu'une fois qu'ils sont réglés, et `skraft init` vous les laisse :
 
@@ -193,7 +159,7 @@ version de chaque question la réponse a été donnée : une réponse gardée po
 antérieure n'est pas réglée. Sans elles, un run est refusé avant son premier agent, avec
 `skraft is not initialised: run /skraft-init`.
 
-## 10. Vérifier avec `skraft doctor`
+## 9. Vérifier avec `skraft doctor`
 
 ```console
 $ skraft doctor
@@ -223,7 +189,7 @@ ses erreurs séparées par `; ` :
 
 | Message | Correction |
 |---|---|
-| `component web: unknown key comands (allowed: name, root, stack, paths, commands, baseBranch, mocking, contractTesting, bdd, infrastructure)` | Corriger la faute de frappe, ou retirer la clé. |
+| `component web: unknown key comands (allowed: name, root, stack, paths, commands, baseBranch, mocking, contractTesting, infrastructure)` | Corriger la faute de frappe, ou retirer la clé. |
 | `component web: root must be a path relative to the working copy` | Écrire `web` ou `../payment-web`, jamais `/srv/web` ni `C:\…`. |
 | `components[1].name must be kebab-case, got "Api"` | Minuscules et tirets : `api`. |
 | `component api: mocking must be { "strategy": "microcks" or "inprocess" }` | Un objet, pas une chaîne. |

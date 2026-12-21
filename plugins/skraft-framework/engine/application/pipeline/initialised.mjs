@@ -1,7 +1,8 @@
 import { consentsAsked, unsettledConsents } from '../../domain/decisions/consents.mjs'
 import { isFrontend } from '../../domain/reporting/visuals.mjs'
-import { joinRelative } from '../../domain/config/relative-path.mjs'
 import { forgeMissing } from '../config/forge.mjs'
+import { CONFIG_FILE, LOCAL_CONFIG_FILE } from '../../domain/config/skraft-config.mjs'
+import { DESIGN, kindOf } from '../../domain/pipeline/run-kind.mjs'
 
 /**
  * What stops a run before its first agent: a configuration nobody settled, or a forge out of this
@@ -20,47 +21,23 @@ const SETTLE = 'run /skraft-init'
 
 /** @param {Context} context @returns {Promise<RunOutcome | null>} null: the run may start */
 export const cannotStart = async (context) => configurationIncomplete(context)
-  ?? await stepsUnbound(context)
   ?? await forgeOutOfReach(context)
 
 /** @param {Context} context @returns {RunOutcome | null} null: the configuration is settled */
 const configurationIncomplete = (context) => {
-  const unsettled = [
-    ...unsettledConsents(context.config.publish, consentsAsked(publicationsOf(context))).map(stateLine),
-    ...undecidedGherkin(context.config.components),
-  ]
+  const unsettled = unsettledConsents(context.config.publish, consentsAsked(publicationsOf(context))).map(stateLine)
   if (unsettled.length === 0) return null
-  return { status: 'refused', slug: context.slug, phase: null, code: 'configuration-incomplete', reason: `skraft is not initialised: ${SETTLE} (${unsettled.join(', ')})` }
+  return { status: 'refused', slug: context.slug, phase: null, code: 'configuration-incomplete', reason: `${settleIn(context)} (${unsettled.join(', ')})` }
 }
 
 /**
- * The components that say neither that they decline Gherkin nor where their scenarios live: a
- * component held to a folder nobody chose would be held to one its runner may never read.
- * @param {readonly import('../../domain/config/skraft-config.mjs').Component[]} components
+ * What the developer does to settle the consents: a design asks no team file, so its working copy
+ * may keep them in the developer's own.
+ * @param {Context} context
  */
-const undecidedGherkin = (components) => components.filter(({ bdd }) => bdd === null).map(({ name }) => `${name}: bdd is unanswered`)
-
-/**
- * The first runner of the configuration whose step definitions sit in a folder the working copy has
- * not got: it executes no scenario, and the run spends no agent writing for it. The scenarios'
- * folder is not asked for — DISTILL creates it when it writes the first one — but nothing but the
- * developer writes a binding.
- * @param {Context} context @returns {Promise<RunOutcome | null>}
- */
-const stepsUnbound = async (context) => {
-  for (const component of context.config.components) {
-    // Stryker disable next-line ConditionalExpression: a pair that binds nothing asks the port about its root, which is a folder whenever the run reads the configuration at all, so reading it or skipping it refuses the same runs; the condition says why it is skipped
-    for (const pair of component.bddPaths.filter((entry) => entry.runner !== null && entry.steps !== null)) {
-      if (await isFolder(context, component.root, /** @type {string} */ (pair.steps))) continue
-      const reason = `${component.name}: ${pair.runner} reads its step definitions in ${pair.steps}, which is no folder of the working copy. Fix it, then start the run again.`
-      return { status: 'refused', slug: context.slug, phase: null, code: 'bdd-unbound', reason }
-    }
-  }
-  return null
-}
-
-/** Whether a folder of the component is a folder of the working copy. @param {Context} context @param {string} root @param {string} inner */
-const isFolder = async ({ deps }, root, inner) => (await deps.workspace.list(joinRelative(root, inner))) !== null
+const settleIn = ({ journal, teamFile }) => (kindOf(journal.events[0]) === DESIGN && !teamFile
+  ? `a design needs no ${CONFIG_FILE}, only the publication consent: ${SETTLE} to keep it in ${LOCAL_CONFIG_FILE}`
+  : `skraft is not initialised: ${SETTLE}`)
 
 /** Why one consent is not settled. @param {{ key: ConsentKey, state: ConsentState }} unsettled */
 const stateLine = ({ key, state }) => `publish.${key} ${state === 'outdated' ? 'answers an earlier question' : 'is unanswered'}`

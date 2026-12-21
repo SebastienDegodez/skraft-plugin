@@ -16,14 +16,18 @@ const STANDALONE_READERS = { 'skraft-design': readDesignWorkflow, 'skraft-delive
 /** The workflow a story's run starts from. */
 const STORY_PIPELINE = 'pipeline.skraft.dot'
 
+/** The agent the engine starts, beside a workflow's nodes, to read a reply to the question a node asks. */
+const READS_A_REPLY = Object.freeze({ 'architecture-questions': 'reply-interpreter' })
+
 /**
  * What one parsed workflow names.
  *
- * @param {{ order: string[], nodes: Record<string, { kind: string, phase: string|null, agent: string|null, lenses: string[] }> }} workflow
+ * @param {{ order: string[], nodes: Record<string, { kind: string, phase: string|null, agent: string|null, lenses: string[], question?: string|null }> }} workflow
  * @returns {{ phases: Array<{ phase: string, specialist: string }>, agents: string[] }}
  *   phases: each phase in run order with the first agent it dispatches (none when only reviews and gates run in it);
- *   agents: every agent the workflow dispatches, its lenses (`<lens>-lens`) and the refuter included, and those
- *   a standalone engine starts beside them (replay judge, reply interpreter)
+ *   agents: every agent the workflow dispatches, its lenses (`<lens>-lens`) and the refuter included, those
+ *   a standalone engine starts beside them (replay judge, reply interpreter), and the one the engine starts
+ *   to read a reply to a question one of its nodes asks
  */
 export function workflowAgents(workflow, prefix = '') {
   const nodes = workflow.order.map((id) => workflow.nodes[id])
@@ -40,6 +44,7 @@ export function workflowAgents(workflow, prefix = '') {
     ...(prefix && nodes.some((node) => node.agent === `${prefix}software-engineer`) ? [`${prefix}replay-judge`] : []),
     // The design engine starts the reply interpreter on a CI reply to the architect's open questions (#662).
     ...(prefix && nodes.some((node) => node.agent === `${prefix}solution-architect`) ? [`${prefix}reply-interpreter`] : []),
+    ...nodes.flatMap((node) => (node.question && READS_A_REPLY[node.question] ? [`${prefix}${READS_A_REPLY[node.question]}`] : [])),
   ]
   return { phases, agents: [...new Set(agents)] }
 }

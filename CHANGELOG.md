@@ -3,6 +3,70 @@
 Toutes les modifications notables de ce projet sont documentées ici.
 Format basé sur [Conventional Commits](https://www.conventionalcommits.org/) — versionnage [SemVer](https://semver.org/).
 
+## [2.0.0-alpha.123](https://github.com/SebastienDegodez/skraft-plugin/compare/v2.0.0-alpha.122...v2.0.0-alpha.123) (2026-12-13)
+
+### ✨ Features
+
+* **skills:** only domain repositories may be async in clean-architecture-dotnet ([#689](https://github.com/SebastienDegodez/skraft-plugin/issues/689)) ([e7f795c](https://github.com/SebastienDegodez/skraft-plugin/commit/e7f795c67e24211ab9edc46bb7c0c0ddab855bab))
+
+## [2.0.0-alpha.122](https://github.com/SebastienDegodez/skraft-plugin/compare/v2.0.0-alpha.121...v2.0.0-alpha.122) (2026-12-13)
+
+### ✨ Features
+
+* **skills:** forbid a use case that takes a use case, in every language ([#688](https://github.com/SebastienDegodez/skraft-plugin/issues/688)) ([3d709d7](https://github.com/SebastienDegodez/skraft-plugin/commit/3d709d759a396bbb76ca8b1facc4febcc219ace8))
+
+### 📝 Documentation
+
+* **backlog:** add a product owner page for slicing a PRD ([#687](https://github.com/SebastienDegodez/skraft-plugin/issues/687)) ([39a10d5](https://github.com/SebastienDegodez/skraft-plugin/commit/39a10d588797d72766b6432858bb5c2226ca4d37))
+
+## [2.0.0-alpha.121](https://github.com/SebastienDegodez/skraft-plugin/compare/v2.0.0-alpha.120...v2.0.0-alpha.121) (2026-12-07)
+
+### 🐛 Bug Fixes
+
+* **engine:** create the light brief's folder before the light designer starts ([#685](https://github.com/SebastienDegodez/skraft-plugin/issues/685)) ([074af7a](https://github.com/SebastienDegodez/skraft-plugin/commit/074af7ae96d72fbe997c4af6f38acc6018ecb32a)), closes [#498](https://github.com/SebastienDegodez/skraft-plugin/issues/498)
+
+## [2.0.0-alpha.120](https://github.com/SebastienDegodez/skraft-plugin/compare/v2.0.0-alpha.119...v2.0.0-alpha.120) (2026-12-07)
+
+### 🐛 Bug Fixes
+
+* **agents:** grant light designer terminal access ([#684](https://github.com/SebastienDegodez/skraft-plugin/issues/684)) ([7ee3eba](https://github.com/SebastienDegodez/skraft-plugin/commit/7ee3eba60b5bb200b98908a64bb0a24d2c414b8e))
+
+## [2.0.0-alpha.119](https://github.com/SebastienDegodez/skraft-plugin/compare/v2.0.0-alpha.118...v2.0.0-alpha.119) (2026-12-06)
+
+### ✨ Features
+
+* **engine:** design and deliver stories from skraft-framework, interactively and in CI ([#681](https://github.com/SebastienDegodez/skraft-plugin/issues/681)) ([0f6c8eb](https://github.com/SebastienDegodez/skraft-plugin/commit/0f6c8ebf0d9e0b3aec845354f8ec8c20cd68dcd5)), closes [#621](https://github.com/SebastienDegodez/skraft-plugin/issues/621) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#1](https://github.com/SebastienDegodez/skraft-plugin/issues/1) [#669](https://github.com/SebastienDegodez/skraft-plugin/issues/669) [#669](https://github.com/SebastienDegodez/skraft-plugin/issues/669) [#621](https://github.com/SebastienDegodez/skraft-plugin/issues/621) [#621](https://github.com/SebastienDegodez/skraft-plugin/issues/621) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#669](https://github.com/SebastienDegodez/skraft-plugin/issues/669) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#42](https://github.com/SebastienDegodez/skraft-plugin/issues/42) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#2](https://github.com/SebastienDegodez/skraft-plugin/issues/2) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662) [#662](https://github.com/SebastienDegodez/skraft-plugin/issues/662)
+
+## [2.0.0-alpha.118](https://github.com/SebastienDegodez/skraft-plugin/compare/v2.0.0-alpha.117...v2.0.0-alpha.118) (2026-12-01)
+
+### ✨ Features
+
+* **skraft-backlog:** prd-slicer cuts one epic per run, shared component for GitHub Enterprise ([#680](https://github.com/SebastienDegodez/skraft-plugin/issues/680)) ([d422ff1](https://github.com/SebastienDegodez/skraft-plugin/commit/d422ff1e0209d981a27fcba521119d2cf2b81571)), closes [#677](https://github.com/SebastienDegodez/skraft-plugin/issues/677)
+
+## [2.0.0-alpha.117](https://github.com/SebastienDegodez/skraft-plugin/compare/v2.0.0-alpha.116...v2.0.0-alpha.117) (2026-11-30)
+
+### ♻️ Refactoring
+
+* **pre-push:** improve comments for clarity on commit checks ([ebb7d0e](https://github.com/SebastienDegodez/skraft-plugin/commit/ebb7d0e18b6221532835f4e23c951c53c04c2010))
+* **tests:** remove obsolete test for DISCOVER / DISCUSS phases in layer separation ([984b6e4](https://github.com/SebastienDegodez/skraft-plugin/commit/984b6e47f300dc771550d16de79c204f980964d4))
+* **tests:** remove obsolete tests for native Claude agent and acceptance review skills ([bd4b047](https://github.com/SebastienDegodez/skraft-plugin/commit/bd4b047133e36abca5608fe519fac27614421d19))
+
+## [2.0.0-alpha.116](https://github.com/SebastienDegodez/skraft-plugin/compare/v2.0.0-alpha.115...v2.0.0-alpha.116) (2026-11-29)
+
+### ✨ Features
+
+* **local-ci:** enhance pre-push hook and local CI logic to handle changed files and ranges ([5204184](https://github.com/SebastienDegodez/skraft-plugin/commit/52041849cc427da5f0b8628510e37f33ab183ef4))
+
+### ♻️ Refactoring
+
+* **tests:** remove LoyaltyDiscountAcceptanceTests as they are no longer needed ([ce612eb](https://github.com/SebastienDegodez/skraft-plugin/commit/ce612ebe045a842cfe9333c22dfd882971314070))
+
+## [2.0.0-alpha.115](https://github.com/SebastienDegodez/skraft-plugin/compare/v2.0.0-alpha.114...v2.0.0-alpha.115) (2026-11-29)
+
+### ⚡ Performance
+
+* **skraft-framework:** each DISTILL lens loads the shared criteria and a skill of its own gates ([#659](https://github.com/SebastienDegodez/skraft-plugin/issues/659)) ([d7cc9c4](https://github.com/SebastienDegodez/skraft-plugin/commit/d7cc9c40d2309d41b4ebe2cc4150c8ca750b4845)), closes [#543](https://github.com/SebastienDegodez/skraft-plugin/issues/543)
+
 ## [2.0.0-alpha.114](https://github.com/SebastienDegodez/skraft-plugin/compare/v2.0.0-alpha.113...v2.0.0-alpha.114) (2026-11-27)
 
 ### ✨ Features

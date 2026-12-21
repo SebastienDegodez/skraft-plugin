@@ -2,7 +2,7 @@ import { deepStrictEqual, match, strictEqual } from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join, relative } from 'node:path'
+import { dirname, join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, it } from 'node:test'
 import { parse } from 'yaml'
@@ -29,8 +29,12 @@ stimuli:
 function fixture(t) {
   const workspace = mkdtempSync(join(tmpdir(), 'skraft-runner-options-'))
   t.after(() => rmSync(workspace, { recursive: true, force: true }))
-  // Copy tooling only: no test reads a shipped eval spec or target skill.
-  cpSync(join(root, 'eng'), join(workspace, 'eng'), { recursive: true })
+  // Copy tooling only: no test reads a shipped eval spec or target skill. A local install under
+  // eng/ (the e2e seeds' node_modules, hundreds of MB) is never tooling.
+  cpSync(join(root, 'eng'), join(workspace, 'eng'), {
+    recursive: true,
+    filter: (src) => !src.split(sep).includes('node_modules'),
+  })
   symlinkSync(join(root, 'node_modules'), join(workspace, 'node_modules'), 'dir')
   // The declared evaluation models of this workspace: the spec pins a family, the runner resolves it.
   writeFileSync(join(workspace, 'eng/eval-models.json'), JSON.stringify({

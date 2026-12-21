@@ -52,6 +52,9 @@ const classify = (subject) => {
   return kind ? { kind, scope: /** @type {RegExpExecArray} */ (match)[2] ?? null } : { kind: 'invalid', scope: null }
 }
 
+/** Whether a line is a commit subject the convention accepts: a known type, a scope or none. @param {string} subject */
+export const isConventional = (subject) => classify(subject).kind !== 'invalid'
+
 /** An issue cited: `#12` (not an HTML entity), `GH-12`, or an issue URL; the number captured. */
 const REFERENCE = /(?:(?<!&)#|\bGH-|\/issues\/)(\d+)\b/gi
 /** A closing keyword, a colon or not, before an issue reference. */

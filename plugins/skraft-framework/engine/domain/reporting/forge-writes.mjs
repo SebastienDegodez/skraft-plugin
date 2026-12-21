@@ -9,7 +9,7 @@ import { cell } from './markdown-safety.mjs'
  * @typedef {import('../journal/run-state.mjs').RunEvent} RunEvent
  * @typedef {'applied' | 'refused' | 'verification-failed' | 'unknown'} WriteOutcome
  * @typedef {{ write: string, subject: string, outcome: WriteOutcome, reason: string | null }} ForgeWrite
- *   write: what was written (push, pull-request-create, pull-request-edit, issue-comment,
+ *   write: what was written (push, pull-request-create, pull-request-edit, pull-request-ready, issue-comment,
  *   pull-request-comment, review-comment); subject: the branch or the number it was written to;
  *   reason: the fixed reason of an outcome other than applied, null for applied.
  */

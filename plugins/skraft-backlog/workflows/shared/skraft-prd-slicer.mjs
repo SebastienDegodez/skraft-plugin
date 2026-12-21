@@ -1,11 +1,13 @@
 #!/usr/bin/env node
 // Drives the skraft-prd-backlog dynamic workflow from a GitHub issue labelled `skraft:prd-slicer`.
 // The product owner talks to the run through the issue: one comment holds every question, the PO
-// answers in one comment, a last comment proposes the epics and stories with the decisions, and
-// `/skraft accept` creates the issues and closes the PRD issue. Between two runs the run's files
-// live on the branch `skraft/prd-slicer-state`, one folder per issue.
+// answers in one comment, a comment proposes the epics, and once `/skraft accept` validates them the
+// stories are cut one epic per run, each in a fresh session: the stories of one epic are proposed,
+// `/skraft accept` creates that epic's issues, `/skraft next` cuts the next epic. The PRD issue is
+// closed when its last epic is published. Between two runs the run's files live on the branch
+// `skraft/prd-slicer-state`, one folder per issue.
 //
-//   node skraft-prd-slicer.mjs gate                         → todo, issue, action (start | answer | accept)
+//   node skraft-prd-slicer.mjs gate                         → todo, issue, action (start | answer | accept | next), epic
 //   node skraft-prd-slicer.mjs prepare --repo o/r --issue N → restores the state, finds the PRD,
 //        applies the answers, writes the workflow arguments; prints step=run|refused
 //   node skraft-prd-slicer.mjs run --issue N --args <file>    → copilot workflow run skraft-prd-backlog
@@ -25,8 +27,14 @@ export const LABEL = 'skraft:prd-slicer'
 export const STATE_BRANCH = 'skraft/prd-slicer-state'
 const TRUSTED = new Set(['OWNER', 'MEMBER', 'COLLABORATOR'])
 const ACCEPT = /^\s*\/skraft\s+accept\b/i
-const MARKER = /skraft-prd-slicer step=(questions|proposal|published|refused)/
-export const markerOf = (step) => `<sub>skraft-prd-slicer step=${step}</sub>`
+const NEXT = /^\s*\/skraft\s+next\b(?:\s+([A-Za-z]+-[\w-]+))?/i
+const MARKER = /skraft-prd-slicer step=(questions|epics|proposal|published|done|refused)(?: epic=([\w-]+))?/
+
+/** The most stories one epic may publish: past it the epic is split before any issue exists. */
+export const MAX_STORIES = 25
+
+/** @param {string} step @param {string} [epic] */
+export const markerOf = (step, epic) => `<sub>skraft-prd-slicer step=${step}${epic ? ` epic=${epic}` : ''}</sub>`
 
 /** The slug of the run of an issue: its tracking folder `.copilot-tracking/skraft-plans/<slug>/`. */
 export const slugOf = (issue) => `prd-issue-${issue}`
@@ -35,21 +43,31 @@ const trusted = (c) => TRUSTED.has(String(c?.author_association ?? '').toUpperCa
 const hasLabel = (issue) => (issue?.labels ?? []).some((l) => (l?.name ?? l) === LABEL)
 
 /**
- * Whether the event asks the slicer for work, and which.
- * @returns {{ run: true, issue: string, action: 'start' | 'answer' | 'accept' } | { run: false, reason: string }}
+ * The command a comment gives: `/skraft accept`, `/skraft next [EP-…]`, else an answer.
+ * @param {string} body @returns {{ action: 'accept' | 'next' | 'answer', epic: string }}
  */
-export function gate({ eventName, payload = {}, issue, action }) {
+export function commandOf(body) {
+  if (ACCEPT.test(body ?? '')) return { action: 'accept', epic: '' }
+  const next = NEXT.exec(body ?? '')
+  return next ? { action: 'next', epic: next[1]?.toUpperCase() ?? '' } : { action: 'answer', epic: '' }
+}
+
+/**
+ * Whether the event asks the slicer for work, and which.
+ * @returns {{ run: true, issue: string, action: 'start' | 'answer' | 'accept' | 'next', epic: string } | { run: false, reason: string }}
+ */
+export function gate({ eventName, payload = {}, issue, action, epic }) {
   const number = String(payload.issue?.number ?? issue ?? '').trim()
-  if (eventName === 'workflow_dispatch') return { run: true, issue: number, action: action || 'start' }
+  if (eventName === 'workflow_dispatch') return { run: true, issue: number, action: action || 'start', epic: String(epic ?? '').trim().toUpperCase() }
   if (eventName === 'issues') {
-    return payload.action === 'labeled' && payload.label?.name === LABEL ? { run: true, issue: number, action: 'start' }
+    return payload.action === 'labeled' && payload.label?.name === LABEL ? { run: true, issue: number, action: 'start', epic: '' }
       : { run: false, reason: `issues.${payload.action} does not add the ${LABEL} label` }
   }
   if (eventName !== 'issue_comment') return { run: false, reason: `the ${eventName} event does not ask for a slicing` }
   if (payload.issue?.pull_request) return { run: false, reason: 'a comment on a pull request' }
   if (payload.issue?.state !== 'open' || !hasLabel(payload.issue)) return { run: false, reason: `the issue is not an open ${LABEL} issue` }
   if (!trusted(payload.comment)) return { run: false, reason: 'the comment is not from an owner, member or collaborator' }
-  return { run: true, issue: number, action: ACCEPT.test(payload.comment?.body ?? '') ? 'accept' : 'answer' }
+  return { run: true, issue: number, ...commandOf(payload.comment?.body ?? '') }
 }
 
 // ── answers ──────────────────────────────────────────────────────────────────────────────────
@@ -149,33 +167,115 @@ export function renderQuestions(questions, { language }) {
   return lines.join('\n')
 }
 
+/** @param {any} map @param {'fr' | 'en'} language */
+const tail = (map, fr) => [
+  ...(map.milestones?.length ? [`**${fr ? 'Jalons' : 'Milestones'}** : ${map.milestones.map((m) => m.title).join(', ')}`, ''] : []),
+  ...(map.deferred?.length ? [`**${fr ? 'Différé' : 'Deferred'}**`, ...map.deferred.map((d) => `- ${d.id ?? d}${d.reason ? ` : ${d.reason}` : ''}`), ''] : []),
+  ...(map.decisions?.length ? [`**${fr ? 'Décisions' : 'Decisions'}**`, ...map.decisions.map((d) => `- ${d}`), ''] : []),
+]
+
 /**
- * The last comment before any issue exists: the epics, their stories, the milestones, what is
- * deferred and the decisions, and how to accept.
- * @param {any} map the story map @param {{ language: 'fr' | 'en', stories?: Record<string, string> }} options stories: titles by id
+ * The epics of the map, before any story: what each covers, the milestones, what is deferred and
+ * the decisions, and how to validate them.
+ * @param {any} map the story map @param {{ language: 'fr' | 'en' }} options
  */
-export function renderProposal(map, { language, stories = {} }) {
+export function renderEpics(map, { language }) {
   const fr = language === 'fr'
-  const lines = [fr ? '### Proposition de backlog' : '### Proposed backlog', '']
-  for (const epic of map.epics ?? []) {
-    lines.push(`**${epic.id} — ${epic.title}**${epic.outcome ? ` : ${epic.outcome}` : ''}`)
-    for (const s of epic.stories ?? []) lines.push(`- ${s.id} ${stories[s.id] ?? s.title}${s.effort ? ` (${s.effort})` : ''}${s.milestone ? ` · ${s.milestone}` : ''}${s.after?.length ? ` · ${fr ? 'après' : 'after'} ${s.after.join(', ')}` : ''}`)
-    lines.push('')
-  }
-  if (map.milestones?.length) lines.push(`**${fr ? 'Jalons' : 'Milestones'}** : ${map.milestones.map((m) => m.title).join(', ')}`, '')
-  if (map.deferred?.length) lines.push(`**${fr ? 'Différé' : 'Deferred'}**`, ...map.deferred.map((d) => `- ${d.id ?? d}${d.reason ? ` : ${d.reason}` : ''}`), '')
-  if (map.decisions?.length) lines.push(`**${fr ? 'Décisions' : 'Decisions'}**`, ...map.decisions.map((d) => `- ${d}`), '')
-  lines.push(fr ? 'Commentez `/skraft accept` pour créer les issues et fermer celle-ci, ou commentez ce qu’il faut changer : le découpage est refait.'
-    : 'Comment `/skraft accept` to create the issues and close this one, or comment what to change: the slicing is redone.', '', markerOf('proposal'))
+  const lines = [fr ? '### Épics proposées' : '### Proposed epics', '']
+  for (const epic of map.epics ?? []) lines.push(`- **${epic.id} — ${epic.title}**${epic.outcome ? ` : ${epic.outcome}` : ''}${epic.covers?.length ? ` (${epic.covers.join(', ')})` : ''}`)
+  lines.push('', ...tail(map, fr))
+  lines.push(fr ? 'Commentez `/skraft accept` pour valider ces épics : les stories sont ensuite découpées une épic à la fois, chacune dans une session neuve. Ou commentez ce qu’il faut changer : les épics sont refaites.'
+    : 'Comment `/skraft accept` to validate these epics: the stories are then cut one epic at a time, each in a fresh session. Or comment what to change: the epics are redone.', '', markerOf('epics'))
   return lines.join('\n')
 }
 
+/** The epics of the map that `epic` selects: all of them without it. @param {any} map @param {string} [epic] */
+const selected = (map, epic) => (map.epics ?? []).filter((e) => !epic || e.id === epic)
+
+/** Whether an epic holds more stories than one publication may create. @param {any} map @param {string} epic */
+export const tooBig = (map, epic) => selected(map, epic).some((e) => (e.stories ?? []).length > MAX_STORIES)
+
+/**
+ * The stories proposed before any issue of them exists — those of one epic when `epic` is given —
+ * with the milestones, what is deferred and the decisions, and how to accept. An epic past
+ * MAX_STORIES cannot be accepted: the comment asks how to split it.
+ * @param {any} map the story map @param {{ language: 'fr' | 'en', stories?: Record<string, string>, epic?: string }} options stories: titles by id
+ */
+export function renderProposal(map, { language, stories = {}, epic }) {
+  const fr = language === 'fr'
+  const lines = [epic ? (fr ? `### Stories proposées pour ${epic}` : `### Proposed stories for ${epic}`) : (fr ? '### Proposition de backlog' : '### Proposed backlog'), '']
+  for (const e of selected(map, epic)) {
+    lines.push(`**${e.id} — ${e.title}**${e.outcome ? ` : ${e.outcome}` : ''}`)
+    for (const s of e.stories ?? []) lines.push(`- ${s.id} ${stories[s.id] ?? s.title}${s.effort ? ` (${s.effort})` : ''}${s.milestone ? ` · ${s.milestone}` : ''}${s.after?.length ? ` · ${fr ? 'après' : 'after'} ${s.after.join(', ')}` : ''}`)
+    lines.push('')
+  }
+  lines.push(...tail(map, fr))
+  if (tooBig(map, epic)) {
+    lines.push(fr ? `**Plus de ${MAX_STORIES} stories : l’épic doit être scindée avant toute création.** Commentez comment la scinder : le découpage est refait.`
+      : `**More than ${MAX_STORIES} stories: the epic must be split before anything is created.** Comment how to split it: the slicing is redone.`, '', markerOf('proposal', epic))
+    return lines.join('\n')
+  }
+  lines.push(epic
+    ? (fr ? `Commentez \`/skraft accept\` pour créer les issues de ${epic}, ou commentez ce qu’il faut changer : ses stories sont redécoupées.`
+      : `Comment \`/skraft accept\` to create the issues of ${epic}, or comment what to change: its stories are cut again.`)
+    : (fr ? 'Commentez `/skraft accept` pour créer les issues et fermer celle-ci, ou commentez ce qu’il faut changer : le découpage est refait.'
+      : 'Comment `/skraft accept` to create the issues and close this one, or comment what to change: the slicing is redone.'), '', markerOf('proposal', epic))
+  return lines.join('\n')
+}
+
+/**
+ * The comment after an epic's publication: what was created, and the epics still to cut.
+ * @param {{ created: number, epic: string, remaining: string[], language: 'fr' | 'en' }} options
+ */
+export function renderPublished({ created, epic, remaining, language }) {
+  const fr = language === 'fr'
+  if (!remaining.length) return [fr ? `${created} issues créées pour ${epic}. Toutes les épics sont publiées : l’issue du PRD est fermée.`
+    : `${created} issues created for ${epic}. Every epic is published: the PRD issue is closed.`, '', markerOf('done', epic)].join('\n')
+  return [fr ? `${created} issues créées pour ${epic}. Épics restantes : ${remaining.join(', ')}.` : `${created} issues created for ${epic}. Epics left: ${remaining.join(', ')}.`, '',
+    fr ? `Commentez \`/skraft next\` pour découper ${remaining[0]}, ou \`/skraft next <épic>\` pour en choisir une autre.`
+      : `Comment \`/skraft next\` to cut ${remaining[0]}, or \`/skraft next <epic>\` to pick another one.`, '', markerOf('published', epic)].join('\n')
+}
+
+/**
+ * The epic the next run cuts into stories: the one asked for, else the first one not published.
+ * @param {any} map @param {string[]} published @param {string} [wanted]
+ * @returns {{ epic: string } | { refused: string } | null} null when every epic is published
+ */
+export function nextEpic(map, published, wanted) {
+  const ids = (map.epics ?? []).map((e) => e.id)
+  if (wanted && !ids.includes(wanted)) return { refused: `${wanted} is not an epic of the map: ${ids.join(', ')}` }
+  if (wanted && published.includes(wanted)) return { refused: `${wanted} is already published` }
+  if (wanted) return { epic: wanted }
+  const left = ids.find((id) => !published.includes(id))
+  return left ? { epic: left } : null
+}
+
+/** The marker of the last comment of the slicer on the issue. @param {{ body: string }[]} comments */
+const lastMarker = (comments) => [...comments].reverse().map((c) => MARKER.exec(c.body ?? '')).find(Boolean) ?? null
+
 /** The step the last comment of the slicer reached on the issue. @param {{ body: string }[]} comments */
-export const stepOf = (comments) => [...comments].reverse().map((c) => MARKER.exec(c.body ?? '')?.[1]).find(Boolean) ?? null
+export const stepOf = (comments) => lastMarker(comments)?.[1] ?? null
+
+/** The epic the last comment of the slicer is about, if any. @param {{ body: string }[]} comments */
+export const epicOf = (comments) => lastMarker(comments)?.[2] ?? null
 
 // ── state and runs (impure) ──────────────────────────────────────────────────────────────────
 
 const gh = (args, input) => execFileSync('gh', args, { encoding: 'utf8', input, maxBuffer: 64 * 1024 * 1024 })
+
+/**
+ * The host `gh` must talk to: the server the workflow runs on. On GitHub Enterprise Server `gh`
+ * defaults to github.com and reads its token from GH_ENTERPRISE_TOKEN, so both are set for it.
+ * @param {NodeJS.ProcessEnv} env
+ */
+export function forgeEnv(env) {
+  const host = (() => { try { return new URL(env.GITHUB_SERVER_URL ?? '').host } catch { return '' } })()
+  if (!host || host === 'github.com' || env.GH_HOST) return {}
+  return { GH_HOST: host, ...(env.GH_TOKEN && !env.GH_ENTERPRISE_TOKEN ? { GH_ENTERPRISE_TOKEN: env.GH_TOKEN } : {}) }
+}
+
+/** The browser address of an issue on the server the workflow runs on. @param {string} repo @param {number} number */
+const issueUrl = (repo, number) => `${process.env.GITHUB_SERVER_URL ?? 'https://github.com'}/${repo}/issues/${number}`
 const git = (cwd, args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
 const json = (path, fallback = null) => { try { return JSON.parse(readFileSync(path, 'utf8')) } catch { return fallback } }
 const output = (pairs) => {
@@ -202,44 +302,91 @@ function restore(cwd, issue) {
   return dir
 }
 
-function prepare({ cwd, repo, issue, action }) {
+const BACKLOG_RUN_FILES = ['stories', 'slices', 'reviews', 'plans', 'plan.json']
+
+/** Clears what a cut of the stories left, and empties the stories of `epic` so a fresh agent cuts it again. */
+function resetEpic(dir, epic) {
+  for (const name of BACKLOG_RUN_FILES) rmSync(join(dir, 'backlog', name), { recursive: true, force: true })
+  const path = join(dir, 'backlog', 'story-map.json')
+  const map = json(path)
+  if (!map) return
+  for (const e of map.epics ?? []) if (e.id === epic) e.stories = []
+  writeFileSync(path, `${JSON.stringify(map, null, 2)}\n`)
+}
+
+/** Applies the short answers of `reply` to the framing questions; a PRD changed by them restarts the backlog. */
+function applyAnswers(dir, state, reply, framing) {
+  const questions = [...(state.candidates?.length > 1 ? [{ id: 'prd', options: state.candidates }] : []), ...framing.questions]
+  const parsed = parseAnswers(reply, questions)
+  if (parsed.answers.prd && parsed.answers.prd !== state.prd) { state.prd = parsed.answers.prd; rmSync(join(dir, 'backlog'), { recursive: true, force: true }) }
+  else {
+    for (const [id, text] of Object.entries(parsed.answers)) if (id !== 'prd') framing.answers[id] = { text, at: new Date().toISOString() }
+    writeFileSync(join(dir, 'backlog', 'framing.json'), `${JSON.stringify(framing, null, 2)}\n`)
+  }
+  state.candidates = []
+  return parsed.prose
+}
+
+/**
+ * What the run does, from the action and the step the issue reached: frame and cut the epics
+ * (`epics` mode, the run pauses on the epic map), cut the stories of one epic (`stories` mode), or
+ * publish the proposed epic (`accept`).
+ * @returns {{ mode: 'epics' } | { mode: 'stories', epic: string } | { accept: string } | { refused: string } | { skip: true }}
+ */
+function decide({ dir, state, action, step, epicNow, wanted }) {
+  const map = json(join(dir, 'backlog', 'story-map.json'))
+  if (action === 'accept' && step === 'proposal') return map && tooBig(map, epicNow) ? { refused: `${epicNow}: more than ${MAX_STORIES} stories, split the epic first` } : { accept: epicNow ?? '' }
+  if (action === 'accept' && step !== 'epics') return { refused: 'nothing proposed yet' }
+  if (action === 'accept' || action === 'next') {
+    if (!map || !(state.epicsAccepted || step === 'epics')) return { refused: 'validate the epics first: comment `/skraft accept` on the epics proposal' }
+    state.epicsAccepted = true
+    const chosen = nextEpic(map, state.published, wanted)
+    if (!chosen) return { refused: 'every epic is already published' }
+    return 'refused' in chosen ? chosen : { mode: 'stories', epic: chosen.epic }
+  }
+  if (action === 'answer' && step === 'proposal' && epicNow) return { mode: 'stories', epic: epicNow }
+  if (action === 'answer' && step === 'refused' && state.mode === 'stories' && state.current) return { mode: 'stories', epic: state.current }
+  if (action === 'answer' && (step === 'published' || step === 'done')) return { skip: true }
+  if (action === 'answer' && step === 'epics') for (const name of ['story-map.json', 'story-map.md', ...BACKLOG_RUN_FILES]) rmSync(join(dir, 'backlog', name), { recursive: true, force: true })
+  return { mode: 'epics' }
+}
+
+function prepare({ cwd, repo, issue, action, epic }) {
   const data = JSON.parse(gh(['api', `repos/${repo}/issues/${issue}`]))
   const comments = JSON.parse(gh(['api', '--paginate', `repos/${repo}/issues/${issue}/comments?per_page=100`]))
   const dir = restore(cwd, issue)
   const work = join(dir, 'issue')
   mkdirSync(work, { recursive: true })
+  rmSync(join(work, 'comment.md'), { force: true })
   const said = comments.filter(trusted)
   const state = json(join(work, 'slicer.json'), {})
-  if (action === 'accept') return output({ step: stepOf(comments) === 'proposal' ? 'accept' : 'refused', reason: 'nothing proposed yet' })
+  state.published ??= []
   if (!state.prd) {
     const found = findPrd({ title: data.title, body: data.body ?? '', comments: said.map((c) => c.body), files: markdownFiles(cwd) })
     if (!found) return refuse(work, 'no PRD found: name its file in the issue, or write its requirements (FR-001…) in the issue body')
     if ('body' in found) { writeFileSync(join(work, 'prd.md'), `# ${data.title}\n\n${found.body}\n`); state.prd = relative(cwd, join(work, 'prd.md')).split('\\').join('/') }
     else { state.prd = found.path; state.candidates = found.confirm }
   }
+  const step = stepOf(comments)
   const last = [...comments].reverse().find((c) => MARKER.test(c.body ?? ''))
-  const reply = said.filter((c) => !last || new Date(c.created_at) > new Date(last.created_at)).map((c) => c.body).join('\n\n')
-  const framingPath = join(dir, 'backlog', 'framing.json')
-  const framing = json(framingPath)
-  let prose = reply
-  if (action === 'answer' && stepOf(comments) === 'questions' && framing) {
-    const questions = [...(state.candidates?.length > 1 ? [{ id: 'prd', options: state.candidates }] : []), ...framing.questions]
-    const parsed = parseAnswers(reply, questions)
-    if (parsed.answers.prd && parsed.answers.prd !== state.prd) { state.prd = parsed.answers.prd; rmSync(join(dir, 'backlog'), { recursive: true, force: true }) }
-    else {
-      for (const [id, text] of Object.entries(parsed.answers)) if (id !== 'prd') framing.answers[id] = { text, at: new Date().toISOString() }
-      writeFileSync(framingPath, `${JSON.stringify(framing, null, 2)}\n`)
-    }
-    state.candidates = []
-    prose = parsed.prose
-  }
-  if (action === 'answer' && stepOf(comments) === 'proposal') {
-    for (const name of ['story-map.json', 'story-map.md', 'stories', 'slices', 'reviews', 'plans', 'plan.json']) rmSync(join(dir, 'backlog', name), { recursive: true, force: true })
-  }
+  const replies = said.filter((c) => !last || new Date(c.created_at) > new Date(last.created_at))
+  const wanted = epic || commandOf(replies.at(-1)?.body ?? '').epic
+  const decided = decide({ dir, state, action, step, epicNow: epicOf(comments), wanted })
+  if ('refused' in decided) return refuse(work, decided.refused)
+  if ('skip' in decided) return output({ step: 'skip' })
+  if ('accept' in decided) { writeFileSync(join(work, 'slicer.json'), `${JSON.stringify(state, null, 2)}\n`); return output({ step: 'accept', epic: decided.accept }) }
+  const reply = replies.filter((c) => commandOf(c.body).action === 'answer').map((c) => c.body).join('\n\n')
+  const framing = json(join(dir, 'backlog', 'framing.json'))
+  const prose = action === 'answer' && step === 'questions' && framing ? applyAnswers(dir, state, reply, framing) : reply
+  if (decided.mode === 'stories') resetEpic(dir, decided.epic)
+  state.mode = decided.mode
+  state.current = decided.mode === 'stories' ? decided.epic : null
   state.notes = [state.notes, prose].filter(Boolean).join('\n\n').slice(-7000)
   writeFileSync(join(work, 'slicer.json'), `${JSON.stringify(state, null, 2)}\n`)
   const args = {
-    prd: state.prd, slug: slugOf(issue), dryRun: true, approve: action !== 'start' || Boolean(framing),
+    prd: state.prd, slug: slugOf(issue), dryRun: true,
+    // epics mode: the run pauses on the epic map; stories mode: one epic, no pause before the handoff.
+    approve: decided.mode === 'stories', ...(decided.mode === 'stories' ? { epics: [decided.epic] } : {}),
     context: contextOf(cwd, [data.body ?? '', ...said.map((c) => c.body)].join('\n'), state.prd),
     ...(state.notes ? { notes: state.notes } : {}),
   }
@@ -253,30 +400,20 @@ function refuse(work, reason) {
 }
 
 /**
- * Runs the dynamic workflow headless. A first run that stops on a pause other than the framing
- * (nothing to ask) runs again with approve, so the PO only ever sees questions or a proposal.
+ * Runs the dynamic workflow headless, once: in epics mode it stops on the framing questions or on
+ * the epic map, in stories mode on the handoff of its one epic, never published (dry run).
  */
 function runWorkflow({ cwd, issue, args }) {
   const dir = join(cwd, '.copilot-tracking', 'skraft-plans', slugOf(issue))
   const result = join(dir, 'issue', 'result.json')
-  const once = (file) => {
-    try {
-      execFileSync('copilot', ['--experimental', 'workflow', 'run', 'skraft-prd-backlog', '--args', `@${file}`, '--output-format', 'json',
-        '--result-file', result, '--allow-all-tools'], { cwd, stdio: 'inherit', env: { ...process.env, GITHUB_COPILOT_PROMPT_MODE_EXTENSIONS: 'true' } })
-    } catch { /* the step reads the files the run left */ }
-  }
-  once(args)
-  const framing = json(join(dir, 'backlog', 'framing.json'))
-  const asking = framing && framing.questions.some((q) => !framing.answers?.[q.id])
-  if (!existsSync(join(dir, 'backlog', 'plan.json')) && !asking) {
-    const again = join(dir, 'issue', 'args-approve.json')
-    writeFileSync(again, `${JSON.stringify({ ...json(args, {}), approve: true })}\n`)
-    once(again)
-  }
+  try {
+    execFileSync('copilot', ['--experimental', 'workflow', 'run', 'skraft-prd-backlog', '--args', `@${args}`, '--output-format', 'json',
+      '--result-file', result, '--allow-all-tools'], { cwd, stdio: 'inherit', env: { ...process.env, GITHUB_COPILOT_PROMPT_MODE_EXTENSIONS: 'true' } })
+  } catch { /* the step reads the files the run left */ }
   return output({ result })
 }
 
-/** The comment the run leads to, decided from the files it left: a proposal, questions, or why it stopped. */
+/** The comment the run leads to, decided from the files it left: questions, the epics, one epic's stories, or why it stopped. */
 function after({ cwd, issue, result }) {
   const dir = join(cwd, '.copilot-tracking', 'skraft-plans', slugOf(issue))
   const work = join(dir, 'issue')
@@ -285,13 +422,15 @@ function after({ cwd, issue, result }) {
   const inventory = json(join(dir, 'backlog', 'inventory.json'), {})
   const language = inventory.language === 'fr' ? 'fr' : 'en'
   const framing = json(join(dir, 'backlog', 'framing.json'))
+  const map = json(join(dir, 'backlog', 'story-map.json'))
   const open = framing ? framing.questions.filter((q) => !framing.answers?.[q.id]) : []
   let body
-  if (existsSync(join(dir, 'backlog', 'plan.json'))) body = renderProposal(json(join(dir, 'backlog', 'story-map.json'), {}), { language })
+  if (state.mode === 'stories' && map && existsSync(join(dir, 'backlog', 'plan.json'))) body = renderProposal(map, { language, epic: state.current })
   else if (open.length) {
     const prd = state.candidates?.length > 1 ? [{ id: 'prd', question: language === 'fr' ? 'Quel PRD découper ?' : 'Which PRD to slice?', options: state.candidates, recommended: 0 }] : []
     body = renderQuestions([...prd, ...open], { language })
-  } else {
+  } else if (state.mode === 'epics' && map?.epics?.length) body = renderEpics(map, { language })
+  else {
     const reason = run.result?.reason ?? run.reason ?? run.status ?? 'unknown'
     body = `${language === 'fr' ? 'Le découpage s’est arrêté' : 'The slicing stopped'} : ${String(reason).slice(0, 500)}\n\n${markerOf('refused')}`
   }
@@ -309,38 +448,64 @@ function save({ cwd, issue, from }) {
   git(tree, ['add', '-A'])
   git(tree, ['-c', 'user.name=github-actions[bot]', '-c', 'user.email=41898282+github-actions[bot]@users.noreply.github.com', 'commit', '-q', '--allow-empty', '-m', `skraft-prd-slicer: state of #${issue}`])
   git(tree, ['push', '-q', 'origin', `HEAD:refs/heads/${STATE_BRANCH}`])
+  git(cwd, ['worktree', 'remove', '--force', tree])
   return output({ saved: 'true' })
 }
 
+/** Merges the stories just published into published.json, so the next epic sees them as ready. */
+function recordPublished(dir, items) {
+  const path = join(dir, 'backlog', 'published.json')
+  const stories = { ...(json(path, {})?.stories ?? {}), ...items }
+  writeFileSync(path, `${JSON.stringify({ version: 1, stories }, null, 2)}\n`)
+}
+
+/**
+ * Creates the issues of the proposed epic with the skraft publisher, records it as published,
+ * comments what was created and what is left, closes the PRD issue after the last epic, and keeps
+ * the state on the state branch.
+ */
 async function publishIssues({ cwd, repo, issue, plugin }) {
-  const dir = join(cwd, '.copilot-tracking', 'skraft-plans', slugOf(issue))
-  restore(cwd, issue)
+  const dir = restore(cwd, issue)
+  const state = json(join(dir, 'issue', 'slicer.json'), {})
+  const map = json(join(dir, 'backlog', 'story-map.json'), { epics: [] })
   const raw = json(join(dir, 'backlog', 'plan.json'))
   if (!raw) throw new Error('no plan.json in the state of the issue')
+  const epic = state.current ?? ''
+  if (tooBig(map, epic || undefined)) throw new Error(`${epic}: more than ${MAX_STORIES} stories, split the epic first`)
   const { publish, createGitHub, ghCli, publishedItems } = await import(pathToFileURL(join(plugin, 'plugins/skraft-backlog/prd-backlog/publish.mjs')).href)
   const plan = { ...raw, notReady: new Map(Object.entries(raw.notReady ?? {})) }
   const report = await publish({ plan, repo, github: createGitHub(ghCli(cwd)), dryRun: false })
   const created = report.operations.filter((o) => o.status === 'created').length
-  writeFileSync(join(dir, 'published.json'), `${JSON.stringify({ stories: publishedItems(plan, report) }, null, 2)}\n`)
+  const items = Object.fromEntries(Object.entries(publishedItems(plan, report, repo)).map(([id, item]) => [id, { ...item, url: issueUrl(repo, item.number) }]))
+  recordPublished(dir, items)
   const ok = report.failed + report.skipped === 0
-  gh(['api', `repos/${repo}/issues/${issue}/comments`, '-f', `body=${ok ? `${created} issues created.` : `${report.failed} failed, ${report.skipped} skipped: comment \`/skraft accept\` again to retry.`}\n\n${markerOf(ok ? 'published' : 'proposal')}`])
-  if (ok) gh(['api', '-X', 'PATCH', `repos/${repo}/issues/${issue}`, '-f', 'state=closed', '-f', 'state_reason=completed'])
-  return output({ created: String(created), ok: String(ok) })
+  if (ok) state.published = [...new Set([...(state.published ?? []), epic].filter(Boolean))]
+  const remaining = (map.epics ?? []).map((e) => e.id).filter((id) => !(state.published ?? []).includes(id))
+  const language = json(join(dir, 'backlog', 'inventory.json'), {})?.language === 'fr' ? 'fr' : 'en'
+  const body = ok ? renderPublished({ created, epic, remaining, language })
+    : `${report.failed} failed, ${report.skipped} skipped: comment \`/skraft accept\` again to retry.\n\n${markerOf('proposal', epic)}`
+  if (ok) state.current = null
+  writeFileSync(join(dir, 'issue', 'slicer.json'), `${JSON.stringify(state, null, 2)}\n`)
+  gh(['api', `repos/${repo}/issues/${issue}/comments`, '-f', `body=${body}`])
+  if (ok && !remaining.length) gh(['api', '-X', 'PATCH', `repos/${repo}/issues/${issue}`, '-f', 'state=closed', '-f', 'state_reason=completed'])
+  save({ cwd, issue, from: dir })
+  return output({ created: String(created), ok: String(ok), remaining: remaining.join(',') })
 }
 
 const flag = (argv, name) => { const at = argv.indexOf(`--${name}`); return at < 0 ? undefined : argv[at + 1] }
 
 async function main(argv) {
+  Object.assign(process.env, forgeEnv(process.env))
   const cwd = process.cwd()
   const issue = flag(argv, 'issue') ?? process.env.SLICER_ISSUE
   const repo = flag(argv, 'repo') ?? process.env.GITHUB_REPOSITORY
   switch (argv[0]) {
     case 'gate': {
       const payload = process.env.GITHUB_EVENT_PATH ? json(process.env.GITHUB_EVENT_PATH, {}) : {}
-      const decided = gate({ eventName: process.env.GITHUB_EVENT_NAME, payload, issue, action: flag(argv, 'action') })
-      return output(decided.run ? { todo: 'true', issue: decided.issue, action: decided.action } : { todo: 'false', reason: decided.reason })
+      const decided = gate({ eventName: process.env.GITHUB_EVENT_NAME, payload, issue, action: flag(argv, 'action'), epic: flag(argv, 'epic') })
+      return output(decided.run ? { todo: 'true', issue: decided.issue, action: decided.action, epic: decided.epic } : { todo: 'false', reason: decided.reason })
     }
-    case 'prepare': return prepare({ cwd, repo, issue, action: flag(argv, 'action') ?? 'start' })
+    case 'prepare': return prepare({ cwd, repo, issue, action: flag(argv, 'action') ?? 'start', epic: flag(argv, 'epic') ?? '' })
     case 'run': return runWorkflow({ cwd, issue, args: resolve(flag(argv, 'args')) })
     case 'after': return after({ cwd, issue, result: flag(argv, 'result') })
     case 'save': return save({ cwd, issue, from: resolve(flag(argv, 'from')) })

@@ -59,7 +59,6 @@ module reaches all four layers through Api. Test-library dependencies have test 
 |---|---|---|
 | `orders-unit-test` with Cucumber-JVM | `orders-unit-test/src/test/resources/features/<feature>/` | `orders-unit-test/src/test/java/com/example/orders/unittest/<feature>/steps/` |
 | `orders-integration-test` | none | `orders-integration-test/src/test/java/com/example/orders/integrationtest/<feature>/`; architecture in `architecture/` |
-| Specifications not executed | `docs/features/orders/<feature>/` | none |
 
 For a new JUnit Platform runner, put this suite in
 `orders-unit-test/src/test/java/com/example/orders/unittest/RunCucumberTest.java`:
@@ -90,16 +89,7 @@ Keep the runner's name discoverable (`*Test` here). Run
 and their resolved steps actually execute. Do not rely on Maven's exit code or the suite
 class's aggregate test count alone; retain Cucumber's scenario report.
 
-For this runner, the `bdd` entry is:
-
-```json
-{ "runner": "cucumber-jvm",
-  "features": "orders-unit-test/src/test/resources/features",
-  "steps": "orders-unit-test/src/test/java/com/example/orders/unittest" }
-```
-
-This one pair covers the runner's feature folders and glue subpackages. Another independently
-configured runner needs its own pair. Do not add Cucumber to `orders-integration-test`;
+Do not add Cucumber to `orders-integration-test`;
 write its API, persistence and architecture checks as ordinary JUnit tests. Keep existing
 runner selectors and confirmed paths when extending a repository.
 

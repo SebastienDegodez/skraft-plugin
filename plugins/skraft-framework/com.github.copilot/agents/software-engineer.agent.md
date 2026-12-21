@@ -105,6 +105,7 @@ Your brief lists no groups: the DELIVER review or a human sent the story back.
 ## Rules
 
 - A test that fails because no container runtime answers (Testcontainers or Microcks cannot reach Docker or Podman): change no mocking strategy, skip no test; stop, blocked, naming the component and asking for Docker or Podman to be started before its tests run again.
+- A program your commands need that the machine lacks, or holds in a version older than the project asks (`mvn: not found`, a JDK below the project's release): never download, install or unpack a toolchain, an SDK or a build tool, in the working copy or anywhere else; stop, blocked, naming the program and the version the project asks.
 - Never edit a failing test to make it pass; change the production code. After three failed attempts at the same green, restore the working copy to your last commit and stop, blocked, naming the test and the approaches tried.
 - Make no architecture choice that the ADRs among your inputs do not cover: stop, blocked, naming it.
 - Change no CI/CD pipeline and no deployment or infrastructure file (`.github/workflows/`, pipeline definitions, Dockerfiles, Helm charts, Terraform) unless your brief or its feedback names that change; a group that needs one → stop, blocked, naming it.

@@ -73,8 +73,10 @@ docs/website/      ← handbook (Docusaurus): book.yml (structure contract), doc
 - A project command runs only when an agent asks for it through `skraft_repl`, which records each
   run, signed, under `logs/runs/<step>-<visit>-<attempt>/`. The engine refuses no attempt for it:
   it journals the runs whose trace reads through its signatures, and the DELIVER review's
-  `quality-gates` lens judges them. Only `infrastructure/process/` and
-  `infrastructure/repl/` start programs, apart from `git`, `gh` and `az`. The journal of the programs a killed MCP server left behind
+  `quality-gates` lens judges them. One exception: `skraft ci tests`, which the shipped
+  `skraft-pr-tests.yml` workflow runs with no model, starts each component's `commands.test`
+  through the REPL's program launcher, on the pull request then on its base, and journals nothing.
+  Only `infrastructure/process/` and `infrastructure/repl/` start programs, apart from `git`, `gh` and `az`. The journal of the programs a killed MCP server left behind
   is `.copilot-tracking/skraft-repl/<pid>.json`, outside any story's tracking folder.
 - `.repl/` of a working copy belongs to the project: the engine reads it, never writes it;
   `skraft init` ignores `.repl/node_modules/`.
@@ -97,7 +99,8 @@ docs/website/      ← handbook (Docusaurus): book.yml (structure contract), doc
 - State lives in `.copilot-tracking/skraft-plans/<slug>/`; `events.jsonl` (hash-chained)
   replaces `state.json`; `.active-slug` is mandatory and never guessed.
 - Developer configuration is `skraft-config.json` with components (root, stack, paths,
-  commands, mocking, contractTesting, bdd). The engine holds no command line of any stack: every command is the developer's. Quality thresholds are not configurable.
+  commands, mocking, contractTesting). Every component writes its scenarios in Gherkin, beside
+  their acceptance tests in its tests paths: no key names their folders or turns them off. The engine holds no command line of any stack: every command is the developer's. Quality thresholds are not configurable.
 - The workflow is a DOT graph shipped in the plugin and copied into a repo with
   `skraft workflow eject`.
 

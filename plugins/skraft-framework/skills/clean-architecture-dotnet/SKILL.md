@@ -16,7 +16,8 @@ The layer rules are those of `architecture-patterns`. This skill maps them onto 
 | `<Context>.Infrastructure` | implementations of those interfaces, DI registration (`AddInfrastructure()`) | `<Context>.Application` |
 | `<Context>.Api` | endpoints, `Program.cs` | `<Context>.Infrastructure` |
 
-- Inside each project, one folder per feature (`Application/Loans/BorrowBookUseCase.cs`, `Infrastructure/Loans/SqlLoanRepository.cs`), never a technical one (`Persistence`, `Repositories`, `Services`). The `DbContext` and `DependencyInjection.cs` stay at the project root. A feature uses no other feature's Application namespace; what two features use moves to a `Shared` folder.
+- Inside each project, one folder per feature (`Application/Loans/BorrowBook/BorrowBookUseCase.cs`, `Infrastructure/Loans/SqlLoanRepository.cs`), never a technical one (`Persistence`, `Repositories`, `Services`). The `DbContext` and `DependencyInjection.cs` stay at the project root. A feature uses no other feature's Application namespace; records two features use move to a `Shared` folder, never a use case.
+- Move a type to another folder with `git mv`.
 - Use types reached transitively; never add a `<ProjectReference>` to reach them.
 - EF Core, ASP.NET Core and `HttpClient` appear only in Infrastructure and Api. Domain uses nothing beyond the BCL.
 - Tests live in the test projects `clean-architecture-testing` defines, never in a layer project.
@@ -24,19 +25,23 @@ The layer rules are those of `architecture-patterns`. This skill maps them onto 
 
 ## Use cases
 
-- A use case is a `sealed` class in Application named `*UseCase`, never `*Service`. The endpoint injects it directly.
-- A command method returns `Task`; the caller creates the new id and passes it in. A query returns a `*ViewModel` record built in Application (never a `*Dto`, never a domain object), or comes from a read-service interface in Application that Infrastructure implements.
-- Application declares an interface only where it calls out (repository, read service, gateway, `ICurrentUser`). A repository interface sits in Domain when it persists an aggregate, in Application otherwise.
+- Use cases, domain services, repositories vs gateways and calls between contexts follow `architecture-patterns` (`references/use-cases-and-contexts.md`); read it before writing one.
+- A use case is a `sealed` class in Application named `*UseCase`, never `*Service`, in its own folder `Application/<Feature>/<UseCase>/` with its command or query and the view models only it returns. The endpoint injects it directly.
+- A constructor takes at most six parameters.
+- A command method returns `Task`; the caller creates the new id and passes it in. A query returns a `*ViewModel` record built in Application (never a `*Dto`, never a domain object).
+- An interface whose implementation reaches the outside (HTTP API, broker, files, AI provider) ends with `Gateway`; an interface to another context takes no suffix.
 - Who may *read* a resource is checked in the use case. Who may *change* it is an aggregate rule: the mutation method takes the caller's id and throws.
-- A use case orchestrates. Every other `if`/`throw` that protects state belongs in a Domain method.
-- No `ICommandBus` / `IQueryBus` unless all three hold: a pipeline every command or query needs (validation, logging), more than three use cases, and read and write models that differ. With a bus, endpoints go through it and never inject a handler.
-- A domain event is raised by the aggregate and dispatched by the use case after the save, never from Domain or a repository.
+- No `ICommandBus` / `IQueryBus` unless all three hold: a pipeline every command or query needs (validation, logging), more than three use cases, and read and write models that differ. With a bus, endpoints go through it and never inject a handler. Never MediatR.
+- Every I/O is async end to end (`Task`/`ValueTask`, awaited); never `.Result`, `.Wait()`, `.GetAwaiter().GetResult()` or `async void`. The endpoint passes its `CancellationToken` through the use case to every async call, as the last parameter. In Domain only `I…Repository` interfaces return a `Task` and take a `CancellationToken`; entities, value objects and domain services stay synchronous.
+- A domain event is raised by the aggregate and dispatched in process by the use case after the save, never from Domain or a repository; each handler is registered explicitly (no reflection); a failing handler is logged and never undoes the command.
+- Infrastructure implementations are `internal`, registered by one `Add<Context>Module()` per context; a published API is a `<Context>.Contracts` project or a `<Root>.<Context>.Published` namespace.
 
 ## Domain
 
 - An aggregate is a `sealed` class created through a static factory over a `private` constructor, and identified by a typed id record (`OrderId`), never a raw `Guid`.
 - Name an aggregate after the business term (`Order`), never `OrderAggregate`.
 - Data with no rule to protect stays a plain record: no aggregate base class, no domain events.
+- Apply Object Calisthenics in Domain: at most two instance fields, no `else`, one level of indentation, first-class collections, wrapped primitives, no abbreviation.
 
 ## Guard
 

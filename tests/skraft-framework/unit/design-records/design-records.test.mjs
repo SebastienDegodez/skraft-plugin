@@ -121,7 +121,7 @@ test('an architect that finds the story covered by the design documents already 
 })
 
 test('an architect that relies on the scenarios of a component cites them where that component keeps them, not where the engine once looked', async () => {
-  const inTests = { ...API, bdd: [{ features: 'tests/Features', steps: 'tests/Steps' }] }
+  const inTests = { ...API }
   const written = { 'tests/Features/payment/pay-by-card.feature': 'Feature: Pay\n' }
   const cited = citing('- docs-relied-on:tests/Features/payment/pay-by-card.feature')
   const missing = citing('- docs-relied-on: tests/Features/payment/pay-later.feature')

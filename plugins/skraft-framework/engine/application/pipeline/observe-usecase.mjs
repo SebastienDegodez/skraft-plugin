@@ -7,7 +7,9 @@ import { qualityEvidence } from '../../domain/reporting/run-facts.mjs'
 import { agentModels } from '../../domain/reporting/agent-models.mjs'
 import { NO_ACTIVE_PIPELINE } from './active-run.mjs'
 import { loadConfig } from '../config/bases.mjs'
-import { loadWorkflow, WORKFLOW_FILE } from '../workflow/load-workflow.mjs'
+import { BUILT_IN, loadWorkflow } from '../workflow/load-workflow.mjs'
+import { following } from '../workflow/run-workflow.mjs'
+import { kindOf } from '../../domain/pipeline/run-kind.mjs'
 import { workflowDrawing } from '../../domain/reporting/workflow-drawing.mjs'
 import { openJournal } from '../journal/run-journal.mjs'
 import { journalEntries, unverifiedCount } from '../../domain/reporting/journal-entries.mjs'
@@ -38,6 +40,7 @@ import { journalEntries, unverifiedCount } from '../../domain/reporting/journal-
  *   each agent the run started runs on under the host that started it.
  * @typedef {import('../../domain/journal/run-state.mjs').RunEvent} RunEvent
  * @typedef {import('../../domain/workflow/workflow.mjs').Workflow} Workflow
+ * @typedef {import('../../domain/pipeline/run-kind.mjs').RunKind} RunKind
  * @typedef {{
  *   activePipeline: import('../ports/active-pipeline.mjs').ActivePipeline,
  *   workspace: import('../ports/workspace.mjs').ConfigSource,
@@ -102,10 +105,9 @@ const unchained = (slug, state, reason) => ({ slug, chain: { state, lines: 0, un
  * @returns {Promise<RunView>}
  */
 const view = async (deps) => {
-  const slug = await deps.activePipeline.current()
-  const workflow = await workflowOf(deps)
-  if (slug === null) return withoutRun({ slug, status: 'idle', reason: NO_ACTIVE_PIPELINE }, workflow)
-  const opened = await openJournal(deps, slug)
+  const { slug, opened } = await activeJournal(deps)
+  const workflow = await workflowOf(deps, kindOf(eventsOf(opened)[0]))
+  if (slug === null || opened === null) return withoutRun({ slug, status: 'idle', reason: NO_ACTIVE_PIPELINE }, workflow)
   if (!opened.ok) return withoutRun({ slug, status: 'tampered', reason: opened.reason }, workflow)
   if (opened.journal.events.length === 0) return withoutRun({ slug, status: 'not-initialised', reason: notInitialised(slug) }, workflow)
   return runView(slug, opened.journal.events, workflow)
@@ -207,38 +209,43 @@ const report = async (deps) => {
 const emptyReport = (slug, status, reason) => ({ slug, status, reason, ...runReport([]) })
 
 /**
- * The workflow the configuration designates; null when it cannot be read.
- * @param {ObserveDeps} deps @returns {Promise<Workflow | null>}
+ * The workflow a run of that kind follows; null when it cannot be read.
+ * @param {ObserveDeps} deps @param {RunKind} kind @returns {Promise<Workflow | null>}
  */
-const workflowOf = async (deps) => (await loadedOf(deps))?.workflow ?? null
+const workflowOf = async (deps, kind) => (await loadedOf(deps, kind))?.workflow ?? null
 
 /**
- * The workflow the configuration designates, with the name it was read under; null when it
- * cannot be read.
- * @param {ObserveDeps} deps
+ * The workflow a run of that kind follows, with the name it was read under; null when it cannot
+ * be read.
+ * @param {ObserveDeps} deps @param {RunKind} kind
  */
-const loadedOf = async (deps) => {
+const loadedOf = async (deps, kind) => {
   const config = await loadConfig(deps)
   if (!config.ok) return null
-  const loaded = await loadWorkflow(/** @type {import('../workflow/load-workflow.mjs').WorkflowDeps} */ (deps), { agents: false })
+  const loaded = await loadWorkflow(/** @type {import('../workflow/load-workflow.mjs').WorkflowDeps} */ (following(deps, kind)), { agents: false })
   return loaded.ok ? loaded : null
 }
 
 /**
- * The pipeline a run of this working copy follows, with where the active run stands on it, then
- * each workflow it calls; none when it cannot be read.
+ * The workflow the active run follows, named by the run's kind, with where the run stands on it,
+ * then each workflow it calls; the pipeline without a run whose journal tells its kind; none when
+ * it cannot be read.
  * @param {ObserveDeps} deps @returns {Promise<WorkflowDrawing[]>}
  */
 const workflows = async (deps) => {
-  const loaded = await loadedOf(deps)
+  const events = eventsOf((await activeJournal(deps)).opened)
+  const kind = kindOf(events[0])
+  const loaded = await loadedOf(deps, kind)
   if (loaded === null) return []
-  const pipeline = workflowDrawing({ name: 'pipeline', file: loaded.name === WORKFLOW_FILE ? WORKFLOW_FILE : null, workflow: loaded.workflow, run: await activeRun(deps) })
-  return [pipeline, ...Object.entries(loaded.workflow.called).map(([name, { path, workflow }]) => workflowDrawing({ name, file: path, workflow, run: null }))]
+  const followed = workflowDrawing({ name: kind, file: loaded.name === BUILT_IN ? null : loaded.name, workflow: loaded.workflow, run: events.length > 0 ? deriveRun(events) : null })
+  return [followed, ...Object.entries(loaded.workflow.called).map(([name, { path, workflow }]) => workflowDrawing({ name, file: path, workflow, run: null }))]
 }
 
-/** The state of the active run; null without one whose journal tells a run. @param {ObserveDeps} deps */
-const activeRun = async (deps) => {
+/** The active run and its journal as it opens; no journal without an active run. @param {ObserveDeps} deps */
+const activeJournal = async (deps) => {
   const slug = await deps.activePipeline.current()
-  const opened = slug === null ? null : await openJournal(deps, slug)
-  return opened?.ok && opened.journal.events.length > 0 ? deriveRun(opened.journal.events) : null
+  return { slug, opened: slug === null ? null : await openJournal(deps, slug) }
 }
+
+/** The events a journal tells; none when it is not opened or not verified. @param {Awaited<ReturnType<typeof openJournal>> | null} opened @returns {RunEvent[]} */
+const eventsOf = (opened) => (opened?.ok ? opened.journal.events : [])

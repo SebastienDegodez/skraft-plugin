@@ -4,6 +4,9 @@ import { receiptPath } from '../../domain/pipeline/precheck-receipt.mjs'
 import { callsPath, withCall } from '../../domain/pipeline/precheck-calls.mjs'
 import { roleOf } from '../../domain/pipeline/roles.mjs'
 import { loadWorkflow } from '../workflow/load-workflow.mjs'
+import { following } from '../workflow/run-workflow.mjs'
+import { kindOf } from '../../domain/pipeline/run-kind.mjs'
+import { designPass } from '../../domain/architecture/passes.mjs'
 import { loadConfig } from '../config/bases.mjs'
 import { storyLanguage } from '../publish/story-language.mjs'
 import { openActiveRun } from './active-run.mjs'
@@ -40,11 +43,11 @@ const precheck = async (deps, { slug: requested } = {}) => {
   if (!opened.ok) return { ...nothingRead(opened.outcome.slug), status: opened.outcome.status, code: opened.outcome.code, reason: opened.outcome.reason }
   const { slug, journal } = opened
   const run = deriveRun(journal.events)
-  const found = await applicable(deps, run)
+  const found = await applicable(following(deps, kindOf(journal.events[0])), run)
   if (found.ok === false) return { ...nothingRead(slug), status: found.status, code: found.code, reason: found.reason }
   const loaded = await loadConfig(deps)
   if (!loaded.ok) return { ...nothingRead(slug), status: 'blocked', step: found.step, attempt: found.open.attempt, code: 'environment', reason: loaded.reason }
-  return runCheck(deps, { slug, run, config: loaded.config, step: found.step, open: found.open, role: found.role })
+  return runCheck(deps, { slug, run, config: loaded.config, step: found.step, open: found.open, role: found.role, pass: designPass(journal.events) })
 }
 
 /**
@@ -77,7 +80,8 @@ const refusal = (code, reason) => ({ ok: /** @type {const} */ (false), status: /
 /**
  * The checks, read through a recorder, their receipt beside the attempt's documents — the step,
  * the attempt, what they read and what they found — and the call itself in the step's trail.
- * @param {any} deps @param {{ slug: string, run: any, config: any, step: string, open: any, role: any }} on
+ * @param {any} deps @param {{ slug: string, run: any, config: any, step: string, open: any, role: any, pass: import('../../domain/architecture/passes.mjs').DesignPass | null }} on
+ *   pass: the pass a design run is on, which its architect owes each story of; null for a run of another kind
  * @returns {Promise<PrecheckOutcome>}
  */
 const runCheck = async (deps, on) => {
@@ -93,7 +97,7 @@ const runCheck = async (deps, on) => {
 }
 
 /** What the checks need of the run, through the deps that note every read. @param {any} deps @param {any} on */
-const context = (deps, { slug, config, run }) => ({ deps, slug, config, base: run.base })
+const context = (deps, { slug, config, run, pass }) => ({ deps, slug, config, base: run.base, pass })
 
 /**
  * The attempt as the checks read it: the role it plays, the outputs it owes with the text the

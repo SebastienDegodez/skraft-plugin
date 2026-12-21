@@ -19,7 +19,7 @@ const FAKE_GH = [
   "const state = JSON.parse(readFileSync(join(here, 'gh-state.json'), 'utf8'))",
   "const said = (text, code = 0) => { process.stdout.write(`${text}\\n`); process.exit(code) }",
   "if (state.fails) { process.stderr.write('SECRET-STDERR\\n'); process.exit(1) }",
-  "if (state.cut && (args[1] === 'create' || args[1] === 'edit' || args.includes('--method=POST'))) { setInterval(() => {}, 60_000); await new Promise(() => {}) }",
+  "if (state.cut && (args[1] === 'create' || args[1] === 'edit' || args[1] === 'ready' || args.includes('--method=POST'))) { setInterval(() => {}, 60_000); await new Promise(() => {}) }",
   "if (args[0] === '--version') said('gh version 2.62.0')",
   "if (args[0] === 'auth') process.exit(state.signedIn ? 0 : 1)",
   "if (args[1] === 'set-default') { if (state.defaultRepo) said(state.defaultRepo); process.stderr.write('no default repository has been set\\n'); process.exit(1) }",
@@ -40,6 +40,7 @@ const FAKE_GH = [
   "if (args[1] === 'create') said(`Creating pull request\\n${state.created}`)",
   "if (args[1] === 'edit' && state.attachFails && args.some((arg) => arg.startsWith('--attach='))) said(state.created, 1)",
   "if (args[1] === 'edit') said(state.created)",
+  "if (args[1] === 'ready') process.exit(0)",
   "if (args[1] === 'comment' && state.attachFails) said(state.commented, 1)",
   "if (args[1] === 'comment') said(state.commented)",
   "if (args[0] === 'issue' && state.issue === undefined) { process.stderr.write(`GraphQL: Could not resolve to an issue or pull request with the number of ${args[2]}. (repository.issue)\\n`); process.exit(1) }",
@@ -48,10 +49,14 @@ const FAKE_GH = [
   "if (args[1] === 'view' && state.own !== undefined) { const pull = state.own[args[2]]; if (pull === undefined) { process.stderr.write(`GraphQL: Could not resolve to a PullRequest with the number of ${args[2]}.\\n`); process.exit(1) } said(typeof pull === 'string' ? pull : JSON.stringify(pull)) }",
   "if (args[1] === 'view' && state.pull === undefined) { process.stderr.write(`GraphQL: Could not resolve to a PullRequest with the number of ${args[2]}. (repository.pullRequest)\\n`); process.exit(1) }",
   "if (args[1] === 'view') said(typeof state.pull === 'string' ? state.pull : JSON.stringify(state.pull))",
+  "if (args[0] === 'run' && args[1] === 'download') { if (state.downloadFails) process.exit(1); const dir = args.find((arg) => arg.startsWith('--dir=')).slice(6); writeFileSync(join(dir, 'kept.txt'), args.join(' ')); process.exit(0) }",
   "if (args[0] === 'api') {",
   "  const option = (name) => args.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3)",
   "  const path = args.at(-1)",
   "  if (path === 'user') said(state.login)",
+  "  if (args.includes('--jq=.assignees[].login')) { if (state.assigneesFail) process.exit(1); said((state.assignees ?? []).join('\\n')) }",
+  "  if (path.endsWith('/actions/artifacts')) { const name = args.find((arg) => arg.startsWith('--raw-field=name=')).slice(17); said((state.artifacts ?? []).filter((one) => one.name === name).map((one) => JSON.stringify(one)).join('\\n')) }",
+  "  if (path.endsWith('/permission')) { const level = (state.permissions ?? {})[path.split('/').at(-2)]; if (level === undefined) { process.stderr.write('gh: Not Found (HTTP 404)\\n'); process.exit(1) } said(level) }",
   "  if (args.includes('--jq=.body')) { const comment = state.comments.find((one) => one.id === Number(path.split('/').at(-1))); if (state.readFails) process.exit(1); if (!comment) { process.stderr.write('gh: Not Found (HTTP 404)\\n'); process.exit(1) } said(comment.body) }",
   "  if (state.printed !== undefined && option('method')) said(state.printed)",
   "  if (state.patchFails && option('method') === 'PATCH') { process.stderr.write('gh: Server Error (HTTP 500)\\n'); process.exit(1) }",
@@ -193,7 +198,7 @@ test('the branch HEAD is on is pushed to the same branch of the remote, never fo
   assert.equal(await host.currentBranch(), null)
 })
 
-test('the pull request is opened with its body from a file, then found by its head and its body replaced; gh\'s output never reaches a reason', async (t) => {
+test('the pull request is opened with its body from a file, then found by its head, its body replaced and the draft made ready for review; gh\'s output never reaches a reason', async (t) => {
   const { root, forge, codeHost } = repository(t)
   const host = codeHost()
   const bodyFile = join(root, 'body.md')
@@ -204,12 +209,14 @@ test('the pull request is opened with its body from a file, then found by its he
   forge.set({ open: [{ number: 7, url: 'https://github.example.com/acme/payment/pull/7', state: 'MERGED', body: 'Paid.\r\n', title: 'Pay by card' }] })
   assert.deepEqual(await host.findPullRequest('checkout'), { ok: true, found: { number: 7, url: 'https://github.example.com/acme/payment/pull/7', state: 'merged', body: 'Paid.\r\n' } })
   assert.deepEqual(await host.edit({ number: 7, bodyFile }), { ok: true })
+  assert.deepEqual(await host.markReady(7), { ok: true })
   assert.deepEqual(forge.calls().filter(([command]) => command === 'pr'), [
     ['pr', 'list', '--repo=github.example.com/acme/payment', '--head=checkout', '--state=all', '--json=number,url,state,body', '--limit=1'],
     ['pr', 'create', '--repo=github.example.com/acme/payment', '--base=main', '--head=checkout', '--title=-x Pay by card', `--body-file=${bodyFile}`, '--draft'],
     ['pr', 'create', '--repo=github.example.com/acme/payment', '--base=main', '--head=checkout', '--title=Pay by card', `--body-file=${bodyFile}`],
     ['pr', 'list', '--repo=github.example.com/acme/payment', '--head=checkout', '--state=all', '--json=number,url,state,body', '--limit=1'],
     ['pr', 'edit', '7', '--repo=github.example.com/acme/payment', `--body-file=${bodyFile}`],
+    ['pr', 'ready', '7', '--repo=github.example.com/acme/payment'],
   ])
 
   forge.set({ open: 'Not JSON at all' })
@@ -220,6 +227,7 @@ test('the pull request is opened with its body from a file, then found by its he
   assert.deepEqual(await host.findPullRequest('checkout'), { ok: false, reason: 'gh could not list the pull requests of github.example.com/acme/payment' })
   assert.deepEqual(await host.create({ base: 'main', head: 'checkout', title: 'Pay by card', bodyFile, draft: true }), { ok: false, reason: 'gh could not open the pull request of checkout on github.example.com/acme/payment' })
   assert.deepEqual(await host.edit({ number: 7, bodyFile }), { ok: false, reason: 'gh could not update pull request #7 on github.example.com/acme/payment' })
+  assert.deepEqual(await host.markReady(7), { ok: false, reason: 'gh could not make pull request #7 ready for review on github.example.com/acme/payment' })
   assert.equal(await host.defaultBranch(), null)
 })
 
@@ -360,6 +368,7 @@ test('without a remote, no push, no listing, no pull request is attempted', asyn
   assert.deepEqual(await host.findPullRequest('checkout'), refused)
   assert.deepEqual(await host.create({ base: 'main', head: 'checkout', title: 'Pay', bodyFile: 'body.md', draft: true }), refused)
   assert.deepEqual(await host.edit({ number: 7, bodyFile: 'body.md' }), refused)
+  assert.deepEqual(await host.markReady(7), refused)
   assert.deepEqual(await host.keepIssueComment({ number: 42, marker: 'm', url: null, bodyFile: 'body.md' }), refused)
   assert.deepEqual(await host.issue(42), { read: 'failed', reason: refused.reason })
   assert.equal(await host.defaultBranch(), null)
@@ -513,6 +522,7 @@ test('a push is read back by git ls-remote where it goes, at the commit the bran
   const lost = { ok: false, reason: 'gh could not open the pull request of checkout on github.example.com/acme/payment', outcome: 'unknown' }
   assert.deepEqual(await cut.create({ base: 'main', head: 'checkout', title: 'Pay', bodyFile, draft: true }), lost)
   assert.deepEqual(await cut.edit({ number: 7, bodyFile }), { ok: false, reason: 'gh could not update pull request #7 on github.example.com/acme/payment', outcome: 'unknown' })
+  assert.deepEqual(await cut.markReady(7), { ok: false, reason: 'gh could not make pull request #7 ready for review on github.example.com/acme/payment', outcome: 'unknown' })
   assert.deepEqual(await cut.keepIssueComment({ number: 42, marker: '<!-- skraft:issue-progress slug=checkout -->', url: null, bodyFile }), { ok: false, reason: 'gh could not comment issue #42 on github.example.com/acme/payment: gh got no answer', outcome: 'unknown' })
 
   forge.set({ cut: false })
@@ -526,16 +536,62 @@ test('a push is read back by git ls-remote where it goes, at the commit the bran
   assert.deepEqual(await repository(t, { remote: null }).codeHost().readComment(kept.url), { ok: false, reason: 'the working copy has no Git remote whose URL names a host and a repository' })
 })
 
-test('a pull request the run opened is read back by its number through gh pr view, its body whole, and whether it comes from a fork', async (t) => {
+test('a pull request the run opened is read back by its number through gh pr view, its body whole, whether it comes from a fork and whether it is a draft still', async (t) => {
   const { forge, codeHost } = repository(t)
   const host = codeHost()
   const own = { number: 7, url: 'https://github.example.com/acme/payment/pull/7', state: 'OPEN', body: 'Paid.', headRefName: 'checkout', isCrossRepository: false }
-  forge.set({ own: { 7: own, 8: { ...own, number: 8, isCrossRepository: true }, 9: 'Not JSON', 10: { ...own, number: 10, body: null } } })
+  forge.set({ own: { 7: own, 8: { ...own, number: 8, isCrossRepository: true, isDraft: true }, 9: 'Not JSON', 10: { ...own, number: 10, body: null }, 12: { ...own, number: 12, isDraft: false } } })
 
-  assert.deepEqual(await host.readPullRequest(7), { ok: true, found: { number: 7, url: own.url, state: 'open', body: 'Paid.', head: 'checkout', fromFork: false } })
-  assert.deepEqual(forge.calls().at(-1), ['pr', 'view', '7', '--repo=github.example.com/acme/payment', '--json=number,url,state,body,headRefName,isCrossRepository'])
-  assert.equal((await host.readPullRequest(8)).found.fromFork, true)
+  assert.deepEqual(await host.readPullRequest(7), { ok: true, found: { number: 7, url: own.url, state: 'open', body: 'Paid.', head: 'checkout', fromFork: false, draft: false } })
+  assert.deepEqual(forge.calls().at(-1), ['pr', 'view', '7', '--repo=github.example.com/acme/payment', '--json=number,url,state,body,headRefName,isCrossRepository,isDraft'])
+  assert.deepEqual([(await host.readPullRequest(8)).found.fromFork, (await host.readPullRequest(8)).found.draft, (await host.readPullRequest(12)).found.draft], [true, true, false])
   assert.deepEqual(await host.readPullRequest(11), { ok: true, found: null })
   for (const number of [9, 10]) assert.deepEqual(await host.readPullRequest(number), { ok: false, reason: `gh could not read pull request #${number} of github.example.com/acme/payment` })
   assert.deepEqual(await repository(t, { remote: null }).codeHost().readPullRequest(7), { ok: false, reason: 'the working copy has no Git remote whose URL names a host and a repository' })
+})
+
+test('the access of a reply\'s author is the one the forge gives them on the repository of origin, read when the reply is; a login that is none is never sent', async (t) => {
+  const { forge, codeHost } = repository(t)
+  forge.set({ permissions: { maintainer: 'write', reader: 'read' } })
+
+  assert.deepEqual([await codeHost().permissionOf('maintainer'), await codeHost().permissionOf('reader'), await codeHost().permissionOf('stranger')], ['write', 'read', null])
+  assert.deepEqual(forge.calls().filter(([command]) => command === 'api'), ['maintainer', 'reader', 'stranger'].map((login) => ['api', '--hostname=github.example.com', '--jq=.permission', `repos/acme/payment/collaborators/${login}/permission`]))
+
+  const before = forge.calls().length
+  assert.equal(await codeHost().permissionOf('x; rm -rf /'), null)
+  assert.equal(forge.calls().length, before)
+})
+
+test('the comments a CI run asked on an issue are the signed-in user\'s, oldest first, whoever else wrote there; a list gh cannot give is said', async (t) => {
+  const { forge, codeHost } = repository(t)
+  forge.set({ comments: [{ id: 1, number: 42, login: 'sebastien', body: 'first' }, { id: 2, number: 42, login: 'someone-else', body: 'not mine' }, { id: 3, number: 42, login: 'sebastien', body: 'second' }] })
+
+  assert.deepEqual(await codeHost().ownIssueComments(42), { ok: true, bodies: ['first', 'second'] })
+  forge.set({ listFails: true })
+  assert.deepEqual(await codeHost().ownIssueComments(42), { ok: false, reason: 'gh could not list the comments of issue #42' })
+})
+
+test('what CI kept under a name is listed with the workflow run that kept it, and one is downloaded into the tracking folder', async (t) => {
+  const { cwd, forge, codeHost } = repository(t)
+  const name = 'skraft-issue-42-at-abc'
+  forge.set({ artifacts: [{ name, created_at: '2026-12-01T10:00:00Z', expired: false, workflow_run: { id: 7 } }, { name, created_at: '2026-11-30T10:00:00Z', expired: true, workflow_run: { id: 3 } }, { name: 'other', workflow_run: { id: 9 } }] })
+
+  assert.deepEqual(await codeHost().keptRuns(name), { ok: true, kept: [{ job: 7, at: '2026-12-01T10:00:00Z', expired: false }, { job: 3, at: '2026-11-30T10:00:00Z', expired: true }] })
+  const folder = join(cwd, '.copilot-tracking', 'skraft-plans')
+  mkdirSync(folder, { recursive: true })
+  assert.deepEqual(await codeHost().fetchKept({ job: 7, name, folder }), { ok: true })
+  assert.equal(readFileSync(join(folder, 'kept.txt'), 'utf8'), `run download 7 --repo=github.example.com/acme/payment --name=${name} --dir=${folder}`)
+  forge.set({ downloadFails: true })
+  assert.deepEqual(await codeHost().fetchKept({ job: 7, name, folder }), { ok: false, reason: `gh could not download ${name}, kept by workflow run 7, into ${folder}` })
+})
+
+test('the logins assigned to an issue are read on origin; none when gh cannot tell; the owners of a repository are those of its .github/CODEOWNERS', async (t) => {
+  const { forge, codeHost } = repository(t)
+  forge.set({ assignees: ['alice', 'bob'] })
+  assert.equal(codeHost().ownersFile, '.github/CODEOWNERS')
+
+  assert.deepEqual(await codeHost().assignees(42), ['alice', 'bob'])
+  assert.deepEqual(forge.calls().at(-1), ['api', '--hostname=github.example.com', '--jq=.assignees[].login', 'repos/acme/payment/issues/42'])
+  forge.set({ assigneesFail: true })
+  assert.deepEqual(await codeHost().assignees(42), [])
 })

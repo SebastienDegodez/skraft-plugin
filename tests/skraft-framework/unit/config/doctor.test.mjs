@@ -4,8 +4,8 @@ import { createDoctor } from '../../../../plugins/skraft-framework/engine/applic
 import { BUILT_IN_WORKFLOW, GITHUB_REMOTE, InMemoryAgentCatalog, InMemoryCodeHost, InMemoryCopilotSdk, InMemoryHostSettings, InMemoryPullRequests, InMemorySourceControl, InMemoryTracking, InMemoryUserSettings, InMemoryWorkflowSource, InMemoryWorkspace, ScriptedMachine } from '../support/in-memory-host.mjs'
 import { edit, withLenses } from '../workflow/support.mjs'
 
-const API = { name: 'api', root: 'services/payment-api', stack: 'dotnet', bdd: false, commands: { build: 'dotnet build --nologo', test: 'dotnet test --nologo --logger trx', mutation: 'dotnet stryker --since:{baseSha}' } }
-const WEB = { name: 'web', root: '../payment-web', stack: 'react', bdd: false, mocking: { strategy: 'inprocess' }, commands: { test: 'npx vitest run --reporter=junit', e2e: 'npx playwright test' } }
+const API = { name: 'api', root: 'services/payment-api', stack: 'dotnet', commands: { build: 'dotnet build --nologo', test: 'dotnet test --nologo --logger trx', mutation: 'dotnet stryker --since:{baseSha}' } }
+const WEB = { name: 'web', root: '../payment-web', stack: 'react', mocking: { strategy: 'inprocess' }, commands: { test: 'npx vitest run --reporter=junit', e2e: 'npx playwright test' } }
 const MICROCKS_WEB = { ...WEB, mocking: { strategy: 'microcks' } }
 const FOLDERS = { 'services/payment-api/Payment.sln': '', '../payment-web/package.json': '{}' }
 
@@ -48,46 +48,6 @@ const NO_SDK = {
   subject: 'vscode', status: 'ok',
   detail: 'no Copilot SDK under /home/dev/.copilot/pkg: under VS Code, the Skraft - Orchestrator agent conducts skraft next and skraft record; install the Copilot CLI to run the pipeline through its SDK',
 }
-
-test('doctor names where each runner reads a component\'s scenarios, fails on a folder that is no folder, says so when nothing is meant to, and fails when nobody decided', async () => {
-  const pair = { runner: 'reqnroll', features: 'Features', steps: 'Steps' }
-  const bddOf = async (files) => {
-    const { doctor: check } = doctor({ components: [{ ...API, bdd: [pair] }], files: { ...FOLDERS, ...files } })
-    const report = await check.check()
-    return report.checks.filter(({ subject }) => subject === 'api/bdd')
-  }
-
-  assert.deepEqual(await bddOf({ 'services/payment-api/Features/pay.feature': '', 'services/payment-api/Steps/PaySteps.cs': '' }), [
-    { subject: 'api/bdd', status: 'ok', detail: 'reqnroll: Features → Steps' },
-  ])
-  assert.deepEqual(await bddOf({ 'services/payment-api/Features/pay.feature': '' }), [
-    { subject: 'api/bdd', status: 'fail', detail: 'reqnroll: Steps is no folder of the working copy' },
-  ])
-  assert.deepEqual(await bddOf({}), [
-    { subject: 'api/bdd', status: 'fail', detail: 'reqnroll: Features and Steps are no folders of the working copy' },
-  ])
-  const unbound = doctor({ components: [{ ...API, bdd: [{ features: 'Features' }] }], files: { ...FOLDERS, 'services/payment-api/Features/pay.feature': '' } })
-  assert.deepEqual((await unbound.doctor.check()).checks.filter(({ subject }) => subject === 'api/bdd'), [
-    { subject: 'api/bdd', status: 'ok', detail: 'Features, bound to nothing' },
-  ])
-  const nowhere = doctor({ components: [{ ...API, bdd: [{ features: 'Features' }] }] })
-  assert.deepEqual((await nowhere.doctor.check()).checks.filter(({ subject }) => subject === 'api/bdd'), [
-    { subject: 'api/bdd', status: 'fail', detail: 'Features is no folder of the working copy' },
-  ], 'a pair that binds nothing still names a folder, and a folder that names nothing holds no scenario')
-  const declined = doctor({ components: [{ ...API, bdd: false }] })
-  assert.deepEqual((await declined.doctor.check()).checks.filter(({ subject }) => subject === 'api/bdd'), [])
-
-  const { bdd, ...undecided } = API
-  for (const component of [undecided, { ...API, bdd: true }]) {
-    const report = await doctor({ components: [component] }).doctor.check()
-    assert.deepEqual(report.checks.filter(({ subject }) => subject === 'api/bdd'), [{
-      subject: 'api/bdd',
-      status: 'fail',
-      detail: 'the component does not say whether it describes its behaviour in Gherkin; run /skraft-init, or write "bdd" in skraft-config.json',
-    }])
-    assert.equal(report.ok, false, 'a component nobody decided for is a failure: no run would start')
-  }
-})
 
 const failures = (report) => report.checks.filter((check) => check.status === 'fail').map(({ subject, detail }) => `${subject}: ${detail}`)
 
@@ -192,9 +152,9 @@ test('the families an ejected workflow names count, and those with no model for 
   assert.deepEqual(unreadable.checks.filter(({ subject }) => subject.startsWith('models')), [])
 })
 test('a component asking for skills found nowhere is a warning naming them after its commands, never a failure: Java has no mocking or contract testing skill, JavaScript no mocking skill, TypeScript no contract testing skill', async () => {
-  const orders = { name: 'orders', root: 'orders', stack: 'java', bdd: false, contractTesting: true, commands: { test: 'mvn test' } }
-  const admin = { name: 'admin', root: 'admin', stack: 'javascript', bdd: false, commands: { test: 'npm test' } }
-  const shop = { name: 'shop', root: 'shop', stack: 'typescript', bdd: false, contractTesting: true, commands: { test: 'npx vitest run --reporter=junit' } }
+  const orders = { name: 'orders', root: 'orders', stack: 'java', contractTesting: true, commands: { test: 'mvn test' } }
+  const admin = { name: 'admin', root: 'admin', stack: 'javascript', commands: { test: 'npm test' } }
+  const shop = { name: 'shop', root: 'shop', stack: 'typescript', contractTesting: true, commands: { test: 'npx vitest run --reporter=junit' } }
   const files = { ...FOLDERS, 'orders/pom.xml': '', 'admin/package.json': '{}', 'shop/package.json': '{}' }
   const { doctor: check } = doctor({ components: [API, orders, admin, shop], files })
 

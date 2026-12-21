@@ -148,7 +148,7 @@ le **périmètre d'écriture** de DELIVER : le software engineer ne pourra écri
 `web/test`. `skraft init` a aussi ajouté `skraft-config.local.json`, votre couche personnelle, au
 `.gitignore`.
 
-Trois réponses vous appartiennent, et `skraft init` n'en écrit aucune. La première est les
+Deux réponses vous appartiennent, et `skraft init` n'en écrit aucune. La première est les
 commandes : l'ingénieur lance celles que vous écrivez, donnez donc à `web` sa commande de test, le
 script de `web/package.json` :
 
@@ -156,18 +156,7 @@ script de `web/package.json` :
       "commands": { "test": "npm test" }
 ```
 
-Une commande est lancée depuis la racine du composant. La deuxième est le Gherkin :
-il détecte les dossiers qu'un runner lit quand un projet en a, et celui-ci n'en a pas, donc dites
-que ses tests s'écrivent sans :
-
-```json title="skraft-config.json"
-      "stack": "javascript",
-      "bdd": false,
-```
-
-DISTILL ne demandera alors aucun `.feature` à `web`. Un composant qui en écrit nomme les dossiers à
-la place — `"bdd": [{ "features": "features", "steps": "features/step_definitions" }]` — et aucune
-clé ne répond rien, donc le run est refusé jusqu'à ce que l'une des deux soit écrite.
+Une commande est lancée depuis la racine du composant.
 
 La seconde est les consentements de publication, à côté de `components`. Un run qui publie ne
 démarre qu'une fois qu'ils sont réglés ; ce dépôt n'a pas de remote, donc refusez les deux :
@@ -267,7 +256,7 @@ checkout: solution-researcher, attempt 1
 `.copilot-tracking/skraft-plans/checkout/research/<AAAA-MM-JJ>/checkout-research.md`.
 
 `solution-architect` conçoit ensuite la story : la context map, la conception tactique et le
-modèle d'événements vont sous `docs/architecture/` et `docs/domain/event-model/`, ses ADR sous
+modèle d'événements vont sous `docs/architecture/`, ses ADR sous
 `docs/adr/` ; la matrice de cohérence va sous
 `.copilot-tracking/skraft-plans/checkout/details/<AAAA-MM-JJ>/`. Trois lentilles revoient la
 conception (consistency, architecture-compliance, fitness).

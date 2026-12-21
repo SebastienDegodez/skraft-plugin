@@ -172,7 +172,7 @@ The `distill_review` review: 4 lenses, verdict computed by the engine.
 | **T1** | `testability` | Each scenario and test checks one behaviour through an observable outcome and depends on no time, order or randomness it does not fix. | high |
 | **T2** | `testability` | The patch holds the walking skeleton (unless the story is exempt) and the acceptance test of every scenario, each name starting with its scenario's number; a scenario with no test, or a skipped test, is a finding. Every input and expected value each acceptance test holds equals the `.feature` verbatim; the walking skeleton asserts the status, the shape and one value S1 names, and no value the `.feature` lacks. | blocker |
 | **T3** | `testability` | The walking skeleton and the acceptance test of the scenario in progress exist and each fails on an assertion, not on a compile, import or setup error; the patch's production code is a skeleton whose signatures answer the empty value of their type, with, for the walking skeleton, the entry point, ports and adapters of its chain wired in the composition root. | blocker |
-| **T4** | `testability` | Well-formed Gherkin: every `.feature` the test plan cites exists under a folder its component's `bdd` names; each scenario says Given, When and Then; an outline's `Examples` fill every placeholder; no two scenarios of a file share a title; keywords in English. | blocker |
+| **T4** | `testability` | Well-formed Gherkin: every `.feature` the test plan cites exists in its component's tests paths, beside the acceptance tests that bind it; each scenario says Given, When and Then; an outline's `Examples` fill every placeholder; no two scenarios of a file share a title; keywords in English. | blocker |
 | **G7** | `boundary-enforcement` | Every scenario in the test plan targets an Application use case the event model names (one of its Commands or Queries); an implementation-plan step that writes no scenario's acceptance test (an API or HTTP test of a later circle) is out of its scope. | blocker |
 | **G8** | `boundary-enforcement` | The story has a walking skeleton walking S1, tagged `@walking-skeleton`, in a back-end component: a plain test with no Gherkin that drives the real entry point through the use case to the real internal gateways, S1 keeping its own acceptance test beside it; or the declared exemption (`library`, `refactoring`, `docs-only`) holds and the story's changes bear it out; S1 alone is tagged `@walking-skeleton`. | blocker |
 | **E1** | `boundary-enforcement` | The acceptance test of every scenario, S1 included, drives only its use case; the walking skeleton drives only the real entry point. Neither calls or asserts on a domain internal, a repository or an infrastructure class. Constructing the use case's real collaborators to hand them to its constructor, or the walking skeleton's test host and containers, is wiring, not a finding. | blocker |
@@ -325,15 +325,19 @@ like a lens's.
 ### Refutation <!-- #refutation -->
 
 Findings of different lenses at the same `path:line` (the path normalized as the
-patch's: `./src\Checkout.cs:12` is `src/Checkout.cs:12`) with the same severity form one group.
-Each group of findings, of any severity, goes once to `finding-refuter`, its label and brief naming
-every lens of the group, with the inputs, skills and descriptor of those lenses (for an engine
-check, the skills and descriptor of the lens it reports for). It judges by the rule of the gate the
-finding cites, as the lens descriptor's gate table, those skills and their references state it; a rule no input states is no reason to refute, and makes
-the finding `unverifiable`. It answers `confirmed`,
-`refuted` (its `reason` cites the `path:line` it read) or `unverifiable`, and the answer applies
-to every finding of the group. A refuted finding does not count; an unverifiable one does, and
-so does a finding whose check was unreadable twice.
+patch's: `./src\Checkout.cs:12` is `src/Checkout.cs:12`) with the same severity form one group,
+which the verdict and the reports count once. The groups whose lenses are the same go to
+`finding-refuter` in one call: every finding of one lens together, and those several lenses give
+at one line together under those lenses. The label and the brief of a call cite each finding it
+checks, with the inputs, skills and descriptor of its lenses (for an engine check, the skills and
+descriptor of the lens it reports for), read once and not once per finding. The refuter judges each
+finding on its own, by the rule of the gate the finding cites, as the lens descriptor's gate table,
+those skills and their references state it; a rule no input states is no reason to refute, and makes
+the finding `unverifiable`. It answers `confirmed`, `refuted` (its `reason` cites the
+`path:line` it read) or `unverifiable`: one answer on one finding, one per finding under `checks`
+on several. A refuted finding does not count; an unverifiable one does, and so does a finding
+whose check was unreadable twice. An answer that does not name each finding of its call exactly
+once is unreadable for all of them.
 
 How each answer shows in a pull request: [From finding to status](./pull-request.md#finding-to-status).
 

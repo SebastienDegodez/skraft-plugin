@@ -116,7 +116,7 @@ flowchart TB
     D["docs/ du dépôt<br/>lu d'abord"] --> SA
     subgraph SA["DESIGN — solution-architect"]
         direction LR
-        EM["docs/domain/event-model/{contexte}.md<br/>Event Modeling"] --> CM["docs/architecture/context-map.md<br/>DDD stratégique"] --> TD["docs/architecture/{contexte}.md<br/>DDD tactique"] --> MX["ADR +<br/>consistency matrix"]
+        EM["docs/architecture/contexts/{contexte}/event-model/{tranche}.md<br/>Event Modeling"] --> CM["docs/architecture/context-map.md<br/>DDD stratégique"] --> TD["docs/architecture/contexts/{contexte}/tactical-design.md<br/>DDD tactique"] --> MX["ADR +<br/>consistency matrix"]
     end
     SA --> RV["Revue DESIGN<br/>consistency · architecture-compliance · fitness"]
     RV --> H["Ratification humaine des ADR"] --> DI["DISTILL"]
@@ -137,7 +137,7 @@ lentille `fitness` exige que chaque story ait au moins une commande ou une requ�
 chaque commande d'un contexte métier ait un événement pour son succès (G8).
 
 **Puis les blocs tactiques d'Evans**, dans la conception tactique de chaque contexte,
-`docs/architecture/{bounded-context}.md` :
+`docs/architecture/contexts/{bounded-context}/tactical-design.md` :
 
 - l'**agrégat** est une frontière de cohérence : une racine, des invariants garantis à
   l'intérieur, jamais à cheval sur deux agrégats ([Evans, 2003](../reference/citations.mdx#cite-evans-ddd-2003)).
@@ -174,8 +174,8 @@ Le modèle d'événements, la context map et la conception tactique décrivent l
 story. L'architecte les écrit sous `docs/` du dépôt, sur la branche de la story, et la pull
 request les montre à côté du code. Le run suivant les lit avant toute autre chose et les complète
 plutôt que de repartir de zéro ; quand ils couvrent déjà sa story, l'architecte le dit, les cite
-et passe à la suite. Les scénarios qu'écrit DISTILL sont durables de la même façon, dans le
-dossier que nomme le `bdd` de chaque composant. La matrice de cohérence appartient à une story
+et passe à la suite. Les scénarios qu'écrit DISTILL sont durables de la même façon, à côté de
+leurs tests d'acceptation dans les chemins de tests de chaque composant. La matrice de cohérence appartient à une story
 et reste dans le dossier de suivi du run. La liste complète :
 [Documentation durable](../reference/run-journal.md#durable-docs).
 

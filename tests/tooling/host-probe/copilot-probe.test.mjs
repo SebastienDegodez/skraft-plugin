@@ -1,13 +1,13 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { parseArgs, reportMarkdown, requiredFailures, runProbe, toolText } from '../../../eng/host-probe/copilot-probe.mjs'
+import { drivenCliVersion, installedSdks, parseArgs, reportMarkdown, requiredFailures, runProbe, toolText } from '../../../eng/host-probe/copilot-probe.mjs'
 import { planIssueActions } from '../../../eng/host-probe/issues.mjs'
 import { CONFIGURED_MODELS, NATIVE_TOOLS, REFUSALS, WORKFLOWS_UNAVAILABLE, notRegistered, simulatedSdk } from './simulated-copilot-host.mjs'
 
-const SHARED_MCP_TOOLS = ['skraft_answer', 'skraft_doctor', 'skraft_init', 'skraft_journal', 'skraft_migrate', 'skraft_precheck', 'skraft_repl', 'skraft_repl_reset', 'skraft_report', 'skraft_status', 'skraft_workflow_check', 'skraft_workflow_diff', 'skraft_workflow_eject']
+const SHARED_MCP_TOOLS = ['skraft_answer', 'skraft_deliver', 'skraft_design', 'skraft_doctor', 'skraft_draft', 'skraft_init', 'skraft_journal', 'skraft_migrate', 'skraft_next', 'skraft_precheck', 'skraft_record', 'skraft_repl', 'skraft_repl_reset', 'skraft_report', 'skraft_status', 'skraft_workflow_check', 'skraft_workflow_diff', 'skraft_workflow_eject']
 const FAST = { tools: 50, isolationTools: 50, poll: 10, settle: 0 }
 const ENVIRONMENT = { copilot: '1.0.100', sdk: 'test', node: 'v22', os: 'linux' }
 
@@ -63,9 +63,13 @@ test('on a host that behaves as the issues say, every host premise is measured, 
     'skraft-mcp-server-loaded': 'pass',
     'skraft-repl-listed': 'pass',
     'skraft-mcp-loop-hidden': 'pass',
+    'skraft-design-listed': 'pass',
+    'skraft-run-tools-listed': 'pass',
     'session-agents': 'pass',
+    'plugin-skills-listed': 'pass',
     'agent-mcp-reach': 'pass',
     'agent-repl-reach': 'pass',
+    'agent-precheck-reach': 'pass',
     'copilot-models-available': 'pass',
     'incident-read-answered': 'inconclusive',
     'skraft-tool-names-free': 'pass',
@@ -77,6 +81,7 @@ test('on a host that behaves as the issues say, every host premise is measured, 
   })
   assert.deepEqual(report.checks.find((item) => item.id === 'skraft-mcp-server-loaded').observed, { servers: [{ name: 'skraft', status: 'connected', sourcePlugin: 'skraft-framework' }], tools: SHARED_MCP_TOOLS })
   assert.deepEqual(report.checks.find((item) => item.id === 'skraft-mcp-loop-hidden').observed, { offered: [] })
+  assert.deepEqual(report.checks.find((item) => item.id === 'skraft-design-listed').observed, { listed: ['skraft_design', 'skraft_next', 'skraft_record'] })
   assert.deepEqual(report.checks.find((item) => item.id === 'skraft-tool-names-free').observed, { native: ['bash', 'edit', 'view'], skraft: ['skraft_decide'], collisions: [] })
   assert.deepEqual(report.checks.find((item) => item.id === 'bad-tool-name-isolation').observed, { status: 'rpc-error', error: notRegistered('skraft-probe-iso') })
   const decided = report.checks.find((item) => item.id === 'decide-without-confirm')
@@ -114,6 +119,24 @@ test('the REPL is two tools: both are listed by the server, both reach the agent
 
   const ignored = (await probe(t, { agentTools: 'ignored' })).report.checks.find((item) => item.id === 'agent-repl-reach')
   assert.equal(ignored.verdict, 'fail')
+})
+
+test('a delivery, a pre-check and a relayed answer are tools the server lists; the pre-check reaches the agent whose descriptor declares it as skraft/skraft_precheck, and no other; every skill the plugin ships is listed', async (t) => {
+  const { report } = await probe(t)
+  const of = (/** @type {any} */ found, /** @type {string} */ id) => found.checks.find((item) => item.id === id)
+
+  assert.deepEqual([of(report, 'skraft-run-tools-listed').verdict, of(report, 'skraft-run-tools-listed').observed], ['pass', { listed: ['skraft_answer', 'skraft_deliver', 'skraft_precheck'] }])
+  const reach = of(report, 'agent-precheck-reach')
+  assert.deepEqual([reach.verdict, reach.observed.tools, reach.observed.declaredAs], ['pass', ['skraft-skraft_precheck'], ['skraft/skraft_precheck']])
+  assert.ok(reach.observed.declared.includes('skraft-skraft_precheck') && !reach.observed.control.includes('skraft-skraft_precheck'))
+  const skills = of(report, 'plugin-skills-listed')
+  assert.deepEqual([skills.verdict, skills.observed.missing], ['pass', []])
+  assert.ok(skills.observed.skills > 0)
+
+  const ignored = (await probe(t, { agentTools: 'ignored' })).report
+  assert.equal(of(ignored, 'agent-precheck-reach').verdict, 'fail')
+  const unlisted = of((await probe(t, { skills: 'none' })).report, 'plugin-skills-listed')
+  assert.deepEqual([unlisted.verdict, unlisted.observed.missing.length], ['fail', skills.observed.skills])
 })
 
 test('with --agent-calls, a skill an agent lists under skills is measured as preloaded only when that agent knows its token and its twin without the field does not', async (t) => {
@@ -278,19 +301,20 @@ test('a failed requirement opens one issue, unless an open issue already has its
   assert.deepEqual(planIssueActions(report, { openTitles: known }).filter((action) => action.kind === 'open').map((action) => action.check), ['skraft-workflow-registered', 'copilot-models-available'])
 })
 
-test('a host that names itself Visual Studio Code to the skraft MCP server is offered the agent loop: the loop check fails and opens an issue', async (t) => {
+test('a host that names itself Visual Studio Code to the skraft MCP server is offered the tools that start a pipeline or a review: the loop check fails and opens an issue, and the design tools stay listed', async (t) => {
   const { report, verdicts } = await probe(t, { mcpClient: 'Visual Studio Code' })
 
-  assert.deepEqual([verdicts['skraft-mcp-server-loaded'], verdicts['skraft-mcp-loop-hidden']], ['pass', 'fail'])
-  assert.deepEqual(report.checks.find((item) => item.id === 'skraft-mcp-loop-hidden').observed, { offered: ['skraft_next', 'skraft_record', 'skraft_review', 'skraft_start'] })
+  assert.deepEqual([verdicts['skraft-mcp-server-loaded'], verdicts['skraft-mcp-loop-hidden'], verdicts['skraft-design-listed']], ['pass', 'fail', 'pass'])
+  assert.deepEqual(report.checks.find((item) => item.id === 'skraft-mcp-loop-hidden').observed, { offered: ['skraft_review', 'skraft_start'] })
   const opened = planIssueActions(report, { openTitles: new Set() }).filter((action) => action.kind === 'open')
   assert.deepEqual(opened.map((action) => action.check), ['skraft-mcp-loop-hidden'])
 })
 
-test('a host that starts no MCP server from the plugin\'s mcp.json fails the server check, opens an issue, and leaves the loop check inconclusive', async (t) => {
+test('a host that starts no MCP server from the plugin\'s mcp.json fails the server check, opens an issue, and leaves the loop check and the design tools check inconclusive', async (t) => {
   const { report, verdicts } = await probe(t, { mcpClient: null })
 
-  assert.deepEqual([verdicts['skraft-mcp-server-loaded'], verdicts['skraft-mcp-loop-hidden']], ['fail', 'inconclusive'])
+  assert.deepEqual([verdicts['skraft-mcp-server-loaded'], verdicts['skraft-mcp-loop-hidden'], verdicts['skraft-design-listed']], ['fail', 'inconclusive', 'inconclusive'])
+  assert.deepEqual(report.checks.find((item) => item.id === 'skraft-design-listed').observed, { listed: [] })
   assert.deepEqual(report.checks.find((item) => item.id === 'skraft-mcp-server-loaded').observed, { servers: [], tools: [] })
   const opened = planIssueActions(report, { openTitles: new Set() }).filter((action) => action.kind === 'open')
   assert.deepEqual(opened.map((action) => action.check), ['skraft-mcp-server-loaded'])
@@ -482,4 +506,49 @@ test('the probe reads gh\'s help for --attach, which the engine uploads a pull r
   const verdictOf = async (help) => (await probe(t, {}, CONFIGURED_MODELS, false, false, help)).report.checks.find((item) => item.id === 'gh-pr-attach')
 
   assert.deepEqual([(await verdictOf(() => GH_HELP)).verdict, (await verdictOf(() => '  -B, --base branch\n')).verdict, (await verdictOf(() => null)).verdict], ['pass', 'fail', 'inconclusive'])
+})
+
+const downloaded = async (pkg, version, { sdk = true } = {}) => {
+  const folder = join(pkg, 'linux-x64', version)
+  await mkdir(join(folder, 'copilot-sdk'), { recursive: true })
+  if (sdk) await writeFile(join(folder, 'copilot-sdk', 'index.js'), '')
+  return join(folder, 'copilot-sdk')
+}
+
+test('the SDK is found in every folder a Copilot CLI downloads its packages into, the newest first, and a download without its SDK is skipped', async (t) => {
+  const root = await mkdtemp(join(tmpdir(), 'skraft probe sdks '))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const home = join(root, 'home')
+  const cached = await downloaded(join(home, '.cache', 'copilot', 'pkg'), '1.0.111')
+  const older = await downloaded(join(home, '.cache', 'copilot', 'pkg'), '1.0.108')
+  await downloaded(join(home, '.cache', 'copilot', 'pkg'), '1.0.112', { sdk: false })
+  const legacy = await downloaded(join(home, '.copilot', 'pkg'), '1.0.78')
+  const elsewhere = {
+    xdg: await downloaded(join(root, 'xdg', 'copilot', 'pkg'), '1.0.90'),
+    mac: await downloaded(join(home, 'Library', 'Caches', 'copilot', 'pkg'), '1.0.91'),
+    windows: await downloaded(join(root, 'local', 'copilot', 'pkg'), '1.0.92'),
+    cache: await downloaded(join(root, 'cache', 'pkg'), '1.0.93'),
+    pkgCache: await downloaded(join(root, 'pkg-cache', 'pkg'), '1.0.94'),
+    copilotHome: await downloaded(join(root, 'copilot-home', 'pkg'), '1.0.95'),
+  }
+  const found = (env, os = 'linux') => installedSdks({ env, home, os })
+
+  assert.deepEqual(found({}), [{ version: '1.0.111', path: cached }, { version: '1.0.108', path: older }, { version: '1.0.78', path: legacy }])
+  assert.deepEqual(found({ XDG_CACHE_HOME: join(root, 'xdg') }).map(({ path }) => path), [elsewhere.xdg, legacy])
+  assert.deepEqual(found({}, 'darwin').map(({ path }) => path), [cached, older, elsewhere.mac, legacy])
+  assert.deepEqual(found({ LOCALAPPDATA: join(root, 'local') }, 'win32').map(({ path }) => path), [cached, older, elsewhere.windows, legacy])
+  assert.deepEqual(found({ COPILOT_CACHE_HOME: join(root, 'cache'), COPILOT_PKG_CACHE_HOME: join(root, 'pkg-cache'), COPILOT_HOME: join(root, 'copilot-home') }).map(({ version }) => version), ['1.0.111', '1.0.108', '1.0.95', '1.0.94', '1.0.93', '1.0.78'])
+})
+
+test('the probe reports the version of the Copilot CLI it drives: the package that holds its entry, else what the program prints for --version', async (t) => {
+  const root = await mkdtemp(join(tmpdir(), 'skraft probe cli '))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await writeFile(join(root, 'package.json'), JSON.stringify({ name: '@github/copilot-linux-x64', version: '1.0.78' }))
+  const other = join(root, 'other')
+  await mkdir(other)
+  await writeFile(join(other, 'package.json'), JSON.stringify({ name: 'not-copilot', version: '9.9.9' }))
+
+  assert.equal(drivenCliVersion(join(root, 'index.js')), '1.0.78')
+  assert.equal(drivenCliVersion(join(other, 'index.js')), null)
+  assert.equal(drivenCliVersion(process.execPath), process.version)
 })

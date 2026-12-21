@@ -61,7 +61,7 @@ test('the canvas draws the workflow as the run goes: a review in progress, then 
     { key: 'edge-design_review-design', text: 'design_review → design (NEEDS_REWORK) ×1', state: 'done' },
     { key: 'edge-design_review-adr', text: 'design_review → adr (APPROVED) ×1', state: 'done' },
     chosen('solution-researcher', 'research', 'researcher · economy'),
-    chosen('solution-architect', 'design', 'planner · frontier'),
+    chosen('solution-architect', 'design', 'standard'),
     ...['consistency-lens', 'architecture-compliance-lens', 'fitness-lens'].map((lens) => chosen(lens, 'design_review', 'reviewer · economy')),
     chosen('finding-refuter', 'design_review', 'standard'),
   ])

@@ -16,12 +16,6 @@ test('layer separation: the pipeline is RESEARCH -> DESIGN -> DISTILL -> DELIVER
   assert.deepEqual(pipeline.phases.map(({ phase }) => phase), ['RESEARCH', 'DESIGN', 'DISTILL', 'DELIVER', 'PUBLISH'])
 })
 
-test('layer separation: DISCOVER / DISCUSS are NOT engineering phases', () => {
-  const phases = pipeline.phases.map(({ phase }) => phase)
-  assert.ok(!phases.includes('DISCOVER'))
-  assert.ok(!phases.includes('DISCUSS'))
-})
-
 test('layer separation: RESEARCH dispatches the researcher first', () => {
   assert.deepEqual(pipeline.phases[0], { phase: 'RESEARCH', specialist: 'solution-researcher' })
 })

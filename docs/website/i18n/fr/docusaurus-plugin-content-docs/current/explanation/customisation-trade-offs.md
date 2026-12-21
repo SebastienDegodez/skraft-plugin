@@ -23,7 +23,6 @@ nombre de tentatives, les verdicts, les gates et leurs seuils.
 | Lentilles d'une revue | `.skraft/pipeline.skraft.dot`, `.skraft/review.skraft.dot` | [Ajouter une lentille à une revue](../how-to/customise-review.md) |
 | Agents et questions de votre dépôt | `.skraft/pipeline.skraft.dot` | [Le workflow DOT](../reference/workflow-dot.mdx) |
 | Publication de la pull request et des captures | `publish` | [Publier la pull request d'un run](../how-to/publish-pull-request.md) |
-| Si un composant décrit son comportement en Gherkin | `bdd` | [Configurer les composants](../how-to/configure-components.md) |
 
 Ce qui ne se règle pas, et pourquoi :
 
@@ -52,7 +51,6 @@ peut pas voir, c'est une commande qui tourne et ne prouve rien.
 | Retirer le nœud question `adr` | La ratification humaine des ADR, qui restent `Proposed` | `skraft workflow diff` montre le nœud disparu |
 | Retirer le nœud question `scenario_review` | La lecture par un humain des scénarios, du walking skeleton et du test d'acceptation de S1 avant que DELIVER ne les construise | `skraft workflow diff` montre le nœud disparu |
 | Faire tourner en mémoire le point d'entrée ou les gateways internes du walking skeleton (`infrastructure`) | La preuve d'intégration de la story : le walking skeleton n'atteint plus un vrai point d'entrée ni une vraie base | `skraft doctor` affiche la rangée avec `source skraft-config.json` |
-| Mettre un composant à `bdd: false` | La spécification lisible par le métier de ce composant : aucun `.feature` n'est demandé à DISTILL, donc ses tests d'acceptation ne reprennent plus mot pour mot les valeurs d'un scénario qu'un expert du domaine peut lire | Aucun `.feature` écrit pour ses features, et la colonne `Feature File` du plan de test entièrement à tirets |
 | Modifier `events.jsonl` à la main pour débloquer un run | Le journal comme preuve : le run est bloqué en `journal-tampered` | [Reprendre ou débloquer un run](../how-to/resume-a-run.mdx) |
 
 Avant de réduire un contrôle, écrivez la raison là où l'équipe la lira : la description de la

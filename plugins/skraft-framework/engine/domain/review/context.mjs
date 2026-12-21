@@ -1,3 +1,4 @@
+import { architectureContextLines } from '../architecture/architecture-context.mjs'
 import { storyLine } from '../pipeline/dispatch-brief.mjs'
 
 /**
@@ -38,11 +39,17 @@ export const listedRecords = (index, files) => {
 /** @param {ReviewContext} context */
 export const composeReviewContext = ({ node, phase, story, rules, artifacts, phases }) => [
   `# Review context: ${node} (${phase})`,
-  '', '## Story', '', storyLine(story), ...listed('Story documents', artifacts),
+  '', '## Story', '', storyLine(story), ...listed('Story documents', artifacts), ...architecture(artifacts),
   '', '## Project rules', '', ...(rules.length > 0 ? rules.map((path) => `- ${path}`) : ['none found']),
   '', '## Documents by phase', ...phases.flatMap((entry) => phaseLines(entry, phase)),
   '',
 ].join('\n')
+
+/** How to read the architecture the run bound, when it bound one. @param {string[]} artifacts */
+const architecture = (artifacts) => {
+  const lines = architectureContextLines(artifacts)
+  return lines.length > 0 ? ['', '## Architecture', '', ...lines] : []
+}
 
 /** @param {string} title @param {string[]} paths */
 const listed = (title, paths) => (paths.length > 0 ? ['', `${title}:`, ...paths.map((path) => `- ${path}`)] : [])
