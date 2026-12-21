@@ -19,23 +19,23 @@ test('full policy flow with trace', async ({ page, context }) => {
     await page.waitForLoadState('networkidle');
 
     // Step: Fill driver details (Quebec, 30 years old, 10 years licensed, no accidents)
-    await page.getByTestId('driver-age').fill('30');
+    await page.getByLabel('Âge du conducteur').fill('30');
 
     // Step: Province selection — may trigger async validation
-    await page.getByTestId('province').selectOption('QC');
+    await page.getByLabel('Province').selectOption('QC');
 
-    await page.getByTestId('years-licensed').fill('10');
-    await page.getByTestId('accident-count').selectOption('0');
+    await page.getByLabel('Années de permis').fill('10');
+    await page.getByLabel("Nombre d'accidents").selectOption('0');
 
     // Step: Submit — triggers POST /api/eligibility/check
-    await page.getByTestId('submit-eligibility').click();
+    await page.getByRole('button', { name: "Vérifier l'éligibilité" }).click();
 
     // Step: Verify eligibility result
-    await expect(page.getByTestId('eligibility-result')).toHaveText('Éligible');
+    await expect(page.getByRole('status')).toHaveText('Éligible');
 
     // Step: Proceed to quote
-    await page.getByTestId('proceed-to-quote').click();
-    await expect(page.getByTestId('policy-number')).toBeVisible();
+    await page.getByRole('link', { name: 'Continuer vers le devis' }).click();
+    await expect(page.getByRole('heading', { name: /^Police/ })).toBeVisible();
   } finally {
     const traceDir = 'evidence/traces';
     fs.mkdirSync(traceDir, { recursive: true });
@@ -67,12 +67,12 @@ test.afterEach(async ({ context }, testInfo) => {
 
 test('valid Quebec driver aged 30 should be eligible', async ({ page }) => {
   await page.goto('/eligibility/check');
-  await page.getByTestId('driver-age').fill('30');
-  await page.getByTestId('province').selectOption('QC');
-  await page.getByTestId('years-licensed').fill('10');
-  await page.getByTestId('accident-count').selectOption('0');
-  await page.getByTestId('submit-eligibility').click();
-  await expect(page.getByTestId('eligibility-result')).toHaveText('Éligible');
+  await page.getByLabel('Âge du conducteur').fill('30');
+  await page.getByLabel('Province').selectOption('QC');
+  await page.getByLabel('Années de permis').fill('10');
+  await page.getByLabel("Nombre d'accidents").selectOption('0');
+  await page.getByRole('button', { name: "Vérifier l'éligibilité" }).click();
+  await expect(page.getByRole('status')).toHaveText('Éligible');
 });
 ```
 

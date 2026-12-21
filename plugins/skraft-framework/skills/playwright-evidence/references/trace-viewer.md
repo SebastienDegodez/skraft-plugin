@@ -75,7 +75,7 @@ test('full policy flow with trace', async ({ page, context }) => {
   try {
     await page.goto('/eligibility/check');
     // ... test steps ...
-    await expect(page.getByTestId('policy-number')).toBeVisible();
+    await expect(page.getByRole('heading', { name: /^Police/ })).toBeVisible();
   } finally {
     await context.tracing.stop({ path: `evidence/traces/policy-flow-${Date.now()}.zip` });
   }
