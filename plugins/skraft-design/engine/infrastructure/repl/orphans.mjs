@@ -1,6 +1,7 @@
 import { spawn, spawnSync } from 'node:child_process'
-import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { readdir, readFile, rm } from 'node:fs/promises'
 import { join } from 'node:path'
+import { createNodeFiles } from '../files/node-files.mjs'
 import { windowsTreeKill } from '../process/node-processes.mjs'
 
 /**
@@ -83,11 +84,11 @@ export const createOrphanJournal = ({ folder, platform = process.platform, creat
   })
 }
 
-/** @param {string} folder @param {Entry} entry */
-const keepEntry = async (folder, entry) => {
-  await mkdir(folder, { recursive: true })
-  await writeFile(join(folder, `${entry.server.pid}.json`), JSON.stringify(entry), 'utf8')
-}
+/**
+ * Replaced whole: a server that starts and reads a half-written entry would remove it.
+ * @param {string} folder @param {Entry} entry
+ */
+const keepEntry = (folder, entry) => createNodeFiles().replace(join(folder, `${entry.server.pid}.json`), JSON.stringify(entry))
 
 /** @param {string} folder @param {ReapHost} host @returns {Promise<number>} */
 const reap = async (folder, host) => {

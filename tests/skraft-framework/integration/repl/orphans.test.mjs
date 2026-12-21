@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
+import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createOrphanJournal, processExists } from '../../../../plugins/skraft-framework/engine/infrastructure/repl/orphans.mjs'
 import { tempFolder } from '../support/workspace.mjs'
@@ -27,4 +28,23 @@ test('a process this user may not signal runs all the same: a refusal (EPERM) ne
 
   assert.equal(processExists(1), true)
   assert.equal(await unreadable.gone({ pid: 1, created: 'then' }), false)
+})
+
+test('an entry written again is never read half-written: a server starting then would drop it and lose what it must end', async (t) => {
+  const folder = join(tempFolder(t), 'skraft-repl')
+  const journal = createOrphanJournal({ folder, creationOf: () => 'started now' })
+  const entry = (count) => ({ server: { pid: process.pid, created: 'started now' }, kernel: null, runs: Array.from({ length: count }, () => ({ pid: 1, created: 'x'.repeat(200) })) })
+  await journal.keep(entry(1))
+
+  let writing = true
+  const writes = (async () => { for (let count = 0; count < 300; count += 1) await journal.keep(entry(count % 50)); writing = false })()
+  let torn = 0
+  while (writing) {
+    try { JSON.parse(readFileSync(join(folder, `${process.pid}.json`), 'utf8')) } catch { torn += 1 }
+    await new Promise((done) => setImmediate(done))
+  }
+  await writes
+
+  assert.equal(torn, 0)
+  assert.deepEqual(readdirSync(folder), [`${process.pid}.json`])
 })
