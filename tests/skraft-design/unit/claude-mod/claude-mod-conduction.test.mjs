@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { createAnswerBook } from '../../../../plugins/skraft-design/engine/drivers/claude-mod/answer-book.mjs'
+import { createAgentEfforts } from '../../../../plugins/skraft-design/engine/drivers/claude-mod/agent-efforts.mjs'
 import { parseRunCommand } from '../../../../plugins/skraft-design/engine/drivers/claude-mod/command-args.mjs'
 import { createModConductorHost } from '../../../../plugins/skraft-design/engine/drivers/claude-mod/conductor-host.mjs'
 import { askPerson, NO_REASON, SEND } from '../../../../plugins/skraft-design/engine/drivers/claude-mod/person-dialog.mjs'
@@ -32,6 +33,7 @@ const world = ({ turns = [], cost = [0, 0.5], asks = [], spawnResult } = {}) => 
       return { agentId, model: 'claude-sonnet-x' }
     },
     answers,
+    efforts: createAgentEfforts(),
     ask: async (text, options) => {
       dialogs.push([text, options])
       const given = asks.shift()
@@ -159,6 +161,24 @@ test('the judge is a small general agent given the incident text, the allowed ac
   assert.match(spawns[0].prompt, /Incident\. Log: \/run\/logs\/incident\.log/)
   assert.match(spawns[0].prompt, /Allowed actions: RETRY, RETRY_WITH_NOTE, STOP/)
   assert.deepEqual(judgment, { answer: 'RETRY', reason: 'a transient network error', model: 'claude-sonnet-x', cost: 0.5, costUnit: 'USD' })
+})
+
+test('the judge runs on Haiku, never on the model of the session', async () => {
+  const { conductorHost, spawns } = world({ turns: [{ answer: '{"answer":"RETRY"}', reason: 'answer' }] })
+  await conductorHost.judge(UNFORESEEN)
+  assert.equal(spawns[0].model, 'haiku')
+})
+
+test('the model requests of an agent go out on the effort of its dispatch while it works, those of others unchanged', async () => {
+  const efforts = createAgentEfforts()
+  const seen = []
+  const answers = { complete: () => {}, wait: async () => { seen.push(efforts.apply({ agentId: 'a1' }), efforts.apply({ agentId: 'other' }), efforts.apply({})); return { answer: 'x', reason: 'answer' } } }
+  const host = createModConductorHost({ spawn: async () => ({ agentId: 'a1', model: 'm' }), answers, efforts, ask: async () => null, write: async () => {}, sessionCostUsd: async () => 0, show: () => {} })
+  await host.run({ ...dispatch, effort: 'high' })
+  assert.deepEqual(seen, [{ agentId: 'a1', effort: 'high' }, { agentId: 'other' }, {}])
+  assert.deepEqual(efforts.apply({ agentId: 'a1' }), { agentId: 'a1' })
+  await host.run({ ...dispatch, effort: null })
+  assert.deepEqual(seen[3], { agentId: 'a1' })
 })
 
 test('no judgment without a valid action, an observed cost or an observed model: the incident stays paused', async () => {

@@ -5,6 +5,7 @@
 // qualified name and the exact prompt the engine hands over; a person's questions come in `$.ui.ask`.
 // The MCP server stays loaded as the agents' toolbox and as the fallback when this command is not offered.
 import type { EngineInterface, Register } from 'claude-code'
+import { createAgentEfforts } from '../engine/drivers/claude-mod/agent-efforts.mjs'
 import { createAnswerBook } from '../engine/drivers/claude-mod/answer-book.mjs'
 import { createRunController } from '../engine/drivers/claude-mod/run-controller.mjs'
 
@@ -17,6 +18,7 @@ const COMMAND = {
 const UNEXPECTED = `${NAME}: unexpected failure; nothing was started.`
 
 const answers = createAnswerBook()
+const efforts = createAgentEfforts()
 const controller = createRunController({ name: NAME, command: `/${NAME}`, epic: true })
 
 /** What this event's `$` offers the run: it keeps it after the command answered. */
@@ -25,6 +27,7 @@ const sessionOf = ($: EngineInterface) => ({
   host: {
     spawn: (args: { prompt: string; subagentType: string; description: string; model?: string }) => $.agent.spawn(args),
     answers,
+    efforts,
     ask: (question: string, options: { options: readonly string[]; header: string }) => $.ui.ask(question, options),
     write: (path: string, text: string) => $.fs.write(path, text),
     sessionCostUsd: () => $.session.usage().then((usage) => usage.cost?.usd ?? null, () => null),
@@ -45,6 +48,10 @@ export const register: Register = (on) => {
   on('turn.complete', ($, e, next) => {
     answers.complete(e)
     return next(e)
+  })
+
+  on('turn.step', async function* ($, e, next) {
+    return yield* next(efforts.apply(e))
   })
 
   on('command.run', { command: NAME }, async ($, e) => ({ text: await controller.command(e.args, sessionOf($)) })).catch(() => ({ text: UNEXPECTED }))

@@ -44,13 +44,17 @@ test('an agent that answers nothing, or fails, is an agent that did not finish, 
   assert.deepEqual(failing, { ok: false, text: '', error: 'deliver-solution-researcher failed: the Copilot agent call failed' })
 })
 
-test('a model Copilot refuses is asked again on the session model', async () => {
-  let refused = true
-  const { ctx, calls } = fakeCtx({ agent: async (_, { model }) => { if (model && refused) { refused = false; throw new Error('model not available') } return 'ok' } })
-  const answer = await hostOf(ctx).host.run(dispatchOf({ model: 'gpt-x' }))
-  assert.equal(answer.ok, true)
-  assert.deepEqual(calls.agent.map(({ options }) => options.model), ['gpt-x', undefined])
-  assert.notEqual(calls.agent[0].options.label, calls.agent[1].options.label)
+test('an effort Copilot refuses is dropped, the planned model kept', async () => {
+  const { ctx, calls } = fakeCtx({ agent: async (_, { reasoningEffort }) => { if (reasoningEffort) throw new Error('reasoning effort not available') ; return 'ok' } })
+  assert.equal((await hostOf(ctx).host.run(dispatchOf({ model: 'opus', effort: 'high' }))).ok, true)
+  assert.deepEqual(calls.agent.map(({ options }) => options.model), ['opus', 'opus'])
+})
+
+test('a model Copilot refuses stops the agent: it never runs on the session model', async () => {
+  const { ctx, calls } = fakeCtx({ agent: async () => { throw new Error('model not available') } })
+  const answer = await hostOf(ctx).host.run(dispatchOf({ model: 'opus' }))
+  assert.deepEqual([answer.ok, answer.error], [false, `${dispatchOf().qualified} could not be started on a model Copilot accepts`])
+  assert.equal(calls.agent.length, 1)
 })
 
 test('a cancelled run rethrows its cancellation', async () => {

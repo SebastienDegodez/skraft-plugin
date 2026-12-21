@@ -6,6 +6,8 @@
 
 /** The subagent type that judges: the host's own general agent, no skraft agent. */
 export const JUDGE_AGENT = 'general-purpose'
+/** The economy tier: choosing one action of a short menu is no work for the session's model. */
+export const JUDGE_MODEL = 'haiku'
 
 /** @param {{ text: string, options: string[] }} question @returns {string} */
 export const judgePrompt = ({ text, options }) => [

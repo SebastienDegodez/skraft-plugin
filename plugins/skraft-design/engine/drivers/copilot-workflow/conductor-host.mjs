@@ -88,11 +88,10 @@ const listAgents = async (ctx) => {
   }
 }
 
-/** The model and the effort of the dispatch, then the model alone, then the session's own: each tried while Copilot refuses the one before. @param {ConductorDispatch} dispatch */
+/** The model and the effort of the dispatch, then the model alone when Copilot refuses the effort. Never the session's model in place of the one planned: a refused model stops the agent. @param {ConductorDispatch} dispatch */
 const optionsFor = ({ model, effort }) => {
   const given = { ...(model ? { model } : {}), ...(effort ? { reasoningEffort: effort } : {}) }
-  const withoutEffort = model ? { model } : {}
-  return [given, withoutEffort, {}].filter((options, index, all) => all.findIndex((other) => JSON.stringify(other) === JSON.stringify(options)) === index)
+  return effort ? [given, model ? { model } : {}] : [given]
 }
 
 /**

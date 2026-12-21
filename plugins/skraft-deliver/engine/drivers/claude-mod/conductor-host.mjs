@@ -1,5 +1,5 @@
 import { askPerson } from './person-dialog.mjs'
-import { JUDGE_AGENT, judgePrompt, parseJudgment } from './judge.mjs'
+import { JUDGE_AGENT, JUDGE_MODEL, judgePrompt, parseJudgment } from './judge.mjs'
 
 /**
  * The ConductorHost of the Claude Code mod, on `$` functions handed in by the module: a subagent
@@ -14,6 +14,7 @@ import { JUDGE_AGENT, judgePrompt, parseJudgment } from './judge.mjs'
  * @typedef {{
  *   spawn: (args: SpawnArgs) => Promise<SpawnResult>,
  *   answers: AnswerBook,
+ *   efforts: import('./agent-efforts.mjs').AgentEfforts,
  *   ask: AskDialog,
  *   write: (path: string, text: string) => Promise<unknown>,
  *   sessionCostUsd: () => Promise<number | null>,
@@ -34,14 +35,22 @@ export const createModConductorHost = (host) => Object.freeze({
  * One subagent of a spawn: its started id, its turn and the session cost it added; null when the
  * host did not start it (refused, or rejected twice), with the host's words.
  * @typedef {{ turn: import('./answer-book.mjs').TurnComplete, spawned: SpawnResult, costUsd: number | undefined } | { refused: string }} Ran
- * @param {ModHost} host @param {SpawnArgs} args @returns {Promise<Ran>}
+ * @param {ModHost} host @param {SpawnArgs} args @param {string | null} [effort] @returns {Promise<Ran>}
  */
-const spawnAndWait = async (host, args) => {
+const spawnAndWait = async (host, args, effort) => {
   const before = await host.sessionCostUsd()
   const spawned = await spawnTwice(host.spawn, args)
   if (spawned === null || typeof spawned.deny === 'string' || typeof spawned.agentId !== 'string') return { refused: spawned?.deny ?? `${args.subagentType} was not started` }
-  const turn = await host.answers.wait(spawned.agentId)
+  const turn = await answerOn(host, spawned.agentId, effort)
   return { turn, spawned, costUsd: costSpent(before, await host.sessionCostUsd()).costUsd }
+}
+
+/** The agent's turn; its model requests go out on the effort of its dispatch meanwhile. @param {ModHost} host @param {string} agentId @param {string | null | undefined} effort */
+const answerOn = async ({ answers, efforts }, agentId, effort) => {
+  efforts.assign(agentId, effort)
+  const turn = await answers.wait(agentId)
+  efforts.forget(agentId)
+  return turn
 }
 
 /** @param {{ reason?: string }} turn */
@@ -51,8 +60,8 @@ const reasonOf = (turn) => turn.reason
  * @param {ModHost} host @param {import('../../application/ports/run-steps.mjs').ConductorDispatch} dispatch
  * @returns {Promise<import('../../application/ports/agent-runner.mjs').AgentAnswer>}
  */
-const runAgent = async (host, { qualified, agent, prompt, model }) => {
-  const ran = await spawnAndWait(host, { prompt, subagentType: qualified, description: agent, ...(model ? { model } : {}) })
+const runAgent = async (host, { qualified, agent, prompt, model, effort }) => {
+  const ran = await spawnAndWait(host, { prompt, subagentType: qualified, description: agent, ...(model ? { model } : {}) }, effort)
   if ('refused' in ran) return { ok: false, text: '', unavailable: true, error: ran.refused }
   const { turn, spawned, costUsd } = ran
   const ok = reasonOf(turn) === 'answer'
@@ -86,7 +95,7 @@ const costSpent = (before, after) => (before !== null && after !== null && after
  * @returns {Promise<import('../../application/ports/conductor-host.mjs').Judgment | null>}
  */
 const judged = async (host, question) => {
-  const ran = await spawnAndWait(host, { prompt: judgePrompt(question), subagentType: JUDGE_AGENT, description: 'skraft incident judge' })
+  const ran = await spawnAndWait(host, { prompt: judgePrompt(question), subagentType: JUDGE_AGENT, description: 'skraft incident judge', model: JUDGE_MODEL })
   if ('refused' in ran || reasonOf(ran.turn) !== 'answer') return null
   const read = parseJudgment(ran.turn.answer ?? '', question.options)
   const { model } = ran.spawned
