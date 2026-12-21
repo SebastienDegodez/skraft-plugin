@@ -68,7 +68,7 @@ permissions:
   issues: read
 
 pre-agent-steps:
-  # Plain git: gh-aw refuses to compile an actions/checkout that sets github-server-url, which a
+  # Plain git: gh-aw 1.5 refuses to compile an actions/checkout that sets github-server-url, which a
   # repository on GitHub Enterprise needs to reach github.com.
   - name: Fetch skraft at the release this workflow ships with
     env:

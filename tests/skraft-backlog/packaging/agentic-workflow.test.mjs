@@ -44,7 +44,7 @@ test('the shell rules let a command take arguments: gh-aw turns "node *" into Ba
   assert.deepEqual(rules, ['node:*', 'mkdir:*', 'cat:*', 'ls:*'])
 })
 
-test('no checkout names a server: gh-aw refuses to compile it before the threat detection job', () => {
+test('no checkout names a server: gh-aw 1.5 refuses to compile it before the threat detection job', () => {
   assert.doesNotMatch(frontmatter, /github-server-url:/)
 })
 
