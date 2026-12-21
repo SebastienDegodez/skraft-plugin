@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-21T22:37:25.023Z",
+  "generated": "2026-12-21T22:49:56.870Z",
   "sessions": [
     {
       "id": "scheduled/2026-09-28/acceptance-designer/absent-acceptance-criteria-halt-the-distillation--main--run0",
@@ -15353,6 +15353,201 @@
         "pr-691"
       ],
       "mtime": 1797892640313.4104
+    },
+    {
+      "id": "pr/694/light-designer/a-context-the-map-does-not-hold-is-marked-new-not-added-to-the-map--main--run0",
+      "name": "light-designer / A context the map does not hold is marked new, not added to the map (main, run 0)",
+      "url": "sessions/pr/694/light-designer/a-context-the-map-does-not-hold-is-marked-new-not-added-to-the-map--main--run0.jsonl",
+      "tags": [
+        "pr",
+        "light-designer",
+        "main",
+        "a-context-the-map-does-not-hold-is-marked-new-not-added-to-the-map",
+        "pr-694"
+      ],
+      "mtime": 1797893391856.7495
+    },
+    {
+      "id": "pr/694/light-designer/a-context-the-map-does-not-hold-is-marked-new-not-added-to-the-map--main--run1",
+      "name": "light-designer / A context the map does not hold is marked new, not added to the map (main, run 1)",
+      "url": "sessions/pr/694/light-designer/a-context-the-map-does-not-hold-is-marked-new-not-added-to-the-map--main--run1.jsonl",
+      "tags": [
+        "pr",
+        "light-designer",
+        "main",
+        "a-context-the-map-does-not-hold-is-marked-new-not-added-to-the-map",
+        "pr-694"
+      ],
+      "mtime": 1797893391929.7495
+    },
+    {
+      "id": "pr/694/light-designer/a-context-the-map-does-not-hold-is-marked-new-not-added-to-the-map--main--run2",
+      "name": "light-designer / A context the map does not hold is marked new, not added to the map (main, run 2)",
+      "url": "sessions/pr/694/light-designer/a-context-the-map-does-not-hold-is-marked-new-not-added-to-the-map--main--run2.jsonl",
+      "tags": [
+        "pr",
+        "light-designer",
+        "main",
+        "a-context-the-map-does-not-hold-is-marked-new-not-added-to-the-map",
+        "pr-694"
+      ],
+      "mtime": 1797893391930.7495
+    },
+    {
+      "id": "pr/694/light-designer/a-context-the-map-does-not-hold-is-marked-new-not-added-to-the-map--main--run3",
+      "name": "light-designer / A context the map does not hold is marked new, not added to the map (main, run 3)",
+      "url": "sessions/pr/694/light-designer/a-context-the-map-does-not-hold-is-marked-new-not-added-to-the-map--main--run3.jsonl",
+      "tags": [
+        "pr",
+        "light-designer",
+        "main",
+        "a-context-the-map-does-not-hold-is-marked-new-not-added-to-the-map",
+        "pr-694"
+      ],
+      "mtime": 1797893391999.7498
+    },
+    {
+      "id": "pr/694/light-designer/a-context-the-map-does-not-hold-is-marked-new-not-added-to-the-map--main--run4",
+      "name": "light-designer / A context the map does not hold is marked new, not added to the map (main, run 4)",
+      "url": "sessions/pr/694/light-designer/a-context-the-map-does-not-hold-is-marked-new-not-added-to-the-map--main--run4.jsonl",
+      "tags": [
+        "pr",
+        "light-designer",
+        "main",
+        "a-context-the-map-does-not-hold-is-marked-new-not-added-to-the-map",
+        "pr-694"
+      ],
+      "mtime": 1797893392000.7498
+    },
+    {
+      "id": "pr/694/light-designer/a-story-inside-one-context-gets-its-brief-and-nothing-else--main--run0",
+      "name": "light-designer / A story inside one context gets its brief and nothing else (main, run 0)",
+      "url": "sessions/pr/694/light-designer/a-story-inside-one-context-gets-its-brief-and-nothing-else--main--run0.jsonl",
+      "tags": [
+        "pr",
+        "light-designer",
+        "main",
+        "a-story-inside-one-context-gets-its-brief-and-nothing-else",
+        "pr-694"
+      ],
+      "mtime": 1797893391998.7498
+    },
+    {
+      "id": "pr/694/light-designer/a-story-inside-one-context-gets-its-brief-and-nothing-else--main--run1",
+      "name": "light-designer / A story inside one context gets its brief and nothing else (main, run 1)",
+      "url": "sessions/pr/694/light-designer/a-story-inside-one-context-gets-its-brief-and-nothing-else--main--run1.jsonl",
+      "tags": [
+        "pr",
+        "light-designer",
+        "main",
+        "a-story-inside-one-context-gets-its-brief-and-nothing-else",
+        "pr-694"
+      ],
+      "mtime": 1797893392066.0461
+    },
+    {
+      "id": "pr/694/light-designer/a-story-inside-one-context-gets-its-brief-and-nothing-else--main--run2",
+      "name": "light-designer / A story inside one context gets its brief and nothing else (main, run 2)",
+      "url": "sessions/pr/694/light-designer/a-story-inside-one-context-gets-its-brief-and-nothing-else--main--run2.jsonl",
+      "tags": [
+        "pr",
+        "light-designer",
+        "main",
+        "a-story-inside-one-context-gets-its-brief-and-nothing-else",
+        "pr-694"
+      ],
+      "mtime": 1797893392068.7883
+    },
+    {
+      "id": "pr/694/light-designer/a-story-inside-one-context-gets-its-brief-and-nothing-else--main--run3",
+      "name": "light-designer / A story inside one context gets its brief and nothing else (main, run 3)",
+      "url": "sessions/pr/694/light-designer/a-story-inside-one-context-gets-its-brief-and-nothing-else--main--run3.jsonl",
+      "tags": [
+        "pr",
+        "light-designer",
+        "main",
+        "a-story-inside-one-context-gets-its-brief-and-nothing-else",
+        "pr-694"
+      ],
+      "mtime": 1797893392068.7883
+    },
+    {
+      "id": "pr/694/light-designer/a-story-inside-one-context-gets-its-brief-and-nothing-else--main--run4",
+      "name": "light-designer / A story inside one context gets its brief and nothing else (main, run 4)",
+      "url": "sessions/pr/694/light-designer/a-story-inside-one-context-gets-its-brief-and-nothing-else--main--run4.jsonl",
+      "tags": [
+        "pr",
+        "light-designer",
+        "main",
+        "a-story-inside-one-context-gets-its-brief-and-nothing-else",
+        "pr-694"
+      ],
+      "mtime": 1797893392068.7883
+    },
+    {
+      "id": "pr/694/light-designer/a-story-with-nothing-to-design-stops-the-light-design--main--run0",
+      "name": "light-designer / A story with nothing to design stops the light design (main, run 0)",
+      "url": "sessions/pr/694/light-designer/a-story-with-nothing-to-design-stops-the-light-design--main--run0.jsonl",
+      "tags": [
+        "pr",
+        "light-designer",
+        "main",
+        "a-story-with-nothing-to-design-stops-the-light-design",
+        "pr-694"
+      ],
+      "mtime": 1797893392066.7498
+    },
+    {
+      "id": "pr/694/light-designer/a-story-with-nothing-to-design-stops-the-light-design--main--run1",
+      "name": "light-designer / A story with nothing to design stops the light design (main, run 1)",
+      "url": "sessions/pr/694/light-designer/a-story-with-nothing-to-design-stops-the-light-design--main--run1.jsonl",
+      "tags": [
+        "pr",
+        "light-designer",
+        "main",
+        "a-story-with-nothing-to-design-stops-the-light-design",
+        "pr-694"
+      ],
+      "mtime": 1797893392067.7498
+    },
+    {
+      "id": "pr/694/light-designer/a-story-with-nothing-to-design-stops-the-light-design--main--run2",
+      "name": "light-designer / A story with nothing to design stops the light design (main, run 2)",
+      "url": "sessions/pr/694/light-designer/a-story-with-nothing-to-design-stops-the-light-design--main--run2.jsonl",
+      "tags": [
+        "pr",
+        "light-designer",
+        "main",
+        "a-story-with-nothing-to-design-stops-the-light-design",
+        "pr-694"
+      ],
+      "mtime": 1797893392067.7498
+    },
+    {
+      "id": "pr/694/light-designer/a-story-with-nothing-to-design-stops-the-light-design--main--run3",
+      "name": "light-designer / A story with nothing to design stops the light design (main, run 3)",
+      "url": "sessions/pr/694/light-designer/a-story-with-nothing-to-design-stops-the-light-design--main--run3.jsonl",
+      "tags": [
+        "pr",
+        "light-designer",
+        "main",
+        "a-story-with-nothing-to-design-stops-the-light-design",
+        "pr-694"
+      ],
+      "mtime": 1797893392068.7883
+    },
+    {
+      "id": "pr/694/light-designer/a-story-with-nothing-to-design-stops-the-light-design--main--run4",
+      "name": "light-designer / A story with nothing to design stops the light design (main, run 4)",
+      "url": "sessions/pr/694/light-designer/a-story-with-nothing-to-design-stops-the-light-design--main--run4.jsonl",
+      "tags": [
+        "pr",
+        "light-designer",
+        "main",
+        "a-story-with-nothing-to-design-stops-the-light-design",
+        "pr-694"
+      ],
+      "mtime": 1797893392068.7883
     }
   ]
 }
