@@ -6551,33 +6551,6 @@
   "agents": {
     "software-engineer": [
       {
-        "id": "45699336914:agent:software-engineer:2026-11-25T21:04:55.698Z",
-        "timestamp": "2026-11-25T21:04:55.698Z",
-        "commit": "08115d9e94520e43a20618762af7299abb39198e",
-        "run": "45699336914",
-        "url": "https://github.com/SebastienDegodez/skraft-plugin/actions/runs/45699336914",
-        "runner": "vally-agent",
-        "model": "claude-sonnet-5.5",
-        "judgeModel": "none",
-        "state": "regression",
-        "reason": "broke conformance on 2 of 3 trial(s) (threshold 0.9)",
-        "descriptorSha": "4502596a4efb4736195ade8e121a69e2fa78dc87365251d96a8a277d59dbf7f8",
-        "netWin": -0.3333333333333333,
-        "trialCount": 3,
-        "meanScore": 0.875,
-        "confidenceInterval": {
-          "low": null,
-          "high": null
-        },
-        "signTest": {
-          "wins": 0,
-          "ties": 0,
-          "losses": 0,
-          "pValue": null
-        },
-        "metrics": null
-      },
-      {
         "id": "45702378895:agent:software-engineer:2026-11-25T21:15:55.824Z",
         "timestamp": "2026-11-25T21:15:55.824Z",
         "commit": "cc9bc710a534aa86a407f67f30cd9cddebf6e72b",
@@ -6808,6 +6781,33 @@
         "netWin": 0.8666666666666667,
         "trialCount": 15,
         "meanScore": 0.983,
+        "confidenceInterval": {
+          "low": null,
+          "high": null
+        },
+        "signTest": {
+          "wins": 0,
+          "ties": 0,
+          "losses": 0,
+          "pValue": null
+        },
+        "metrics": null
+      },
+      {
+        "id": "50911782008:agent:software-engineer:2026-12-21T22:18:31.400Z",
+        "timestamp": "2026-12-21T22:18:31.400Z",
+        "commit": "34b532c599ea49219237ec658ea4376d41c875b9",
+        "run": "50911782008",
+        "url": "https://github.com/SebastienDegodez/skraft-plugin/actions/runs/50911782008",
+        "runner": "vally-agent",
+        "model": "gpt-5.6-luna",
+        "judgeModel": "none",
+        "state": "pass",
+        "reason": "conforms on every trial (15/15 at or above 1)",
+        "descriptorSha": "7aab52211cd5c784b65ad75e173f801c45753f2f3406c942484f72d4221899f4",
+        "netWin": 1,
+        "trialCount": 15,
+        "meanScore": 1,
         "confidenceInterval": {
           "low": null,
           "high": null
@@ -7095,33 +7095,6 @@
     ],
     "acceptance-designer": [
       {
-        "id": "45702378895:agent:acceptance-designer:2026-11-25T21:20:24.818Z",
-        "timestamp": "2026-11-25T21:20:24.818Z",
-        "commit": "cc9bc710a534aa86a407f67f30cd9cddebf6e72b",
-        "run": "45702378895",
-        "url": "https://github.com/SebastienDegodez/skraft-plugin/actions/runs/45702378895",
-        "runner": "vally-agent",
-        "model": "claude-sonnet-5.5",
-        "judgeModel": "none",
-        "state": "regression",
-        "reason": "broke conformance on 3 of 9 trial(s) (threshold 0.9)",
-        "descriptorSha": "a331e1c9ab2580d2a404d57e4cd5aaceb244bf1509567efc9b3983c95dc2e88f",
-        "netWin": 0.3333333333333333,
-        "trialCount": 9,
-        "meanScore": 0.914,
-        "confidenceInterval": {
-          "low": null,
-          "high": null
-        },
-        "signTest": {
-          "wins": 0,
-          "ties": 0,
-          "losses": 0,
-          "pValue": null
-        },
-        "metrics": null
-      },
-      {
         "id": "45702378895:agent:acceptance-designer:2026-11-25T21:23:11.075Z",
         "timestamp": "2026-11-25T21:23:11.075Z",
         "commit": "cc9bc710a534aa86a407f67f30cd9cddebf6e72b",
@@ -7352,6 +7325,33 @@
         "netWin": 0.04,
         "trialCount": 25,
         "meanScore": 0.88,
+        "confidenceInterval": {
+          "low": null,
+          "high": null
+        },
+        "signTest": {
+          "wins": 0,
+          "ties": 0,
+          "losses": 0,
+          "pValue": null
+        },
+        "metrics": null
+      },
+      {
+        "id": "50911782008:agent:acceptance-designer:2026-12-21T22:36:41.748Z",
+        "timestamp": "2026-12-21T22:36:41.748Z",
+        "commit": "34b532c599ea49219237ec658ea4376d41c875b9",
+        "run": "50911782008",
+        "url": "https://github.com/SebastienDegodez/skraft-plugin/actions/runs/50911782008",
+        "runner": "vally-agent",
+        "model": "claude-sonnet-5.5",
+        "judgeModel": "none",
+        "state": "flaky",
+        "reason": "conforms on 24 of 25 trial(s); every scenario at or above 2/3 (threshold 0.9)",
+        "descriptorSha": "f40a3c541ec20e9100cdab89cecef7503fb5d1185c941d8f910e1edba7fc7f96",
+        "netWin": 0.92,
+        "trialCount": 25,
+        "meanScore": 0.986,
         "confidenceInterval": {
           "low": null,
           "high": null
@@ -7897,6 +7897,33 @@
         "state": "pass",
         "reason": "conforms on every trial (15/15 at or above 0.9)",
         "descriptorSha": "81c5531ad3086cc925554725b57c6ab12cb76779a2c33c282f71a74f11e574f0",
+        "netWin": 1,
+        "trialCount": 15,
+        "meanScore": 1,
+        "confidenceInterval": {
+          "low": null,
+          "high": null
+        },
+        "signTest": {
+          "wins": 0,
+          "ties": 0,
+          "losses": 0,
+          "pValue": null
+        },
+        "metrics": null
+      },
+      {
+        "id": "50911782008:agent:light-designer:2026-12-21T22:19:24.582Z",
+        "timestamp": "2026-12-21T22:19:24.582Z",
+        "commit": "34b532c599ea49219237ec658ea4376d41c875b9",
+        "run": "50911782008",
+        "url": "https://github.com/SebastienDegodez/skraft-plugin/actions/runs/50911782008",
+        "runner": "vally-agent",
+        "model": "claude-sonnet-5.5",
+        "judgeModel": "none",
+        "state": "pass",
+        "reason": "conforms on every trial (15/15 at or above 0.9)",
+        "descriptorSha": "93f981ec5db1fafbbd5154f0f8d45e61c8ae1f82c5d7a8907821e948085a3f80",
         "netWin": 1,
         "trialCount": 15,
         "meanScore": 1,
