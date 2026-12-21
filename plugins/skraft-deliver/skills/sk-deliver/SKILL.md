@@ -1,6 +1,6 @@
 ---
 name: sk-deliver
-description: Implement one GitHub or Azure DevOps story from executable scenarios and TDD, with or without a merged architecture brief. Use for story delivery or resume an interrupted delivery run.
+description: Use when delivering one GitHub or Azure DevOps story, or resuming an interrupted delivery run. Implements it from executable scenarios and TDD, with or without a merged architecture brief.
 ---
 
 # Story delivery

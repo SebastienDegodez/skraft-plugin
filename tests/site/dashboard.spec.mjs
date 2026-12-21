@@ -58,7 +58,7 @@ test.describe('quality dashboard', () => {
   })
 
   test('lists the shipped skills with their context profile', async ({ page }) => {
-    const row = page.locator('.rows tr', { hasText: 'outside-in-tdd' }).first()
+    const row = page.locator('.rows tr').filter({ has: page.getByRole('link', { name: 'outside-in-tdd', exact: true }) }).first()
 
     await expect(row).toBeVisible()
     await expect(row).toContainText('tokens')
@@ -66,7 +66,7 @@ test.describe('quality dashboard', () => {
   })
 
   test('states plainly when a skill has no runtime evidence yet', async ({ page }) => {
-    const row = page.locator('.rows tr', { hasText: 'outside-in-tdd' }).first()
+    const row = page.locator('.rows tr').filter({ has: page.getByRole('link', { name: 'outside-in-tdd', exact: true }) }).first()
 
     await expect(row.locator('.badge')).toHaveText(/No runtime data|Not evaluated|pass|flaky|regression|inconclusive|no-improvement/i)
   })

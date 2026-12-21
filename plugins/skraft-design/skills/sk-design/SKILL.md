@@ -1,6 +1,6 @@
 ---
 name: sk-design
-description: Design and publish architecture for one ready GitHub or Azure DevOps story or epic. Use for architecture before implementation, or resume an interrupted architecture run.
+description: Use when designing the architecture of one ready GitHub or Azure DevOps story or epic before its implementation, or resuming an interrupted architecture run. Designs it and publishes it as a pull request.
 ---
 
 # Architecture design
