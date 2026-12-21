@@ -1,85 +1,65 @@
 ---
 name: accessible-ui-tests
 description: >
-  Use when writing, changing or reviewing a user interface test (React Testing Library with
-  Vitest, or Playwright), or when a test cannot find an element on the screen. Covers which query
-  finds each element, by role and accessible name, the markup to fix when none does, and the
-  RGAA 4.1.2 criteria such a test checks: names, labels, headings, errors, status messages,
-  keyboard, language and page title.
+  Use when writing, changing or reviewing a UI test (React Testing Library with Vitest, or
+  Playwright), or when a test cannot find an element on screen. Query by role and accessible name,
+  markup to fix when none matches, RGAA 4.1.2 criteria: names, labels, headings, errors, status
+  messages, keyboard, language, page title.
 ---
 
-# Accessible UI tests (RGAA)
+# Accessible UI tests (RGAA 4.1.2)
 
-## Find an element
+## Query
 
-Take the first query that fits:
+First that fits:
 
-| Order | Query | For |
+1. `getByRole(role, { name })`; heading: add `level`.
+2. `getByLabelText` (Testing Library), `getByLabel` (Playwright): field with no distinct role (password, date, file).
+3. `getByText`: non-interactive text.
+4. `getByAltText`; `getByDisplayValue` (Testing Library only).
+
+- Narrow: `within(getByRole('region', { name }))`; Playwright: chain role locators.
+- Never: `getByTestId`, `data-testid`, `querySelector`, `container.*`, `.closest()`, CSS/XPath `page.locator(…)`, `nth()`, index.
+- Name: from acceptance criterion or i18n dictionary, in rendered language.
+
+## No match: fix markup, same change, never test
+
+| Target | Markup | RGAA |
 |---|---|---|
-| 1 | `getByRole(role, { name })` | buttons, links, headings (with `level`), lists, tables, rows, regions, dialogs, tabs, checkboxes, text boxes |
-| 2 | `getByLabelText` (Testing Library), `getByLabel` (Playwright) | a form field its role does not single out: password, date, file |
-| 3 | `getByText` | text that is not interactive |
-| 4 | `getByAltText`, `getByDisplayValue` (Testing Library only) | nothing above fits |
+| button | `<button type="button">`, no clickable `div`/`span` | 7.1, 7.3 |
+| icon-only button | `aria-label`; icon `aria-hidden="true"` | 7.1, 1.2; in form 11.9 |
+| link | `<a href>`, text says destination | 6.1, 6.2 |
+| visible text + `aria-label` | label contains visible text | 6.1, 7.1, 11.2, 11.9 |
+| field | `<label htmlFor>` = field `id`; placeholder is no label | 11.1 |
+| image | `alt` = its information; decorative `alt=""` | 1.1, 1.3; 1.2 |
+| heading | `<h1>`–`<h6>`, level follows content hierarchy | 9.1 |
+| list | `<ul>`/`<ol>` + `<li>`; `aria-labelledby` if test needs name | 9.3 |
+| data table | `<caption>` if titled; `<th scope="col">`/`"row"` | 5.4; 5.6, 5.7 |
+| page areas | `header`, `nav`, `footer`, one visible `main` | 9.2, 12.6 |
+| region | `<section aria-labelledby>` = its heading `id` | none |
+| page language | `<html lang="fr">` = language displayed, follows switch | 8.3, 8.4 |
+| text in other language | `lang` on it or parent; not proper noun, not word in page language's dictionary | 8.7, 8.8 |
+| text in other direction | `dir="rtl"`/`"ltr"` on it | 8.10 |
+| page title | `<title>` names screen, in language displayed, changes per route | 8.5, 8.6 |
 
-- Narrow with `within(getByRole('region', { name }))` in Testing Library, with a chained role
-  locator in Playwright.
-- Never in a test you write or change: `getByTestId`, `data-testid`, `querySelector`,
-  `container.*`, `.closest()`, a CSS or XPath `page.locator(…)`, `nth()` or an index to pick one
-  of several elements.
-- Take the name from the acceptance criterion or the i18n dictionary, in the language the test
-  renders.
+Native element first; `role`/`aria-*` only where HTML has none. Element named by DISTILL acceptance test keeps role and name.
 
-## When no query finds it
+## Assert
 
-Fix the markup, in the same change, never the test:
+Only behaviour scenario or component has:
 
-| The test cannot find | Markup to write | RGAA |
-|---|---|---|
-| a button | `<button type="button">`, never a clickable `div` or `span` | 7.1, 7.3 |
-| a button that holds only an icon | `aria-label`, the icon `aria-hidden="true"` | 11.9 |
-| a link | `<a href>` with a text that says where it goes | 6.1 |
-| a field | `<label htmlFor>` with the field's `id`; a placeholder is no label | 11.1 |
-| an image | `alt` with its information; `alt=""` when decorative | 1.1, 1.2 |
-| a section | `<section aria-labelledby>` naming its heading | 9.2 |
-| a title | `<h1>` to `<h6>`, no level skipped | 9.1 |
-| a list | `<ul>` or `<ol>` with `<li>`, named with `aria-labelledby` when a test looks for it | 9.3 |
-| a table | `<table>` with `<caption>` and `<th scope>` | 5.4, 5.6, 5.7 |
-| the main areas of the page | `header`, `nav`, `main`, `footer` | 9.2, 12.6 |
-| the language of the page | `<html lang="fr">`, the code of the language displayed; it follows a language switch | 8.3, 8.4 |
-| a text in another language | `lang` on the element that holds it; not for a proper noun or a word the page language's dictionary holds | 8.7, 8.8 |
-| a text read in the other direction | `dir="rtl"` or `dir="ltr"` on the element that holds it | 8.10 |
-| the title of the page | `<title>` that names the screen, changed on each route | 8.5, 8.6 |
+- Field error: `toBeInvalid()` + `toHaveAccessibleDescription(…)`. Markup: `aria-invalid="true"` + `aria-describedby`, not `aria-errormessage` alone (11.10).
+- Message without page change: `findByRole('status')` success, result, progress; `findByRole('alert')` error, warning, suggestion (7.5).
+- State: `toBeChecked()`, `toBeDisabled()`, `getByRole('button', { name, expanded: true })`, `{ selected: true }`, `{ pressed: true }`; never class name (7.1).
+- Colour: assert text or name carrying same information (3.1).
+- Keyboard, custom widget or dialog: `user.tab()` / `page.keyboard.press('Tab')`, Enter, Space, Escape, `toHaveFocus()` (7.3); closed dialog returns focus to opener (12.8).
+- Language, title: new page, route, language or foreign text; assert again after switch or navigation (8.3–8.8).
+  - Playwright: `expect(page.getByRole('document')).toHaveAttribute('lang', 'fr')`, `expect(page).toHaveTitle(…)`.
+  - Component test: `document.documentElement.lang`, `document.title`, only if component is page or sets them; `index.html` not loaded.
+  - Foreign text: `expect(getByText(…)).toHaveAttribute('lang', 'en')`.
 
-A native element first; `role` and `aria-*` only where HTML has none. An element the DISTILL
-acceptance test names keeps that role and name.
+## Audit
 
-## Assert what a user perceives
+Project has engine (`axe-core`, `@axe-core/playwright`, `vitest-axe`, `@a11ylint/core`): run with project helper on each touched screen, content displayed; fix markup; disable no rule, exclude no element. No engine: add none, say so in result.
 
-Only for behaviour the scenario or the component has:
-
-- **Field error**: `toHaveAccessibleErrorMessage(…)`, or `toHaveAccessibleDescription(…)` with
-  `toBeInvalid()`; in the markup, `aria-invalid` and `aria-errormessage` or `aria-describedby`
-  (11.10).
-- **Message that appears without a page change**: `findByRole('status')`, or
-  `findByRole('alert')` for an error (7.5).
-- **State**: `toBeChecked()`, `toBeDisabled()`, `getByRole('button', { name, expanded: true })`,
-  `{ selected: true }`, `{ pressed: true }`; never a class name.
-- **Colour**: assert the text or name that carries the same information (3.1).
-- **Keyboard**, for a custom widget or a dialog: reach it with `user.tab()` or
-  `page.keyboard.press('Tab')`, act with Enter, Space or Escape, assert `toHaveFocus()`; a closed
-  dialog gives the focus back to what opened it (7.3, 12.8).
-- **Language and title**, when the change adds a page, a route, a language or a text in another
-  language. In Playwright, `expect(page.getByRole('document')).toHaveAttribute('lang', 'fr')` and
-  `expect(page).toHaveTitle(…)`, again after a language switch or a navigation (8.3 to 8.6). A
-  component test does not load the page's HTML: there, assert only
-  `expect(getByText(…)).toHaveAttribute('lang', 'en')` on the text in another language (8.7, 8.8).
-
-## Automated audit
-
-When the project has an accessibility engine (`axe-core`, `@axe-core/playwright`,
-`vitest-axe`, `@a11ylint/core`), run it with the project's own helper on each screen the change
-touches, once its content is displayed, and fix what it reports in the markup: disable no rule,
-exclude no element. Add no engine to a project that has none; say so in your result.
-
-A passing audit or test proves the criteria it checks, never RGAA conformity: never write that a
-screen is conformant.
+Pass proves checked criteria only. Never write that a screen is RGAA conformant.

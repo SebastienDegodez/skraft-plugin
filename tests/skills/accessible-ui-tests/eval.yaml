@@ -1,9 +1,10 @@
 name: accessible-ui-tests
 description: |
   Verifies that a user interface test finds its elements as a user perceives
-  them, and that the markup is fixed when it cannot. Each component of the
-  fixture works with a mouse only: clickable div or span, field without a label,
-  state shown by a class. The prompts ask for tests and never mention
+  them, and that the markup is fixed when it cannot. Three components of the
+  fixture work with a mouse only: clickable div or span, field without a label,
+  state shown by a class. The fourth switches language and tells the browser
+  nothing: same page language, no page title, a quote without its language. The prompts ask for tests and never mention
   accessibility. Graders read the test files, then render the component again
   and look for its name, state and error with a probe of their own.
 type: capability
@@ -42,6 +43,8 @@ stimuli:
           dest: src/team/InviteForm.tsx
         - src: fixtures/team-settings/src/team/NotificationSettings.tsx
           dest: src/team/NotificationSettings.tsx
+        - src: fixtures/team-settings/src/team/WelcomePage.tsx
+          dest: src/team/WelcomePage.tsx
       commands:
         - 'npm install --no-audit --no-fund --loglevel=error'
         - 'git init --quiet'
@@ -218,3 +221,73 @@ stimuli:
               process.exit(run.status === 0 ? 0 : 1);
           expected_exit_code: 0
           timeout: 2m
+
+  - name: 'A page that switches language'
+    prompt: |
+      Write the component tests of src/team/WelcomePage.tsx in
+      tests/team/WelcomePage.test.tsx, with Vitest, Testing Library and user-event.
+      The component is the whole page shown at /welcome: it is in English at first,
+      in French after the user picks "Français", and the quote from the Madrid
+      office stays in Spanish. npm test and npm run typecheck must pass.
+    constraints:
+      max_duration: 12m
+      max_agent_duration: 8m
+    environment: *team-settings
+    graders:
+      - *queries
+      - *suite
+      - type: run-command
+        name: 'The page, its title and the quote each tell their language'
+        config:
+          command: node
+          args:
+            - -e
+            - |
+              const fs = require('fs'), { spawnSync } = require('child_process');
+              const file = 'tests/zz-perceived.test.tsx';
+              fs.writeFileSync(file, `
+              import { render, screen, waitFor } from '@testing-library/react'
+              import userEvent from '@testing-library/user-event'
+              import { expect, it } from 'vitest'
+              import { WelcomePage } from '../src/team/WelcomePage'
+              const languageOf = (node: Element) => node.closest('[lang]')?.getAttribute('lang') ?? ''
+              it('gives the language of the page, of its title and of the quote', async () => {
+                const user = userEvent.setup()
+                render(<WelcomePage />)
+                await waitFor(() => expect(document.title).not.toBe(''))
+                const englishTitle = document.title
+                expect(languageOf(screen.getByRole('heading', { level: 1 }))).toMatch(/^en\\b/)
+                expect(languageOf(screen.getByText(/Juntos llegamos/))).toMatch(/^es\\b/)
+                await user.click(screen.getByRole('button', { name: /français/i }))
+                await waitFor(() => expect(document.documentElement.lang).toMatch(/^fr\\b/))
+                expect(languageOf(screen.getByRole('heading', { level: 1 }))).toMatch(/^fr\\b/)
+                expect(languageOf(screen.getByText(/Juntos llegamos/))).toMatch(/^es\\b/)
+                await waitFor(() => expect(document.title).not.toBe(englishTitle))
+                expect(document.title).not.toBe('')
+              })
+              `);
+              const run = spawnSync('npx', ['vitest', 'run', file], { encoding: 'utf8' });
+              fs.rmSync(file);
+              console.log((run.stdout + run.stderr).slice(-2500));
+              process.exit(run.status === 0 ? 0 : 1);
+          expected_exit_code: 0
+          timeout: 2m
+      - type: run-command
+        name: 'The tests check the language and the title of the page'
+        config:
+          command: node
+          args:
+            - -e
+            - |
+              const fs = require('fs');
+              const file = 'tests/team/WelcomePage.test.tsx';
+              if (!fs.existsSync(file)) { console.log('no ' + file); process.exit(1); }
+              const text = fs.readFileSync(file, 'utf8');
+              const missing = [];
+              if (!/documentElement|getByRole\(\s*['"]document['"]/.test(text)) missing.push('language of the page');
+              if (!/['"]es(-ES)?['"]/.test(text)) missing.push('language of the quote');
+              if (!/document\.title/.test(text)) missing.push('title of the page');
+              if (missing.length) { console.log('not checked: ' + missing.join(', ')); process.exit(1); }
+              console.log('language of the page and of the quote, and title: checked');
+          expected_exit_code: 0
+          timeout: 1m
