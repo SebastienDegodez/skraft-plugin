@@ -20,7 +20,8 @@ Le chef d'orchestre en code (`application/pipeline/host-conductor.mjs`) remplace
 | les événements `assistant.usage` d'un sous-agent (`agentId`, `copilotUsage.totalNanoAiu`) parviennent au workflow pendant `ctx.agent` | Copilot CLI | not measured ; absents, tout incident met le run en pause | — |
 | un producteur de `ctx.step` qui lève n'est pas journalisé (un dialogue fermé est reposé à la reprise) | Copilot CLI | not measured | — |
 | sans `capabilities.ui.elicitation` (`--autopilot`), le workflow s'arrête sur `ctx.pause` et reprend sur la réponse | Copilot CLI | not measured | — |
-| la commande `/skraft-design` d'un mod coexiste avec un skill du même nom | Claude Code **2.1.353** | fail | la saisie semi-automatique remplace `/skraft-design` par le skill `/skraft:skraft-design` (constaté par le développeur) ; les skills s'appellent donc `sk-design` et `sk-deliver`, framework compris |
+| la commande `/skraft-design` d'un mod coexiste avec un skill du même nom, même d'un autre plugin | Claude Code **2.1.353** | fail | `$.command.register` lève : « "/skraft-design" refused: it is the plugin's /skraft:skraft-design », et le hook `session.start` est sauté ; les skills s'appellent donc `sk-design` et `sk-deliver`, framework compris |
+| `/reload-plugins` qui recharge à la fois le skill renommé et le mod enregistre la commande | Claude Code **2.1.353** | fail | même refus au rechargement, l'ancien nom du skill étant encore connu ; une session neuve (`claude -p "/skraft-design status"`) sert la commande |
 | une commande de mod dont le nom porte deux-points (`skraft:design`) est servie | Claude Code **2.1.353** | fail | `claude -p "/skraft:design status"` part au modèle ; un nom simple répond sans modèle |
 | la commande Copilot `/skraft-design` est offerte à côté du skill `sk-design` | Copilot CLI | not measured | — |
 

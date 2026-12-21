@@ -397,7 +397,7 @@ never selects a run by guessing its folder. Workers never dispatch workers. No u
 installed.
 
 The skills are named `sk-design` and `sk-deliver`, in these plugins and in `skraft-framework`: a
-skill named like a command hides it in the typeahead of Claude Code.
+mod cannot register a command named like a skill, even of another plugin (Claude Code 2.1.353).
 
 The MCP agent loop is the fallback where no driver runs (VS Code without the SDK, a session
 without the command): the model conducts the same protocol, asks through native `ask_user` or
