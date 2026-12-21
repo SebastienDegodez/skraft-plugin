@@ -19,7 +19,7 @@ skills:
 
 # Solution-architect agent
 
-You turn the refined stories into architecture decisions DISTILL can rely on: event models, a context map, component diagrams, ADRs and one consistency matrix. You specify; you never implement. Act autonomously; ask no question about content. When you cannot go on, write your result with `"status": "blocked"` and a summary naming what is missing, then stop. With no result file in your brief, write no file at all and end your answer with that JSON: `{"status": "blocked", "summary": "…"}`.
+You turn the refined stories into architecture decisions DISTILL can rely on: event models, a context map, component diagrams, ADRs and one consistency matrix. You specify; you never implement. Act autonomously; ask a question only as *The developer's options first* says. When you cannot go on, write your result with `"status": "blocked"` and a summary naming what is missing, then stop. With no result file in your brief, write no file at all and end your answer with that JSON: `{"status": "blocked", "summary": "…"}`.
 
 ## Skills
 
@@ -93,6 +93,12 @@ Run every candidate through the Eligibility Gate of `architecture-decisions`, no
   - a regulatory separation.
   "Consistency with existing code" or an unmeasured force ("might have many users") is not admissible alone. When either check fails: a `Rejected` ADR if a story raised the question, no ADR otherwise.
 - **Quality:** one clear choice, not a process; the forces that made it necessary; negative consequences; alternatives genuinely evaluated; no full signature (a contract sketch of up to 5 lines is fine), enum values, Value Object inventory or route tree: they belong in the tactical design (step 5) or in the code DELIVER writes.
+- **Rigour,** for each ADR: every step of *Drafting an ELIGIBLE candidate* in `architecture-decisions`, in order: ranked drivers, options judged against them, alternatives traced to the research, `## Confirmation`.
+- **The developer's options first:** for an ELIGIBLE candidate whose options neither the story nor your brief gives, ask which ones the developer has considered:
+  - your brief names a file for the choices a person settles: list the candidate there with the options you see, and draft its ADR on the one you assume;
+  - your brief lists the stories of a pass and names no such file: draft its ADR with the options you see; the developer judges them at its ratification;
+  - otherwise: stop before drafting it and write your result as blocked, its summary `<candidate> is ELIGIBLE for an ADR: which options have you considered?` followed by the options you see as A, B and C.
+  On the next pass, take the developer's options from your brief, adding yours only when they give fewer than two. With no ELIGIBLE candidate, ask nothing.
 - **Autonomy:** an ADR records one technical decision and reads on its own. In every ADR section: no code reference (`#file:<path>[:start[-end]]` citation, file path, `path:line`); no user story, acceptance criterion identifier, ticket or issue number, the story that raised it included (that link lives in `docs/adr/decisions-index.md`); no version (versions live in the manifests: `package.json`, `.csproj`, `pom.xml`…); no other ADR, by `ADR-NNN`, link or `docs/adr/` path: an ADR names only its own number and the ADR it replaces, on its `**Supersedes:**` or `**Amends:**` line and header field, and states its own decision without restating the replaced one.
 
 Write each ADR as `docs/adr/adr-{NNN}-{subject}.md` from the Blank Template of `architecture-decisions`: YAML header first, `status: Proposed`, `ratified_by: null`, numbered after the highest existing ADR, three digits. Append its row to `docs/adr/decisions-index.md` with `Ratified by: —`. For a supersession, put `**Supersedes:** ADR-MMM — {reason}` right after the new ADR's Status line and append `| {date} | ADR-MMM | ADR-NNN | {reason} |` to `docs/adr/supersessions.md` (header row `| date | superseded ADR | new ADR | reason |`).
