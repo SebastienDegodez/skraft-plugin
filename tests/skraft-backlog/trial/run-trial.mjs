@@ -3,10 +3,10 @@
 // then checks each proposal comment. Every scenario is a paid agent run: this is a manual check
 // before a release, never part of CI.
 //
-//   node tests/skraft-backlog/trial/run-trial.mjs --repo <owner/trial-repo> [--only <name>] [--dry-run]
+//   node tests/skraft-backlog/trial/run-trial.mjs --repo <owner/trial-repo> [--only <name>] [--engine claude|copilot] [--dry-run]
 //
 // Needs `gh` logged in with repo scope, the gh-aw extension, and in the trial repository the
-// engine secret (COPILOT_GITHUB_TOKEN) and a published release of skraft-backlog for the
+// engine secret (ANTHROPIC_API_KEY, or COPILOT_GITHUB_TOKEN with --engine copilot) and a published release of skraft-backlog for the
 // skills the workflow pins.
 import { execFileSync } from 'node:child_process'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
@@ -22,8 +22,10 @@ const option = (name) => { const index = args.indexOf(name); return index >= 0 ?
 const repo = option('--repo')
 const only = option('--only')
 const dryRun = args.includes('--dry-run')
+const engine = option('--engine')
+const engineArgs = engine ? ['--engine', engine] : []
 if (!repo || !/^[\w.-]+\/[\w.-]+$/.test(repo)) {
-  console.error('usage: run-trial.mjs --repo <owner/trial-repo> [--only <name>] [--dry-run]')
+  console.error('usage: run-trial.mjs --repo <owner/trial-repo> [--only <name>] [--engine claude|copilot] [--dry-run]')
   process.exit(2)
 }
 
@@ -59,11 +61,11 @@ const failures = []
 const issues = {}
 for (const scenario of scenarios.filter((s) => !only || s.name === only)) {
   // 2. The issue first: created before the workflow is installed, it triggers nothing.
-  const url = gh(['issue', 'create', '--repo', repo, '--title', `[trial ${scenario.name}] ${scenario.title}`, '--body-file', '-'], scenario.body).trim()
+  const url = gh(['issue', 'create', '--repo', repo, '--title', `[trial ${scenario.name}${engine ? ` ${engine}` : ''}] ${scenario.title}`, '--body-file', '-'], scenario.body).trim()
   const number = dryRun ? '<n>' : url.split('/').pop()
   issues[scenario.name] = number
   // 3. The workflow, dispatched by hand on that issue.
-  gh(['aw', 'trial', workflow, '--repo', repo, '--trigger-context', dryRun ? `https://github.com/${repo}/issues/<n>` : url, '--yes', '--timeout', '30'])
+  gh(['aw', 'trial', workflow, '--host-repo', repo, ...engineArgs, '--trigger-context', dryRun ? `https://github.com/${repo}/issues/<n>` : url, '--yes', '--timeout', '30'])
   if (dryRun) continue
   const comment = markerComments(number).at(-1)
   if (!comment) { failures.push(`${scenario.name}: no proposal comment on #${number}`); continue }
@@ -74,7 +76,7 @@ for (const scenario of scenarios.filter((s) => !only || s.name === only)) {
 // 4. The same issue again, unchanged: the pre-activation check skips it.
 if (rerun && issues[rerun.of] && !dryRun) {
   const before = markerComments(issues[rerun.of]).length
-  gh(['aw', 'trial', workflow, '--repo', repo, '--trigger-context', `https://github.com/${repo}/issues/${issues[rerun.of]}`, '--yes', '--timeout', '30'])
+  gh(['aw', 'trial', workflow, '--host-repo', repo, ...engineArgs, '--trigger-context', `https://github.com/${repo}/issues/${issues[rerun.of]}`, '--yes', '--timeout', '30'])
   if (markerComments(issues[rerun.of]).length !== before) failures.push(`${rerun.name}: an issue already refined got a second proposal`)
 }
 

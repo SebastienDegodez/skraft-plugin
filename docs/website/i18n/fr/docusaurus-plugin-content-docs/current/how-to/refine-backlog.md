@@ -71,7 +71,9 @@ Quand `.copilot-tracking/skraft-plans/backlog/` existe, `/skraft backlog …` re
    La commande installe `skraft-refine.md` et
    `.github/workflows/shared/skraft-refine-marker.mjs`, crée le label `skraft-refine` et compile
    le workflow. Le run copie ses skills depuis le checkout skraft épinglé, sans APM.
-2. Ajoutez le secret du moteur, `COPILOT_GITHUB_TOKEN`, au dépôt ou à l'organisation.
+2. Ajoutez le secret `ANTHROPIC_API_KEY` au dépôt ou à l'organisation : le workflow tourne avec
+   Claude, et gh-aw n'accepte pas de jeton d'abonnement Claude. Pour le faire tourner avec Copilot,
+   ajoutez `--engine copilot` à la commande de l'étape 1 et le secret `COPILOT_GITHUB_TOKEN`.
 3. Commitez et poussez ce que la commande a écrit sous `.github/workflows/`.
 
 Le workflow se déclenche ensuite ainsi :

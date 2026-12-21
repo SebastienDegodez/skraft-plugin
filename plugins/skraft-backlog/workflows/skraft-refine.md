@@ -58,7 +58,8 @@ jobs:
 
 if: needs.pre_activation.outputs.todo == 'true'
 
-engine: copilot
+engine: claude
+model: sonnet
 timeout-minutes: 20
 tracker-id: skraft-refine
 
@@ -67,24 +68,28 @@ permissions:
   issues: read
 
 pre-agent-steps:
-  - name: Check out skraft at the release this workflow ships with
-    uses: actions/checkout@v5
-    with:
-      github-server-url: https://github.com
-      repository: SebastienDegodez/skraft-plugin
-      ref: v2.0.0-alpha.123
-      path: .skraft/skraft-plugin
-      persist-credentials: false
+  # Plain git: gh-aw refuses to compile an actions/checkout that sets github-server-url, which a
+  # repository on GitHub Enterprise needs to reach github.com.
+  - name: Fetch skraft at the release this workflow ships with
+    env:
+      SKRAFT_REF: v2.0.0-alpha.123
+    run: |
+      git init --quiet .skraft/skraft-plugin
+      git -C .skraft/skraft-plugin fetch --quiet --depth 1 https://github.com/SebastienDegodez/skraft-plugin "$SKRAFT_REF"
+      git -C .skraft/skraft-plugin -c advice.detachedHead=false checkout --quiet FETCH_HEAD
+  # Claude Code reads .claude/skills, Copilot .github/skills: `gh aw add --engine copilot` keeps working.
   - name: Install the skraft-backlog skills
     run: |
-      mkdir -p .github/skills
+      mkdir -p .claude/skills .github/skills
+      cp -R .skraft/skraft-plugin/plugins/skraft-backlog/skills/. .claude/skills/
       cp -R .skraft/skraft-plugin/plugins/skraft-backlog/skills/. .github/skills/
 
 tools:
   github:
     toolsets: [default]
   edit:
-  bash: ["node *", "mkdir *", "cat *", "ls *"]
+  # `node:*`, never `node *`: gh-aw compiles the latter to Bash(node), which Claude Code matches exactly.
+  bash: ["node:*", "mkdir:*", "cat:*", "ls:*"]
 
 safe-outputs:
   add-comment:
@@ -118,6 +123,7 @@ one refinement proposal comment.
 
 ## agent: `planning-invest-lens`
 ---
+model: haiku
 description: Judges whether the proposed story holds together as a unit of work (INVEST, dependencies).
 ---
 You are the INVEST lens of a `refine` review. You receive `proposal.json` and `issue.json`.
@@ -132,6 +138,7 @@ Return only this JSON: `{"lens": "planning-invest", "verdict": "pass|fail|inconc
 
 ## agent: `planning-ac-quality-lens`
 ---
+model: haiku
 description: Judges whether each proposed acceptance criterion is complete and has one reading.
 ---
 You are the acceptance-criteria lens of a `refine` review. You receive the proposal's
@@ -146,6 +153,7 @@ with `"defects": []` when you found none.
 
 ## agent: `planning-dor-lens`
 ---
+model: haiku
 description: Judges whether the proposed story clears the Definition of Ready and its antipatterns.
 ---
 You are the readiness lens of a `refine` review. You receive `proposal.json` and `issue.json`.

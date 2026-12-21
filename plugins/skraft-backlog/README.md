@@ -211,8 +211,10 @@ gh aw add SebastienDegodez/skraft-plugin/plugins/skraft-backlog@v<version>
 `gh aw add` reads [aw.yml](aw.yml): it installs `workflows/skraft-refine.md` and
 `.github/workflows/shared/skraft-refine-marker.mjs`, creates the `skraft-refine` label, and
 compiles the workflow. Both backlog workflows copy their skills from the pinned skraft checkout
-without APM. Set the engine secret (`COPILOT_GITHUB_TOKEN` for the Copilot engine) in the
-repository or the organization.
+without APM. `skraft-refine` runs on Claude: set the secret `ANTHROPIC_API_KEY` in the repository
+or the organization; gh-aw accepts no Claude subscription token. To run it on Copilot instead, add
+`--engine copilot` to `gh aw add` and set `COPILOT_GITHUB_TOKEN`, the secret `skraft-prd-slicer`
+needs in any case.
 
 | Trigger | How |
 |---|---|
