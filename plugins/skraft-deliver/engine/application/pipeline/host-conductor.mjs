@@ -95,10 +95,13 @@ const show = async (host, step) => {
  * @returns {Promise<{ final: ConductorStep } | { next: ConductorStep }>}
  */
 const takeTurn = async (deps, step) => {
-  if (step.status === 'dispatch') return dispatched(deps, step)
+  if (step.status === 'dispatch' || cutShort(step)) return dispatched(deps, step)
   if (step.status === 'waiting') return waited(deps, step)
   return { final: step }
 }
+
+/** The session that conducted the run ended while its agents worked: they are listed again, to start again. @param {ConductorStep} step */
+const cutShort = (step) => step.status === 'refused' && step.code === 'not-recorded'
 
 /** @param {ConductorDeps} deps @param {ConductorStep} step */
 const dispatched = async ({ steps, host }, step) => {

@@ -46,6 +46,19 @@ test('without a start the run resumes where it stands', async () => {
   assert.deepEqual(names(calls), ['next'])
 })
 
+test('a run cut while its agents worked starts them again on resume, then records', async () => {
+  const cut = { ...dispatching('design-solution-researcher'), status: 'refused', code: 'not-recorded' }
+  const { calls, conductor } = world({ steps: { next: [cut], record: [done()] } })
+  assert.equal((await conductor.conduct()).status, 'done')
+  assert.deepEqual(names(calls), ['next', 'run', 'writeReply', 'record'])
+})
+
+test('any other refusal ends the conduct, whatever it lists', async () => {
+  const { calls, conductor } = world({ steps: { next: [{ ...dispatching('design-solution-researcher'), status: 'refused', code: 'loop-file-unreadable' }] } })
+  assert.equal((await conductor.conduct()).code, 'loop-file-unreadable')
+  assert.deepEqual(names(calls), ['next'])
+})
+
 test('the agents of a dispatch are started one after the other', async () => {
   let running = 0
   const overlaps = []
