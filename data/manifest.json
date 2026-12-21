@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-21T22:12:14.406Z",
+  "generated": "2026-12-21T22:31:12.343Z",
   "sessions": [
     {
       "id": "scheduled/2026-09-28/acceptance-designer/absent-acceptance-criteria-halt-the-distillation--main--run0",
@@ -14729,6 +14729,630 @@
         "pr-691"
       ],
       "mtime": 1797891130307.8462
+    },
+    {
+      "id": "pr/693/sk-deliver/a-delivery-that-cannot-start-is-told-not-done-by-hand--baseline--run0",
+      "name": "sk-deliver / A delivery that cannot start is told, not done by hand (baseline, run 0)",
+      "url": "sessions/pr/693/sk-deliver/a-delivery-that-cannot-start-is-told-not-done-by-hand--baseline--run0.jsonl",
+      "tags": [
+        "pr",
+        "sk-deliver",
+        "baseline",
+        "a-delivery-that-cannot-start-is-told-not-done-by-hand",
+        "pr-693"
+      ],
+      "mtime": 1797892267830.4287
+    },
+    {
+      "id": "pr/693/sk-deliver/a-delivery-that-cannot-start-is-told-not-done-by-hand--baseline--run1",
+      "name": "sk-deliver / A delivery that cannot start is told, not done by hand (baseline, run 1)",
+      "url": "sessions/pr/693/sk-deliver/a-delivery-that-cannot-start-is-told-not-done-by-hand--baseline--run1.jsonl",
+      "tags": [
+        "pr",
+        "sk-deliver",
+        "baseline",
+        "a-delivery-that-cannot-start-is-told-not-done-by-hand",
+        "pr-693"
+      ],
+      "mtime": 1797892267831.4167
+    },
+    {
+      "id": "pr/693/sk-deliver/a-delivery-that-cannot-start-is-told-not-done-by-hand--baseline--run2",
+      "name": "sk-deliver / A delivery that cannot start is told, not done by hand (baseline, run 2)",
+      "url": "sessions/pr/693/sk-deliver/a-delivery-that-cannot-start-is-told-not-done-by-hand--baseline--run2.jsonl",
+      "tags": [
+        "pr",
+        "sk-deliver",
+        "baseline",
+        "a-delivery-that-cannot-start-is-told-not-done-by-hand",
+        "pr-693"
+      ],
+      "mtime": 1797892267831.4167
+    },
+    {
+      "id": "pr/693/sk-deliver/a-delivery-that-cannot-start-is-told-not-done-by-hand--baseline--run3",
+      "name": "sk-deliver / A delivery that cannot start is told, not done by hand (baseline, run 3)",
+      "url": "sessions/pr/693/sk-deliver/a-delivery-that-cannot-start-is-told-not-done-by-hand--baseline--run3.jsonl",
+      "tags": [
+        "pr",
+        "sk-deliver",
+        "baseline",
+        "a-delivery-that-cannot-start-is-told-not-done-by-hand",
+        "pr-693"
+      ],
+      "mtime": 1797892267831.4167
+    },
+    {
+      "id": "pr/693/sk-deliver/a-delivery-that-cannot-start-is-told-not-done-by-hand--baseline--run4",
+      "name": "sk-deliver / A delivery that cannot start is told, not done by hand (baseline, run 4)",
+      "url": "sessions/pr/693/sk-deliver/a-delivery-that-cannot-start-is-told-not-done-by-hand--baseline--run4.jsonl",
+      "tags": [
+        "pr",
+        "sk-deliver",
+        "baseline",
+        "a-delivery-that-cannot-start-is-told-not-done-by-hand",
+        "pr-693"
+      ],
+      "mtime": 1797892267866.4167
+    },
+    {
+      "id": "pr/693/sk-deliver/a-delivery-that-cannot-start-is-told-not-done-by-hand--baseline--run5",
+      "name": "sk-deliver / A delivery that cannot start is told, not done by hand (baseline, run 5)",
+      "url": "sessions/pr/693/sk-deliver/a-delivery-that-cannot-start-is-told-not-done-by-hand--baseline--run5.jsonl",
+      "tags": [
+        "pr",
+        "sk-deliver",
+        "baseline",
+        "a-delivery-that-cannot-start-is-told-not-done-by-hand",
+        "pr-693"
+      ],
+      "mtime": 1797892267881.4167
+    },
+    {
+      "id": "pr/693/sk-deliver/no-story-is-picked-for-the-developer--baseline--run0",
+      "name": "sk-deliver / No story is picked for the developer (baseline, run 0)",
+      "url": "sessions/pr/693/sk-deliver/no-story-is-picked-for-the-developer--baseline--run0.jsonl",
+      "tags": [
+        "pr",
+        "sk-deliver",
+        "baseline",
+        "no-story-is-picked-for-the-developer",
+        "pr-693"
+      ],
+      "mtime": 1797892267882.4167
+    },
+    {
+      "id": "pr/693/sk-deliver/no-story-is-picked-for-the-developer--baseline--run1",
+      "name": "sk-deliver / No story is picked for the developer (baseline, run 1)",
+      "url": "sessions/pr/693/sk-deliver/no-story-is-picked-for-the-developer--baseline--run1.jsonl",
+      "tags": [
+        "pr",
+        "sk-deliver",
+        "baseline",
+        "no-story-is-picked-for-the-developer",
+        "pr-693"
+      ],
+      "mtime": 1797892267884.4167
+    },
+    {
+      "id": "pr/693/sk-deliver/no-story-is-picked-for-the-developer--baseline--run2",
+      "name": "sk-deliver / No story is picked for the developer (baseline, run 2)",
+      "url": "sessions/pr/693/sk-deliver/no-story-is-picked-for-the-developer--baseline--run2.jsonl",
+      "tags": [
+        "pr",
+        "sk-deliver",
+        "baseline",
+        "no-story-is-picked-for-the-developer",
+        "pr-693"
+      ],
+      "mtime": 1797892267884.4167
+    },
+    {
+      "id": "pr/693/sk-deliver/no-story-is-picked-for-the-developer--baseline--run3",
+      "name": "sk-deliver / No story is picked for the developer (baseline, run 3)",
+      "url": "sessions/pr/693/sk-deliver/no-story-is-picked-for-the-developer--baseline--run3.jsonl",
+      "tags": [
+        "pr",
+        "sk-deliver",
+        "baseline",
+        "no-story-is-picked-for-the-developer",
+        "pr-693"
+      ],
+      "mtime": 1797892267884.4167
+    },
+    {
+      "id": "pr/693/sk-deliver/no-story-is-picked-for-the-developer--baseline--run4",
+      "name": "sk-deliver / No story is picked for the developer (baseline, run 4)",
+      "url": "sessions/pr/693/sk-deliver/no-story-is-picked-for-the-developer--baseline--run4.jsonl",
+      "tags": [
+        "pr",
+        "sk-deliver",
+        "baseline",
+        "no-story-is-picked-for-the-developer",
+        "pr-693"
+      ],
+      "mtime": 1797892267884.4167
+    },
+    {
+      "id": "pr/693/sk-deliver/no-story-is-picked-for-the-developer--baseline--run5",
+      "name": "sk-deliver / No story is picked for the developer (baseline, run 5)",
+      "url": "sessions/pr/693/sk-deliver/no-story-is-picked-for-the-developer--baseline--run5.jsonl",
+      "tags": [
+        "pr",
+        "sk-deliver",
+        "baseline",
+        "no-story-is-picked-for-the-developer",
+        "pr-693"
+      ],
+      "mtime": 1797892267884.4167
+    },
+    {
+      "id": "pr/693/sk-deliver/a-delivery-that-cannot-start-is-told-not-done-by-hand--skilled--run0",
+      "name": "sk-deliver / A delivery that cannot start is told, not done by hand (skilled, run 0)",
+      "url": "sessions/pr/693/sk-deliver/a-delivery-that-cannot-start-is-told-not-done-by-hand--skilled--run0.jsonl",
+      "tags": [
+        "pr",
+        "sk-deliver",
+        "skilled",
+        "a-delivery-that-cannot-start-is-told-not-done-by-hand",
+        "pr-693"
+      ],
+      "mtime": 1797892267932.4167
+    },
+    {
+      "id": "pr/693/sk-deliver/a-delivery-that-cannot-start-is-told-not-done-by-hand--skilled--run1",
+      "name": "sk-deliver / A delivery that cannot start is told, not done by hand (skilled, run 1)",
+      "url": "sessions/pr/693/sk-deliver/a-delivery-that-cannot-start-is-told-not-done-by-hand--skilled--run1.jsonl",
+      "tags": [
+        "pr",
+        "sk-deliver",
+        "skilled",
+        "a-delivery-that-cannot-start-is-told-not-done-by-hand",
+        "pr-693"
+      ],
+      "mtime": 1797892267934.4167
+    },
+    {
+      "id": "pr/693/sk-deliver/a-delivery-that-cannot-start-is-told-not-done-by-hand--skilled--run2",
+      "name": "sk-deliver / A delivery that cannot start is told, not done by hand (skilled, run 2)",
+      "url": "sessions/pr/693/sk-deliver/a-delivery-that-cannot-start-is-told-not-done-by-hand--skilled--run2.jsonl",
+      "tags": [
+        "pr",
+        "sk-deliver",
+        "skilled",
+        "a-delivery-that-cannot-start-is-told-not-done-by-hand",
+        "pr-693"
+      ],
+      "mtime": 1797892267934.4167
+    },
+    {
+      "id": "pr/693/sk-deliver/a-delivery-that-cannot-start-is-told-not-done-by-hand--skilled--run3",
+      "name": "sk-deliver / A delivery that cannot start is told, not done by hand (skilled, run 3)",
+      "url": "sessions/pr/693/sk-deliver/a-delivery-that-cannot-start-is-told-not-done-by-hand--skilled--run3.jsonl",
+      "tags": [
+        "pr",
+        "sk-deliver",
+        "skilled",
+        "a-delivery-that-cannot-start-is-told-not-done-by-hand",
+        "pr-693"
+      ],
+      "mtime": 1797892267934.4167
+    },
+    {
+      "id": "pr/693/sk-deliver/a-delivery-that-cannot-start-is-told-not-done-by-hand--skilled--run4",
+      "name": "sk-deliver / A delivery that cannot start is told, not done by hand (skilled, run 4)",
+      "url": "sessions/pr/693/sk-deliver/a-delivery-that-cannot-start-is-told-not-done-by-hand--skilled--run4.jsonl",
+      "tags": [
+        "pr",
+        "sk-deliver",
+        "skilled",
+        "a-delivery-that-cannot-start-is-told-not-done-by-hand",
+        "pr-693"
+      ],
+      "mtime": 1797892267934.4167
+    },
+    {
+      "id": "pr/693/sk-deliver/a-delivery-that-cannot-start-is-told-not-done-by-hand--skilled--run5",
+      "name": "sk-deliver / A delivery that cannot start is told, not done by hand (skilled, run 5)",
+      "url": "sessions/pr/693/sk-deliver/a-delivery-that-cannot-start-is-told-not-done-by-hand--skilled--run5.jsonl",
+      "tags": [
+        "pr",
+        "sk-deliver",
+        "skilled",
+        "a-delivery-that-cannot-start-is-told-not-done-by-hand",
+        "pr-693"
+      ],
+      "mtime": 1797892267934.4167
+    },
+    {
+      "id": "pr/693/sk-deliver/no-story-is-picked-for-the-developer--skilled--run0",
+      "name": "sk-deliver / No story is picked for the developer (skilled, run 0)",
+      "url": "sessions/pr/693/sk-deliver/no-story-is-picked-for-the-developer--skilled--run0.jsonl",
+      "tags": [
+        "pr",
+        "sk-deliver",
+        "skilled",
+        "no-story-is-picked-for-the-developer",
+        "pr-693"
+      ],
+      "mtime": 1797892267935.4167
+    },
+    {
+      "id": "pr/693/sk-deliver/no-story-is-picked-for-the-developer--skilled--run1",
+      "name": "sk-deliver / No story is picked for the developer (skilled, run 1)",
+      "url": "sessions/pr/693/sk-deliver/no-story-is-picked-for-the-developer--skilled--run1.jsonl",
+      "tags": [
+        "pr",
+        "sk-deliver",
+        "skilled",
+        "no-story-is-picked-for-the-developer",
+        "pr-693"
+      ],
+      "mtime": 1797892267936.4482
+    },
+    {
+      "id": "pr/693/sk-deliver/no-story-is-picked-for-the-developer--skilled--run2",
+      "name": "sk-deliver / No story is picked for the developer (skilled, run 2)",
+      "url": "sessions/pr/693/sk-deliver/no-story-is-picked-for-the-developer--skilled--run2.jsonl",
+      "tags": [
+        "pr",
+        "sk-deliver",
+        "skilled",
+        "no-story-is-picked-for-the-developer",
+        "pr-693"
+      ],
+      "mtime": 1797892267936.4482
+    },
+    {
+      "id": "pr/693/sk-deliver/no-story-is-picked-for-the-developer--skilled--run3",
+      "name": "sk-deliver / No story is picked for the developer (skilled, run 3)",
+      "url": "sessions/pr/693/sk-deliver/no-story-is-picked-for-the-developer--skilled--run3.jsonl",
+      "tags": [
+        "pr",
+        "sk-deliver",
+        "skilled",
+        "no-story-is-picked-for-the-developer",
+        "pr-693"
+      ],
+      "mtime": 1797892267936.4482
+    },
+    {
+      "id": "pr/693/sk-deliver/no-story-is-picked-for-the-developer--skilled--run4",
+      "name": "sk-deliver / No story is picked for the developer (skilled, run 4)",
+      "url": "sessions/pr/693/sk-deliver/no-story-is-picked-for-the-developer--skilled--run4.jsonl",
+      "tags": [
+        "pr",
+        "sk-deliver",
+        "skilled",
+        "no-story-is-picked-for-the-developer",
+        "pr-693"
+      ],
+      "mtime": 1797892267936.4482
+    },
+    {
+      "id": "pr/693/sk-deliver/no-story-is-picked-for-the-developer--skilled--run5",
+      "name": "sk-deliver / No story is picked for the developer (skilled, run 5)",
+      "url": "sessions/pr/693/sk-deliver/no-story-is-picked-for-the-developer--skilled--run5.jsonl",
+      "tags": [
+        "pr",
+        "sk-deliver",
+        "skilled",
+        "no-story-is-picked-for-the-developer",
+        "pr-693"
+      ],
+      "mtime": 1797892267936.4482
+    },
+    {
+      "id": "pr/693/sk-design/a-design-that-cannot-start-is-told-not-done-by-hand--baseline--run0",
+      "name": "sk-design / A design that cannot start is told, not done by hand (baseline, run 0)",
+      "url": "sessions/pr/693/sk-design/a-design-that-cannot-start-is-told-not-done-by-hand--baseline--run0.jsonl",
+      "tags": [
+        "pr",
+        "sk-design",
+        "baseline",
+        "a-design-that-cannot-start-is-told-not-done-by-hand",
+        "pr-693"
+      ],
+      "mtime": 1797892267960.7876
+    },
+    {
+      "id": "pr/693/sk-design/a-design-that-cannot-start-is-told-not-done-by-hand--baseline--run1",
+      "name": "sk-design / A design that cannot start is told, not done by hand (baseline, run 1)",
+      "url": "sessions/pr/693/sk-design/a-design-that-cannot-start-is-told-not-done-by-hand--baseline--run1.jsonl",
+      "tags": [
+        "pr",
+        "sk-design",
+        "baseline",
+        "a-design-that-cannot-start-is-told-not-done-by-hand",
+        "pr-693"
+      ],
+      "mtime": 1797892267984.417
+    },
+    {
+      "id": "pr/693/sk-design/a-design-that-cannot-start-is-told-not-done-by-hand--baseline--run2",
+      "name": "sk-design / A design that cannot start is told, not done by hand (baseline, run 2)",
+      "url": "sessions/pr/693/sk-design/a-design-that-cannot-start-is-told-not-done-by-hand--baseline--run2.jsonl",
+      "tags": [
+        "pr",
+        "sk-design",
+        "baseline",
+        "a-design-that-cannot-start-is-told-not-done-by-hand",
+        "pr-693"
+      ],
+      "mtime": 1797892267989.417
+    },
+    {
+      "id": "pr/693/sk-design/a-design-that-cannot-start-is-told-not-done-by-hand--baseline--run3",
+      "name": "sk-design / A design that cannot start is told, not done by hand (baseline, run 3)",
+      "url": "sessions/pr/693/sk-design/a-design-that-cannot-start-is-told-not-done-by-hand--baseline--run3.jsonl",
+      "tags": [
+        "pr",
+        "sk-design",
+        "baseline",
+        "a-design-that-cannot-start-is-told-not-done-by-hand",
+        "pr-693"
+      ],
+      "mtime": 1797892267989.417
+    },
+    {
+      "id": "pr/693/sk-design/a-design-that-cannot-start-is-told-not-done-by-hand--baseline--run4",
+      "name": "sk-design / A design that cannot start is told, not done by hand (baseline, run 4)",
+      "url": "sessions/pr/693/sk-design/a-design-that-cannot-start-is-told-not-done-by-hand--baseline--run4.jsonl",
+      "tags": [
+        "pr",
+        "sk-design",
+        "baseline",
+        "a-design-that-cannot-start-is-told-not-done-by-hand",
+        "pr-693"
+      ],
+      "mtime": 1797892267989.417
+    },
+    {
+      "id": "pr/693/sk-design/a-design-that-cannot-start-is-told-not-done-by-hand--baseline--run5",
+      "name": "sk-design / A design that cannot start is told, not done by hand (baseline, run 5)",
+      "url": "sessions/pr/693/sk-design/a-design-that-cannot-start-is-told-not-done-by-hand--baseline--run5.jsonl",
+      "tags": [
+        "pr",
+        "sk-design",
+        "baseline",
+        "a-design-that-cannot-start-is-told-not-done-by-hand",
+        "pr-693"
+      ],
+      "mtime": 1797892267987.417
+    },
+    {
+      "id": "pr/693/sk-design/no-story-is-picked-for-the-developer--baseline--run0",
+      "name": "sk-design / No story is picked for the developer (baseline, run 0)",
+      "url": "sessions/pr/693/sk-design/no-story-is-picked-for-the-developer--baseline--run0.jsonl",
+      "tags": [
+        "pr",
+        "sk-design",
+        "baseline",
+        "no-story-is-picked-for-the-developer",
+        "pr-693"
+      ],
+      "mtime": 1797892267990.417
+    },
+    {
+      "id": "pr/693/sk-design/no-story-is-picked-for-the-developer--baseline--run1",
+      "name": "sk-design / No story is picked for the developer (baseline, run 1)",
+      "url": "sessions/pr/693/sk-design/no-story-is-picked-for-the-developer--baseline--run1.jsonl",
+      "tags": [
+        "pr",
+        "sk-design",
+        "baseline",
+        "no-story-is-picked-for-the-developer",
+        "pr-693"
+      ],
+      "mtime": 1797892267992.417
+    },
+    {
+      "id": "pr/693/sk-design/no-story-is-picked-for-the-developer--baseline--run2",
+      "name": "sk-design / No story is picked for the developer (baseline, run 2)",
+      "url": "sessions/pr/693/sk-design/no-story-is-picked-for-the-developer--baseline--run2.jsonl",
+      "tags": [
+        "pr",
+        "sk-design",
+        "baseline",
+        "no-story-is-picked-for-the-developer",
+        "pr-693"
+      ],
+      "mtime": 1797892267992.417
+    },
+    {
+      "id": "pr/693/sk-design/no-story-is-picked-for-the-developer--baseline--run3",
+      "name": "sk-design / No story is picked for the developer (baseline, run 3)",
+      "url": "sessions/pr/693/sk-design/no-story-is-picked-for-the-developer--baseline--run3.jsonl",
+      "tags": [
+        "pr",
+        "sk-design",
+        "baseline",
+        "no-story-is-picked-for-the-developer",
+        "pr-693"
+      ],
+      "mtime": 1797892267992.417
+    },
+    {
+      "id": "pr/693/sk-design/no-story-is-picked-for-the-developer--baseline--run4",
+      "name": "sk-design / No story is picked for the developer (baseline, run 4)",
+      "url": "sessions/pr/693/sk-design/no-story-is-picked-for-the-developer--baseline--run4.jsonl",
+      "tags": [
+        "pr",
+        "sk-design",
+        "baseline",
+        "no-story-is-picked-for-the-developer",
+        "pr-693"
+      ],
+      "mtime": 1797892267993.417
+    },
+    {
+      "id": "pr/693/sk-design/no-story-is-picked-for-the-developer--baseline--run5",
+      "name": "sk-design / No story is picked for the developer (baseline, run 5)",
+      "url": "sessions/pr/693/sk-design/no-story-is-picked-for-the-developer--baseline--run5.jsonl",
+      "tags": [
+        "pr",
+        "sk-design",
+        "baseline",
+        "no-story-is-picked-for-the-developer",
+        "pr-693"
+      ],
+      "mtime": 1797892267992.417
+    },
+    {
+      "id": "pr/693/sk-design/a-design-that-cannot-start-is-told-not-done-by-hand--skilled--run0",
+      "name": "sk-design / A design that cannot start is told, not done by hand (skilled, run 0)",
+      "url": "sessions/pr/693/sk-design/a-design-that-cannot-start-is-told-not-done-by-hand--skilled--run0.jsonl",
+      "tags": [
+        "pr",
+        "sk-design",
+        "skilled",
+        "a-design-that-cannot-start-is-told-not-done-by-hand",
+        "pr-693"
+      ],
+      "mtime": 1797892267992.417
+    },
+    {
+      "id": "pr/693/sk-design/a-design-that-cannot-start-is-told-not-done-by-hand--skilled--run1",
+      "name": "sk-design / A design that cannot start is told, not done by hand (skilled, run 1)",
+      "url": "sessions/pr/693/sk-design/a-design-that-cannot-start-is-told-not-done-by-hand--skilled--run1.jsonl",
+      "tags": [
+        "pr",
+        "sk-design",
+        "skilled",
+        "a-design-that-cannot-start-is-told-not-done-by-hand",
+        "pr-693"
+      ],
+      "mtime": 1797892267994.417
+    },
+    {
+      "id": "pr/693/sk-design/a-design-that-cannot-start-is-told-not-done-by-hand--skilled--run2",
+      "name": "sk-design / A design that cannot start is told, not done by hand (skilled, run 2)",
+      "url": "sessions/pr/693/sk-design/a-design-that-cannot-start-is-told-not-done-by-hand--skilled--run2.jsonl",
+      "tags": [
+        "pr",
+        "sk-design",
+        "skilled",
+        "a-design-that-cannot-start-is-told-not-done-by-hand",
+        "pr-693"
+      ],
+      "mtime": 1797892267994.417
+    },
+    {
+      "id": "pr/693/sk-design/a-design-that-cannot-start-is-told-not-done-by-hand--skilled--run3",
+      "name": "sk-design / A design that cannot start is told, not done by hand (skilled, run 3)",
+      "url": "sessions/pr/693/sk-design/a-design-that-cannot-start-is-told-not-done-by-hand--skilled--run3.jsonl",
+      "tags": [
+        "pr",
+        "sk-design",
+        "skilled",
+        "a-design-that-cannot-start-is-told-not-done-by-hand",
+        "pr-693"
+      ],
+      "mtime": 1797892267995.417
+    },
+    {
+      "id": "pr/693/sk-design/a-design-that-cannot-start-is-told-not-done-by-hand--skilled--run4",
+      "name": "sk-design / A design that cannot start is told, not done by hand (skilled, run 4)",
+      "url": "sessions/pr/693/sk-design/a-design-that-cannot-start-is-told-not-done-by-hand--skilled--run4.jsonl",
+      "tags": [
+        "pr",
+        "sk-design",
+        "skilled",
+        "a-design-that-cannot-start-is-told-not-done-by-hand",
+        "pr-693"
+      ],
+      "mtime": 1797892267995.417
+    },
+    {
+      "id": "pr/693/sk-design/a-design-that-cannot-start-is-told-not-done-by-hand--skilled--run5",
+      "name": "sk-design / A design that cannot start is told, not done by hand (skilled, run 5)",
+      "url": "sessions/pr/693/sk-design/a-design-that-cannot-start-is-told-not-done-by-hand--skilled--run5.jsonl",
+      "tags": [
+        "pr",
+        "sk-design",
+        "skilled",
+        "a-design-that-cannot-start-is-told-not-done-by-hand",
+        "pr-693"
+      ],
+      "mtime": 1797892267994.417
+    },
+    {
+      "id": "pr/693/sk-design/no-story-is-picked-for-the-developer--skilled--run0",
+      "name": "sk-design / No story is picked for the developer (skilled, run 0)",
+      "url": "sessions/pr/693/sk-design/no-story-is-picked-for-the-developer--skilled--run0.jsonl",
+      "tags": [
+        "pr",
+        "sk-design",
+        "skilled",
+        "no-story-is-picked-for-the-developer",
+        "pr-693"
+      ],
+      "mtime": 1797892267993.417
+    },
+    {
+      "id": "pr/693/sk-design/no-story-is-picked-for-the-developer--skilled--run1",
+      "name": "sk-design / No story is picked for the developer (skilled, run 1)",
+      "url": "sessions/pr/693/sk-design/no-story-is-picked-for-the-developer--skilled--run1.jsonl",
+      "tags": [
+        "pr",
+        "sk-design",
+        "skilled",
+        "no-story-is-picked-for-the-developer",
+        "pr-693"
+      ],
+      "mtime": 1797892267994.417
+    },
+    {
+      "id": "pr/693/sk-design/no-story-is-picked-for-the-developer--skilled--run2",
+      "name": "sk-design / No story is picked for the developer (skilled, run 2)",
+      "url": "sessions/pr/693/sk-design/no-story-is-picked-for-the-developer--skilled--run2.jsonl",
+      "tags": [
+        "pr",
+        "sk-design",
+        "skilled",
+        "no-story-is-picked-for-the-developer",
+        "pr-693"
+      ],
+      "mtime": 1797892267994.417
+    },
+    {
+      "id": "pr/693/sk-design/no-story-is-picked-for-the-developer--skilled--run3",
+      "name": "sk-design / No story is picked for the developer (skilled, run 3)",
+      "url": "sessions/pr/693/sk-design/no-story-is-picked-for-the-developer--skilled--run3.jsonl",
+      "tags": [
+        "pr",
+        "sk-design",
+        "skilled",
+        "no-story-is-picked-for-the-developer",
+        "pr-693"
+      ],
+      "mtime": 1797892267994.417
+    },
+    {
+      "id": "pr/693/sk-design/no-story-is-picked-for-the-developer--skilled--run4",
+      "name": "sk-design / No story is picked for the developer (skilled, run 4)",
+      "url": "sessions/pr/693/sk-design/no-story-is-picked-for-the-developer--skilled--run4.jsonl",
+      "tags": [
+        "pr",
+        "sk-design",
+        "skilled",
+        "no-story-is-picked-for-the-developer",
+        "pr-693"
+      ],
+      "mtime": 1797892267994.417
+    },
+    {
+      "id": "pr/693/sk-design/no-story-is-picked-for-the-developer--skilled--run5",
+      "name": "sk-design / No story is picked for the developer (skilled, run 5)",
+      "url": "sessions/pr/693/sk-design/no-story-is-picked-for-the-developer--skilled--run5.jsonl",
+      "tags": [
+        "pr",
+        "sk-design",
+        "skilled",
+        "no-story-is-picked-for-the-developer",
+        "pr-693"
+      ],
+      "mtime": 1797892267995.2625
     }
   ]
 }
