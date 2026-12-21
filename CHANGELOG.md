@@ -3,6 +3,12 @@
 Toutes les modifications notables de ce projet sont documentées ici.
 Format basé sur [Conventional Commits](https://www.conventionalcommits.org/) — versionnage [SemVer](https://semver.org/).
 
+## [2.0.0-alpha.124](https://github.com/SebastienDegodez/skraft-plugin/compare/v2.0.0-alpha.123...v2.0.0-alpha.124) (2026-12-21)
+
+### ✨ Features
+
+* **agents:** sourced research, ADRs with ranked drivers and confirmation, shorter architect ([#694](https://github.com/SebastienDegodez/skraft-plugin/issues/694)) ([660e0ea](https://github.com/SebastienDegodez/skraft-plugin/commit/660e0ea98f0e6eb78fc5f6bff723c1a9b086e86f)), closes [#655](https://github.com/SebastienDegodez/skraft-plugin/issues/655) [#649](https://github.com/SebastienDegodez/skraft-plugin/issues/649)
+
 ## [2.0.0-alpha.123](https://github.com/SebastienDegodez/skraft-plugin/compare/v2.0.0-alpha.122...v2.0.0-alpha.123) (2026-12-13)
 
 ### ✨ Features
