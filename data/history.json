@@ -6403,33 +6403,6 @@
   "agents": {
     "software-engineer": [
       {
-        "id": "45699336914:agent:software-engineer:2026-11-25T21:02:55.198Z",
-        "timestamp": "2026-11-25T21:02:55.198Z",
-        "commit": "08115d9e94520e43a20618762af7299abb39198e",
-        "run": "45699336914",
-        "url": "https://github.com/SebastienDegodez/skraft-plugin/actions/runs/45699336914",
-        "runner": "vally-agent",
-        "model": "claude-sonnet-5.5",
-        "judgeModel": "none",
-        "state": "pass",
-        "reason": "conforms on every trial (3/3 at or above 0.9)",
-        "descriptorSha": "4502596a4efb4736195ade8e121a69e2fa78dc87365251d96a8a277d59dbf7f8",
-        "netWin": 1,
-        "trialCount": 3,
-        "meanScore": 1,
-        "confidenceInterval": {
-          "low": null,
-          "high": null
-        },
-        "signTest": {
-          "wins": 0,
-          "ties": 0,
-          "losses": 0,
-          "pValue": null
-        },
-        "metrics": null
-      },
-      {
         "id": "45699336914:agent:software-engineer:2026-11-25T21:04:55.698Z",
         "timestamp": "2026-11-25T21:04:55.698Z",
         "commit": "08115d9e94520e43a20618762af7299abb39198e",
@@ -6657,6 +6630,33 @@
         "state": "flaky",
         "reason": "conforms on 14 of 15 trial(s); every scenario at or above 2/3 (threshold 1)",
         "descriptorSha": "6666c1a076aaf483ed4606529df485a48943bc8938b0e8f3e3b2d2d814080b50",
+        "netWin": 0.8666666666666667,
+        "trialCount": 15,
+        "meanScore": 0.983,
+        "confidenceInterval": {
+          "low": null,
+          "high": null
+        },
+        "signTest": {
+          "wins": 0,
+          "ties": 0,
+          "losses": 0,
+          "pValue": null
+        },
+        "metrics": null
+      },
+      {
+        "id": "50906909197:agent:software-engineer:2026-12-21T21:53:28.886Z",
+        "timestamp": "2026-12-21T21:53:28.886Z",
+        "commit": "05390ece31f3b1c7ffd3fba5fcd13eff6eabdf21",
+        "run": "50906909197",
+        "url": "https://github.com/SebastienDegodez/skraft-plugin/actions/runs/50906909197",
+        "runner": "vally-agent",
+        "model": "gpt-5.6-luna",
+        "judgeModel": "none",
+        "state": "flaky",
+        "reason": "conforms on 14 of 15 trial(s); every scenario at or above 2/3 (threshold 1)",
+        "descriptorSha": "2b784d06058b4a73eeaa5c401be8a57509afe69791b32cecafdeff4fd691db38",
         "netWin": 0.8666666666666667,
         "trialCount": 15,
         "meanScore": 0.983,
@@ -6947,33 +6947,6 @@
     ],
     "acceptance-designer": [
       {
-        "id": "45699336914:agent:acceptance-designer:2026-11-25T21:03:06.961Z",
-        "timestamp": "2026-11-25T21:03:06.961Z",
-        "commit": "08115d9e94520e43a20618762af7299abb39198e",
-        "run": "45699336914",
-        "url": "https://github.com/SebastienDegodez/skraft-plugin/actions/runs/45699336914",
-        "runner": "vally-agent",
-        "model": "claude-sonnet-5.5",
-        "judgeModel": "none",
-        "state": "pass",
-        "reason": "conforms on every trial (3/3 at or above 0.9)",
-        "descriptorSha": "a331e1c9ab2580d2a404d57e4cd5aaceb244bf1509567efc9b3983c95dc2e88f",
-        "netWin": 1,
-        "trialCount": 3,
-        "meanScore": 1,
-        "confidenceInterval": {
-          "low": null,
-          "high": null
-        },
-        "signTest": {
-          "wins": 0,
-          "ties": 0,
-          "losses": 0,
-          "pValue": null
-        },
-        "metrics": null
-      },
-      {
         "id": "45702378895:agent:acceptance-designer:2026-11-25T21:20:24.818Z",
         "timestamp": "2026-11-25T21:20:24.818Z",
         "commit": "cc9bc710a534aa86a407f67f30cd9cddebf6e72b",
@@ -7204,6 +7177,33 @@
         "netWin": 0.68,
         "trialCount": 25,
         "meanScore": 0.935,
+        "confidenceInterval": {
+          "low": null,
+          "high": null
+        },
+        "signTest": {
+          "wins": 0,
+          "ties": 0,
+          "losses": 0,
+          "pValue": null
+        },
+        "metrics": null
+      },
+      {
+        "id": "50906909197:agent:acceptance-designer:2026-12-21T22:11:02.346Z",
+        "timestamp": "2026-12-21T22:11:02.346Z",
+        "commit": "05390ece31f3b1c7ffd3fba5fcd13eff6eabdf21",
+        "run": "50906909197",
+        "url": "https://github.com/SebastienDegodez/skraft-plugin/actions/runs/50906909197",
+        "runner": "vally-agent",
+        "model": "claude-sonnet-5.5",
+        "judgeModel": "none",
+        "state": "regression",
+        "reason": "broke conformance on 12 of 25 trial(s) (threshold 0.9)",
+        "descriptorSha": "16a6806400ed8787ec0fbcc1d86cd8d72745a7f6ddcb8ba0694d44b58bd2836e",
+        "netWin": 0.04,
+        "trialCount": 25,
+        "meanScore": 0.88,
         "confidenceInterval": {
           "low": null,
           "high": null
@@ -7722,6 +7722,33 @@
         "state": "pass",
         "reason": "conforms on every trial (15/15 at or above 0.9)",
         "descriptorSha": "01ad152fd36e1c124064ab8c74a9c3e4cea479566ddab9e3049736a6fa0ff535",
+        "netWin": 1,
+        "trialCount": 15,
+        "meanScore": 1,
+        "confidenceInterval": {
+          "low": null,
+          "high": null
+        },
+        "signTest": {
+          "wins": 0,
+          "ties": 0,
+          "losses": 0,
+          "pValue": null
+        },
+        "metrics": null
+      },
+      {
+        "id": "50906909197:agent:light-designer:2026-12-21T21:55:04.345Z",
+        "timestamp": "2026-12-21T21:55:04.345Z",
+        "commit": "05390ece31f3b1c7ffd3fba5fcd13eff6eabdf21",
+        "run": "50906909197",
+        "url": "https://github.com/SebastienDegodez/skraft-plugin/actions/runs/50906909197",
+        "runner": "vally-agent",
+        "model": "claude-sonnet-5.5",
+        "judgeModel": "none",
+        "state": "pass",
+        "reason": "conforms on every trial (15/15 at or above 0.9)",
+        "descriptorSha": "81c5531ad3086cc925554725b57c6ab12cb76779a2c33c282f71a74f11e574f0",
         "netWin": 1,
         "trialCount": 15,
         "meanScore": 1,

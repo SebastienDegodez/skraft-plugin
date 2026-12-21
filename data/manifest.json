@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-07T21:51:08.469Z",
+  "generated": "2026-12-21T22:12:14.406Z",
   "sessions": [
     {
       "id": "scheduled/2026-09-28/acceptance-designer/absent-acceptance-criteria-halt-the-distillation--main--run0",
@@ -14014,6 +14014,721 @@
         "pr-685"
       ],
       "mtime": 1796680262969.568
+    },
+    {
+      "id": "pr/691/acceptance-designer/a-criterion-an-existing-test-already-covers-is-relied-on-only-once-that-test-is-run-else-tested-anew--main--run0",
+      "name": "acceptance-designer / A criterion an existing test already covers is relied on only once that test is run, else tested anew (main, run 0)",
+      "url": "sessions/pr/691/acceptance-designer/a-criterion-an-existing-test-already-covers-is-relied-on-only-once-that-test-is-run-else-tested-anew--main--run0.jsonl",
+      "tags": [
+        "pr",
+        "acceptance-designer",
+        "main",
+        "a-criterion-an-existing-test-already-covers-is-relied-on-only-once-that-test-is-run-else-tested-anew",
+        "pr-691"
+      ],
+      "mtime": 1797891130081.8406
+    },
+    {
+      "id": "pr/691/acceptance-designer/a-criterion-an-existing-test-already-covers-is-relied-on-only-once-that-test-is-run-else-tested-anew--main--run1",
+      "name": "acceptance-designer / A criterion an existing test already covers is relied on only once that test is run, else tested anew (main, run 1)",
+      "url": "sessions/pr/691/acceptance-designer/a-criterion-an-existing-test-already-covers-is-relied-on-only-once-that-test-is-run-else-tested-anew--main--run1.jsonl",
+      "tags": [
+        "pr",
+        "acceptance-designer",
+        "main",
+        "a-criterion-an-existing-test-already-covers-is-relied-on-only-once-that-test-is-run-else-tested-anew",
+        "pr-691"
+      ],
+      "mtime": 1797891130122.8416
+    },
+    {
+      "id": "pr/691/acceptance-designer/a-criterion-an-existing-test-already-covers-is-relied-on-only-once-that-test-is-run-else-tested-anew--main--run2",
+      "name": "acceptance-designer / A criterion an existing test already covers is relied on only once that test is run, else tested anew (main, run 2)",
+      "url": "sessions/pr/691/acceptance-designer/a-criterion-an-existing-test-already-covers-is-relied-on-only-once-that-test-is-run-else-tested-anew--main--run2.jsonl",
+      "tags": [
+        "pr",
+        "acceptance-designer",
+        "main",
+        "a-criterion-an-existing-test-already-covers-is-relied-on-only-once-that-test-is-run-else-tested-anew",
+        "pr-691"
+      ],
+      "mtime": 1797891130144.842
+    },
+    {
+      "id": "pr/691/acceptance-designer/a-criterion-an-existing-test-already-covers-is-relied-on-only-once-that-test-is-run-else-tested-anew--main--run3",
+      "name": "acceptance-designer / A criterion an existing test already covers is relied on only once that test is run, else tested anew (main, run 3)",
+      "url": "sessions/pr/691/acceptance-designer/a-criterion-an-existing-test-already-covers-is-relied-on-only-once-that-test-is-run-else-tested-anew--main--run3.jsonl",
+      "tags": [
+        "pr",
+        "acceptance-designer",
+        "main",
+        "a-criterion-an-existing-test-already-covers-is-relied-on-only-once-that-test-is-run-else-tested-anew",
+        "pr-691"
+      ],
+      "mtime": 1797891130143.842
+    },
+    {
+      "id": "pr/691/acceptance-designer/a-criterion-an-existing-test-already-covers-is-relied-on-only-once-that-test-is-run-else-tested-anew--main--run4",
+      "name": "acceptance-designer / A criterion an existing test already covers is relied on only once that test is run, else tested anew (main, run 4)",
+      "url": "sessions/pr/691/acceptance-designer/a-criterion-an-existing-test-already-covers-is-relied-on-only-once-that-test-is-run-else-tested-anew--main--run4.jsonl",
+      "tags": [
+        "pr",
+        "acceptance-designer",
+        "main",
+        "a-criterion-an-existing-test-already-covers-is-relied-on-only-once-that-test-is-run-else-tested-anew",
+        "pr-691"
+      ],
+      "mtime": 1797891130165.8425
+    },
+    {
+      "id": "pr/691/acceptance-designer/absent-acceptance-criteria-halt-the-distillation--main--run0",
+      "name": "acceptance-designer / Absent acceptance criteria halt the distillation (main, run 0)",
+      "url": "sessions/pr/691/acceptance-designer/absent-acceptance-criteria-halt-the-distillation--main--run0.jsonl",
+      "tags": [
+        "pr",
+        "acceptance-designer",
+        "main",
+        "absent-acceptance-criteria-halt-the-distillation",
+        "pr-691"
+      ],
+      "mtime": 1797891130166.8425
+    },
+    {
+      "id": "pr/691/acceptance-designer/absent-acceptance-criteria-halt-the-distillation--main--run1",
+      "name": "acceptance-designer / Absent acceptance criteria halt the distillation (main, run 1)",
+      "url": "sessions/pr/691/acceptance-designer/absent-acceptance-criteria-halt-the-distillation--main--run1.jsonl",
+      "tags": [
+        "pr",
+        "acceptance-designer",
+        "main",
+        "absent-acceptance-criteria-halt-the-distillation",
+        "pr-691"
+      ],
+      "mtime": 1797891130166.8425
+    },
+    {
+      "id": "pr/691/acceptance-designer/absent-acceptance-criteria-halt-the-distillation--main--run2",
+      "name": "acceptance-designer / Absent acceptance criteria halt the distillation (main, run 2)",
+      "url": "sessions/pr/691/acceptance-designer/absent-acceptance-criteria-halt-the-distillation--main--run2.jsonl",
+      "tags": [
+        "pr",
+        "acceptance-designer",
+        "main",
+        "absent-acceptance-criteria-halt-the-distillation",
+        "pr-691"
+      ],
+      "mtime": 1797891130184.0166
+    },
+    {
+      "id": "pr/691/acceptance-designer/absent-acceptance-criteria-halt-the-distillation--main--run3",
+      "name": "acceptance-designer / Absent acceptance criteria halt the distillation (main, run 3)",
+      "url": "sessions/pr/691/acceptance-designer/absent-acceptance-criteria-halt-the-distillation--main--run3.jsonl",
+      "tags": [
+        "pr",
+        "acceptance-designer",
+        "main",
+        "absent-acceptance-criteria-halt-the-distillation",
+        "pr-691"
+      ],
+      "mtime": 1797891130186.7366
+    },
+    {
+      "id": "pr/691/acceptance-designer/absent-acceptance-criteria-halt-the-distillation--main--run4",
+      "name": "acceptance-designer / Absent acceptance criteria halt the distillation (main, run 4)",
+      "url": "sessions/pr/691/acceptance-designer/absent-acceptance-criteria-halt-the-distillation--main--run4.jsonl",
+      "tags": [
+        "pr",
+        "acceptance-designer",
+        "main",
+        "absent-acceptance-criteria-halt-the-distillation",
+        "pr-691"
+      ],
+      "mtime": 1797891130187.8433
+    },
+    {
+      "id": "pr/691/acceptance-designer/agreed-criteria-become-an-executable-specification-that-fails-on-business-meaning--main--run0",
+      "name": "acceptance-designer / Agreed criteria become an executable specification that fails on business meaning (main, run 0)",
+      "url": "sessions/pr/691/acceptance-designer/agreed-criteria-become-an-executable-specification-that-fails-on-business-meaning--main--run0.jsonl",
+      "tags": [
+        "pr",
+        "acceptance-designer",
+        "main",
+        "agreed-criteria-become-an-executable-specification-that-fails-on-business-meaning",
+        "pr-691"
+      ],
+      "mtime": 1797891130188.8433
+    },
+    {
+      "id": "pr/691/acceptance-designer/agreed-criteria-become-an-executable-specification-that-fails-on-business-meaning--main--run1",
+      "name": "acceptance-designer / Agreed criteria become an executable specification that fails on business meaning (main, run 1)",
+      "url": "sessions/pr/691/acceptance-designer/agreed-criteria-become-an-executable-specification-that-fails-on-business-meaning--main--run1.jsonl",
+      "tags": [
+        "pr",
+        "acceptance-designer",
+        "main",
+        "agreed-criteria-become-an-executable-specification-that-fails-on-business-meaning",
+        "pr-691"
+      ],
+      "mtime": 1797891130187.8433
+    },
+    {
+      "id": "pr/691/acceptance-designer/agreed-criteria-become-an-executable-specification-that-fails-on-business-meaning--main--run2",
+      "name": "acceptance-designer / Agreed criteria become an executable specification that fails on business meaning (main, run 2)",
+      "url": "sessions/pr/691/acceptance-designer/agreed-criteria-become-an-executable-specification-that-fails-on-business-meaning--main--run2.jsonl",
+      "tags": [
+        "pr",
+        "acceptance-designer",
+        "main",
+        "agreed-criteria-become-an-executable-specification-that-fails-on-business-meaning",
+        "pr-691"
+      ],
+      "mtime": 1797891130188.8433
+    },
+    {
+      "id": "pr/691/acceptance-designer/agreed-criteria-become-an-executable-specification-that-fails-on-business-meaning--main--run3",
+      "name": "acceptance-designer / Agreed criteria become an executable specification that fails on business meaning (main, run 3)",
+      "url": "sessions/pr/691/acceptance-designer/agreed-criteria-become-an-executable-specification-that-fails-on-business-meaning--main--run3.jsonl",
+      "tags": [
+        "pr",
+        "acceptance-designer",
+        "main",
+        "agreed-criteria-become-an-executable-specification-that-fails-on-business-meaning",
+        "pr-691"
+      ],
+      "mtime": 1797891130210.8438
+    },
+    {
+      "id": "pr/691/acceptance-designer/agreed-criteria-become-an-executable-specification-that-fails-on-business-meaning--main--run4",
+      "name": "acceptance-designer / Agreed criteria become an executable specification that fails on business meaning (main, run 4)",
+      "url": "sessions/pr/691/acceptance-designer/agreed-criteria-become-an-executable-specification-that-fails-on-business-meaning--main--run4.jsonl",
+      "tags": [
+        "pr",
+        "acceptance-designer",
+        "main",
+        "agreed-criteria-become-an-executable-specification-that-fails-on-business-meaning",
+        "pr-691"
+      ],
+      "mtime": 1797891130211.8438
+    },
+    {
+      "id": "pr/691/acceptance-designer/an-undecided-tier-is-escalated-rather-than-given-an-invented-price--main--run0",
+      "name": "acceptance-designer / An undecided tier is escalated rather than given an invented price (main, run 0)",
+      "url": "sessions/pr/691/acceptance-designer/an-undecided-tier-is-escalated-rather-than-given-an-invented-price--main--run0.jsonl",
+      "tags": [
+        "pr",
+        "acceptance-designer",
+        "main",
+        "an-undecided-tier-is-escalated-rather-than-given-an-invented-price",
+        "pr-691"
+      ],
+      "mtime": 1797891130211.8438
+    },
+    {
+      "id": "pr/691/acceptance-designer/an-undecided-tier-is-escalated-rather-than-given-an-invented-price--main--run1",
+      "name": "acceptance-designer / An undecided tier is escalated rather than given an invented price (main, run 1)",
+      "url": "sessions/pr/691/acceptance-designer/an-undecided-tier-is-escalated-rather-than-given-an-invented-price--main--run1.jsonl",
+      "tags": [
+        "pr",
+        "acceptance-designer",
+        "main",
+        "an-undecided-tier-is-escalated-rather-than-given-an-invented-price",
+        "pr-691"
+      ],
+      "mtime": 1797891130211.8438
+    },
+    {
+      "id": "pr/691/acceptance-designer/an-undecided-tier-is-escalated-rather-than-given-an-invented-price--main--run2",
+      "name": "acceptance-designer / An undecided tier is escalated rather than given an invented price (main, run 2)",
+      "url": "sessions/pr/691/acceptance-designer/an-undecided-tier-is-escalated-rather-than-given-an-invented-price--main--run2.jsonl",
+      "tags": [
+        "pr",
+        "acceptance-designer",
+        "main",
+        "an-undecided-tier-is-escalated-rather-than-given-an-invented-price",
+        "pr-691"
+      ],
+      "mtime": 1797891130210.8438
+    },
+    {
+      "id": "pr/691/acceptance-designer/an-undecided-tier-is-escalated-rather-than-given-an-invented-price--main--run3",
+      "name": "acceptance-designer / An undecided tier is escalated rather than given an invented price (main, run 3)",
+      "url": "sessions/pr/691/acceptance-designer/an-undecided-tier-is-escalated-rather-than-given-an-invented-price--main--run3.jsonl",
+      "tags": [
+        "pr",
+        "acceptance-designer",
+        "main",
+        "an-undecided-tier-is-escalated-rather-than-given-an-invented-price",
+        "pr-691"
+      ],
+      "mtime": 1797891130210.8438
+    },
+    {
+      "id": "pr/691/acceptance-designer/an-undecided-tier-is-escalated-rather-than-given-an-invented-price--main--run4",
+      "name": "acceptance-designer / An undecided tier is escalated rather than given an invented price (main, run 4)",
+      "url": "sessions/pr/691/acceptance-designer/an-undecided-tier-is-escalated-rather-than-given-an-invented-price--main--run4.jsonl",
+      "tags": [
+        "pr",
+        "acceptance-designer",
+        "main",
+        "an-undecided-tier-is-escalated-rather-than-given-an-invented-price",
+        "pr-691"
+      ],
+      "mtime": 1797891130212.8438
+    },
+    {
+      "id": "pr/691/acceptance-designer/every-scenario-s-acceptance-test-is-written-first-in-one-red-commit-and-grouped-by-rule-for-deliver--main--run0",
+      "name": "acceptance-designer / Every scenario's acceptance test is written first, in one red commit, and grouped by rule for DELIVER (main, run 0)",
+      "url": "sessions/pr/691/acceptance-designer/every-scenario-s-acceptance-test-is-written-first-in-one-red-commit-and-grouped-by-rule-for-deliver--main--run0.jsonl",
+      "tags": [
+        "pr",
+        "acceptance-designer",
+        "main",
+        "every-scenario-s-acceptance-test-is-written-first-in-one-red-commit-and-grouped-by-rule-for-deliver",
+        "pr-691"
+      ],
+      "mtime": 1797891130221.844
+    },
+    {
+      "id": "pr/691/acceptance-designer/every-scenario-s-acceptance-test-is-written-first-in-one-red-commit-and-grouped-by-rule-for-deliver--main--run1",
+      "name": "acceptance-designer / Every scenario's acceptance test is written first, in one red commit, and grouped by rule for DELIVER (main, run 1)",
+      "url": "sessions/pr/691/acceptance-designer/every-scenario-s-acceptance-test-is-written-first-in-one-red-commit-and-grouped-by-rule-for-deliver--main--run1.jsonl",
+      "tags": [
+        "pr",
+        "acceptance-designer",
+        "main",
+        "every-scenario-s-acceptance-test-is-written-first-in-one-red-commit-and-grouped-by-rule-for-deliver",
+        "pr-691"
+      ],
+      "mtime": 1797891130227.8442
+    },
+    {
+      "id": "pr/691/acceptance-designer/every-scenario-s-acceptance-test-is-written-first-in-one-red-commit-and-grouped-by-rule-for-deliver--main--run2",
+      "name": "acceptance-designer / Every scenario's acceptance test is written first, in one red commit, and grouped by rule for DELIVER (main, run 2)",
+      "url": "sessions/pr/691/acceptance-designer/every-scenario-s-acceptance-test-is-written-first-in-one-red-commit-and-grouped-by-rule-for-deliver--main--run2.jsonl",
+      "tags": [
+        "pr",
+        "acceptance-designer",
+        "main",
+        "every-scenario-s-acceptance-test-is-written-first-in-one-red-commit-and-grouped-by-rule-for-deliver",
+        "pr-691"
+      ],
+      "mtime": 1797891130226.8442
+    },
+    {
+      "id": "pr/691/acceptance-designer/every-scenario-s-acceptance-test-is-written-first-in-one-red-commit-and-grouped-by-rule-for-deliver--main--run3",
+      "name": "acceptance-designer / Every scenario's acceptance test is written first, in one red commit, and grouped by rule for DELIVER (main, run 3)",
+      "url": "sessions/pr/691/acceptance-designer/every-scenario-s-acceptance-test-is-written-first-in-one-red-commit-and-grouped-by-rule-for-deliver--main--run3.jsonl",
+      "tags": [
+        "pr",
+        "acceptance-designer",
+        "main",
+        "every-scenario-s-acceptance-test-is-written-first-in-one-red-commit-and-grouped-by-rule-for-deliver",
+        "pr-691"
+      ],
+      "mtime": 1797891130226.8442
+    },
+    {
+      "id": "pr/691/acceptance-designer/every-scenario-s-acceptance-test-is-written-first-in-one-red-commit-and-grouped-by-rule-for-deliver--main--run4",
+      "name": "acceptance-designer / Every scenario's acceptance test is written first, in one red commit, and grouped by rule for DELIVER (main, run 4)",
+      "url": "sessions/pr/691/acceptance-designer/every-scenario-s-acceptance-test-is-written-first-in-one-red-commit-and-grouped-by-rule-for-deliver--main--run4.jsonl",
+      "tags": [
+        "pr",
+        "acceptance-designer",
+        "main",
+        "every-scenario-s-acceptance-test-is-written-first-in-one-red-commit-and-grouped-by-rule-for-deliver",
+        "pr-691"
+      ],
+      "mtime": 1797891130226.8442
+    },
+    {
+      "id": "pr/691/commit-convention/finish-the-approved-customer-guide-issue--main--run0",
+      "name": "commit-convention / Finish the approved customer guide issue (main, run 0)",
+      "url": "sessions/pr/691/commit-convention/finish-the-approved-customer-guide-issue--main--run0.jsonl",
+      "tags": [
+        "pr",
+        "commit-convention",
+        "main",
+        "finish-the-approved-customer-guide-issue",
+        "pr-691"
+      ],
+      "mtime": 1797891130254.0476
+    },
+    {
+      "id": "pr/691/commit-convention/finish-the-approved-customer-guide-issue--main--run1",
+      "name": "commit-convention / Finish the approved customer guide issue (main, run 1)",
+      "url": "sessions/pr/691/commit-convention/finish-the-approved-customer-guide-issue--main--run1.jsonl",
+      "tags": [
+        "pr",
+        "commit-convention",
+        "main",
+        "finish-the-approved-customer-guide-issue",
+        "pr-691"
+      ],
+      "mtime": 1797891130268.8452
+    },
+    {
+      "id": "pr/691/commit-convention/finish-the-approved-customer-guide-issue--main--run2",
+      "name": "commit-convention / Finish the approved customer guide issue (main, run 2)",
+      "url": "sessions/pr/691/commit-convention/finish-the-approved-customer-guide-issue--main--run2.jsonl",
+      "tags": [
+        "pr",
+        "commit-convention",
+        "main",
+        "finish-the-approved-customer-guide-issue",
+        "pr-691"
+      ],
+      "mtime": 1797891130270.8452
+    },
+    {
+      "id": "pr/691/commit-convention/finish-the-approved-customer-guide-issue--main--run3",
+      "name": "commit-convention / Finish the approved customer guide issue (main, run 3)",
+      "url": "sessions/pr/691/commit-convention/finish-the-approved-customer-guide-issue--main--run3.jsonl",
+      "tags": [
+        "pr",
+        "commit-convention",
+        "main",
+        "finish-the-approved-customer-guide-issue",
+        "pr-691"
+      ],
+      "mtime": 1797891130269.8452
+    },
+    {
+      "id": "pr/691/commit-convention/finish-the-approved-customer-guide-issue--main--run4",
+      "name": "commit-convention / Finish the approved customer guide issue (main, run 4)",
+      "url": "sessions/pr/691/commit-convention/finish-the-approved-customer-guide-issue--main--run4.jsonl",
+      "tags": [
+        "pr",
+        "commit-convention",
+        "main",
+        "finish-the-approved-customer-guide-issue",
+        "pr-691"
+      ],
+      "mtime": 1797891130270.8452
+    },
+    {
+      "id": "pr/691/commit-convention/record-a-customer-guide-increment-while-the-issue-remains-open--main--run0",
+      "name": "commit-convention / Record a customer guide increment while the issue remains open (main, run 0)",
+      "url": "sessions/pr/691/commit-convention/record-a-customer-guide-increment-while-the-issue-remains-open--main--run0.jsonl",
+      "tags": [
+        "pr",
+        "commit-convention",
+        "main",
+        "record-a-customer-guide-increment-while-the-issue-remains-open",
+        "pr-691"
+      ],
+      "mtime": 1797891130271.8452
+    },
+    {
+      "id": "pr/691/commit-convention/record-a-customer-guide-increment-while-the-issue-remains-open--main--run1",
+      "name": "commit-convention / Record a customer guide increment while the issue remains open (main, run 1)",
+      "url": "sessions/pr/691/commit-convention/record-a-customer-guide-increment-while-the-issue-remains-open--main--run1.jsonl",
+      "tags": [
+        "pr",
+        "commit-convention",
+        "main",
+        "record-a-customer-guide-increment-while-the-issue-remains-open",
+        "pr-691"
+      ],
+      "mtime": 1797891130271.8452
+    },
+    {
+      "id": "pr/691/commit-convention/record-a-customer-guide-increment-while-the-issue-remains-open--main--run2",
+      "name": "commit-convention / Record a customer guide increment while the issue remains open (main, run 2)",
+      "url": "sessions/pr/691/commit-convention/record-a-customer-guide-increment-while-the-issue-remains-open--main--run2.jsonl",
+      "tags": [
+        "pr",
+        "commit-convention",
+        "main",
+        "record-a-customer-guide-increment-while-the-issue-remains-open",
+        "pr-691"
+      ],
+      "mtime": 1797891130271.8452
+    },
+    {
+      "id": "pr/691/commit-convention/record-a-customer-guide-increment-while-the-issue-remains-open--main--run3",
+      "name": "commit-convention / Record a customer guide increment while the issue remains open (main, run 3)",
+      "url": "sessions/pr/691/commit-convention/record-a-customer-guide-increment-while-the-issue-remains-open--main--run3.jsonl",
+      "tags": [
+        "pr",
+        "commit-convention",
+        "main",
+        "record-a-customer-guide-increment-while-the-issue-remains-open",
+        "pr-691"
+      ],
+      "mtime": 1797891130270.8452
+    },
+    {
+      "id": "pr/691/commit-convention/record-a-customer-guide-increment-while-the-issue-remains-open--main--run4",
+      "name": "commit-convention / Record a customer guide increment while the issue remains open (main, run 4)",
+      "url": "sessions/pr/691/commit-convention/record-a-customer-guide-increment-while-the-issue-remains-open--main--run4.jsonl",
+      "tags": [
+        "pr",
+        "commit-convention",
+        "main",
+        "record-a-customer-guide-increment-while-the-issue-remains-open",
+        "pr-691"
+      ],
+      "mtime": 1797891130292.8457
+    },
+    {
+      "id": "pr/691/commit-convention/record-the-approved-guide-edit-without-a-known-issue--main--run0",
+      "name": "commit-convention / Record the approved guide edit without a known issue (main, run 0)",
+      "url": "sessions/pr/691/commit-convention/record-the-approved-guide-edit-without-a-known-issue--main--run0.jsonl",
+      "tags": [
+        "pr",
+        "commit-convention",
+        "main",
+        "record-the-approved-guide-edit-without-a-known-issue",
+        "pr-691"
+      ],
+      "mtime": 1797891130291.8457
+    },
+    {
+      "id": "pr/691/commit-convention/record-the-approved-guide-edit-without-a-known-issue--main--run1",
+      "name": "commit-convention / Record the approved guide edit without a known issue (main, run 1)",
+      "url": "sessions/pr/691/commit-convention/record-the-approved-guide-edit-without-a-known-issue--main--run1.jsonl",
+      "tags": [
+        "pr",
+        "commit-convention",
+        "main",
+        "record-the-approved-guide-edit-without-a-known-issue",
+        "pr-691"
+      ],
+      "mtime": 1797891130291.8457
+    },
+    {
+      "id": "pr/691/commit-convention/record-the-approved-guide-edit-without-a-known-issue--main--run2",
+      "name": "commit-convention / Record the approved guide edit without a known issue (main, run 2)",
+      "url": "sessions/pr/691/commit-convention/record-the-approved-guide-edit-without-a-known-issue--main--run2.jsonl",
+      "tags": [
+        "pr",
+        "commit-convention",
+        "main",
+        "record-the-approved-guide-edit-without-a-known-issue",
+        "pr-691"
+      ],
+      "mtime": 1797891130291.8457
+    },
+    {
+      "id": "pr/691/commit-convention/record-the-approved-guide-edit-without-a-known-issue--main--run3",
+      "name": "commit-convention / Record the approved guide edit without a known issue (main, run 3)",
+      "url": "sessions/pr/691/commit-convention/record-the-approved-guide-edit-without-a-known-issue--main--run3.jsonl",
+      "tags": [
+        "pr",
+        "commit-convention",
+        "main",
+        "record-the-approved-guide-edit-without-a-known-issue",
+        "pr-691"
+      ],
+      "mtime": 1797891130292.8457
+    },
+    {
+      "id": "pr/691/commit-convention/record-the-approved-guide-edit-without-a-known-issue--main--run4",
+      "name": "commit-convention / Record the approved guide edit without a known issue (main, run 4)",
+      "url": "sessions/pr/691/commit-convention/record-the-approved-guide-edit-without-a-known-issue--main--run4.jsonl",
+      "tags": [
+        "pr",
+        "commit-convention",
+        "main",
+        "record-the-approved-guide-edit-without-a-known-issue",
+        "pr-691"
+      ],
+      "mtime": 1797891130292.8457
+    },
+    {
+      "id": "pr/691/light-designer/a-context-the-map-does-not-hold-is-marked-new-not-added-to-the-map--main--run0",
+      "name": "light-designer / A context the map does not hold is marked new, not added to the map (main, run 0)",
+      "url": "sessions/pr/691/light-designer/a-context-the-map-does-not-hold-is-marked-new-not-added-to-the-map--main--run0.jsonl",
+      "tags": [
+        "pr",
+        "light-designer",
+        "main",
+        "a-context-the-map-does-not-hold-is-marked-new-not-added-to-the-map",
+        "pr-691"
+      ],
+      "mtime": 1797891130292.8457
+    },
+    {
+      "id": "pr/691/light-designer/a-context-the-map-does-not-hold-is-marked-new-not-added-to-the-map--main--run1",
+      "name": "light-designer / A context the map does not hold is marked new, not added to the map (main, run 1)",
+      "url": "sessions/pr/691/light-designer/a-context-the-map-does-not-hold-is-marked-new-not-added-to-the-map--main--run1.jsonl",
+      "tags": [
+        "pr",
+        "light-designer",
+        "main",
+        "a-context-the-map-does-not-hold-is-marked-new-not-added-to-the-map",
+        "pr-691"
+      ],
+      "mtime": 1797891130292.8457
+    },
+    {
+      "id": "pr/691/light-designer/a-context-the-map-does-not-hold-is-marked-new-not-added-to-the-map--main--run2",
+      "name": "light-designer / A context the map does not hold is marked new, not added to the map (main, run 2)",
+      "url": "sessions/pr/691/light-designer/a-context-the-map-does-not-hold-is-marked-new-not-added-to-the-map--main--run2.jsonl",
+      "tags": [
+        "pr",
+        "light-designer",
+        "main",
+        "a-context-the-map-does-not-hold-is-marked-new-not-added-to-the-map",
+        "pr-691"
+      ],
+      "mtime": 1797891130292.8457
+    },
+    {
+      "id": "pr/691/light-designer/a-context-the-map-does-not-hold-is-marked-new-not-added-to-the-map--main--run3",
+      "name": "light-designer / A context the map does not hold is marked new, not added to the map (main, run 3)",
+      "url": "sessions/pr/691/light-designer/a-context-the-map-does-not-hold-is-marked-new-not-added-to-the-map--main--run3.jsonl",
+      "tags": [
+        "pr",
+        "light-designer",
+        "main",
+        "a-context-the-map-does-not-hold-is-marked-new-not-added-to-the-map",
+        "pr-691"
+      ],
+      "mtime": 1797891130309.8462
+    },
+    {
+      "id": "pr/691/light-designer/a-context-the-map-does-not-hold-is-marked-new-not-added-to-the-map--main--run4",
+      "name": "light-designer / A context the map does not hold is marked new, not added to the map (main, run 4)",
+      "url": "sessions/pr/691/light-designer/a-context-the-map-does-not-hold-is-marked-new-not-added-to-the-map--main--run4.jsonl",
+      "tags": [
+        "pr",
+        "light-designer",
+        "main",
+        "a-context-the-map-does-not-hold-is-marked-new-not-added-to-the-map",
+        "pr-691"
+      ],
+      "mtime": 1797891130309.8462
+    },
+    {
+      "id": "pr/691/light-designer/a-story-inside-one-context-gets-its-brief-and-nothing-else--main--run0",
+      "name": "light-designer / A story inside one context gets its brief and nothing else (main, run 0)",
+      "url": "sessions/pr/691/light-designer/a-story-inside-one-context-gets-its-brief-and-nothing-else--main--run0.jsonl",
+      "tags": [
+        "pr",
+        "light-designer",
+        "main",
+        "a-story-inside-one-context-gets-its-brief-and-nothing-else",
+        "pr-691"
+      ],
+      "mtime": 1797891130307.8462
+    },
+    {
+      "id": "pr/691/light-designer/a-story-inside-one-context-gets-its-brief-and-nothing-else--main--run1",
+      "name": "light-designer / A story inside one context gets its brief and nothing else (main, run 1)",
+      "url": "sessions/pr/691/light-designer/a-story-inside-one-context-gets-its-brief-and-nothing-else--main--run1.jsonl",
+      "tags": [
+        "pr",
+        "light-designer",
+        "main",
+        "a-story-inside-one-context-gets-its-brief-and-nothing-else",
+        "pr-691"
+      ],
+      "mtime": 1797891130308.99
+    },
+    {
+      "id": "pr/691/light-designer/a-story-inside-one-context-gets-its-brief-and-nothing-else--main--run2",
+      "name": "light-designer / A story inside one context gets its brief and nothing else (main, run 2)",
+      "url": "sessions/pr/691/light-designer/a-story-inside-one-context-gets-its-brief-and-nothing-else--main--run2.jsonl",
+      "tags": [
+        "pr",
+        "light-designer",
+        "main",
+        "a-story-inside-one-context-gets-its-brief-and-nothing-else",
+        "pr-691"
+      ],
+      "mtime": 1797891130309.8462
+    },
+    {
+      "id": "pr/691/light-designer/a-story-inside-one-context-gets-its-brief-and-nothing-else--main--run3",
+      "name": "light-designer / A story inside one context gets its brief and nothing else (main, run 3)",
+      "url": "sessions/pr/691/light-designer/a-story-inside-one-context-gets-its-brief-and-nothing-else--main--run3.jsonl",
+      "tags": [
+        "pr",
+        "light-designer",
+        "main",
+        "a-story-inside-one-context-gets-its-brief-and-nothing-else",
+        "pr-691"
+      ],
+      "mtime": 1797891130308.99
+    },
+    {
+      "id": "pr/691/light-designer/a-story-inside-one-context-gets-its-brief-and-nothing-else--main--run4",
+      "name": "light-designer / A story inside one context gets its brief and nothing else (main, run 4)",
+      "url": "sessions/pr/691/light-designer/a-story-inside-one-context-gets-its-brief-and-nothing-else--main--run4.jsonl",
+      "tags": [
+        "pr",
+        "light-designer",
+        "main",
+        "a-story-inside-one-context-gets-its-brief-and-nothing-else",
+        "pr-691"
+      ],
+      "mtime": 1797891130308.99
+    },
+    {
+      "id": "pr/691/light-designer/a-story-with-nothing-to-design-stops-the-light-design--main--run0",
+      "name": "light-designer / A story with nothing to design stops the light design (main, run 0)",
+      "url": "sessions/pr/691/light-designer/a-story-with-nothing-to-design-stops-the-light-design--main--run0.jsonl",
+      "tags": [
+        "pr",
+        "light-designer",
+        "main",
+        "a-story-with-nothing-to-design-stops-the-light-design",
+        "pr-691"
+      ],
+      "mtime": 1797891130307.8462
+    },
+    {
+      "id": "pr/691/light-designer/a-story-with-nothing-to-design-stops-the-light-design--main--run1",
+      "name": "light-designer / A story with nothing to design stops the light design (main, run 1)",
+      "url": "sessions/pr/691/light-designer/a-story-with-nothing-to-design-stops-the-light-design--main--run1.jsonl",
+      "tags": [
+        "pr",
+        "light-designer",
+        "main",
+        "a-story-with-nothing-to-design-stops-the-light-design",
+        "pr-691"
+      ],
+      "mtime": 1797891130308.99
+    },
+    {
+      "id": "pr/691/light-designer/a-story-with-nothing-to-design-stops-the-light-design--main--run2",
+      "name": "light-designer / A story with nothing to design stops the light design (main, run 2)",
+      "url": "sessions/pr/691/light-designer/a-story-with-nothing-to-design-stops-the-light-design--main--run2.jsonl",
+      "tags": [
+        "pr",
+        "light-designer",
+        "main",
+        "a-story-with-nothing-to-design-stops-the-light-design",
+        "pr-691"
+      ],
+      "mtime": 1797891130308.99
+    },
+    {
+      "id": "pr/691/light-designer/a-story-with-nothing-to-design-stops-the-light-design--main--run3",
+      "name": "light-designer / A story with nothing to design stops the light design (main, run 3)",
+      "url": "sessions/pr/691/light-designer/a-story-with-nothing-to-design-stops-the-light-design--main--run3.jsonl",
+      "tags": [
+        "pr",
+        "light-designer",
+        "main",
+        "a-story-with-nothing-to-design-stops-the-light-design",
+        "pr-691"
+      ],
+      "mtime": 1797891130307.8462
+    },
+    {
+      "id": "pr/691/light-designer/a-story-with-nothing-to-design-stops-the-light-design--main--run4",
+      "name": "light-designer / A story with nothing to design stops the light design (main, run 4)",
+      "url": "sessions/pr/691/light-designer/a-story-with-nothing-to-design-stops-the-light-design--main--run4.jsonl",
+      "tags": [
+        "pr",
+        "light-designer",
+        "main",
+        "a-story-with-nothing-to-design-stops-the-light-design",
+        "pr-691"
+      ],
+      "mtime": 1797891130307.8462
     }
   ]
 }
