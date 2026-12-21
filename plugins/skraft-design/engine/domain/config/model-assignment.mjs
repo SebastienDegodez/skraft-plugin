@@ -39,13 +39,17 @@ export const FAMILY = /^[a-z][a-z0-9]*(?:-[a-z][a-z0-9]*)*$/
 /** A model as a host is told its name: one word of letters, digits, ".", "_" and "-", the first a letter or a digit. */
 export const MODEL_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*$/
 
-/** Layer 1, the plugin's defaults: Claude Code's aliases for each tier, and who runs on what. */
+/**
+ * Layer 1, the plugin's defaults: each tier's models on each host, and who runs on what. Claude Code
+ * takes aliases. Copilot takes versioned names (`client.listModels()`, Copilot CLI 1.0.130-1), tried
+ * in order: a plan that lacks one gets the next of the same tier.
+ */
 export const PLUGIN_DEFAULTS = Object.freeze({
   models: {
-    economy: { 'claude-code': { model: 'haiku' } },
-    standard: { 'claude-code': { model: 'sonnet' } },
-    frontier: { 'claude-code': { model: 'opus' } },
-    premium: { 'claude-code': { model: 'fable' } },
+    economy: { 'claude-code': { model: 'haiku' }, copilot: { model: ['claude-haiku-5.5', 'claude-haiku-4.5'] } },
+    standard: { 'claude-code': { model: 'sonnet' }, copilot: { model: ['claude-sonnet-5.6', 'claude-sonnet-5.5', 'claude-sonnet-5'] } },
+    frontier: { 'claude-code': { model: 'opus' }, copilot: { model: 'claude-opus-5.5' } },
+    premium: { 'claude-code': { model: 'fable' }, copilot: { model: ['claude-fable-5.2', 'claude-fable-5.1'] } },
   },
   assign: {
     default: 'implementer',

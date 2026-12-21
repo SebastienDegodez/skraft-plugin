@@ -16,7 +16,7 @@ import { HandedOver, OWNER_FILE, PENDING_FILE, REPLIES_FILE, createLoopAgentRunn
  * @typedef {import('../../application/pipeline/active-run.mjs').RunOutcome} RunOutcome
  * @typedef {import('./loop-agent-runner.mjs').HandedDispatch} HandedDispatch
  * @typedef {Omit<Parameters<typeof createRunPipeline>[0], 'agentRunner' | 'human' | 'progress'>} LoopAdapters
- * @typedef {{ agent: string, qualified: string, model: string | null, effort?: string | null, prompt: string, brief: string, reply: string }} LoopDispatch
+ * @typedef {{ agent: string, qualified: string, model: string | null, models?: string[], effort?: string | null, prompt: string, brief: string, reply: string }} LoopDispatch
  *   prompt: what the agent is started with; brief, reply: absolute paths; qualified: the agent's
  *   name with its plugin (`skraft-design:design-solution-researcher`), the only agent to start:
  *   another plugin may ship an agent of the same name.
@@ -224,16 +224,16 @@ const ended = (outcome) => ({ ...outcome, dispatches: [], then: null })
 const handedStep = ({ adapters, then }, slug, pending) => ({
   status: 'dispatch', slug, phase: null, code: null,
   reason: `start ${pending.length === 1 ? 'this agent' : `these ${pending.length} agents, one after the other`}, save each final reply as it is to its reply file, then record`,
-  dispatches: pending.map(({ agent, model, effort, brief, reply }) => loopDispatch(adapters.files.location(slug, brief), { agent, model, effort, reply: adapters.files.location(slug, reply) })),
+  dispatches: pending.map(({ agent, model, models, effort, brief, reply }) => loopDispatch(adapters.files.location(slug, brief), { agent, model, models, effort, reply: adapters.files.location(slug, reply) })),
   then: then.record,
 })
 
 /**
  * @param {string} brief the absolute path of the brief
- * @param {{ agent: string, model: string | null, reply: string }} dispatch
+ * @param {{ agent: string, model: string | null, models?: string[], effort?: string | null, reply: string }} dispatch
  * @returns {LoopDispatch}
  */
-const loopDispatch = (brief, { agent, model, effort, reply }) => ({
-  agent, qualified: `${PLUGIN}:${agent}`, model, effort, brief, reply,
+const loopDispatch = (brief, { agent, model, models, effort, reply }) => ({
+  agent, qualified: `${PLUGIN}:${agent}`, model, ...(models ? { models } : {}), effort, brief, reply,
   prompt: `Your brief is the file ${brief}. Read it whole and do what it asks. Your last message is the reply it asks for.`,
 })

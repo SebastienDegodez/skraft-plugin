@@ -9,7 +9,7 @@
  * @typedef {import('../../application/ports/agent-runner.mjs').AgentDispatch} AgentDispatch
  * @typedef {import('../../application/ports/agent-runner.mjs').AgentAnswer} AgentAnswer
  * @typedef {import('../../application/ports/tracking-files.mjs').TrackingFiles} TrackingFiles
- * @typedef {{ label: string, agent: string, model: string | null, brief: string, reply: string, token: string }} HandedDispatch
+ * @typedef {{ label: string, agent: string, model: string | null, models?: string[], effort?: string | null, brief: string, reply: string, token: string }} HandedDispatch
  *   brief: the prompt the run wrote for the agent; reply: where its final reply goes, both
  *   relative to the run's tracking folder; model: the Copilot model its family runs on, null for
  *   the session's; token: what the reply must end with, written only in the brief, so that a
@@ -77,6 +77,7 @@ const handedOf = ({ label, agent, models, effort }, index, token, host) => ({
   label,
   agent,
   model: models?.[host]?.[0] ?? null,
+  models: [...(models?.[host] ?? [])],
   effort: effort?.[host] ?? null,
   brief: `${LOOP_FOLDER}/dispatch-${index + 1}.brief.md`,
   reply: `${LOOP_FOLDER}/dispatch-${index + 1}.${token}.reply.md`,

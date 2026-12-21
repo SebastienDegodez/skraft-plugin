@@ -20,7 +20,7 @@ test('the agent is started under its qualified name, with the exact prompt, and 
   const answer = await hostOf(ctx).host.run(dispatchOf({ model: 'claude-haiku-4.5' }))
   assert.deepEqual(answer, { ok: true, text })
   assert.equal(calls.agent[0].prompt, dispatchOf().prompt)
-  assert.deepEqual({ ...calls.agent[0].options }, { label: 'design-solution-researcher t0k', agent: QUALIFIED, model: 'claude-haiku-4.5' })
+  assert.deepEqual({ ...calls.agent[0].options }, { label: 'design-solution-researcher t0k claude-haiku-4.5', agent: QUALIFIED, model: 'claude-haiku-4.5' })
 })
 
 test('an agent of another plugin with the same bare name is never started', async () => {
@@ -50,10 +50,17 @@ test('an effort Copilot refuses is dropped, the planned model kept', async () =>
   assert.deepEqual(calls.agent.map(({ options }) => options.model), ['opus', 'opus'])
 })
 
+test('a model Copilot refuses gives way to the next planned one, each call under its own label', async () => {
+  const { ctx, calls } = fakeCtx({ agent: async (_, { model }) => { if (model !== 'b') throw new Error('model not available'); return 'ok' } })
+  assert.equal((await hostOf(ctx).host.run(dispatchOf({ model: 'a', models: ['a', 'b', 'c'] }))).ok, true)
+  assert.deepEqual(calls.agent.map(({ options }) => options.model), ['a', 'b'])
+  assert.notEqual(calls.agent[0].options.label, calls.agent[1].options.label)
+})
+
 test('a model Copilot refuses stops the agent: it never runs on the session model', async () => {
   const { ctx, calls } = fakeCtx({ agent: async () => { throw new Error('model not available') } })
   const answer = await hostOf(ctx).host.run(dispatchOf({ model: 'opus' }))
-  assert.deepEqual([answer.ok, answer.error], [false, `${dispatchOf().qualified} could not be started on a model Copilot accepts`])
+  assert.deepEqual([answer.ok, answer.error], [false, `${dispatchOf().qualified} could not be started on a model Copilot accepts; set models.<family>.copilot.model in skraft-config.json`])
   assert.equal(calls.agent.length, 1)
 })
 

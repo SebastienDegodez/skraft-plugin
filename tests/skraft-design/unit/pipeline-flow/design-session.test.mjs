@@ -41,6 +41,14 @@ test('a story creates an isolated resumable run and hands only research to the h
   assert.deepEqual(branches, [{ name: 'design/issue-42', existing: false }])
 })
 
+test('on Copilot an agent is handed the models of its tier, by the names Copilot gives them', async () => {
+  const { deps, run } = session()
+  await run.start({ issue: 42 })
+  const loop = createAgentLoop({ adapters: { ...deps, agentHost: 'copilot' }, log: () => {}, then: { next: 'next', record: 'record', review: () => 'review' } })
+  const [researcher] = (await loop.next()).dispatches
+  assert.deepEqual([researcher.model, researcher.models], ['claude-haiku-5.5', ['claude-haiku-5.5', 'claude-haiku-4.5']])
+})
+
 const MINUTE = 60_000
 
 /** The agents the loop handed over save their replies, each ending with the token of its brief. */

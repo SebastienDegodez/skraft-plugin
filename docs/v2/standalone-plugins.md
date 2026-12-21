@@ -396,6 +396,18 @@ and journaled `by: 'host'`; an unforeseen incident goes to a judge agent, journa
 never selects a run by guessing its folder. Workers never dispatch workers. No user CLI is
 installed.
 
+Agents run on the model of their tier, on both hosts, and never on the session's in its place:
+
+| Tier | Claude Code | Copilot, tried in order |
+| --- | --- | --- |
+| `economy` | `haiku` | `claude-haiku-5.5`, `claude-haiku-4.5` |
+| `standard` | `sonnet` | `claude-sonnet-5.6`, `claude-sonnet-5.5`, `claude-sonnet-5` |
+| `frontier` | `opus` | `claude-opus-5.5` |
+| `premium` | `fable` | `claude-fable-5.2`, `claude-fable-5.1` |
+
+When Copilot refuses every model of the list, the agent does not run and the run says so: name
+one it offers under `models.<tier>.copilot.model` in `skraft-config.json`.
+
 The skills are named `sk-design` and `sk-deliver`, in these plugins and in `skraft-framework`: a
 mod cannot register a command named like a skill, even of another plugin (Claude Code 2.1.353).
 

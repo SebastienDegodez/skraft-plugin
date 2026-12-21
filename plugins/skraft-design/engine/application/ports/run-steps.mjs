@@ -4,11 +4,12 @@
  * operation hands back as one JSON line. The conductor holds no engine of its own.
  *
  * @typedef {{
- *   agent: string, qualified: string, model: string | null, effort?: string | null,
+ *   agent: string, qualified: string, model: string | null, models?: string[], effort?: string | null,
  *   prompt: string, brief: string, reply: string,
  * }} ConductorDispatch
  *   qualified: the agent's name with its plugin, the only agent to start; prompt: what it is
- *   started with; brief, reply: absolute paths.
+ *   started with; brief, reply: absolute paths; model: the one planned, the first of `models`, the
+ *   names of its tier a host that refuses one tries in order.
  * @typedef {{
  *   status: string, slug: string | null, phase: string | null, code: string | null, reason: string,
  *   dispatches: ConductorDispatch[], then: string | null, paused?: boolean,

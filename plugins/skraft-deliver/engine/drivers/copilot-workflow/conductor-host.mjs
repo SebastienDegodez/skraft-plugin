@@ -63,7 +63,7 @@ const runAgent = async (ctx, dispatch) => {
     const asked = await askAgent(ctx, name, dispatch, options)
     if (asked.refused === undefined) return asked.answer
   }
-  return { ok: false, text: '', error: `${dispatch.qualified} could not be started on a model Copilot accepts` }
+  return { ok: false, text: '', error: `${dispatch.qualified} could not be started on a model Copilot accepts; set models.<family>.copilot.model in skraft-config.json` }
 }
 
 /**
@@ -88,10 +88,18 @@ const listAgents = async (ctx) => {
   }
 }
 
-/** The model and the effort of the dispatch, then the model alone when Copilot refuses the effort. Never the session's model in place of the one planned: a refused model stops the agent. @param {ConductorDispatch} dispatch */
-const optionsFor = ({ model, effort }) => {
-  const given = { ...(model ? { model } : {}), ...(effort ? { reasoningEffort: effort } : {}) }
-  return effort ? [given, model ? { model } : {}] : [given]
+/**
+ * What each try asks, in order: every model planned, with the effort, then without it when Copilot
+ * refuses the effort. Never the session's model in place of a planned one: when all are refused the
+ * agent does not run. Only a dispatch that plans no model leaves it to the session.
+ * @param {ConductorDispatch} dispatch
+ */
+const optionsFor = ({ model, models, effort }) => {
+  const planned = models?.length ? models : [model]
+  return planned.flatMap((name) => {
+    const chosen = name ? { model: name } : {}
+    return effort ? [{ ...chosen, reasoningEffort: effort }, chosen] : [chosen]
+  })
 }
 
 /**
@@ -109,8 +117,8 @@ const askAgent = async (ctx, name, dispatch, options) => {
   }
 }
 
-/** @param {ConductorDispatch & { token?: string }} dispatch @param {object} options */
-const labelOf = ({ agent, token }, options) => `${agent} ${token ?? ''}`.trim() + (Object.keys(options).length === 0 ? ' (session model)' : '')
+/** One label per try: a resume replays a call by its label. @param {ConductorDispatch & { token?: string }} dispatch @param {{ model?: string, reasoningEffort?: string }} options */
+const labelOf = ({ agent, token }, { model, reasoningEffort }) => [agent, token, model ?? '(session model)', reasoningEffort].filter(Boolean).join(' ')
 
 /** Only a non-blank text is an answer, and it is kept as it is. @param {ConductorDispatch} dispatch @param {unknown} text */
 const answerOf = ({ agent }, text) => (typeof text === 'string' && text.trim() !== '' ? { ok: true, text } : { ok: false, text: '', error: `${agent} answered nothing` })
