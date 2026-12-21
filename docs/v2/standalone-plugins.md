@@ -385,8 +385,8 @@ Each tracking root owns its mandatory `.active-slug`, signed `events.jsonl` jour
 lease and agent handover files. No mutable state is shared. The engines preserve configured
 component commands, quality thresholds, write scopes and publication consents.
 
-On Claude Code and Copilot, code conducts the run: the `/skraft-design` and `/skraft-deliver`
-commands start a Claude Code mod (`hooks/`, `engine/drivers/claude-mod/`) or a Copilot dynamic
+On Claude Code and Copilot, code conducts the run: the `/sk-design` and `/sk-deliver` commands (Claude
+Code; `/skraft-design` and `/skraft-deliver` on Copilot) start a Claude Code mod (`hooks/`, `engine/drivers/claude-mod/`) or a Copilot dynamic
 workflow (`com.github.copilot/extensions/`, `engine/drivers/copilot-workflow/`). Both drive the
 same host conductor (`application/pipeline/host-conductor.mjs`): start, next, start each listed
 agent by its qualified name `<plugin>:<agent>` with its exact prompt, save its last message

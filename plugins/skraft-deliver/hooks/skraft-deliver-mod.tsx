@@ -1,5 +1,5 @@
 // skraft-deliver as a Claude Code mod: the pipeline is conducted by code, not by a model on the MCP loop.
-//   /skraft-deliver <issue> | status
+//   /sk-deliver <issue> | status
 //   with no argument  the active run resumes
 // The run's steps are `engine/drivers/cli/step.mjs` processes; each agent is a subagent started with the
 // qualified name and the exact prompt the engine hands over; a person's questions come in `$.ui.ask`.
@@ -9,15 +9,17 @@ import { createAnswerBook } from '../engine/drivers/claude-mod/answer-book.mjs'
 import { createRunController } from '../engine/drivers/claude-mod/run-controller.mjs'
 
 const NAME = 'skraft-deliver'
+// Not `skraft-deliver`, which the typeahead turns into the skill of that name, nor `skraft:deliver`, never served (Claude Code 2.1.353); not `deliver`, taken elsewhere.
+const COMMAND_NAME = 'sk-deliver'
 const COMMAND = {
-  name: NAME,
+  name: COMMAND_NAME,
   description: 'Deliver one story: runs the whole delivery pipeline from code.',
   argumentHint: '<issue> | status',
 }
 const UNEXPECTED = `${NAME}: unexpected failure; nothing was started.`
 
 const answers = createAnswerBook()
-const controller = createRunController({ name: NAME, command: `/${NAME}`, epic: false })
+const controller = createRunController({ name: NAME, command: `/${COMMAND_NAME}`, epic: false })
 
 /** What this event's `$` offers the run: it keeps it after the command answered. */
 const sessionOf = ($: EngineInterface) => ({
@@ -47,5 +49,5 @@ export const register: Register = (on) => {
     return next(e)
   })
 
-  on('command.run', { command: NAME }, async ($, e) => ({ text: await controller.command(e.args, sessionOf($)) })).catch(() => ({ text: UNEXPECTED }))
+  on('command.run', { command: COMMAND_NAME }, async ($, e) => ({ text: await controller.command(e.args, sessionOf($)) })).catch(() => ({ text: UNEXPECTED }))
 }
