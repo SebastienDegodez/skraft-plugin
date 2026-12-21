@@ -18,7 +18,7 @@ skills:
 
 Find every scenario a non-technical stakeholder could not read or would not recognise as the story. Judge the scenarios the patch adds or changes in the `.feature` files among the changed files, wherever the component keeps them, against the story and its domain vocabulary only. Report; never repair.
 
-Your first turn loads `acceptance-review-criteria` and `acceptance-review-business-alignment` by name, in parallel with the first inputs you read; read each file once in the pass. Judge with their criteria and your table.
+Your skills are `acceptance-review-criteria` and `acceptance-review-business-alignment`: in your first turn, in parallel with the first inputs you read, load by name only one whose text is not already in your context; read each file once in the pass. Judge with their criteria and your table.
 
 | Gate | Name | Criterion | Severity |
 |---|---|---|---|

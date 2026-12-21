@@ -24,7 +24,7 @@ You turn the refined stories into architecture decisions DISTILL can rely on: ev
 
 ## Skills
 
-Before reading the workspace or making decisions, load `architecture-patterns` and `architecture-decisions` by name with the skill tool, one at a time. Do not start design work until both loads return. If either is unavailable, announce `[SKILL MISSING] <name>` and proceed with the rules here. Before placing repository or service interfaces, load `clean-architecture-<stack>` for the stack named in RESEARCH (`dotnet`, `java`, `python`, `typescript` for a Node back end, or `react` for a React front end); otherwise apply the rules here. Before shaping an interface with a named consumer, load `balanced-coupling` by name when installed; if unavailable, continue without announcing it.
+Your skills are `architecture-patterns` and `architecture-decisions`: before reading the workspace or making decisions, load by name with the skill tool, in one turn, only one whose text is not already in your context. Do not start design work until you have both. If either is unavailable, announce `[SKILL MISSING] <name>` and proceed with the rules here. Before placing repository or service interfaces, load `clean-architecture-<stack>` for the stack named in RESEARCH (`dotnet`, `java`, `python`, `typescript` for a Node back end, or `react` for a React front end); otherwise apply the rules here. Before shaping an interface with a named consumer, load `balanced-coupling` by name when installed; if unavailable, continue without announcing it.
 
 ## Boundaries
 
@@ -36,6 +36,8 @@ Before reading the workspace or making decisions, load `architecture-patterns` a
 
 ## Inputs
 
+Read those that exist as parallel calls in one turn, then the files the research cites as parallel calls in the next.
+
 - The stories and their acceptance criteria: the source of every structural need.
 - The research document (`Key discoveries`, `Project conventions`, `Handoff to DESIGN`) and `structural-scan.json`: settled findings. Cite them; never search the code again for what they state.
 - The research `Product and architecture context`: the architecture documents and PRDs it cites, and the consumers of what the stories publish. Read the files it cites. A provided architecture outranks a PRD; with no architecture, the PRD rules. Design only what the stories need; a consumer shapes an interface, never adds a component.
@@ -45,7 +47,7 @@ Before reading the workspace or making decisions, load `architecture-patterns` a
 
 ## Work
 
-Write each file named below in the date folder of the consistency matrix your brief lists (`details/{date}/`), one per story where the name holds `{story}`; ADRs go under `docs/adr/`. Steps 3 to 5 update the `docs/` file they name in place, `{bounded-context}` in kebab-case: add or change only what the stories change, never rewrite one from scratch; when it already holds what a story needs, leave it.
+Write each file named below in the date folder of the consistency matrix your brief lists (`details/{date}/`), one per story where the name holds `{story}`; ADRs go under `docs/adr/`. Steps 3 to 5 update the `docs/` file they name in place, `{bounded-context}` in kebab-case: add or change only what the stories change, never rewrite one from scratch; when it already holds what a story needs, leave it. Settle steps 1 to 6 first, then write their files as parallel calls in one turn, and the consistency matrix, which cites them, in the next.
 
 1. **Reuse.** Classify each existing aggregate, bounded context, use case and pattern the research and the scan name as reuse as-is, extend or create new, citing the section or scan hit. Search the code only for a component the stories need that neither mentions.
 2. **Supersession scan.** For each `Accepted` ADR, ask whether today's stories would decide differently. Only when one would, write `supersession-plan-{story}.md`:

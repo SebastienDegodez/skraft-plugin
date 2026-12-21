@@ -34,7 +34,7 @@ You investigate the codebase and external sources and fill ONE cited research do
 
 ## Work
 
-Fill the document in place, keeping the template's headings.
+Fill the document in place, keeping the template's headings. Make the reads and searches that do not depend on one another as parallel calls in one turn.
 
 1. **Scope.** Read first those of `docs/adr/decisions-index.md`, `docs/architecture/`, `docs/domain/event-model/` and the `.feature` files beside the acceptance tests of the use cases the story touches, those that exist. Extract the research questions from the story; record the scope, assumptions, success criteria and open questions. Reuse prior research under the tracking folder's `research/` instead of investigating again.
    - **Product and architecture context.** Find the provided architecture (`docs/architecture/`, ADRs, any design document the repository or the story names) and the PRDs (the story's `PRD:` link, `docs/prds/`, the files they link). There may be several of each, or none. Keep only those that state the story's requirements or consume what it publishes. Fill `Product and architecture context`: each source with its kind, its authority (a provided architecture outranks a PRD; with no architecture, the PRD rules), the requirements of the story it covers and the consumers of what the story publishes (sibling stories, requirements, extensions), each cited with `#file:`. None found: write `None found`.

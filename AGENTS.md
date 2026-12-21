@@ -333,7 +333,9 @@ Descriptors are prompts an agent pays for on every run, not documentation.
   in VS Code), and the engine and the evaluation tooling read the same list. Never copy it
   under `metadata.skills`: `node scripts/agent-policy/build-config-bin.mjs --dir <agents dir>`
   refuses it. Never rely on the Copilot load until the host probe's `agent-skills-preload`
-  check (`--agent-calls`) has measured it.
+  check (`--agent-calls`) has measured it. A prompt therefore asks for a mandatory skill
+  only when its text is `not already in your context`: a skill loaded again is copied whole a
+  second time (`tests/tooling/agent-policy/preloaded-skills.test.mjs`).
 - `metadata` holds `on_demand_skills` only, the one field the tooling reads; the same command
   refuses any other. An agent's phase and dispatcher come from the workflow (`.skraft.dot`) and
   from its parent's `agents:` list, its outputs from the engine and its prompt. A `metadata`
