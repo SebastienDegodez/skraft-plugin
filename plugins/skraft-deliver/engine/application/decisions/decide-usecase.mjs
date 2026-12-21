@@ -21,6 +21,13 @@ const UNKNOWN_PROVENANCE = 'this host records decisions under a provenance the e
 const TYPED = Object.freeze({ by: 'decide', confirm: async () => /** @type {const} */ ({ ok: true }) })
 
 /**
+ * An answer a conductor's own dialog returned: the person answered in a dialog code opened, so the
+ * journal says `host`. Only the `host-answer` operation, which no MCP tool offers, takes it.
+ * @type {DecisionConfirmation}
+ */
+export const HOST_DIALOG = Object.freeze({ by: 'host', confirm: async () => /** @type {const} */ ({ ok: true }) })
+
+/**
  * Decide — records a human reply or a distinct host judgment to the pending question. It runs
  * nothing: the next run acts on the answer.
  * @param {DecideDeps} deps

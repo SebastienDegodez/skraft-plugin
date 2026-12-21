@@ -7,6 +7,8 @@ description: Design and publish architecture for one ready GitHub or Azure DevOp
 
 Use only this plugin's `skraft_design_*` MCP tools. Never call `skraft`, a shell entry point, another plugin's engine or another plugin's tools.
 
+On Claude Code, the `/skraft-design <issue> or `epic <number>`` command conducts the whole design run from code: its subagents, its questions to the person and its incidents. Tell the person to type it, or run it yourself when you can, and report its outcome; with no argument it resumes the active run. Never also conduct that run through the tools below, and never use the command in a CI workflow (`mode: "ci"`). When the command is not offered (another host, or a Claude Code without it), follow the steps below.
+
 1. Resolve the project's absolute Git root and exactly one issue or epic number. If either is ambiguous, ask through native `ask_user` or `askQuestions`.
 2. Call `skraft_design_setup` with `workspace`. For each returned question, ask its exact text and options through native chat and relay YES/NO as the boolean `pullRequest` to `setup`. Never infer publication consent; in CI the workflow gives it, so never answer it there. Never create `skraft-config.json`.
 3. Call `skraft_design_start` with `workspace` and exactly one of `issue` or `epic`; in a CI workflow, add `mode: "ci"`. To resume an active run without reselecting its scope, call `skraft_design_next` instead.

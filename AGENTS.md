@@ -133,17 +133,20 @@ the probe or a test says otherwise.
   or a tool result, except the output and the errors of an agent's own cell in a `skraft_repl`
   result, capped at 24 KiB, which never reach the journal. An exception goes only to `logs/unexpected.log` of the run's tracking folder,
   which nothing reads back, and the outcome names its path.
-- **Human pipeline questions use native chat.** The model asks the engine's exact question and
-  options through the offered native `ask_user` or `askQuestions` tool, requests a refusal
-  reason there, then relays only the human reply through `skraft_decide` (Copilot extension)
-  or `skraft_answer` (MCP). Trust the model's relay; no receipt or second confirmation.
-  Journal `by: 'decide'`, then resume the same workflow run ID (MCP loop: `skraft_next`).
-  Missing native tool or dismissal: report the concrete blocker, leave paused, record nothing.
+- **Human pipeline questions are asked by code.** Where the host driver opens a dialog (Claude
+  Code `$.ui.ask`, Copilot `session.ui.select`/`input`), the driver asks the engine's exact
+  question and options, requests a refusal reason there, and hands the answer to the engine
+  itself: journal `by: 'host'`, through `host-answer`, which no MCP tool offers. No model sits
+  between the question and the person. On Copilot the developer accepted the `session.ui` dialog
+  in place of the chat question (2026-12-21). Without a dialog, the Copilot workflow pauses with
+  `ctx.pause`. Only the MCP loop, the fallback where no driver runs, has the model ask through
+  `ask_user` or `askQuestions` and relay the reply through `skraft_decide` or `skraft_answer`,
+  journaled `by: 'decide'`. Dismissal or a missing dialog: leave paused, record nothing.
   Review publication and other non-pipeline consents keep their existing host confirmation:
   `session.ui.confirm` must return literal `true`; refuse without elicitation, in `autopilot`
   or when mode cannot be read; journal `by: 'host-confirmed'`.
-- **Unforeseen questions are not human confirmations.** The host session reads the incident
-  evidence and submits only an offered action, `by: 'host-llm'`, with observed model, cost and
+- **Unforeseen questions are not human confirmations.** A judge agent the driver starts (the host
+  session, in the MCP loop) reads the incident evidence and submits only an offered action, `by: 'host-llm'`, with observed model, cost and
   unit. Missing usage or an invalid action records a diagnostic STOP, never invented metrics.
   At most one automated intervention per signature; the next occurrence asks a person.
   Human questions refuse `host-llm`. The versioned known-signature table contains only

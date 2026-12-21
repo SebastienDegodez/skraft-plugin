@@ -5,6 +5,23 @@ Ce que le pilote Copilot suppose de l'hôte, mesuré par `eng/host-probe/copilot
 
 ## Mesures
 
+### À mesurer — pilotes natifs de skraft-design et skraft-deliver (branche feat/standalone-native-conductor)
+
+Le chef d'orchestre en code (`application/pipeline/host-conductor.mjs`) remplace la boucle MCP conduite par le modèle. Mesuré le 2026-12-21 par deux preuves de concept hors plugin (`.agents/skills/skraft-host-drivers/references/`) ; les pilotes eux-mêmes restent à mesurer.
+
+| Contrôle | Hôte | Verdict | Observé |
+| --- | --- | --- | --- |
+| `$.agent.spawn` lance l'agent `<plugin>:<agent>` d'un plugin installé, et `turn.complete` rend son dernier message | Claude Code **2.1.353** | pass (preuve de concept, agent `general-purpose`) ; agent de plugin not measured | — |
+| `$.ui.ask` pose la question exacte avec ses options ; « Other » rend le texte libre | Claude Code **2.1.353** | pass (preuve de concept) | — |
+| forme du résultat de `$.ui.ask` lu par `person-dialog.mjs` | Claude Code | not measured ; couvert par le kit de `claude plugin test` | — |
+| coût d'un sous-agent lu par l'écart du coût de session (agent juge, USD) | Claude Code | not measured | — |
+| `ctx.agent` lance l'agent `<plugin>:<agent>` d'un plugin installé | Copilot CLI | not measured ; l'id `<plugin>:<agent>` est listé par `rpc.agent.list` (1.0.111, ci-dessous) | — |
+| `session.ui.select` puis `input` depuis un workflow ; texte libre relayé tel quel | Copilot CLI **1.0.130-1** | pass (preuve de concept, 2 sous-agents, 10,5 crédits) | — |
+| les événements `assistant.usage` d'un sous-agent (`agentId`, `copilotUsage.totalNanoAiu`) parviennent au workflow pendant `ctx.agent` | Copilot CLI | not measured ; absents, tout incident met le run en pause | — |
+| un producteur de `ctx.step` qui lève n'est pas journalisé (un dialogue fermé est reposé à la reprise) | Copilot CLI | not measured | — |
+| sans `capabilities.ui.elicitation` (`--autopilot`), le workflow s'arrête sur `ctx.pause` et reprend sur la réponse | Copilot CLI | not measured | — |
+| la commande `/skraft-design` coexiste avec le skill du même nom | Claude Code ; Copilot CLI | not measured | — |
+
 ### 2026-11-25 — skraft-design et skraft-deliver sous Copilot, sans appel de modèle (branche feat/standalone-design-deliver)
 
 Mesuré par `eng/host-probe/copilot-standalone-probe.mjs` (`npm run probe:copilot:standalone`) : une session SDK headless

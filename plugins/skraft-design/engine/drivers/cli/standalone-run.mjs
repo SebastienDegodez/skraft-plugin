@@ -10,7 +10,7 @@ import { createDesignRun } from '../../application/architecture/design-run.mjs'
 import { createAgentLoop } from './agent-loop.mjs'
 import { createObserve } from '../../application/pipeline/observe-usecase.mjs'
 import { createDraftPublication } from '../../application/publish/draft-publication-usecase.mjs'
-import { createDecide } from '../../application/decisions/decide-usecase.mjs'
+import { createDecide, HOST_DIALOG } from '../../application/decisions/decide-usecase.mjs'
 import { createPrecheck } from '../../application/pipeline/precheck-usecase.mjs'
 import { loadConfig } from '../../application/config/bases.mjs'
 import { keepConsents } from '../../application/config/local-config.mjs'
@@ -96,6 +96,8 @@ const execute = (operation, args, deps, services, log) =>
 const SIMPLE = Object.freeze({
   setup: (args, deps) => setup(deps, args),
   answer: (args, deps) => createDecide(deps).decide(args),
+  // A person's answer in a dialog a host conductor opened, journaled `host`; step.mjs alone asks it, no MCP tool offers it.
+  'host-answer': (args, deps) => createDecide({ ...deps, confirmation: HOST_DIALOG }).decide({ ...args, by: 'host' }),
   // A reply a CI workflow read in the draft; ci-reply.mjs alone asks it, no MCP tool offers it (#662).
   reply: (args, deps) => createCommentAnswer(deps).answer(args),
   // What a CI job ends on; ci-check.mjs alone asks it, no MCP tool offers it (#662).

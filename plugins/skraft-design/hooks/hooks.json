@@ -1,1 +1,1 @@
-{ "hooks": {} }
+{ "modules": ["./skraft-design-mod.tsx"] }

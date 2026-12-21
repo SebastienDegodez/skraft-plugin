@@ -385,11 +385,22 @@ Each tracking root owns its mandatory `.active-slug`, signed `events.jsonl` jour
 lease and agent handover files. No mutable state is shared. The engines preserve configured
 component commands, quality thresholds, write scopes and publication consents.
 
-Claude Code and Copilot use the same MCP handover loop: start, next, dispatch the exact
-listed agents, save their replies, record, repeat. A host reconnect resumes the same run;
-it never selects a run by guessing its folder. Questions use native `ask_user` or
-`askQuestions`; only the returned human answer is relayed. Missing or dismissed native
-questions leave the run paused. Workers never dispatch workers. No user CLI is installed.
+On Claude Code and Copilot, code conducts the run: the `/skraft-design` and `/skraft-deliver`
+commands start a Claude Code mod (`hooks/`, `engine/drivers/claude-mod/`) or a Copilot dynamic
+workflow (`com.github.copilot/extensions/`, `engine/drivers/copilot-workflow/`). Both drive the
+same host conductor (`application/pipeline/host-conductor.mjs`): start, next, start each listed
+agent by its qualified name `<plugin>:<agent>` with its exact prompt, save its last message
+unchanged as its reply, record, repeat. Questions are put to the person in the host's own dialog
+and journaled `by: 'host'`; an unforeseen incident goes to a judge agent, journaled
+`by: 'host-llm'` with its observed model and cost. A host reconnect resumes the same run; it
+never selects a run by guessing its folder. Workers never dispatch workers. No user CLI is
+installed.
+
+The MCP agent loop is the fallback where no driver runs (VS Code without the SDK, a session
+without the command): the model conducts the same protocol, asks through native `ask_user` or
+`askQuestions` and relays only the returned human answer. Missing or dismissed native questions
+leave the run paused. The MCP server stays loaded in every host as the agents' toolbox
+(`precheck`, `repl`).
 The MCP process and internal bounded `git`, `gh`, `az` and configured gate commands are not
 user-facing entry points.
 

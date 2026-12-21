@@ -147,6 +147,9 @@ export const forgetPending = (files, slug) => files.write(slug, PENDING_FILE, `$
  */
 export const forgetReplies = (files, slug) => files.write(slug, REPLIES_FILE, '{}\n')
 
+/** Fixed text: what the conductor does to give a reply this run takes. */
+export const MISSING_TOKEN = 'the reply must be the last message of the dispatched agent, unchanged, ending with the skraft-reply token line of its brief; a reply written by the conductor is refused'
+
 /**
  * The reply without its token line; no answer when it is empty or does not carry the token.
  * @param {string | null} text absent when the reply file was removed @param {string} token
@@ -156,6 +159,6 @@ const answerOf = (text, token) => {
   const lines = (text ?? '').split(/\r?\n/)
   const kept = lines.filter((line) => line.trim() !== tokenLine(token))
   if (kept.join('\n').trim() === '') return { ok: false, text: '', error: 'no reply was saved' }
-  if (kept.length === lines.length) return { ok: false, text: '', error: 'the reply does not carry the token of its brief' }
+  if (kept.length === lines.length) return { ok: false, text: '', error: MISSING_TOKEN }
   return { ok: true, text: kept.join('\n') }
 }

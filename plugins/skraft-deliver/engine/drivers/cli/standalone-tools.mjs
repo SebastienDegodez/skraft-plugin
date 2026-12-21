@@ -10,8 +10,8 @@ const tool = (operation, description, parameters = {}, required = []) => ({
 export const STANDALONE_TOOLS = [
   tool('start', 'Deliver one story, with or without a merged architecture brief.', { issue: parameter('count', 'Story issue number.'),
     mode: parameter('string', 'interactive (default) when a developer runs it, ci when a CI workflow does: a CI delivery waiting on a person asks in a comment of its own.') }, ['issue']),
-  tool('next', 'Advance this delivery run. Dispatch only the returned agents with their exact prompts; save each final reply unchanged, then call record. Never dispatch from a worker.'),
-  tool('record', 'Consume saved worker replies and advance the same run.'),
+  tool('next', 'Advance this delivery run. On dispatch, start the agent named by `qualified`, never an agent of the same name from another plugin, with its `prompt` unchanged, one after the other; save its last message unchanged to `reply`; never write a reply yourself. Then call record. Never dispatch from a worker.'),
+  tool('record', 'Consume saved worker replies and advance the same run. On dispatch, start the agent named by `qualified`, never an agent of the same name from another plugin, with its `prompt` unchanged, one after the other; save its last message unchanged to `reply`; never write a reply yourself. Never dispatch from a worker.'),
   tool('status', 'Read the active run and its exact pending question.'),
   tool('answer', 'Relay a native ask_user or askQuestions reply to the exact pending question. Missing or dismissed native dialog: leave paused, record nothing. Never invent human approval.',
     { key: parameter('string', 'Pending question key.'), answer: parameter('text', 'Exact human reply.'), reason: parameter('text', 'Human refusal reason.'),

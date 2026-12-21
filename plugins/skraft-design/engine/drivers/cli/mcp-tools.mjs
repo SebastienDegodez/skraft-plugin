@@ -81,12 +81,12 @@ export const TOOLS = Object.freeze([
   }),
   tool({
     name: 'skraft_design_next', title: 'Run the pipeline',
-    description: 'For the Skraft Design - Orchestrator agent only. Runs the active pipeline until it needs agents or a person. On dispatch, start each listed agent with exactly its prompt, one after the other, write its final reply unchanged to its reply file, then do what then says.',
+    description: 'For the Skraft Design - Orchestrator agent only. Runs the active pipeline until it needs agents or a person. On dispatch, start the agent named by `qualified`, never an agent of the same name from another plugin, with its `prompt` unchanged, one after the other; save its last message unchanged to `reply`; never write a reply yourself. Then do what then says.',
     annotations: LOCAL, loop: true, argv: () => ['next', '--json'],
   }),
   tool({
     name: 'skraft_design_record', title: 'Record the agent replies',
-    description: 'For the Skraft Design - Orchestrator agent only. Hands the saved agent replies to the run, then goes on as skraft_design_next does.',
+    description: 'For the Skraft Design - Orchestrator agent only. Hands the saved agent replies to the run, then goes on as skraft_design_next does. On dispatch, start the agent named by `qualified`, never an agent of the same name from another plugin, with its `prompt` unchanged, one after the other; save its last message unchanged to `reply`; never write a reply yourself.',
     annotations: LOCAL, loop: true, argv: () => ['record', '--json'],
   }),
   tool({

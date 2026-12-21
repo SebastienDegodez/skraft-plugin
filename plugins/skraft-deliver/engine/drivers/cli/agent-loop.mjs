@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto'
 import { createRunPipeline } from '../../application/pipeline/run-pipeline-usecase.mjs'
 import { createObserve } from '../../application/pipeline/observe-usecase.mjs'
 import { STOP, takesInstruction } from '../../domain/decisions/questions.mjs'
+import { PLUGIN } from '../../domain/architecture/reply-route.mjs'
+import { UNFORESEEN_GUIDANCE } from '../../domain/decisions/unforeseen.mjs'
 import { HandedOver, OWNER_FILE, PENDING_FILE, REPLIES_FILE, createLoopAgentRunner, forgetPending, forgetReplies, markTaken, pendingDispatches, pendingTaken, takeReplies } from './loop-agent-runner.mjs'
 
 /**
@@ -14,8 +16,10 @@ import { HandedOver, OWNER_FILE, PENDING_FILE, REPLIES_FILE, createLoopAgentRunn
  * @typedef {import('../../application/pipeline/active-run.mjs').RunOutcome} RunOutcome
  * @typedef {import('./loop-agent-runner.mjs').HandedDispatch} HandedDispatch
  * @typedef {Omit<Parameters<typeof createRunPipeline>[0], 'agentRunner' | 'human' | 'progress'>} LoopAdapters
- * @typedef {{ agent: string, model: string | null, prompt: string, brief: string, reply: string }} LoopDispatch
- *   prompt: what the agent is started with; brief, reply: absolute paths.
+ * @typedef {{ agent: string, qualified: string, model: string | null, effort?: string | null, prompt: string, brief: string, reply: string }} LoopDispatch
+ *   prompt: what the agent is started with; brief, reply: absolute paths; qualified: the agent's
+ *   name with its plugin (`skraft-deliver:deliver-solution-researcher`), the only agent to start:
+ *   another plugin may ship an agent of the same name.
  * @typedef {{
  *   status: RunOutcome['status'] | 'dispatch', slug: string | null, phase: string | null, code: string | null,
  *   reason: string, dispatches: LoopDispatch[], then: string | null,
@@ -177,13 +181,23 @@ const afterRun = async (deps, outcome) => (outcome.status === 'waiting'
   : ended(outcome))
 
 /**
- * The exact question and native-answer handoff for the conducting agent.
+ * What the conducting agent does of the pending question: a judgment of its own for an
+ * unforeseen incident, the exact question put to a person for any other.
  * @param {LoopDeps} deps
  */
 const askTheHuman = async ({ adapters, then }) => {
   const question = /** @type {NonNullable<import('../../application/pipeline/observe-usecase.mjs').RunView['question']>} */ ((await createObserve(adapters).view()).question)
+  if (question.kind === 'unforeseen') return `${question.text} Options: ${question.options.join(', ')}. ${UNFORESEEN_GUIDANCE} ${judgmentRelayText(then, question.key)}`
   return `${question.text} Options: ${optionsText(question)}. Ask the EXACT question and options with the offered native ask_user or askQuestions tool; request a refusal reason there. ${relayText(then, question.key)} Missing native tool or dismissal: report the concrete blocker, leave paused and record nothing.`
 }
+
+/**
+ * How the host's judgment reaches the run: skraft_deliver_answer, or decide in a terminal.
+ * @param {import('./agent-loop.mjs').LoopThen} then @param {string} key
+ */
+const judgmentRelayText = (then, key) => (then.decide === undefined
+  ? 'Submit it through skraft_deliver_answer in the same workspace, then call skraft_deliver_next.'
+  : `Submit it: ${then.decide(key)}, then run next.`)
 
 /**
  * How the human reply reaches the run: skraft_deliver_answer, or decide in a terminal, for the active
@@ -220,6 +234,6 @@ const handedStep = ({ adapters, then }, slug, pending) => ({
  * @returns {LoopDispatch}
  */
 const loopDispatch = (brief, { agent, model, effort, reply }) => ({
-  agent, model, effort, brief, reply,
+  agent, qualified: `${PLUGIN}:${agent}`, model, effort, brief, reply,
   prompt: `Your brief is the file ${brief}. Read it whole and do what it asks. Your last message is the reply it asks for.`,
 })

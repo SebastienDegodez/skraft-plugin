@@ -33,6 +33,7 @@ test('no architecture starts with a light design before DISTILL, never RESEARCH,
   const step = await loop.next()
   assert.equal(step.status, 'dispatch', step.reason)
   assert.deepEqual(step.dispatches.map(({ agent }) => agent), ['deliver-light-designer'])
+  assert.deepEqual(step.dispatches.map(({ qualified }) => qualified), ['skraft-deliver:deliver-light-designer'])
   const reply = step.dispatches[0].reply.slice(host.tracking.location('issue-42', '').length)
   assert.equal(await host.tracking.read('issue-42', reply), null, 'the host can create the reply file')
   assert.equal((await run.prepare()).status, 'ready')
