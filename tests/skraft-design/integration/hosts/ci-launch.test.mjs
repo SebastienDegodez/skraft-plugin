@@ -17,6 +17,13 @@ const FAKE_GH = ["if (process.argv[2] === '--version') process.stdout.write('gh 
 const FAKE_HOST = ["import { writeFileSync } from 'node:fs'", "import { dirname, join } from 'node:path'", "import { fileURLToPath } from 'node:url'",
   "writeFileSync(join(dirname(fileURLToPath(import.meta.url)), 'started.json'), JSON.stringify(process.argv.slice(2)))"].join('\n')
 
+// The workflows run this step in bash 4+ on a Linux runner; macOS ships bash 3.2, which has no mapfile.
+const runnerBash = () => {
+  if (process.platform === 'win32') return 'the workflows run this step in bash on a Linux runner'
+  const probe = spawnSync('bash', ['-c', 'type mapfile'], { encoding: 'utf8' })
+  return probe.status === 0 ? false : 'this bash has no mapfile, which the Linux runner\'s bash has'
+}
+
 const git = (cwd, ...args) => {
   const done = spawnSync('git', ['-c', 'user.name=Test', '-c', 'user.email=test@example.com', '-c', 'commit.gpgsign=false', ...args], { cwd, encoding: 'utf8' })
   assert.equal(done.status, 0, done.stderr)
@@ -69,7 +76,7 @@ test('a start writes the launch one argument per line and names the Claude Code 
   assert.deepEqual(lines.slice(3, 5), ['--plugin-dir', plugin])
 })
 
-test('the workflow\'s two bash lines start the host with each argument whole, spaces and parentheses included', { skip: process.platform === 'win32' && 'the workflows run this step in bash on a Linux runner' }, async (t) => {
+test('the workflow\'s two bash lines start the host with each argument whole, spaces and parentheses included', { skip: runnerBash() }, async (t) => {
   const copy = await repository(t)
   const { status, stderr, outcome, file } = launched(copy, '--kind', 'start', '--host', 'claude', '--epic', '7')
   assert.equal(status, 0, stderr)
