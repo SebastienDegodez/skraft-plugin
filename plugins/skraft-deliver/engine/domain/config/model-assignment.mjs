@@ -42,14 +42,15 @@ export const MODEL_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*$/
 /**
  * Layer 1, the plugin's defaults: each tier's models on each host, and who runs on what. Claude Code
  * takes aliases. Copilot takes versioned names (`client.listModels()`, Copilot CLI 1.0.130-1), tried
- * in order: a plan that lacks one gets the next of the same tier.
+ * in order, Claude then GPT, ranked by Copilot's own price and category: a plan that lacks one gets
+ * the next of the same tier.
  */
 export const PLUGIN_DEFAULTS = Object.freeze({
   models: {
-    economy: { 'claude-code': { model: 'haiku' }, copilot: { model: ['claude-haiku-5.5', 'claude-haiku-4.5'] } },
-    standard: { 'claude-code': { model: 'sonnet' }, copilot: { model: ['claude-sonnet-5.6', 'claude-sonnet-5.5', 'claude-sonnet-5'] } },
-    frontier: { 'claude-code': { model: 'opus' }, copilot: { model: 'claude-opus-5.5' } },
-    premium: { 'claude-code': { model: 'fable' }, copilot: { model: ['claude-fable-5.2', 'claude-fable-5.1'] } },
+    economy: { 'claude-code': { model: 'haiku' }, copilot: { model: ['claude-haiku-5.5', 'gpt-6-luna', 'gpt-5.6-luna'] } },
+    standard: { 'claude-code': { model: 'sonnet' }, copilot: { model: ['claude-sonnet-5.6', 'claude-sonnet-5.5', 'gpt-6.1-terra', 'gpt-6.1-sol'] } },
+    frontier: { 'claude-code': { model: 'opus' }, copilot: { model: ['claude-opus-5.5', 'gpt-6.1-sol', 'gpt-6-sol'] } },
+    premium: { 'claude-code': { model: 'fable' }, copilot: { model: ['claude-fable-5.2', 'claude-fable-5.1', 'gpt-6-astra'] } },
   },
   assign: {
     default: 'implementer',

@@ -46,7 +46,7 @@ test('on Copilot an agent is handed the models of its tier, by the names Copilot
   await run.start({ issue: 42 })
   const loop = createAgentLoop({ adapters: { ...deps, agentHost: 'copilot' }, log: () => {}, then: { next: 'next', record: 'record', review: () => 'review' } })
   const [researcher] = (await loop.next()).dispatches
-  assert.deepEqual([researcher.model, researcher.models], ['claude-haiku-5.5', ['claude-haiku-5.5', 'claude-haiku-4.5']])
+  assert.deepEqual([researcher.model, researcher.models], ['claude-haiku-5.5', ['claude-haiku-5.5', 'gpt-6-luna', 'gpt-5.6-luna']])
 })
 
 const MINUTE = 60_000

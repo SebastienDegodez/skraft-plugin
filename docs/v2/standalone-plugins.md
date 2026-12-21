@@ -400,10 +400,10 @@ Agents run on the model of their tier, on both hosts, and never on the session's
 
 | Tier | Claude Code | Copilot, tried in order |
 | --- | --- | --- |
-| `economy` | `haiku` | `claude-haiku-5.5`, `claude-haiku-4.5` |
-| `standard` | `sonnet` | `claude-sonnet-5.6`, `claude-sonnet-5.5`, `claude-sonnet-5` |
-| `frontier` | `opus` | `claude-opus-5.5` |
-| `premium` | `fable` | `claude-fable-5.2`, `claude-fable-5.1` |
+| `economy` | `haiku` | `claude-haiku-5.5`, `gpt-6-luna`, `gpt-5.6-luna` |
+| `standard` | `sonnet` | `claude-sonnet-5.6`, `claude-sonnet-5.5`, `gpt-6.1-terra`, `gpt-6.1-sol` |
+| `frontier` | `opus` | `claude-opus-5.5`, `gpt-6.1-sol`, `gpt-6-sol` |
+| `premium` | `fable` | `claude-fable-5.2`, `claude-fable-5.1`, `gpt-6-astra` |
 
 When Copilot refuses every model of the list, the agent does not run and the run says so: name
 one it offers under `models.<tier>.copilot.model` in `skraft-config.json`.
