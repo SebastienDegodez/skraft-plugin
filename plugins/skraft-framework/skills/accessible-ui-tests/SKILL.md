@@ -5,7 +5,7 @@ description: >
   Vitest, or Playwright), or when a test cannot find an element on the screen. Covers which query
   finds each element, by role and accessible name, the markup to fix when none does, and the
   RGAA 4.1.2 criteria such a test checks: names, labels, headings, errors, status messages,
-  keyboard.
+  keyboard, language and page title.
 ---
 
 # Accessible UI tests (RGAA)
@@ -45,6 +45,10 @@ Fix the markup, in the same change, never the test:
 | a list | `<ul>` or `<ol>` with `<li>`, named with `aria-labelledby` when a test looks for it | 9.3 |
 | a table | `<table>` with `<caption>` and `<th scope>` | 5.4, 5.6, 5.7 |
 | the main areas of the page | `header`, `nav`, `main`, `footer` | 9.2, 12.6 |
+| the language of the page | `<html lang="fr">`, the code of the language displayed; it follows a language switch | 8.3, 8.4 |
+| a text in another language | `lang` on the element that holds it; not for a proper noun or a word the page language's dictionary holds | 8.7, 8.8 |
+| a text read in the other direction | `dir="rtl"` or `dir="ltr"` on the element that holds it | 8.10 |
+| the title of the page | `<title>` that names the screen, changed on each route | 8.5, 8.6 |
 
 A native element first; `role` and `aria-*` only where HTML has none. An element the DISTILL
 acceptance test names keeps that role and name.
@@ -64,6 +68,11 @@ Only for behaviour the scenario or the component has:
 - **Keyboard**, for a custom widget or a dialog: reach it with `user.tab()` or
   `page.keyboard.press('Tab')`, act with Enter, Space or Escape, assert `toHaveFocus()`; a closed
   dialog gives the focus back to what opened it (7.3, 12.8).
+- **Language and title**, when the change adds a page, a route, a language or a text in another
+  language. In Playwright, `expect(page.getByRole('document')).toHaveAttribute('lang', 'fr')` and
+  `expect(page).toHaveTitle(…)`, again after a language switch or a navigation (8.3 to 8.6). A
+  component test does not load the page's HTML: there, assert only
+  `expect(getByText(…)).toHaveAttribute('lang', 'en')` on the text in another language (8.7, 8.8).
 
 ## Automated audit
 
