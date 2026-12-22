@@ -1,6 +1,6 @@
 ---
 name: contract-testing
-description: Use when writing or fixing an OpenAPI or AsyncAPI contract, its Microcks examples (`.apiexamples.yaml`) or dispatcher metadata (`.apimetadata.yaml`), when a Microcks mock answers the wrong example, 400 or 500, when the contract lives in another repository, or when a component's brief line says `contract testing: on`. Routes to the `contract-testing-<stack>` skill for the provider test.
+description: 'Use when writing or fixing an OpenAPI or AsyncAPI contract, its Microcks examples (`.apiexamples.yaml`) or dispatcher metadata (`.apimetadata.yaml`), when a Microcks mock answers the wrong example, 400 or 500, when the contract lives in another repository, or when a component''s brief line says `contract testing: on`. Routes to the `contract-testing-<stack>` skill for the provider test.'
 ---
 
 # Contract Testing
