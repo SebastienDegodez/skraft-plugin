@@ -20,7 +20,7 @@ Testcontainers
 
 ## Recipe — one ensemble per test session
 
-`MicrocksFixture.Ensemble`, shared with the contract tests: [microcks-ensemble.md](references/microcks-ensemble.md). It also covers a contract in another repository and Kafka. Give it the DOWNSTREAM dependency's contract and examples, not our API's.
+`MicrocksFixture.Ensemble`, shared with the contract tests: [microcks-ensemble.md](references/microcks-ensemble.md). It also covers a contract in another repository and Kafka. For one application and one database shared by every test, use its `SutFixture` in place of the factory below. Give the ensemble the DOWNSTREAM dependency's contract and examples, not our API's.
 
 The real API is `GetRestMockEndpoint(serviceName, version)` (`+` encodes a space in the service
 name, e.g. `"API+Pastries"`).

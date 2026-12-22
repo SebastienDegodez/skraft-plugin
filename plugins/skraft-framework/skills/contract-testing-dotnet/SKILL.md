@@ -58,7 +58,7 @@ public class {Api}ContractVerification(MicrocksFixture microcks)
 }
 ```
 
-The service calls downstream APIs: start the `{Sut}WebApplicationFactory` of `mocking-microcks-dotnet` in place of `WebApplicationFactory<Program>`. The same Microcks answers as the downstream while it tests the service.
+The service has a database or calls downstream APIs: use the `SutFixture` of [microcks-ensemble.md](references/microcks-ensemble.md). One application, one database and one Microcks serve every test. Its `Port` replaces the lines that start the application and expose the port. The same Microcks answers as the downstream while it tests the service.
 
 Before .NET 10, `UseKestrel` does not exist: move the composition of `Program` into a method that returns the `WebApplication`, and start that one on `http://127.0.0.1:0`.
 
