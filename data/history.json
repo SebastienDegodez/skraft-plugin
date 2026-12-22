@@ -3,78 +3,6 @@
   "skills": {
     "outside-in-tdd": [
       {
-        "id": "45043680642:skill:outside-in-tdd:2026-11-22T16:42:35.594Z",
-        "timestamp": "2026-11-22T16:42:35.594Z",
-        "commit": "8e69271fa199be3b47bc12eed5569f5445f823ac",
-        "run": "45043680642",
-        "url": "https://github.com/SebastienDegodez/skraft-plugin/actions/runs/45043680642",
-        "runner": "vally",
-        "model": "claude-sonnet-5.5",
-        "judgeModel": "gpt-5.6-luna",
-        "state": "pass",
-        "reason": "credibly better (16W/9T/4L, sign test p=0.012, Wilcoxon p=0.001) [7 pair(s) excluded: the skill never activated on the skilled run]",
-        "descriptorSha": null,
-        "netWin": 0.41379310344827586,
-        "trialCount": 29,
-        "meanScore": 0.17222222222222225,
-        "confidenceInterval": {
-          "low": -0.031208729393610884,
-          "high": 0.3756531738380554
-        },
-        "signTest": {
-          "wins": 16,
-          "ties": 9,
-          "losses": 4,
-          "pValue": 0.01181793212890625
-        },
-        "metrics": {
-          "quality": {
-            "baseline": 0.751,
-            "skilled": 0.921,
-            "delta": 0.17
-          },
-          "activation": {
-            "expected": 28,
-            "actual": 21,
-            "unexpected": 0,
-            "rate": 0.75
-          },
-          "efficiency": {
-            "baseline": {
-              "durationMs": 55092,
-              "tokens": 73869,
-              "turns": 4,
-              "toolCalls": 3
-            },
-            "skilled": {
-              "durationMs": 54188,
-              "tokens": 78044,
-              "turns": 4,
-              "toolCalls": 3
-            },
-            "durationDeltaPercent": -1.6,
-            "tokenDeltaPercent": 5.7
-          },
-          "efficiencyPaired": {
-            "pairCount": 21,
-            "baseline": {
-              "durationMs": 53284,
-              "tokens": 73953,
-              "turns": 4,
-              "toolCalls": 3
-            },
-            "skilled": {
-              "durationMs": 54840,
-              "tokens": 93800,
-              "turns": 4,
-              "toolCalls": 4
-            },
-            "durationDeltaPercent": 2.9,
-            "tokenDeltaPercent": 26.8
-          }
-        }
-      },
-      {
         "id": "45052385057:skill:outside-in-tdd:2026-11-22T18:14:24.553Z",
         "timestamp": "2026-11-22T18:14:24.553Z",
         "commit": "b8d57b171a7285de897b7e6c670b64e9935d4d3f",
@@ -718,6 +646,78 @@
               "toolCalls": 4
             },
             "durationDeltaPercent": 27.4,
+            "tokenDeltaPercent": 29
+          }
+        }
+      },
+      {
+        "id": "50926053218:skill:outside-in-tdd:2026-12-21T23:55:03.828Z",
+        "timestamp": "2026-12-21T23:55:03.828Z",
+        "commit": "8de1cefe26a2055ae4d0f59402a5b7477f3d272e",
+        "run": "50926053218",
+        "url": "https://github.com/SebastienDegodez/skraft-plugin/actions/runs/50926053218",
+        "runner": "vally",
+        "model": "claude-sonnet-5.5",
+        "judgeModel": "gpt-5.6-luna",
+        "state": "pass",
+        "reason": "credibly better (15W/10T/4L, sign test p=0.019, Wilcoxon p=0.000) [7 pair(s) excluded: the skill never activated on the skilled run]",
+        "descriptorSha": null,
+        "netWin": 0.3793103448275862,
+        "trialCount": 29,
+        "meanScore": 0.21666666666666667,
+        "confidenceInterval": {
+          "low": 0.027760558698220722,
+          "high": 0.40557277463511265
+        },
+        "signTest": {
+          "wins": 15,
+          "ties": 10,
+          "losses": 4,
+          "pValue": 0.0192108154296875
+        },
+        "metrics": {
+          "quality": {
+            "baseline": 0.773,
+            "skilled": 0.93,
+            "delta": 0.157
+          },
+          "activation": {
+            "expected": 28,
+            "actual": 21,
+            "unexpected": 0,
+            "rate": 0.75
+          },
+          "efficiency": {
+            "baseline": {
+              "durationMs": 69022,
+              "tokens": 72998,
+              "turns": 4,
+              "toolCalls": 3
+            },
+            "skilled": {
+              "durationMs": 76158,
+              "tokens": 77761,
+              "turns": 4,
+              "toolCalls": 3
+            },
+            "durationDeltaPercent": 10.3,
+            "tokenDeltaPercent": 6.5
+          },
+          "efficiencyPaired": {
+            "pairCount": 21,
+            "baseline": {
+              "durationMs": 56805,
+              "tokens": 72263,
+              "turns": 4,
+              "toolCalls": 3
+            },
+            "skilled": {
+              "durationMs": 53483,
+              "tokens": 93234,
+              "turns": 4,
+              "toolCalls": 4
+            },
+            "durationDeltaPercent": -5.8,
             "tokenDeltaPercent": 29
           }
         }
@@ -1447,78 +1447,6 @@
     ],
     "clean-architecture-testing": [
       {
-        "id": "43577639614:skill:clean-architecture-testing:2026-11-14T09:23:54.506Z",
-        "timestamp": "2026-11-14T09:23:54.506Z",
-        "commit": "c6d8b1307db89a044072bc33d6dfa0854dbf428b",
-        "run": "43577639614",
-        "url": "https://github.com/SebastienDegodez/skraft-plugin/actions/runs/43577639614",
-        "runner": "vally",
-        "model": "claude-sonnet-5.5",
-        "judgeModel": "gpt-5.6-luna",
-        "state": "pass",
-        "reason": "credibly better (15W/11T/1L, sign test p=0.001, Wilcoxon p=0.003) [17 pair(s) excluded: the skill never activated on the skilled run]",
-        "descriptorSha": null,
-        "netWin": 0.5185185185185185,
-        "trialCount": 27,
-        "meanScore": 0.13636363636363635,
-        "confidenceInterval": {
-          "low": 0.00472133961028906,
-          "high": 0.2680059331169836
-        },
-        "signTest": {
-          "wins": 15,
-          "ties": 11,
-          "losses": 1,
-          "pValue": 0.000518798828125
-        },
-        "metrics": {
-          "quality": {
-            "baseline": 0.814,
-            "skilled": 0.906,
-            "delta": 0.092
-          },
-          "activation": {
-            "expected": 40,
-            "actual": 23,
-            "unexpected": 0,
-            "rate": 0.575
-          },
-          "efficiency": {
-            "baseline": {
-              "durationMs": 22328,
-              "tokens": 68765,
-              "turns": 4,
-              "toolCalls": 3
-            },
-            "skilled": {
-              "durationMs": 26259,
-              "tokens": 101382,
-              "turns": 5,
-              "toolCalls": 4
-            },
-            "durationDeltaPercent": 17.6,
-            "tokenDeltaPercent": 47.4
-          },
-          "efficiencyPaired": {
-            "pairCount": 23,
-            "baseline": {
-              "durationMs": 20659,
-              "tokens": 52900,
-              "turns": 3,
-              "toolCalls": 2
-            },
-            "skilled": {
-              "durationMs": 21671,
-              "tokens": 99046,
-              "turns": 5,
-              "toolCalls": 4
-            },
-            "durationDeltaPercent": 4.9,
-            "tokenDeltaPercent": 87.2
-          }
-        }
-      },
-      {
         "id": "43830783587:skill:clean-architecture-testing:2026-11-16T08:50:01.709Z",
         "timestamp": "2026-11-16T08:50:01.709Z",
         "commit": "5c9cf1a5cb3d05357d6e28887e22a9741bf5bbd6",
@@ -2163,6 +2091,78 @@
             },
             "durationDeltaPercent": 15.3,
             "tokenDeltaPercent": 60.5
+          }
+        }
+      },
+      {
+        "id": "50926053218:skill:clean-architecture-testing:2026-12-22T00:05:11.568Z",
+        "timestamp": "2026-12-22T00:05:11.568Z",
+        "commit": "8de1cefe26a2055ae4d0f59402a5b7477f3d272e",
+        "run": "50926053218",
+        "url": "https://github.com/SebastienDegodez/skraft-plugin/actions/runs/50926053218",
+        "runner": "vally",
+        "model": "claude-sonnet-5.5",
+        "judgeModel": "gpt-5.6-luna",
+        "state": "pass",
+        "reason": "credibly better (16W/9T/0L, sign test p=0.000, Wilcoxon p=0.000) [19 pair(s) excluded: the skill never activated on the skilled run]",
+        "descriptorSha": null,
+        "netWin": 0.64,
+        "trialCount": 25,
+        "meanScore": 0.21818181818181817,
+        "confidenceInterval": {
+          "low": 0.08328425883034585,
+          "high": 0.3530793775332905
+        },
+        "signTest": {
+          "wins": 16,
+          "ties": 9,
+          "losses": 0,
+          "pValue": 0.000030517578125
+        },
+        "metrics": {
+          "quality": {
+            "baseline": 0.819,
+            "skilled": 0.932,
+            "delta": 0.113
+          },
+          "activation": {
+            "expected": 40,
+            "actual": 21,
+            "unexpected": 0,
+            "rate": 0.525
+          },
+          "efficiency": {
+            "baseline": {
+              "durationMs": 22662,
+              "tokens": 52322,
+              "turns": 3,
+              "toolCalls": 2
+            },
+            "skilled": {
+              "durationMs": 23017,
+              "tokens": 101174,
+              "turns": 5,
+              "toolCalls": 4
+            },
+            "durationDeltaPercent": 1.6,
+            "tokenDeltaPercent": 93.4
+          },
+          "efficiencyPaired": {
+            "pairCount": 21,
+            "baseline": {
+              "durationMs": 18607,
+              "tokens": 51453,
+              "turns": 3,
+              "toolCalls": 2
+            },
+            "skilled": {
+              "durationMs": 21625,
+              "tokens": 105473,
+              "turns": 5,
+              "toolCalls": 5
+            },
+            "durationDeltaPercent": 16.2,
+            "tokenDeltaPercent": 105
           }
         }
       }
@@ -6546,37 +6546,84 @@
           }
         }
       }
+    ],
+    "accessible-ui-tests": [
+      {
+        "id": "50926053218:skill:accessible-ui-tests:2026-12-21T23:42:22.999Z",
+        "timestamp": "2026-12-21T23:42:22.999Z",
+        "commit": "8de1cefe26a2055ae4d0f59402a5b7477f3d272e",
+        "run": "50926053218",
+        "url": "https://github.com/SebastienDegodez/skraft-plugin/actions/runs/50926053218",
+        "runner": "vally",
+        "model": "claude-sonnet-5.5",
+        "judgeModel": "gpt-5.6-luna",
+        "state": "pass",
+        "reason": "credibly better (10W/1T/0L, sign test p=0.002, Wilcoxon p=0.002) [9 pair(s) excluded: the skill never activated on the skilled run]",
+        "descriptorSha": null,
+        "netWin": 0.9090909090909091,
+        "trialCount": 11,
+        "meanScore": -0.3800000000000001,
+        "confidenceInterval": {
+          "low": -0.4218600000000001,
+          "high": -0.3381400000000001
+        },
+        "signTest": {
+          "wins": 10,
+          "ties": 1,
+          "losses": 0,
+          "pValue": 0.001953125
+        },
+        "metrics": {
+          "quality": {
+            "baseline": 0.375,
+            "skilled": 0.892,
+            "delta": 0.517
+          },
+          "activation": {
+            "expected": 20,
+            "actual": 11,
+            "unexpected": 0,
+            "rate": 0.55
+          },
+          "efficiency": {
+            "baseline": {
+              "durationMs": 36122,
+              "tokens": 72149,
+              "turns": 4,
+              "toolCalls": 3
+            },
+            "skilled": {
+              "durationMs": 38112,
+              "tokens": 85752,
+              "turns": 4.5,
+              "toolCalls": 4
+            },
+            "durationDeltaPercent": 5.5,
+            "tokenDeltaPercent": 18.9
+          },
+          "efficiencyPaired": {
+            "pairCount": 11,
+            "baseline": {
+              "durationMs": 33445,
+              "tokens": 71931,
+              "turns": 4,
+              "toolCalls": 3
+            },
+            "skilled": {
+              "durationMs": 37608,
+              "tokens": 80220,
+              "turns": 4,
+              "toolCalls": 4
+            },
+            "durationDeltaPercent": 12.4,
+            "tokenDeltaPercent": 11.5
+          }
+        }
+      }
     ]
   },
   "agents": {
     "software-engineer": [
-      {
-        "id": "45702378895:agent:software-engineer:2026-11-25T21:15:55.824Z",
-        "timestamp": "2026-11-25T21:15:55.824Z",
-        "commit": "cc9bc710a534aa86a407f67f30cd9cddebf6e72b",
-        "run": "45702378895",
-        "url": "https://github.com/SebastienDegodez/skraft-plugin/actions/runs/45702378895",
-        "runner": "vally-agent",
-        "model": "gpt-5.6-luna",
-        "judgeModel": "none",
-        "state": "pass",
-        "reason": "conforms on every trial (3/3 at or above 1)",
-        "descriptorSha": "4502596a4efb4736195ade8e121a69e2fa78dc87365251d96a8a277d59dbf7f8",
-        "netWin": 1,
-        "trialCount": 3,
-        "meanScore": 1,
-        "confidenceInterval": {
-          "low": null,
-          "high": null
-        },
-        "signTest": {
-          "wins": 0,
-          "ties": 0,
-          "losses": 0,
-          "pValue": null
-        },
-        "metrics": null
-      },
       {
         "id": "45702378895:agent:software-engineer:2026-11-25T21:22:53.452Z",
         "timestamp": "2026-11-25T21:22:53.452Z",
@@ -6805,6 +6852,33 @@
         "state": "pass",
         "reason": "conforms on every trial (15/15 at or above 1)",
         "descriptorSha": "7aab52211cd5c784b65ad75e173f801c45753f2f3406c942484f72d4221899f4",
+        "netWin": 1,
+        "trialCount": 15,
+        "meanScore": 1,
+        "confidenceInterval": {
+          "low": null,
+          "high": null
+        },
+        "signTest": {
+          "wins": 0,
+          "ties": 0,
+          "losses": 0,
+          "pValue": null
+        },
+        "metrics": null
+      },
+      {
+        "id": "50926053218:agent:software-engineer:2026-12-21T23:38:59.337Z",
+        "timestamp": "2026-12-21T23:38:59.337Z",
+        "commit": "8de1cefe26a2055ae4d0f59402a5b7477f3d272e",
+        "run": "50926053218",
+        "url": "https://github.com/SebastienDegodez/skraft-plugin/actions/runs/50926053218",
+        "runner": "vally-agent",
+        "model": "gpt-5.6-luna",
+        "judgeModel": "none",
+        "state": "pass",
+        "reason": "conforms on every trial (15/15 at or above 1)",
+        "descriptorSha": "b095e3ddb3db06700c0e4902e7cf1762eca96d2cfd4a374766d78bc9e968afa1",
         "netWin": 1,
         "trialCount": 15,
         "meanScore": 1,
@@ -7095,33 +7169,6 @@
     ],
     "acceptance-designer": [
       {
-        "id": "45702378895:agent:acceptance-designer:2026-11-25T21:23:11.075Z",
-        "timestamp": "2026-11-25T21:23:11.075Z",
-        "commit": "cc9bc710a534aa86a407f67f30cd9cddebf6e72b",
-        "run": "45702378895",
-        "url": "https://github.com/SebastienDegodez/skraft-plugin/actions/runs/45702378895",
-        "runner": "vally-agent",
-        "model": "claude-sonnet-5.5",
-        "judgeModel": "none",
-        "state": "pass",
-        "reason": "conforms on every trial (3/3 at or above 0.9)",
-        "descriptorSha": "a331e1c9ab2580d2a404d57e4cd5aaceb244bf1509567efc9b3983c95dc2e88f",
-        "netWin": 1,
-        "trialCount": 3,
-        "meanScore": 1,
-        "confidenceInterval": {
-          "low": null,
-          "high": null
-        },
-        "signTest": {
-          "wins": 0,
-          "ties": 0,
-          "losses": 0,
-          "pValue": null
-        },
-        "metrics": null
-      },
-      {
         "id": "45707152624:agent:acceptance-designer:2026-11-25T21:51:13.919Z",
         "timestamp": "2026-11-25T21:51:13.919Z",
         "commit": "484e3d49217dc6bce622ea041640fb3e59cc1e66",
@@ -7352,6 +7399,33 @@
         "netWin": 0.92,
         "trialCount": 25,
         "meanScore": 0.986,
+        "confidenceInterval": {
+          "low": null,
+          "high": null
+        },
+        "signTest": {
+          "wins": 0,
+          "ties": 0,
+          "losses": 0,
+          "pValue": null
+        },
+        "metrics": null
+      },
+      {
+        "id": "50926053218:agent:acceptance-designer:2026-12-21T23:56:49.221Z",
+        "timestamp": "2026-12-21T23:56:49.221Z",
+        "commit": "8de1cefe26a2055ae4d0f59402a5b7477f3d272e",
+        "run": "50926053218",
+        "url": "https://github.com/SebastienDegodez/skraft-plugin/actions/runs/50926053218",
+        "runner": "vally-agent",
+        "model": "claude-sonnet-5.5",
+        "judgeModel": "none",
+        "state": "flaky",
+        "reason": "conforms on 24 of 25 trial(s); every scenario at or above 2/3 (threshold 0.9)",
+        "descriptorSha": "729500071a5a3a8b169db7e3e7ead571f35af50a54242c1f4f3dfd5ec849ada0",
+        "netWin": 0.92,
+        "trialCount": 25,
+        "meanScore": 0.989,
         "confidenceInterval": {
           "low": null,
           "high": null
