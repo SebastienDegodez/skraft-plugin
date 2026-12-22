@@ -40,7 +40,7 @@ public sealed class {Sut}WebApplicationFactory(MicrocksFixture microcks) : WebAp
 }
 ```
 
-To assert the mock was actually hit, use `VerifyAsync("{Downstream+API+Name}", "1.0.0")` or
+To assert the mock was actually hit, use `VerifyAsync("{Downstream API Name}", "1.0.0")`, spaces kept: with `+` it always answers false, or
 `GetServiceInvocationsCountAsync(...)` on `Ensemble.MicrocksContainer`.
 
 Events the application consumes: Microcks publishes each example every few seconds on this topic, read it in place of the real one.

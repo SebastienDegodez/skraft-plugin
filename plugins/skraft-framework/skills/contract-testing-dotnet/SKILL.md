@@ -58,6 +58,8 @@ public class {Api}ContractVerification(MicrocksFixture microcks)
 }
 ```
 
+The service calls downstream APIs: start the `{Sut}WebApplicationFactory` of `mocking-microcks-dotnet` in place of `WebApplicationFactory<Program>`. The same Microcks answers as the downstream while it tests the service.
+
 Before .NET 10, `UseKestrel` does not exist: move the composition of `Program` into a method that returns the `WebApplication`, and start that one on `http://127.0.0.1:0`.
 
 `MicrocksFixture` is the Microcks shared by every test, mocks included. Write it, or add this contract to it: [microcks-ensemble.md](references/microcks-ensemble.md), also for a contract in another repository and for Kafka.
