@@ -12,7 +12,7 @@ public sealed class MicrocksFixture : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        // Before the ensemble is created: gives the containers a route to the host.
+        // First, or Microcks never resolves host.testcontainers.internal. Each test exposes its Kestrel port later.
         await TestcontainersSettings.ExposeHostPortsAsync([]);
 
         Ensemble = new MicrocksContainerEnsemble("quay.io/microcks/microcks-uber:1.14.0-native")
@@ -57,7 +57,7 @@ Only when a contract is AsyncAPI. Package: `Testcontainers.Kafka`.
 
     public async ValueTask InitializeAsync()
     {
-        await TestcontainersSettings.ExposeHostPortsAsync([]);
+        await TestcontainersSettings.ExposeHostPortsAsync([]);   // first, as above
 
         Kafka = new KafkaBuilder("confluentinc/cp-kafka:7.8.0")
             .WithNetwork(network)

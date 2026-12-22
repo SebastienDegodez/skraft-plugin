@@ -31,7 +31,7 @@ public class {Api}ContractTests(WebApplicationFactory<Program> factory) : IClass
 
 Microcks sends each example's request and checks status, content type and body schema against the contract. It does not compare values: assert those in Layer 1.
 
-The container needs a real port and `WebApplicationFactory` has none. Move the composition of `Program` into a factory both use, here `{Api}Host.Create()`, which returns the `WebApplication`.
+Microcks needs a real port: Kestrel takes a free one, exposed once known.
 
 ```csharp
 public class {Api}ContractVerification(MicrocksFixture microcks)
@@ -39,10 +39,10 @@ public class {Api}ContractVerification(MicrocksFixture microcks)
     [Fact]
     public async Task Service_satisfies_its_contract()
     {
-        await using var app = {Api}Host.Create();
-        app.Urls.Add("http://127.0.0.1:0");
-        await app.StartAsync();
-        var port = new Uri(app.Urls.First()).Port;
+        await using var app = new WebApplicationFactory<Program>();
+        app.UseKestrel(0);
+        app.StartServer();
+        var port = app.ClientOptions.BaseAddress.Port;
         await TestcontainersSettings.ExposeHostPortsAsync((ushort)port);
 
         var result = await microcks.Ensemble.MicrocksContainer.TestEndpointAsync(new TestRequest
@@ -57,6 +57,8 @@ public class {Api}ContractVerification(MicrocksFixture microcks)
     }
 }
 ```
+
+Before .NET 10, `UseKestrel` does not exist: move the composition of `Program` into a method that returns the `WebApplication`, and start that one on `http://127.0.0.1:0`.
 
 `MicrocksFixture` is the Microcks shared by every test, mocks included. Write it, or add this contract to it: [microcks-ensemble.md](references/microcks-ensemble.md), also for a contract in another repository and for Kafka.
 
