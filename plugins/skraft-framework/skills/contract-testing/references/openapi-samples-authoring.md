@@ -1,243 +1,102 @@
 # OpenAPI Samples Authoring — `.apiexamples.yaml` Full Reference
 
+Formats: [APIExamples](https://microcks.io/documentation/references/examples/), [APIMetadata](https://microcks.io/documentation/references/metadata/). Both load as secondary artifacts, after the contract: loaded as main, the mock answers 500.
+
 ## File Format Spec
 
 ```yaml
 apiVersion: mocks.microcks.io/v1alpha1
 kind: APIExamples
 metadata:
-  name: "{info.title} - {info.version}"   # MUST match OpenAPI contract verbatim
-spec:
-  examples:
-    {operationId}:                         # Matches operationId in OpenAPI paths
-      "{Example Name}":                    # Arbitrary, human-readable label
-        request:
-          parameters:                      # Path + query params as string values
-            {paramName}: "{value}"
-          headers:                         # Optional — request header matching
-            Accept: "application/json"
-          body: |                          # Optional — raw JSON body (POST/PUT/PATCH)
-            {
-              "field": "value"
-            }
-        response:
-          code: 200                        # HTTP status code as integer
-          headers:                         # Response headers returned
-            Content-Type: "application/json"
-          body: |                          # Response body — JSON or plain text
-            {
-              "id": "DRV-001",
-              "status": "eligible"
-            }
+  name: "{info.title}"                     # verbatim
+  version: "{info.version}"                # verbatim
+operations:
+  "{HTTP_METHOD} {path}":                  # as in the contract: "GET /eligibilities/{driverId}"
+    "{Example Name}":                      # human-readable label, referenced by dispatchers
+      request:
+        parameters:                        # path + query params as string values
+          {paramName}: "{value}"
+        headers:                           # optional
+          Accept: "application/json"
+        body: |                            # optional: string, YAML object or array
+          {
+            "field": "value"
+          }
+      response:
+        status: "200"                      # quoted string, default "200"
+        mediaType: application/json
+        headers:                           # optional
+          X-Request-Id: "req-001"
+        body: |                            # string, YAML object or array
+          {
+            "id": "DRV-001",
+            "status": "eligible"
+          }
 ```
 
-**Required fields:** `apiVersion`, `kind`, `metadata.name`, `spec.examples`.
-
-**Optional per example:** `request.headers`, `request.body`, `response.headers`.
+**Required:** `apiVersion`, `kind`, `metadata.name`, `metadata.version`, `operations`; per example, `request` and `response` (or `eventMessage` alone for an event, see [asyncapi-contract-workflow.md](asyncapi-contract-workflow.md)).
 
 ---
 
 ## Multiple Examples per Operation
 
 ```yaml
-spec:
-  examples:
-    getEligibilityByDriverId:
-      "Eligible driver":
-        request:
-          parameters:
-            driverId: "DRV-001"
-        response:
-          code: 200
-          body: |
-            {"driverId": "DRV-001", "eligible": true, "reason": null}
+operations:
+  "GET /eligibilities/{driverId}":
+    "Eligible driver":
+      request:
+        parameters:
+          driverId: "DRV-001"
+      response:
+        status: "200"
+        mediaType: application/json
+        body: |
+          {"driverId": "DRV-001", "eligible": true, "reason": null}
 
-      "Ineligible driver — underage":
-        request:
-          parameters:
-            driverId: "DRV-YOUNG"
-        response:
-          code: 200
-          body: |
-            {"driverId": "DRV-YOUNG", "eligible": false, "reason": "UNDERAGE"}
-
-      "Driver not found":
-        request:
-          parameters:
-            driverId: "DRV-UNKNOWN"
-        response:
-          code: 404
-          body: |
-            {"code": "DRIVER_NOT_FOUND", "message": "Driver DRV-UNKNOWN does not exist"}
+    "Driver not found":
+      request:
+        parameters:
+          driverId: "DRV-UNKNOWN"
+      response:
+        status: "404"
+        mediaType: application/json
+        body: |
+          {"code": "DRIVER_NOT_FOUND", "message": "Driver DRV-UNKNOWN does not exist"}
 ```
+
+Query params go in the same `parameters` map. Path and query params route without metadata; a request must carry every param its example declares.
+
+For a request body, examples do not route by themselves (the first one answers everything): add a `JSON_BODY` or `JS` dispatcher in `.apimetadata.yaml`, see [dispatchers-reference.md](dispatchers-reference.md).
 
 ---
 
-## Dispatcher-Specific Example Patterns
+## Response Templating
 
-### JSON_BODY Dispatcher
+`{{ }}` in a response body or header echoes the request or generates a value.
 
-Routes based on an exact JSON body field value. The dispatcher rule references example names.
-
-**`.apimetadata.yaml`:**
-```yaml
-spec:
-  operations:
-    - name: "POST /eligibilities"
-      dispatcher: JSON_BODY
-      dispatcherRules: |
-        exp=$.driverAge cases=UNDERAGE:Underage driver&&YOUNG:Young driver&&ADULT:Adult driver
-```
-
-**Matching `.apiexamples.yaml` examples:**
-```yaml
-spec:
-  examples:
-    checkEligibility:
-      "Underage driver":
-        request:
-          body: |
-            {"driverAge": 16, "vehicleType": "car"}
-        response:
-          code: 200
-          body: |
-            {"eligible": false, "reason": "UNDERAGE"}
-
-      "Young driver":
-        request:
-          body: |
-            {"driverAge": 22, "vehicleType": "car"}
-        response:
-          code: 200
-          body: |
-            {"eligible": true, "reason": null, "surcharge": 0.25}
-
-      "Adult driver":
-        request:
-          body: |
-            {"driverAge": 35, "vehicleType": "car"}
-        response:
-          code: 200
-          body: |
-            {"eligible": true, "reason": null, "surcharge": 0.0}
-```
-
----
-
-### JS Dispatcher
-
-Routes using a JavaScript function. Full request object available.
-
-**Request object properties available in `dispatch(request)`:**
-- `request.body` — raw request body string
-- `request.method` — HTTP method string
-- `request.path` — request path
-- `request.params` — map of query params
-- `request.headers` — map of headers
-
-**`.apimetadata.yaml`:**
-```yaml
-spec:
-  operations:
-    - name: "POST /eligibilities"
-      dispatcher: JS
-      dispatcherRules: |
-        function dispatch(request) {
-          var body = JSON.parse(request.body);
-          if (body.driverAge < 18) return "Underage driver";
-          if (body.driverAge <= 25) return "Young driver";
-          return "Adult driver";
-        }
-```
-
----
-
-### Groovy Dispatcher
-
-Routes using a Groovy closure. Supports stateful mocks via in-memory maps.
-
-**`.apimetadata.yaml`:**
-```yaml
-spec:
-  operations:
-    - name: "POST /eligibilities"
-      dispatcher: GROOVY
-      dispatcherRules: |
-        def body = new groovy.json.JsonSlurper().parseText(request.body)
-        if (body.driverAge < 18) return "Underage driver"
-        if (body.driverAge <= 25) return "Young driver"
-        return "Adult driver"
-```
-
-**Stateful Groovy mock (call counter):**
-```groovy
-// Count calls and return different responses
-if (!mockState.containsKey("callCount")) mockState["callCount"] = 0
-mockState["callCount"] = mockState["callCount"] + 1
-if (mockState["callCount"] == 1) return "First call"
-return "Subsequent call"
-```
-
-**Delay simulation:**
-```groovy
-Thread.sleep(200)  // 200ms simulated latency
-return "Slow response"
-```
-
----
-
-## Response Body Templating (Mustache)
-
-Use `{{ }}` placeholders in response bodies to echo request values.
+| Expression | Value |
+|---|---|
+| `{{ request.body/driver/age }}` | JSON body field, by JSON Pointer |
+| `{{ request.path[2] }}` | path segment: `DRV-001` in `/eligibilities/DRV-001` (index 0 is empty) |
+| `{{ request.params[includeHistory] }}` | query param |
+| `{{ request.headers[x-correlation-id] }}` | request header |
+| `{{ now(yyyy-MM-dd'T'HH:mm:ss'Z') }}` | current date; bare `now()` is epoch milliseconds |
+| `{{ uuid() }}` | random UUID |
+| `{{ randomString(n) }}` | random alphanumeric string of length n |
+| `{{ randomInt(min, max) }}` | random integer in range |
 
 ```yaml
 response:
+  status: "200"
+  mediaType: application/json
+  headers:
+    X-Request-Id: "{{ request.headers[x-correlation-id] }}"
   body: |
     {
-      "driverId": "{{ request.params.driverId }}",
-      "checkedAt": "{{ now }}",
+      "driverId": "{{ request.path[2] }}",
+      "checkedAt": "{{ now(yyyy-MM-dd'T'HH:mm:ss'Z') }}",
       "eligible": true
     }
-```
-
-**Available template variables:**
-- `{{ request.params.{name} }}` — path or query param value
-- `{{ request.body.{field} }}` — JSON body field (dot-notation)
-- `{{ now }}` — current ISO 8601 timestamp
-- `{{ randomString(n) }}` — random alphanumeric string of length n
-- `{{ randomInt(min, max) }}` — random integer in range
-
----
-
-## Header Matching
-
-```yaml
-request:
-  headers:
-    Authorization: "Bearer valid-token"
-    X-Correlation-Id: "test-correlation-001"
-response:
-  code: 200
-  headers:
-    Content-Type: "application/json"
-    X-Request-Id: "{{ request.headers.X-Correlation-Id }}"
-  body: |
-    {"status": "ok"}
-```
-
----
-
-## Query Parameter Matching
-
-```yaml
-request:
-  parameters:
-    driverId: "DRV-001"
-    includeHistory: "true"
-response:
-  code: 200
-  body: |
-    {"driverId": "DRV-001", "eligible": true, "history": [...]}
 ```
 
 ---
@@ -246,15 +105,16 @@ response:
 
 | Field | Convention |
 |---|---|
-| `metadata.name` | `{info.title} - {info.version}` (exact match, case-sensitive) |
+| `metadata.name` | `info.title`, exact, case-sensitive |
+| `metadata.version` | `info.version`, exact |
+| Operation key | `{HTTP_METHOD} {path}` of the contract, never the `operationId` |
 | Example names | Sentence case, domain language (e.g., "Eligible driver", "Driver not found") |
-| operationId | camelCase, matches OpenAPI operationId exactly |
 
 ---
 
 ## Validation Rules
 
-- `metadata.name` mismatch between contract and examples → Microcks silently ignores examples.
-- Example names referenced in dispatcher rules must match example names in `spec.examples` exactly.
-- Response `body` must be valid JSON when `Content-Type: application/json`.
-- `code` must be an integer, not a string.
+- Wrong structure, name, version or operation key: Microcks answers 201 to the import and drops the examples. Check that the mock returns each example.
+- Example names in dispatcher rules match the names under `operations` exactly.
+- `body` is valid JSON when `mediaType` is `application/json`.
+- `status` is a string: `"404"`, not `404`.

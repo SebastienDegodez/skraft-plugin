@@ -122,41 +122,37 @@ channels:
 
 ## Microcks Examples for AsyncAPI
 
-Create `.apiexamples.yaml` alongside the AsyncAPI contract.
+Create `.apiexamples.yaml` alongside the AsyncAPI contract. Operation: `SUBSCRIBE {channel}`. Example: one `eventMessage` (`payload`, optional `headers`).
 
 ```yaml
 apiVersion: mocks.microcks.io/v1alpha1
 kind: APIExamples
 metadata:
-  name: "MonAssurance Events API - 1.0.0"
-spec:
-  examples:
-    publishEligibilityChecked:
-      "Eligible driver event":
-        request:
-          body: |
-            {
-              "eventId": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
-              "occurredAt": "2026-05-14T10:00:00Z",
-              "driverId": "DRV-001",
-              "eligible": true,
-              "reason": null
-            }
-        response:
-          code: 200
+  name: "MonAssurance Events API"
+  version: "1.0.0"
+operations:
+  "SUBSCRIBE eligibility.checked":
+    "Eligible driver event":
+      eventMessage:
+        payload: |
+          {
+            "eventId": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+            "occurredAt": "2026-05-14T10:00:00Z",
+            "driverId": "DRV-001",
+            "eligible": true,
+            "reason": null
+          }
 
-      "Ineligible driver event":
-        request:
-          body: |
-            {
-              "eventId": "b2c3d4e5-f6a7-8901-bcde-f12345678901",
-              "occurredAt": "2026-05-14T10:01:00Z",
-              "driverId": "DRV-YOUNG",
-              "eligible": false,
-              "reason": "UNDERAGE"
-            }
-        response:
-          code: 200
+    "Ineligible driver event":
+      eventMessage:
+        payload: |
+          {
+            "eventId": "b2c3d4e5-f6a7-8901-bcde-f12345678901",
+            "occurredAt": "2026-05-14T10:01:00Z",
+            "driverId": "DRV-YOUNG",
+            "eligible": false,
+            "reason": "UNDERAGE"
+          }
 ```
 
 ---
@@ -173,9 +169,8 @@ public class EligibilityEventConsumerTests : IAsyncLifetime
     public async Task InitializeAsync()
     {
         _microcks = new MicrocksBuilder()
-            .WithMainArtifacts(
-                "contracts/monassurance-events-api.yaml",
-                "contracts/monassurance-events-api.apiexamples.yaml")
+            .WithMainArtifacts("contracts/monassurance-events-api.yaml")
+            .WithSecondaryArtifacts("contracts/monassurance-events-api.apiexamples.yaml")
             .Build();
         await _microcks.StartAsync();
     }
@@ -225,9 +220,8 @@ public class EligibilityEventProducerTests : IAsyncLifetime
     public async Task InitializeAsync()
     {
         _microcks = new MicrocksBuilder()
-            .WithMainArtifacts(
-                "contracts/monassurance-events-api.yaml",
-                "contracts/monassurance-events-api.apiexamples.yaml")
+            .WithMainArtifacts("contracts/monassurance-events-api.yaml")
+            .WithSecondaryArtifacts("contracts/monassurance-events-api.apiexamples.yaml")
             .Build();
         await _microcks.StartAsync();
     }

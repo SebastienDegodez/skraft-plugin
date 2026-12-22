@@ -15,7 +15,8 @@ mock wiring and the test scaffold only; provider contract verification belongs t
 ## Prerequisites
 
 - devDependency `@microcks/microcks-testcontainers` (0.3.x, which brings `testcontainers`).
-- The downstream contract (OpenAPI, plus `.apiexamples` when the examples live apart) under
+- The downstream contract (OpenAPI, plus `.apiexamples` when the examples live apart, loaded with
+  `withSecondaryArtifacts([...])`) under
   `contracts/` or the location the `contract-testing` skill chose.
 
 ## Recipe — Vitest, one container per test session

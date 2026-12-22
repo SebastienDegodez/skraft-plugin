@@ -14,14 +14,12 @@
 
 ```csharp
 var container = new MicrocksBuilder()
-    // Load schema + examples + metadata in ONE call (schema first).
-    .WithMainArtifacts(
-        "contracts/eligibility-check-api.yaml")
-    // Optional secondary artifacts (e.g. a shared schema reference).
+    // The contract.
+    .WithMainArtifacts("contracts/eligibility-check-api.yaml")
+    // Examples then metadata: secondary artifacts only.
     .WithSecondaryArtifacts(
         "contracts/eligibility-check-api.apiexamples.yaml",
-        "contracts/eligibility-check-api.apimetadata.yaml",
-        "contracts/shared-schemas.yaml")
+        "contracts/eligibility-check-api.apimetadata.yaml")
     // Override the Microcks Docker image (uber distribution required).
     .WithImage("quay.io/microcks/microcks-uber:1.14.0-native")
     .Build();
@@ -33,7 +31,7 @@ await container.StartAsync();   // start the container after Build()
 returns the container; `StartAsync()` starts it. `WithMainArtifacts` /
 `WithSecondaryArtifacts` take `params string[]`.
 
-**Artifact loading order matters:** schema (OpenAPI/AsyncAPI) → examples → metadata.
+**Artifact loading order matters:** contract (main) → examples → metadata (secondary).
 
 ---
 
@@ -78,8 +76,8 @@ public class EligibilityContractTests : IAsyncLifetime
     public async Task InitializeAsync()
     {
         _microcks = new MicrocksBuilder()
-            .WithMainArtifacts(
-                "contracts/eligibility-check-api.yaml",
+            .WithMainArtifacts("contracts/eligibility-check-api.yaml")
+            .WithSecondaryArtifacts(
                 "contracts/eligibility-check-api.apiexamples.yaml",
                 "contracts/eligibility-check-api.apimetadata.yaml")
             .Build();
@@ -111,9 +109,8 @@ public class ApiIntegrationFactory : WebApplicationFactory<Program>, IAsyncLifet
     public async Task InitializeAsync()
     {
         _microcks = new MicrocksBuilder()
-            .WithMainArtifacts(
-                "contracts/eligibility-check-api.yaml",
-                "contracts/eligibility-check-api.apiexamples.yaml")
+            .WithMainArtifacts("contracts/eligibility-check-api.yaml")
+            .WithSecondaryArtifacts("contracts/eligibility-check-api.apiexamples.yaml")
             .Build();
         await _microcks.StartAsync();
     }
@@ -181,9 +178,8 @@ public class MicrocksFixture : IAsyncLifetime
     public async Task InitializeAsync()
     {
         Container = new MicrocksBuilder()
-            .WithMainArtifacts(
-                "contracts/eligibility-check-api.yaml",
-                "contracts/eligibility-check-api.apiexamples.yaml")
+            .WithMainArtifacts("contracts/eligibility-check-api.yaml")
+            .WithSecondaryArtifacts("contracts/eligibility-check-api.apiexamples.yaml")
             .Build();
         await Container.StartAsync();
     }
@@ -214,6 +210,10 @@ For testing a service that calls multiple downstream APIs:
 var network = new NetworkBuilder().Build();
 var ensemble = new MicrocksContainerEnsemble(network, "quay.io/microcks/microcks-uber:1.14.0-native")
     .WithMainArtifacts(
+        "contracts/eligibility-check-api.yaml",
+        "contracts/driver-profile-api.yaml",
+        "contracts/vehicle-catalog-api.yaml")
+    .WithSecondaryArtifacts(
         "contracts/eligibility-check-api.apiexamples.yaml",
         "contracts/driver-profile-api.apiexamples.yaml",
         "contracts/vehicle-catalog-api.apiexamples.yaml");

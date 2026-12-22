@@ -4,10 +4,14 @@
 
 ---
 
-## OpenAPI Contract (POST operation added)
+## OpenAPI Contract
 
 ```yaml
-# .copilot-tracking/skraft-plans/{projectSlug}/details/{date}/contracts/eligibility-check-api.yaml (excerpt — add to existing paths)
+# .copilot-tracking/skraft-plans/{projectSlug}/details/{date}/contracts/eligibility-check-api.yaml
+openapi: 3.1.0
+info:
+  title: Eligibility Check API
+  version: 1.0.0
 paths:
   /eligibilities:
     post:
@@ -69,6 +73,14 @@ components:
         requiresAdditionalReview:
           type: boolean
           default: false
+    ErrorResponse:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+        message:
+          type: string
 ```
 
 ---
@@ -80,89 +92,85 @@ components:
 apiVersion: mocks.microcks.io/v1alpha1
 kind: APIExamples
 metadata:
-  name: "Eligibility Check API - 1.0.0"
-spec:
-  examples:
-    checkEligibility:
-      "Underage driver":
-        # Driver under 18 — immediately ineligible
-        request:
-          body: |
-            {
-              "driverAge": 16,
-              "vehicleType": "CAR",
-              "postalCode": "75001"
-            }
-        response:
-          code: 200
-          headers:
-            Content-Type: "application/json"
-          body: |
-            {
-              "eligible": false,
-              "reason": "UNDERAGE",
-              "surcharge": null,
-              "requiresAdditionalReview": false
-            }
+  name: "Eligibility Check API"
+  version: "1.0.0"
+operations:
+  "POST /eligibilities":
+    "Underage driver":
+      # Driver under 18 — immediately ineligible
+      request:
+        body: |
+          {
+            "driverAge": 16,
+            "vehicleType": "CAR",
+            "postalCode": "75001"
+          }
+      response:
+        status: "200"
+        mediaType: application/json
+        body: |
+          {
+            "eligible": false,
+            "reason": "UNDERAGE",
+            "surcharge": null,
+            "requiresAdditionalReview": false
+          }
 
-      "Young driver":
-        # Driver 18–25 — eligible with surcharge
-        request:
-          body: |
-            {
-              "driverAge": 22,
-              "vehicleType": "CAR",
-              "postalCode": "75001"
-            }
-        response:
-          code: 200
-          headers:
-            Content-Type: "application/json"
-          body: |
-            {
-              "eligible": true,
-              "reason": null,
-              "surcharge": 0.25,
-              "requiresAdditionalReview": false
-            }
+    "Young driver":
+      # Driver 18–25 — eligible with surcharge
+      request:
+        body: |
+          {
+            "driverAge": 22,
+            "vehicleType": "CAR",
+            "postalCode": "75001"
+          }
+      response:
+        status: "200"
+        mediaType: application/json
+        body: |
+          {
+            "eligible": true,
+            "reason": null,
+            "surcharge": 0.25,
+            "requiresAdditionalReview": false
+          }
 
-      "Adult driver":
-        # Driver over 25 — eligible, no surcharge
-        request:
-          body: |
-            {
-              "driverAge": 35,
-              "vehicleType": "CAR",
-              "postalCode": "75001"
-            }
-        response:
-          code: 200
-          headers:
-            Content-Type: "application/json"
-          body: |
-            {
-              "eligible": true,
-              "reason": null,
-              "surcharge": 0.0,
-              "requiresAdditionalReview": false
-            }
+    "Adult driver":
+      # Driver over 25 — eligible, no surcharge
+      request:
+        body: |
+          {
+            "driverAge": 35,
+            "vehicleType": "CAR",
+            "postalCode": "75001"
+          }
+      response:
+        status: "200"
+        mediaType: application/json
+        body: |
+          {
+            "eligible": true,
+            "reason": null,
+            "surcharge": 0.0,
+            "requiresAdditionalReview": false
+          }
 
-      "Invalid request — missing vehicleType":
-        # Missing required field — 422
-        request:
-          body: |
-            {
-              "driverAge": 35
-            }
-        response:
-          code: 422
-          headers:
-            Content-Type: "application/json"
-          body: |
-            {
-              "code": "VALIDATION_ERROR",
-              "message": "vehicleType is required"
-            }
+    "Invalid request — missing vehicleType":
+      # Missing required field — 422
+      request:
+        body: |
+          {
+            "driverAge": 35
+          }
+      response:
+        status: "422"
+        mediaType: application/json
+        body: |
+          {
+            "code": "VALIDATION_ERROR",
+            "message": "vehicleType is required"
+          }
 ```
 
 ---
@@ -174,34 +182,17 @@ spec:
 apiVersion: mocks.microcks.io/v1alpha1
 kind: APIMetadata
 metadata:
-  name: "Eligibility Check API - 1.0.0"
-spec:
-  operations:
-    - name: "POST /eligibilities"
-      dispatcher: JS
-      dispatcherRules: |
-        function dispatch(request) {
-          // Guard: missing body returns validation error example
-          if (!request.body || request.body.trim() === "") {
-            return "Invalid request — missing vehicleType";
-          }
-
-          var body = JSON.parse(request.body);
-
-          // Guard: missing vehicleType → validation error
-          if (!body.vehicleType) {
-            return "Invalid request — missing vehicleType";
-          }
-
-          // Age-based routing
-          if (body.driverAge < 18) {
-            return "Underage driver";
-          }
-          if (body.driverAge <= 25) {
-            return "Young driver";
-          }
-          return "Adult driver";
-        }
+  name: "Eligibility Check API"
+  version: "1.0.0"
+operations:
+  "POST /eligibilities":
+    dispatcher: JS
+    dispatcherRules: |-
+      const body = JSON.parse(mockRequest.getRequestContent() || "{}");
+      if (!body.vehicleType) return "Invalid request — missing vehicleType";
+      if (body.driverAge < 18) return "Underage driver";
+      if (body.driverAge <= 25) return "Young driver";
+      return "Adult driver";
 ```
 
 ---
@@ -219,8 +210,8 @@ public class EligibilityCheckDispatcherTests : IAsyncLifetime
     public async Task InitializeAsync()
     {
         _microcks = new MicrocksBuilder()
-            .WithMainArtifacts(
-                "contracts/eligibility-check-api.yaml",
+            .WithMainArtifacts("contracts/eligibility-check-api.yaml")
+            .WithSecondaryArtifacts(
                 "contracts/eligibility-check-api.apiexamples.yaml",
                 "contracts/eligibility-check-api.apimetadata.yaml")
             .Build();
@@ -299,7 +290,7 @@ public record EligibilityResultDto(
 
 ## Design Notes
 
-- **JS dispatcher is preferred over JSON_BODY for POST** because JSON_BODY requires exact value matching; JS supports range comparisons.
-- The `dispatch` function's return value must be a string matching an example name **exactly** — including spaces, hyphens, and em-dashes.
+- **JS over JSON_BODY here**: the rule reads two fields. On `driverAge` alone, `JSON_BODY` with the `range` operator is enough.
+- `dispatcherRules` is the script body, not a function: Microcks wraps it. Its return value must be a string matching an example name **exactly** — including spaces, hyphens, and em-dashes.
 - All three age boundary values (16, 22, 35) are tested by the `Theory` to confirm dispatcher correctness.
 - The 422 test validates that the mock correctly returns the error example when routing falls to the guard branch.

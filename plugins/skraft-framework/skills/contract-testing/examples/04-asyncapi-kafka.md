@@ -109,54 +109,48 @@ components:
 apiVersion: mocks.microcks.io/v1alpha1
 kind: APIExamples
 metadata:
-  name: "MonAssurance Events API - 1.0.0"
-spec:
-  examples:
-    publishEligibilityChecked:
-      "Eligible driver event":
-        # Published when an adult driver passes the check
-        request:
-          body: |
-            {
-              "eventId": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
-              "occurredAt": "2026-05-14T10:00:00Z",
-              "driverId": "DRV-001",
-              "eligible": true,
-              "reason": null,
-              "surcharge": 0.0
-            }
-        response:
-          code: 200
+  name: "MonAssurance Events API"
+  version: "1.0.0"
+operations:
+  "SUBSCRIBE eligibility.checked":
+    "Eligible driver event":
+      # Published when an adult driver passes the check
+      eventMessage:
+        payload: |
+          {
+            "eventId": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+            "occurredAt": "2026-05-14T10:00:00Z",
+            "driverId": "DRV-001",
+            "eligible": true,
+            "reason": null,
+            "surcharge": 0.0
+          }
 
-      "Underage driver event":
-        # Published when a driver under 18 fails the check
-        request:
-          body: |
-            {
-              "eventId": "b2c3d4e5-f6a7-8901-bcde-f12345678901",
-              "occurredAt": "2026-05-14T10:01:00Z",
-              "driverId": "DRV-YOUNG",
-              "eligible": false,
-              "reason": "UNDERAGE",
-              "surcharge": null
-            }
-        response:
-          code: 200
+    "Underage driver event":
+      # Published when a driver under 18 fails the check
+      eventMessage:
+        payload: |
+          {
+            "eventId": "b2c3d4e5-f6a7-8901-bcde-f12345678901",
+            "occurredAt": "2026-05-14T10:01:00Z",
+            "driverId": "DRV-YOUNG",
+            "eligible": false,
+            "reason": "UNDERAGE",
+            "surcharge": null
+          }
 
-      "Young driver event with surcharge":
-        # Published when a 22-year-old passes with surcharge
-        request:
-          body: |
-            {
-              "eventId": "c3d4e5f6-a7b8-9012-cdef-123456789012",
-              "occurredAt": "2026-05-14T10:02:00Z",
-              "driverId": "DRV-JEUNE",
-              "eligible": true,
-              "reason": null,
-              "surcharge": 0.25
-            }
-        response:
-          code: 200
+    "Young driver event with surcharge":
+      # Published when a 22-year-old passes with surcharge
+      eventMessage:
+        payload: |
+          {
+            "eventId": "c3d4e5f6-a7b8-9012-cdef-123456789012",
+            "occurredAt": "2026-05-14T10:02:00Z",
+            "driverId": "DRV-JEUNE",
+            "eligible": true,
+            "reason": null,
+            "surcharge": 0.25
+          }
 ```
 
 ---
@@ -179,9 +173,8 @@ public sealed class EligibilityEventConsumerTests : IAsyncLifetime
     public async Task InitializeAsync()
     {
         _microcks = new MicrocksBuilder()
-            .WithMainArtifacts(
-                "contracts/monassurance-events-api.yaml",
-                "contracts/monassurance-events-api.apiexamples.yaml")
+            .WithMainArtifacts("contracts/monassurance-events-api.yaml")
+            .WithSecondaryArtifacts("contracts/monassurance-events-api.apiexamples.yaml")
             .Build();
         await _microcks.StartAsync();
     }
@@ -255,9 +248,8 @@ public sealed class EligibilityEventProducerTests : IAsyncLifetime
     public async Task InitializeAsync()
     {
         _microcks = new MicrocksBuilder()
-            .WithMainArtifacts(
-                "contracts/monassurance-events-api.yaml",
-                "contracts/monassurance-events-api.apiexamples.yaml")
+            .WithMainArtifacts("contracts/monassurance-events-api.yaml")
+            .WithSecondaryArtifacts("contracts/monassurance-events-api.apiexamples.yaml")
             .Build();
         await _microcks.StartAsync();
     }
@@ -342,6 +334,7 @@ public class KafkaEventPublisher(string bootstrapServers, string topic)
 
 ## Design Notes
 
+- **Operation name:** `SUBSCRIBE {channel}`, the AsyncAPI 2 verb a consumer uses. Each example is one `eventMessage` (`payload`, optional `headers`), never a `request`/`response`.
 - **`GetKafkaMockTopic` vs `GetRestMockEndpoint`:** Kafka contracts use `GetKafkaMockTopic(apiName, version, channelName)`. The channel name matches the key under `channels:` in the AsyncAPI spec.
 - **Consumer test:** validates the consumer's parsing and handling logic against Microcks-published examples. Does not test the producer.
 - **Producer test:** validates that the application produces events conforming to the contract. `VerifyAsync` compares the published message to the AsyncAPI examples.

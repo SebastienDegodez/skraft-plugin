@@ -120,31 +120,32 @@ Produce two files per contract:
 apiVersion: mocks.microcks.io/v1alpha1
 kind: APIExamples
 metadata:
-  name: "{API Title} - {version}"
-spec:
-  examples:
-    {operationId}:
-      "{Example Name}":
-        request:
-          parameters:
-            {paramName}: "{value}"
-          body: |
-            {JSON body if POST/PUT}
-        response:
-          code: 200
-          headers:
-            Content-Type: application/json
-          body: |
-            {
-              "field": "value"
-            }
+  name: "{info.title}"
+  version: "{info.version}"
+operations:
+  "{HTTP_METHOD} /path/{param}":
+    "{Example Name}":
+      request:
+        parameters:
+          {paramName}: "{value}"
+        body: |
+          {JSON body if POST/PUT}
+      response:
+        status: "200"
+        mediaType: application/json
+        body: |
+          {
+            "field": "value"
+          }
 ```
 
 **Rules:**
-- `metadata.name` must match the `info.title` + `info.version` from the OpenAPI contract exactly.
-- One entry per operationId; multiple named examples under each operationId are supported.
+- `metadata.name` = `info.title`, `metadata.version` = `info.version`, verbatim, in two fields.
+- Operation key = `{HTTP_METHOD} {path}` as in the contract, never the `operationId`. AsyncAPI 2: `SUBSCRIBE {channel}`.
 - `request.parameters` holds path and query params as string values.
-- `response.code` is an integer.
+- `response.status` is a quoted string.
+- An event example is one `eventMessage` with a `payload`, no `request`/`response` (section 5).
+- Microcks answers 201 to an examples file it cannot use and drops the examples: check that the mock returns each one.
 
 ### `.apimetadata.yaml` — dispatcher configuration
 
@@ -152,39 +153,31 @@ spec:
 apiVersion: mocks.microcks.io/v1alpha1
 kind: APIMetadata
 metadata:
-  name: "{API Title} - {version}"
-spec:
-  operations:
-    - name: "{HTTP_METHOD} /path/{param}"
-      dispatcher: JSON_BODY | JS | GROOVY
-      dispatcherRules: |
-        {dispatcher-specific rules}
+  name: "{info.title}"
+  version: "{info.version}"
+operations:
+  "{HTTP_METHOD} /path/{param}":
+    dispatcher: JSON_BODY | JS | FALLBACK
+    dispatcherRules: |-
+      {dispatcher-specific rules}
 ```
 
 **Dispatcher selection:**
-- `JSON_BODY` — route on a request body JSON field value. Use for simple request matching.
-- `JS` — route using a JavaScript function. Use when routing logic is conditional or multi-field.
-- `GROOVY` — route using Groovy DSL. Use for stateful mocks (in-memory counters, delay simulation).
+- none: route on path or query params. Microcks infers it from `request.parameters`; write no metadata.
+- `FALLBACK`: same, plus a default example for unknown values.
+- `JSON_BODY`: route on one request body field (`equals`, `range`, `regexp`, `size`, `presence`).
+- `JS`: route on several fields, headers, or state kept in `store`.
+- `GROOVY`: same as `JS`, JVM image only. The `-native` image answers 500.
 
-**JSON_BODY dispatcher rules format:**
-```
-exp=$.fieldName cases=VALUE_A:ExampleName1&&VALUE_B:ExampleName2
+**JSON_BODY rules** (`exp` is a JSON Pointer):
+```json
+{"exp": "/fieldName", "operator": "equals", "cases": {"VALUE_A": "ExampleName1", "default": "ExampleName2"}}
 ```
 
-**JS dispatcher rules format:**
+**JS rules** (script body, returns an example name):
 ```javascript
-function dispatch(request) {
-  var body = JSON.parse(request.body);
-  if (body.field === "value") return "ExampleName";
-  return "DefaultExample";
-}
-```
-
-**GROOVY dispatcher rules format:**
-```groovy
-def body = new groovy.json.JsonSlurper().parseText(request.body)
-if (body.field == "value") return "ExampleName"
-return "DefaultExample"
+const body = JSON.parse(mockRequest.getRequestContent());
+return body.field === "value" ? "ExampleName" : "DefaultExample";
 ```
 
 ---
@@ -206,7 +199,7 @@ Microcks.Testcontainers
 
 **Real 0.3.4 API (used by every snippet below):**
 - `new MicrocksBuilder()...Build()` returns the container; then `await container.StartAsync()`. There is no `BuildAsync()`.
-- `WithMainArtifacts(params string[])` loads the schema + examples + metadata in ONE call (schema first). There is no singular `WithMainArtifact`.
+- `WithMainArtifacts(params string[])` loads the contract; `WithSecondaryArtifacts(params string[])` loads `.apiexamples` and `.apimetadata`. There is no singular `WithMainArtifact`.
 - `container.GetRestMockEndpoint("API Title", "1.0.0")` returns a `Uri` (mock base URL). There is no `GetRestMockUrl`.
 - Provider conformance is `container.TestEndpointAsync(TestRequest{ OPEN_API_SCHEMA })` (§4). `VerifyAsync(name, version)` returns a `bool` checking mock-invocation counts — a consumer-side concern, not conformance.
 
@@ -219,8 +212,8 @@ public class EligibilityApiTests : IAsyncLifetime
     public async Task InitializeAsync()
     {
         _microcks = new MicrocksBuilder()
-            .WithMainArtifacts(
-                "contracts/eligibility-check-api.yaml",
+            .WithMainArtifacts("contracts/eligibility-check-api.yaml")
+            .WithSecondaryArtifacts(
                 "contracts/eligibility-check-api.apiexamples.yaml",
                 "contracts/eligibility-check-api.apimetadata.yaml")
             .Build();
@@ -247,9 +240,8 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     public async Task InitializeAsync()
     {
         _microcks = new MicrocksBuilder()
-            .WithMainArtifacts(
-                "contracts/eligibility-check-api.yaml",
-                "contracts/eligibility-check-api.apiexamples.yaml")
+            .WithMainArtifacts("contracts/eligibility-check-api.yaml")
+            .WithSecondaryArtifacts("contracts/eligibility-check-api.apiexamples.yaml")
             .Build();
         await _microcks.StartAsync();
     }
@@ -290,9 +282,8 @@ public class MicrocksFixture : IAsyncLifetime
     public async Task InitializeAsync()
     {
         Container = new MicrocksBuilder()
-            .WithMainArtifacts(
-                "contracts/eligibility-check-api.yaml",
-                "contracts/eligibility-check-api.apiexamples.yaml")
+            .WithMainArtifacts("contracts/eligibility-check-api.yaml")
+            .WithSecondaryArtifacts("contracts/eligibility-check-api.apiexamples.yaml")
             .Build();
         await Container.StartAsync();
     }
@@ -402,13 +393,13 @@ Artifacts flow from DESIGN → DISTILL → DELIVER following this convention:
 | DESIGN | AsyncAPI contract | `.copilot-tracking/skraft-plans/{projectSlug}/details/{date}/contracts/{name}-events.yaml` |
 | DISTILL | Microcks examples | `.copilot-tracking/skraft-plans/{projectSlug}/details/{date}/contracts/{name}.apiexamples.yaml` |
 | DISTILL | Microcks metadata | `.copilot-tracking/skraft-plans/{projectSlug}/details/{date}/contracts/{name}.apimetadata.yaml` |
-| DELIVER | Test imports | Via `MicrocksBuilder.WithMainArtifacts(...)` referencing DISTILL artifacts |
+| DELIVER | Test imports | Via `MicrocksBuilder.WithMainArtifacts(...)` (contract) and `.WithSecondaryArtifacts(...)` (DISTILL artifacts) |
 
-**Import order for `WithMainArtifacts`:** pass the OpenAPI/AsyncAPI contract first (schema), then the `.apiexamples.yaml` (examples), then the `.apimetadata.yaml` (dispatcher config) — all in a single call.
+**Import:** the OpenAPI/AsyncAPI contract through `WithMainArtifacts`; `.apiexamples.yaml` then `.apimetadata.yaml` through `WithSecondaryArtifacts`.
 
 **Version bump protocol:**
 1. Update `info.version` in the contract YAML.
-2. Update `metadata.name` in both DISTILL artifacts to match (`{info.title} - {info.version}`).
+2. Update `metadata.version` in both DISTILL artifacts to match.
 3. Update the `ServiceId = "{title}:{version}"` in `TestEndpointAsync` calls.
 4. Commit all three changes atomically.
 
@@ -422,6 +413,9 @@ Use `MicrocksContainerEnsemble` when the service under test calls multiple downs
 var network = new NetworkBuilder().Build();
 var ensemble = new MicrocksContainerEnsemble(network, "quay.io/microcks/microcks-uber:1.14.0-native")
     .WithMainArtifacts(
+        "contracts/eligibility-check-api.yaml",
+        "contracts/driver-profile-api.yaml")
+    .WithSecondaryArtifacts(
         "contracts/eligibility-check-api.apiexamples.yaml",
         "contracts/driver-profile-api.apiexamples.yaml");
 await ensemble.StartAsync();
@@ -440,11 +434,11 @@ Uri driverMockUrl = ensemble.MicrocksContainer.GetRestMockEndpoint("Driver Profi
 - [references/openapi-samples-authoring.md](references/openapi-samples-authoring.md) — `.apiexamples.yaml` full spec, all dispatcher types, templating
 - [references/asyncapi-contract-workflow.md](references/asyncapi-contract-workflow.md) — AsyncAPI 2.6.0 snippets, Kafka/RabbitMQ bindings, consumer/producer tests
 - [references/contract-verification.md](references/contract-verification.md) — `TestEndpointAsync()` patterns, `TestResult`, CI gate integration
-- [references/dispatchers-reference.md](references/dispatchers-reference.md) — JSON_BODY, JS, Groovy dispatcher full reference
+- [references/dispatchers-reference.md](references/dispatchers-reference.md) — FALLBACK, JSON_BODY, JS, GROOVY dispatcher full reference
 - [references/artifact-bridging.md](references/artifact-bridging.md) — Convention table, naming rules, version bump protocol
 
 **Examples:**
-- [examples/01-openapi-json-body.md](examples/01-openapi-json-body.md) — GET eligibility, JSON_BODY dispatcher, 200/404
+- [examples/01-openapi-path-parameter.md](examples/01-openapi-path-parameter.md) — GET eligibility, path parameter + FALLBACK, 200/404
 - [examples/02-openapi-js-dispatcher.md](examples/02-openapi-js-dispatcher.md) — POST eligibility, JS dispatcher, age-based routing
 - [examples/03-testcontainers-dotnet.md](examples/03-testcontainers-dotnet.md) — Complete xUnit test class with WebApplicationFactory
 - [examples/04-asyncapi-kafka.md](examples/04-asyncapi-kafka.md) — EligibilityChecked event, consumer + producer tests

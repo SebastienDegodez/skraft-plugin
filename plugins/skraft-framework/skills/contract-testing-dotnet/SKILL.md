@@ -57,7 +57,8 @@ and this test share the exact same wiring.
 
 Real Microcks 0.3.4 API: `new MicrocksBuilder()...Build()` returns the container,
 then `await container.StartAsync()`; `WithMainArtifacts(params string[])` loads
-the artifacts in one call; `TestEndpointAsync(request)` is an extension method.
+the contract, `WithSecondaryArtifacts(params string[])` the examples then the metadata;
+`TestEndpointAsync(request)` is an extension method.
 
 ```csharp
 [Fact]
@@ -78,8 +79,8 @@ public async Task Service_satisfies_the_published_contract()
     // 3. Start Microcks seeded from the contract artifacts.
     var microcks = new MicrocksBuilder()
         .WithImage("quay.io/microcks/microcks-uber:1.14.0-native")
-        .WithMainArtifacts(
-            "contracts/{api}.yaml",
+        .WithMainArtifacts("contracts/{api}.yaml")
+        .WithSecondaryArtifacts(
             "contracts/{api}.apiexamples.yaml",
             "contracts/{api}.apimetadata.yaml")
         .Build();
@@ -129,5 +130,6 @@ Files: `test/{Api}.ContractTests/{Api}ContractTests.cs` (Layer 1) and
 - Layer 2 needs a real Kestrel port: a `WebApplicationFactory` exposes none. Boot
   the SUT via a shared host factory and read the port from `IServerAddressesFeature`.
 - Real API: `MicrocksBuilder...Build()` + `await StartAsync()`,
-  `WithMainArtifacts(params string[])`, `container.TestEndpointAsync(request)`.
+  `WithMainArtifacts` (contract), `WithSecondaryArtifacts` (`.apiexamples`, `.apimetadata`),
+  `container.TestEndpointAsync(request)`.
   There is no `BuildAsync`, no singular `WithMainArtifact`.

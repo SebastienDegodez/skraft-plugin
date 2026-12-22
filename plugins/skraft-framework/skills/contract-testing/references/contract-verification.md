@@ -173,8 +173,8 @@ public class EligibilityContractVerificationTests : IAsyncLifetime
         await TestcontainersSettings.ExposeHostPortsAsync([(ushort)_port]);
 
         _microcks = new MicrocksBuilder()
-            .WithMainArtifacts(
-                "contracts/eligibility-check-api.yaml",
+            .WithMainArtifacts("contracts/eligibility-check-api.yaml")
+            .WithSecondaryArtifacts(
                 "contracts/eligibility-check-api.apiexamples.yaml",
                 "contracts/eligibility-check-api.apimetadata.yaml")
             .Build();

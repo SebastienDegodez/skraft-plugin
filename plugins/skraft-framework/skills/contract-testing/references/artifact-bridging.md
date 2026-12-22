@@ -71,15 +71,15 @@ Reference them in `MicrocksBuilder` using relative paths from the output root:
 
 ```csharp
 var microcks = new MicrocksBuilder()
-    .WithMainArtifacts(
-        "contracts/eligibility-check-api.yaml",
+    .WithMainArtifacts("contracts/eligibility-check-api.yaml")
+    .WithSecondaryArtifacts(
         "contracts/eligibility-check-api.apiexamples.yaml",
         "contracts/eligibility-check-api.apimetadata.yaml")
     .Build();
 await microcks.StartAsync();
 ```
 
-**Loading order is mandatory:** schema (`.yaml`) → examples (`.apiexamples.yaml`) → dispatcher (`.apimetadata.yaml`), all in one `WithMainArtifacts` call.
+**Loading:** contract (`.yaml`) through `WithMainArtifacts`; `.apiexamples.yaml` then `.apimetadata.yaml` through `WithSecondaryArtifacts`.
 
 ---
 
@@ -87,8 +87,8 @@ await microcks.StartAsync();
 
 In DISTILL, for every `.yaml` contract under `.copilot-tracking/skraft-plans/{projectSlug}/details/{date}/contracts/`:
 
-1. Create its `.apiexamples.yaml` beside it, one example per response code per `operationId`.
-2. Create its `.apimetadata.yaml` beside it: `JSON_BODY` for a POST with a body, no dispatcher for GET/DELETE.
+1. Create its `.apiexamples.yaml` beside it, one example per response code per operation.
+2. Create its `.apimetadata.yaml` beside it: `JSON_BODY` or `JS` for a POST with a body; none for GET/DELETE, or `FALLBACK` for a default answer.
 
 In DELIVER:
 
@@ -115,11 +115,13 @@ info:
 ```yaml
 # In .copilot-tracking/skraft-plans/{projectSlug}/details/{date}/contracts/eligibility-check-api.apiexamples.yaml
 metadata:
-  name: "Eligibility Check API - 2.0.0"   # ← must match exactly
+  name: "Eligibility Check API"
+  version: "2.0.0"   # ← bumped, equals info.version
 
 # In .copilot-tracking/skraft-plans/{projectSlug}/details/{date}/contracts/eligibility-check-api.apimetadata.yaml
 metadata:
-  name: "Eligibility Check API - 2.0.0"   # ← must match exactly
+  name: "Eligibility Check API"
+  version: "2.0.0"   # ← bumped, equals info.version
 ```
 
 ### Step 3 — Update the ServiceId in conformance tests
@@ -148,7 +150,8 @@ All four changes (design contract, examples, metadata, test code) must appear in
 | Rule | Example |
 |---|---|
 | Stem matches across phases | `eligibility-check-api` in DESIGN, DISTILL, and DELIVER |
-| `metadata.name` = `{info.title} - {info.version}` | `"Eligibility Check API - 1.0.0"` |
+| `metadata.name` = `info.title` | `"Eligibility Check API"` |
+| `metadata.version` = `info.version` | `"1.0.0"` |
 | REST mock URL name = `info.title` (URL-encoded) | `Eligibility+Check+API` in URL |
 | Version in `GetRestMockEndpoint` = `info.version` | `"1.0.0"` (string, not semver object) |
 | AsyncAPI stems get `-events` suffix | `monassurance-events-api` |

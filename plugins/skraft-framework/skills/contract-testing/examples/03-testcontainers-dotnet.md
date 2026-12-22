@@ -83,9 +83,9 @@ public sealed class EligibilityApiFactory : WebApplicationFactory<Program>, IAsy
     public async Task InitializeAsync()
     {
         _microcks = new MicrocksBuilder()
-            // Schema first, then examples, then dispatcher metadata — one call.
-            .WithMainArtifacts(
-                "contracts/eligibility-check-api.yaml",
+            // Contract as main; examples then dispatcher metadata as secondary.
+            .WithMainArtifacts("contracts/eligibility-check-api.yaml")
+            .WithSecondaryArtifacts(
                 "contracts/eligibility-check-api.apiexamples.yaml",
                 "contracts/eligibility-check-api.apimetadata.yaml")
             .Build();
