@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -48,6 +48,23 @@ test('an empty written note is refused: a release never goes out without notes',
   await withFolder({ '2.0.0.md': '  \n' }, async (cwd) => {
     await assert.rejects(generate({}, contextFor(cwd, '2.0.0')), /docs\/releases\/2\.0\.0\.md is empty/)
   })
+})
+
+test('the images and links of a written note, relative to its folder, point to the released tag', async () => {
+  const note = '![Canvas](../website/img/a.png) and [the guide](../website/guide.md#step), [a site](https://example.com), [below](#limits)'
+  await withFolder({ '2.0.0.md': note }, async (cwd) => {
+    const notes = await generate({}, contextFor(cwd, '2.0.0'))
+    assert.match(notes, /!\[Canvas\]\(https:\/\/github\.com\/acme\/shop\/raw\/v2\.0\.0\/docs\/website\/img\/a\.png\) and /)
+    assert.match(notes, /\[the guide\]\(https:\/\/github\.com\/acme\/shop\/blob\/v2\.0\.0\/docs\/website\/guide\.md#step\)/)
+    assert.match(notes, /\[a site\]\(https:\/\/example\.com\), \[below\]\(#limits\)/)
+  })
+})
+
+test('every file the 2.0.0 note shows or links exists', () => {
+  const note = readFileSync(join(repoRoot, 'docs/releases/2.0.0.md'), 'utf8')
+  const targets = [...note.matchAll(/\]\((\.\.?\/[^)#]+)/g)].map(([, target]) => target)
+  assert.ok(targets.length > 0)
+  assert.deepEqual(targets.filter((target) => !existsSync(join(repoRoot, 'docs', 'releases', ...target.split('/')))), [])
 })
 
 test('the release uses the written notes, and the 2.0.0 note carries no heading of its own', () => {
