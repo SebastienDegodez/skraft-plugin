@@ -4009,78 +4009,6 @@
     ],
     "characterize-with-contracts": [
       {
-        "id": "40231175727:skill:characterize-with-contracts:2026-10-25T20:37:46.201Z",
-        "timestamp": "2026-10-25T20:37:46.201Z",
-        "commit": "316ec0a29ce34938deb688f06802178650194670",
-        "run": "40231175727",
-        "url": "https://github.com/SebastienDegodez/skraft-plugin/actions/runs/40231175727",
-        "runner": "vally",
-        "model": "claude-sonnet-5.5",
-        "judgeModel": "gpt-5.6-luna",
-        "state": "inconclusive",
-        "reason": "underpowered (1W/9T/1L: 2 discordant pair(s); no tally below 6 can reach p<=0.05, so budget more runs) [4 pair(s) excluded: the skill never activated on the skilled run]",
-        "descriptorSha": null,
-        "netWin": 0,
-        "trialCount": 11,
-        "meanScore": 0.21333333333333332,
-        "confidenceInterval": {
-          "low": 0.09893333333333333,
-          "high": 0.3277333333333333
-        },
-        "signTest": {
-          "wins": 1,
-          "ties": 9,
-          "losses": 1,
-          "pValue": 1
-        },
-        "metrics": {
-          "quality": {
-            "baseline": 0.993,
-            "skilled": 0.993,
-            "delta": 0
-          },
-          "activation": {
-            "expected": 10,
-            "actual": 6,
-            "unexpected": 0,
-            "rate": 0.6
-          },
-          "efficiency": {
-            "baseline": {
-              "durationMs": 23617,
-              "tokens": 71896,
-              "turns": 4,
-              "toolCalls": 3
-            },
-            "skilled": {
-              "durationMs": 26095,
-              "tokens": 96679,
-              "turns": 5,
-              "toolCalls": 4
-            },
-            "durationDeltaPercent": 10.5,
-            "tokenDeltaPercent": 34.5
-          },
-          "efficiencyPaired": {
-            "pairCount": 6,
-            "baseline": {
-              "durationMs": 26157,
-              "tokens": 73787,
-              "turns": 4,
-              "toolCalls": 3
-            },
-            "skilled": {
-              "durationMs": 39541,
-              "tokens": 131292,
-              "turns": 5,
-              "toolCalls": 7
-            },
-            "durationDeltaPercent": 51.2,
-            "tokenDeltaPercent": 77.9
-          }
-        }
-      },
-      {
         "id": "42619441993:skill:characterize-with-contracts:2026-11-09T12:51:00.872Z",
         "timestamp": "2026-11-09T12:51:00.872Z",
         "commit": "8c5806031062fdfb068980b77dbf1faa7b29ade1",
@@ -4725,6 +4653,78 @@
             },
             "durationDeltaPercent": 43.8,
             "tokenDeltaPercent": 55.7
+          }
+        }
+      },
+      {
+        "id": "51190882705:skill:characterize-with-contracts:2026-12-22T22:57:49.895Z",
+        "timestamp": "2026-12-22T22:57:49.895Z",
+        "commit": "61cfd40c9bb0f64334c52803f154ff0a650218ea",
+        "run": "51190882705",
+        "url": "https://github.com/SebastienDegodez/skraft-plugin/actions/runs/51190882705",
+        "runner": "vally",
+        "model": "claude-sonnet-5.5",
+        "judgeModel": "gpt-5.6-luna",
+        "state": "inconclusive",
+        "reason": "underpowered (0W/14T/1L: 1 discordant pair(s); no tally below 6 can reach p<=0.05, so budget more runs)",
+        "descriptorSha": null,
+        "netWin": -0.06666666666666667,
+        "trialCount": 15,
+        "meanScore": 0.13333333333333333,
+        "confidenceInterval": {
+          "low": 0.025235494052694332,
+          "high": 0.24143117261397234
+        },
+        "signTest": {
+          "wins": 0,
+          "ties": 14,
+          "losses": 1,
+          "pValue": 1
+        },
+        "metrics": {
+          "quality": {
+            "baseline": 1,
+            "skilled": 0.993,
+            "delta": -0.007
+          },
+          "activation": {
+            "expected": 10,
+            "actual": 10,
+            "unexpected": 0,
+            "rate": 1
+          },
+          "efficiency": {
+            "baseline": {
+              "durationMs": 23904,
+              "tokens": 74366,
+              "turns": 4,
+              "toolCalls": 3
+            },
+            "skilled": {
+              "durationMs": 34325,
+              "tokens": 114343,
+              "turns": 5,
+              "toolCalls": 7
+            },
+            "durationDeltaPercent": 43.6,
+            "tokenDeltaPercent": 53.8
+          },
+          "efficiencyPaired": {
+            "pairCount": 10,
+            "baseline": {
+              "durationMs": 25632,
+              "tokens": 74634,
+              "turns": 4,
+              "toolCalls": 3
+            },
+            "skilled": {
+              "durationMs": 36747,
+              "tokens": 125494,
+              "turns": 5.5,
+              "toolCalls": 7
+            },
+            "durationDeltaPercent": 43.4,
+            "tokenDeltaPercent": 68.1
           }
         }
       }
