@@ -43,6 +43,18 @@ public sealed class MicrocksFixture : IAsyncLifetime
 }
 ```
 
+Examples or dispatcher metadata in files of their own: `.WithSecondaryArtifacts("resources/third-parties/{downstream-api}.apiexamples.yaml")`.
+
+Contract in another repository: Microcks downloads it, raw URL pinned to a tag or a commit, no copy here.
+
+```csharp
+        .WithMainRemoteArtifacts("https://raw.githubusercontent.com/{org}/{repo}/{tag}/{downstream-api}.yaml")
+        .WithSecondaryRemoteArtifacts(new RemoteArtifact("https://raw.githubusercontent.com/{org}/{repo}/{tag}/{downstream-api}.apiexamples.yaml", null))
+```
+
+Private repository: `.WithSecrets(new Secret { Name = "contracts", Token = Environment.GetEnvironmentVariable("CONTRACTS_TOKEN") })`,
+and `new RemoteArtifact(url, "contracts")` for each URL.
+
 The real API is `GetRestMockEndpoint(serviceName, version)` (`+` encodes a space in the service
 name, e.g. `"API+Pastries"`).
 

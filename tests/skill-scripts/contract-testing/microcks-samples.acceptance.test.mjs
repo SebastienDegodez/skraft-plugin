@@ -87,11 +87,11 @@ describe('contract-testing examples in a real Microcks', { skip: noLinuxDocker()
     assert.deepEqual(await ask({ driverAge: 35 }), { status: 422, eligible: undefined, surcharge: undefined, code: 'VALIDATION_ERROR' })
   })
 
-  test('04 gives Microcks one event message per example', async () => {
-    await importPage('04-asyncapi-kafka.md')
+  test('03 gives Microcks one event message per example', async () => {
+    await importPage('03-asyncapi-events.md')
 
-    assert.deepEqual(await exampleNames('MonAssurance Events API', 'SUBSCRIBE eligibility.checked'), [
-      'Eligible driver event', 'Underage driver event', 'Young driver event with surcharge',
+    assert.deepEqual(await exampleNames('Eligibility Events', 'SUBSCRIBE eligibility.checked'), [
+      'Eligible driver', 'Underage driver',
     ])
   })
 })

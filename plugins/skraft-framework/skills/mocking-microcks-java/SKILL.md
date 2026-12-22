@@ -51,6 +51,18 @@ public final class MicrocksHolder {
 }
 ```
 
+Examples or dispatcher metadata in files of their own: `.withSecondaryArtifacts("third-parties/{downstream-api}.apiexamples.yaml")`.
+
+Contract in another repository: Microcks downloads it, raw URL pinned to a tag or a commit, no copy here.
+
+```java
+            .withMainRemoteArtifacts("https://raw.githubusercontent.com/{org}/{repo}/{tag}/{downstream-api}.yaml")
+            .withSecondaryRemoteArtifacts("https://raw.githubusercontent.com/{org}/{repo}/{tag}/{downstream-api}.apiexamples.yaml")
+```
+
+Private repository: `.withSecret(new Secret.Builder().name("contracts").token(System.getenv("CONTRACTS_TOKEN")).build())`,
+and `RemoteArtifact.of(url, "contracts")` in place of each URL.
+
 The artifact path is a classpath resource (`src/test/resources/third-parties/`). The service
 name is the contract's `info.title`, spaces kept as written.
 
