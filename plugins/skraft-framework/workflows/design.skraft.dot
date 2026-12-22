@@ -6,6 +6,7 @@ digraph design {
   graph [version="2", goal="Design the architecture"]
 
   start    [shape=Mdiamond]
+  contracts_location [shape=hexagon, question="contracts-location", phase="RESEARCH"]
   research [shape=box, agent="solution-researcher", phase="RESEARCH"]
   design   [shape=box, agent="solution-architect", phase="DESIGN"]
   subgraph cluster_design_review {
@@ -26,7 +27,9 @@ digraph design {
   publish  [shape=parallelogram, publish="pull-request"]
   exit     [shape=Msquare]
 
-  start -> research -> design -> blocked_stories
+  start -> contracts_location
+  contracts_location -> research [label="BESIDE"]
+  research -> design -> blocked_stories
   blocked_stories -> open_questions [label="CONTINUE"]
   open_questions -> design_review_lenses [label="NONE"]
   open_questions -> design [label="ANSWERED", max_visits=2]

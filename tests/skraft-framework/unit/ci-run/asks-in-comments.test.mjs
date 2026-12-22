@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { agent, finding, lenses, says } from '../support/pipeline-host.mjs'
+import { agent, API, finding, lenses, says } from '../support/pipeline-host.mjs'
 import { architect, designHost, InMemoryArchitectureForge, InMemoryArchitectureRepository, PUBLISHING, story as designedStory } from '../design-run/support.mjs'
 import { BRIEF, briefText, delivered, deliveredToReview, headerOf, lightDesigner, MAP, merged, MERGED_MAP, story } from '../delivery-run/support.mjs'
 import { createQuestionComments } from '../../../../plugins/skraft-framework/engine/application/publish/question-comments-usecase.mjs'
@@ -245,4 +245,24 @@ test('a question\'s comment lays out what it is about: the stories the architect
   assert.match(scenarios, /^\| S1 \| [^|]+ \| [^|]+ \| `@[\w-]+`(?: `@[\w-]+`)* \|$/m)
   assert.match(scenarios, /^\*\*The order DELIVER makes them pass in\*\*\n1\. S1/m)
   assert.match(scenarios, /^\*\*Their red:\*\* \S+ `test\(issue-42\): acceptance of the card payment` — `tests\/Acceptance\/CheckoutAcceptanceTests\.cs`$/m)
+})
+
+test('the comment that asks where the contracts live says what each answer does, in the story\'s language', async () => {
+  const components = [API, { ...API, name: 'web', root: 'web' }]
+  const waiting = async (/** @type {object} */ options) => {
+    const design = designHost({ ...PUBLISHING, components, ...options })
+    await design.start({ issue: 42, mode: 'ci' })
+    assert.equal((await design.run()).code, 'contracts-location')
+    await createQuestionComments(design.deps).follow()
+    return lastAsked(design.host)
+  }
+
+  const english = await waiting({})
+  assert.ok(english.includes('**The question**\n\nWhere do the contracts between the components live (OpenAPI, AsyncAPI, Arazzo)? AGENTS.md does not say it.'), english)
+  assert.match(english, /^\| your instruction, in your own words \| the folder you name keeps them, such as \.\.\/shop-contracts \|$/m)
+  assert.match(english, /^\| `BESIDE` \| keeps the contracts in docs\/contracts\/, beside docs\/architecture\/ \|$/m)
+  assert.ok(english.includes('```text\n/skraft-answer BESIDE\n```'), english)
+
+  const french = await waiting({ forge: new InMemoryArchitectureForge({ issues: [designedStory(42, { title: 'Paiement par carte', body: 'En tant que client, je veux voir le reçu de mon paiement dans la page de la commande afin de le garder.\nAC-1 : le reçu est visible.' })] }) })
+  assert.ok(french.includes('**La question**\n\nOù vivent les contrats entre les composants (OpenAPI, AsyncAPI, Arazzo) ? AGENTS.md ne le dit pas.'), french)
 })

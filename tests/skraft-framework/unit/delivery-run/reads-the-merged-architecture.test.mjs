@@ -95,7 +95,7 @@ test('a base branch Git cannot read binds nothing: a person fixes the machine, a
 })
 
 test('a design run reads no merged architecture, whatever its ejected workflow asks: it says so, and reads nothing of the base branch', async () => {
-  const ejected = BUILT_IN_DESIGN.replace('start -> research', 'start -> architecture_mode\n  architecture_mode -> research')
+  const ejected = BUILT_IN_DESIGN.replace('start -> contracts_location', 'start -> architecture_mode\n  architecture_mode -> contracts_location')
     .replace('blocked_stories [shape=hexagon', 'architecture_mode [shape=hexagon, question="architecture-mode", phase="RESEARCH"]\n  blocked_stories [shape=hexagon')
   const design = deliveryHost({ forge: new InMemoryArchitectureForge({ issues: [STORY] }), repository: new InMemoryArchitectureRepository({ merged: merged() }), files: { '.skraft/design.skraft.dot': ejected } })
   const started = await design.design({ issue: 42 })

@@ -49,6 +49,8 @@ const TO_THE_PULL_REQUEST = /** @type {Array<[string, number]>} */ ([
   ['design_review -APPROVED-> adr', 1], ['adr -RATIFIED-> architecture_pass', 1], ['architecture_pass -COMPLETE-> concurrent_designs', 1],
   ['concurrent_designs -CONTINUE-> pr_writer', 1], ['pr_writer -> publish', 1], ['publish -> exit', 1],
 ])
+/** Every run enters by the place of its contracts, once. */
+const ENTERED = /** @type {[string, number]} */ (['contracts_location -BESIDE-> research', 1])
 /** From research to the review, once. */
 const TO_THE_REVIEW = /** @type {Array<[string, number]>} */ ([
   ['research -> design', 1], ['design -> blocked_stories', 1], ['blocked_stories -CONTINUE-> open_questions', 1], ['open_questions -NONE-> design_review', 1],
@@ -114,7 +116,7 @@ for (const [title, { route, end }] of Object.entries(PATHS)) {
     const { edges, outcome } = await walkOf(title)
 
     assert.deepEqual([outcome.status, outcome.code ?? null], end, outcome.reason)
-    assert.deepEqual(routeOf(edges), route)
+    assert.deepEqual(routeOf(edges), [ENTERED, ...route])
   })
 }
 
@@ -123,7 +125,7 @@ test('the design workflow is the one these paths walk: every edge, and every loo
   const shipped = walks[0].edges.filter(({ from }) => from !== 'start')
 
   assert.deepEqual(transitions(shipped), [
-    ['research -> design', null], ['design -> blocked_stories', null], ['blocked_stories -CONTINUE-> open_questions', null],
+    ['contracts_location -BESIDE-> research', null], ['research -> design', null], ['design -> blocked_stories', null], ['blocked_stories -CONTINUE-> open_questions', null],
     ['open_questions -NONE-> design_review', null], ['open_questions -ANSWERED-> design', 2], ['design_review -NEEDS_REWORK-> design', 2],
     ['design_review -APPROVED-> adr', null], ['adr -RATIFIED-> architecture_pass', null], ['adr -REJECTED-> design', 1],
     ['architecture_pass -NEXT-> design', 50], ['architecture_pass -COMPLETE-> concurrent_designs', null], ['concurrent_designs -CONTINUE-> pr_writer', null],

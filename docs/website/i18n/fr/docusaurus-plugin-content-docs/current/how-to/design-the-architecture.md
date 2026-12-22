@@ -84,6 +84,7 @@ réponse ([Répondre à une question du run](./answer-a-question.mdx)).
 
 | Question | Quand | Réponses |
 | --- | --- | --- |
+| `contracts-location` | plusieurs composants, et `AGENTS.md` ne dit pas où vivent leurs contrats ; posée une fois par projet, avant tout agent | `BESIDE` : dans `docs/contracts/`, à côté de l'architecture ; un dossier, par exemple `../shop-contracts` pour un dépôt de contrats ; `STOP` |
 | `architecture-blocked` | l'architecte liste des stories qu'il ne peut pas concevoir avant qu'une personne décide quelque chose ; le texte nomme chaque story avec la raison de l'architecte | `CONTINUE` : le run continue sans elles, et un run ultérieur les conçoit une fois affinées ; `REFRESH` ; `STOP` |
 | `architecture-questions` | en CI seulement : l'architecte a conçu avec une option supposée et liste le choix pour une personne | une réponse par question (`Q1: B`, ou vos mots) ; le design repasse une fois avec elles ; `STOP` |
 | `adr-ratification` | la revue a approuvé un design qui porte des ADR `Proposed` ; en CI (`--mode ci`), seulement quand l'un d'eux n'est pas du run | `RATIFIED` ; `REJECTED`, avec une raison que l'architecte reçoit |

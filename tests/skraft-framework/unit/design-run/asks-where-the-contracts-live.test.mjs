@@ -104,3 +104,19 @@ test('a design of a single component has no contract to share and asks no one', 
   assert.deepEqual([asked(host), rules(host)], [[], null])
   assert.deepEqual(settled(host), [['skipped', 'NONE', 'the working copy holds a single component, which shares no contract', 'research']])
 })
+
+test('Git refusing the commit of AGENTS.md asks a person to fix the machine, then keeps the answer already given', async () => {
+  const design = await designedForTwo()
+  design.host.git.commitFails = 'husky refused the commit'
+
+  const { outcome: refused } = await answering(design, 'BESIDE')
+  assert.deepEqual([refused.status, refused.code, dispatched(design.host)], ['waiting', 'environment', []])
+
+  design.host.git.commitFails = null
+  assert.equal((await design.decide({ answer: 'RETRY' })).ok, true)
+  const outcome = await design.run()
+
+  assert.equal(outcome.status, 'done', outcome.reason)
+  assert.equal(asked(design.host).length, 1)
+  assert.equal(rules(design.host), 'Contracts: docs/contracts/\n')
+})

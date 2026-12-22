@@ -25,6 +25,7 @@ import { completePass } from '../architecture/complete-pass.mjs'
 import { askBlockedStories, leaveOut } from '../architecture/blocked-stories.mjs'
 import { askOpenQuestions, designWithAnswers } from '../architecture/open-questions.mjs'
 import { interpretReply } from '../architecture/reply-interpreter.mjs'
+import { askContractsLocation, keepContractsLocation } from '../architecture/contracts-location.mjs'
 import { askConcurrentDesigns, publishBeside } from '../architecture/concurrent-designs.mjs'
 import { askForDesign, askToKeep, bindArchitecture, resumeOrDeliver } from '../architecture/delivery-architecture.mjs'
 import { actOnLightReview, askLightReview } from '../architecture/light-design.mjs'
@@ -128,9 +129,12 @@ const ARCHITECTURE_WAIT = { plan: askForDesign, act: resumeOrDeliver }
 /** The light design of a delivery, read by a person when it holds something to read, else settled by the engine. @type {Questionnaire} */
 const LIGHT_DESIGN_REVIEW = { plan: askLightReview, act: actOnLightReview }
 
+/** Where the contracts between the components live: a person says it once, AGENTS.md keeps it. @type {Questionnaire} */
+const CONTRACTS_LOCATION = { plan: askContractsLocation, act: keepContractsLocation }
+
 /** @type {Readonly<Record<NodeQuestion, Questionnaire>>} */
 const QUESTIONNAIRES = Object.freeze({
-  'adr-ratification': RATIFICATION, 'scenario-review': SCENARIO_REVIEW, 'architecture-pass': ARCHITECTURE_PASS,
+  'adr-ratification': RATIFICATION, 'scenario-review': SCENARIO_REVIEW, 'contracts-location': CONTRACTS_LOCATION, 'architecture-pass': ARCHITECTURE_PASS,
   'architecture-blocked': ARCHITECTURE_BLOCKED, 'architecture-questions': { plan: askOpenQuestions, act: designWithAnswers }, 'architecture-concurrent': ARCHITECTURE_CONCURRENT,
   'architecture-mode': ARCHITECTURE_MODE, 'architecture-refresh': ARCHITECTURE_REFRESH, 'architecture-wait': ARCHITECTURE_WAIT,
   'light-design-review': LIGHT_DESIGN_REVIEW,
