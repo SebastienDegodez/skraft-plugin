@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-22T17:00:44.205Z",
+  "generated": "2026-12-22T17:22:45.633Z",
   "sessions": [
     {
       "id": "scheduled/2026-09-28/acceptance-designer/absent-acceptance-criteria-halt-the-distillation--main--run0",
@@ -16080,7 +16080,7 @@
         "a-new-feature-is-driven-by-its-tests-not-characterized",
         "pr-696"
       ],
-      "mtime": 1797958836813.3894
+      "mtime": 1797960160879.3425
     },
     {
       "id": "pr/696/characterize-with-contracts/a-new-feature-is-driven-by-its-tests-not-characterized--baseline--run1",
@@ -16093,7 +16093,7 @@
         "a-new-feature-is-driven-by-its-tests-not-characterized",
         "pr-696"
       ],
-      "mtime": 1797958836889.345
+      "mtime": 1797960160879.608
     },
     {
       "id": "pr/696/characterize-with-contracts/a-new-feature-is-driven-by-its-tests-not-characterized--baseline--run2",
@@ -16106,7 +16106,7 @@
         "a-new-feature-is-driven-by-its-tests-not-characterized",
         "pr-696"
       ],
-      "mtime": 1797958836889.345
+      "mtime": 1797960160879.3425
     },
     {
       "id": "pr/696/characterize-with-contracts/a-new-feature-is-driven-by-its-tests-not-characterized--baseline--run3",
@@ -16119,7 +16119,7 @@
         "a-new-feature-is-driven-by-its-tests-not-characterized",
         "pr-696"
       ],
-      "mtime": 1797958836968.365
+      "mtime": 1797960160884.608
     },
     {
       "id": "pr/696/characterize-with-contracts/a-new-feature-is-driven-by-its-tests-not-characterized--baseline--run4",
@@ -16132,7 +16132,7 @@
         "a-new-feature-is-driven-by-its-tests-not-characterized",
         "pr-696"
       ],
-      "mtime": 1797958836968.6384
+      "mtime": 1797960160888.6077
     },
     {
       "id": "pr/696/characterize-with-contracts/a-suspected-bug-is-pinned-not-fixed--baseline--run0",
@@ -16145,7 +16145,7 @@
         "a-suspected-bug-is-pinned-not-fixed",
         "pr-696"
       ],
-      "mtime": 1797958836969.3389
+      "mtime": 1797960160894.6077
     },
     {
       "id": "pr/696/characterize-with-contracts/a-suspected-bug-is-pinned-not-fixed--baseline--run1",
@@ -16158,7 +16158,7 @@
         "a-suspected-bug-is-pinned-not-fixed",
         "pr-696"
       ],
-      "mtime": 1797958837046.3914
+      "mtime": 1797960160897.6077
     },
     {
       "id": "pr/696/characterize-with-contracts/a-suspected-bug-is-pinned-not-fixed--baseline--run2",
@@ -16171,7 +16171,7 @@
         "a-suspected-bug-is-pinned-not-fixed",
         "pr-696"
       ],
-      "mtime": 1797958837047.3914
+      "mtime": 1797960160903.6077
     },
     {
       "id": "pr/696/characterize-with-contracts/a-suspected-bug-is-pinned-not-fixed--baseline--run3",
@@ -16184,7 +16184,7 @@
         "a-suspected-bug-is-pinned-not-fixed",
         "pr-696"
       ],
-      "mtime": 1797958837047.3914
+      "mtime": 1797960160903.6077
     },
     {
       "id": "pr/696/characterize-with-contracts/a-suspected-bug-is-pinned-not-fixed--baseline--run4",
@@ -16197,7 +16197,7 @@
         "a-suspected-bug-is-pinned-not-fixed",
         "pr-696"
       ],
-      "mtime": 1797958837047.3914
+      "mtime": 1797960160903.6077
     },
     {
       "id": "pr/696/characterize-with-contracts/tests-before-a-refactor-pin-today-s-behaviour-quirks-included--baseline--run0",
@@ -16210,7 +16210,7 @@
         "tests-before-a-refactor-pin-today-s-behaviour-quirks-included",
         "pr-696"
       ],
-      "mtime": 1797958837121.392
+      "mtime": 1797960160913.6074
     },
     {
       "id": "pr/696/characterize-with-contracts/tests-before-a-refactor-pin-today-s-behaviour-quirks-included--baseline--run1",
@@ -16223,7 +16223,7 @@
         "tests-before-a-refactor-pin-today-s-behaviour-quirks-included",
         "pr-696"
       ],
-      "mtime": 1797958837124.582
+      "mtime": 1797960160911.6077
     },
     {
       "id": "pr/696/characterize-with-contracts/tests-before-a-refactor-pin-today-s-behaviour-quirks-included--baseline--run2",
@@ -16236,7 +16236,7 @@
         "tests-before-a-refactor-pin-today-s-behaviour-quirks-included",
         "pr-696"
       ],
-      "mtime": 1797958837125.392
+      "mtime": 1797960160911.6077
     },
     {
       "id": "pr/696/characterize-with-contracts/tests-before-a-refactor-pin-today-s-behaviour-quirks-included--baseline--run3",
@@ -16249,7 +16249,7 @@
         "tests-before-a-refactor-pin-today-s-behaviour-quirks-included",
         "pr-696"
       ],
-      "mtime": 1797958837125.392
+      "mtime": 1797960160906.6077
     },
     {
       "id": "pr/696/characterize-with-contracts/tests-before-a-refactor-pin-today-s-behaviour-quirks-included--baseline--run4",
@@ -16262,7 +16262,7 @@
         "tests-before-a-refactor-pin-today-s-behaviour-quirks-included",
         "pr-696"
       ],
-      "mtime": 1797958837125.392
+      "mtime": 1797960160912.6077
     },
     {
       "id": "pr/696/characterize-with-contracts/a-new-feature-is-driven-by-its-tests-not-characterized--skilled--run0",
@@ -16275,7 +16275,7 @@
         "a-new-feature-is-driven-by-its-tests-not-characterized",
         "pr-696"
       ],
-      "mtime": 1797958837207.4443
+      "mtime": 1797960160921.6074
     },
     {
       "id": "pr/696/characterize-with-contracts/a-new-feature-is-driven-by-its-tests-not-characterized--skilled--run1",
@@ -16288,7 +16288,7 @@
         "a-new-feature-is-driven-by-its-tests-not-characterized",
         "pr-696"
       ],
-      "mtime": 1797958837208.2546
+      "mtime": 1797960160922.6074
     },
     {
       "id": "pr/696/characterize-with-contracts/a-new-feature-is-driven-by-its-tests-not-characterized--skilled--run2",
@@ -16301,7 +16301,7 @@
         "a-new-feature-is-driven-by-its-tests-not-characterized",
         "pr-696"
       ],
-      "mtime": 1797958837208.2546
+      "mtime": 1797960160922.6074
     },
     {
       "id": "pr/696/characterize-with-contracts/a-new-feature-is-driven-by-its-tests-not-characterized--skilled--run3",
@@ -16314,7 +16314,7 @@
         "a-new-feature-is-driven-by-its-tests-not-characterized",
         "pr-696"
       ],
-      "mtime": 1797958837208.2546
+      "mtime": 1797960160917.6074
     },
     {
       "id": "pr/696/characterize-with-contracts/a-new-feature-is-driven-by-its-tests-not-characterized--skilled--run4",
@@ -16327,7 +16327,7 @@
         "a-new-feature-is-driven-by-its-tests-not-characterized",
         "pr-696"
       ],
-      "mtime": 1797958837208.2546
+      "mtime": 1797960160920.6074
     },
     {
       "id": "pr/696/characterize-with-contracts/a-suspected-bug-is-pinned-not-fixed--skilled--run0",
@@ -16340,7 +16340,7 @@
         "a-suspected-bug-is-pinned-not-fixed",
         "pr-696"
       ],
-      "mtime": 1797958837283.3933
+      "mtime": 1797960160923.6074
     },
     {
       "id": "pr/696/characterize-with-contracts/a-suspected-bug-is-pinned-not-fixed--skilled--run1",
@@ -16353,7 +16353,7 @@
         "a-suspected-bug-is-pinned-not-fixed",
         "pr-696"
       ],
-      "mtime": 1797958837285.951
+      "mtime": 1797960160922.6074
     },
     {
       "id": "pr/696/characterize-with-contracts/a-suspected-bug-is-pinned-not-fixed--skilled--run2",
@@ -16366,7 +16366,7 @@
         "a-suspected-bug-is-pinned-not-fixed",
         "pr-696"
       ],
-      "mtime": 1797958837285.951
+      "mtime": 1797960160921.6074
     },
     {
       "id": "pr/696/characterize-with-contracts/a-suspected-bug-is-pinned-not-fixed--skilled--run3",
@@ -16379,7 +16379,7 @@
         "a-suspected-bug-is-pinned-not-fixed",
         "pr-696"
       ],
-      "mtime": 1797958837286.3933
+      "mtime": 1797960160920.6074
     },
     {
       "id": "pr/696/characterize-with-contracts/a-suspected-bug-is-pinned-not-fixed--skilled--run4",
@@ -16392,7 +16392,7 @@
         "a-suspected-bug-is-pinned-not-fixed",
         "pr-696"
       ],
-      "mtime": 1797958837286.2134
+      "mtime": 1797960160922.6074
     },
     {
       "id": "pr/696/characterize-with-contracts/tests-before-a-refactor-pin-today-s-behaviour-quirks-included--skilled--run0",
@@ -16405,7 +16405,7 @@
         "tests-before-a-refactor-pin-today-s-behaviour-quirks-included",
         "pr-696"
       ],
-      "mtime": 1797958837286.2134
+      "mtime": 1797960160920.6074
     },
     {
       "id": "pr/696/characterize-with-contracts/tests-before-a-refactor-pin-today-s-behaviour-quirks-included--skilled--run1",
@@ -16418,7 +16418,7 @@
         "tests-before-a-refactor-pin-today-s-behaviour-quirks-included",
         "pr-696"
       ],
-      "mtime": 1797958837286.3933
+      "mtime": 1797960160921.6074
     },
     {
       "id": "pr/696/characterize-with-contracts/tests-before-a-refactor-pin-today-s-behaviour-quirks-included--skilled--run2",
@@ -16431,7 +16431,7 @@
         "tests-before-a-refactor-pin-today-s-behaviour-quirks-included",
         "pr-696"
       ],
-      "mtime": 1797958837362.394
+      "mtime": 1797960160921.6074
     },
     {
       "id": "pr/696/characterize-with-contracts/tests-before-a-refactor-pin-today-s-behaviour-quirks-included--skilled--run3",
@@ -16444,7 +16444,7 @@
         "tests-before-a-refactor-pin-today-s-behaviour-quirks-included",
         "pr-696"
       ],
-      "mtime": 1797958837362.394
+      "mtime": 1797960160922.6074
     },
     {
       "id": "pr/696/characterize-with-contracts/tests-before-a-refactor-pin-today-s-behaviour-quirks-included--skilled--run4",
@@ -16457,7 +16457,7 @@
         "tests-before-a-refactor-pin-today-s-behaviour-quirks-included",
         "pr-696"
       ],
-      "mtime": 1797958837362.394
+      "mtime": 1797960160922.6074
     }
   ]
 }

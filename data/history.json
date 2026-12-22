@@ -4655,6 +4655,78 @@
             "tokenDeltaPercent": 77.9
           }
         }
+      },
+      {
+        "id": "51120146038:skill:characterize-with-contracts:2026-12-22T17:21:56.445Z",
+        "timestamp": "2026-12-22T17:21:56.445Z",
+        "commit": "8035ae99553390435a186b86110a83470ab55342",
+        "run": "51120146038",
+        "url": "https://github.com/SebastienDegodez/skraft-plugin/actions/runs/51120146038",
+        "runner": "vally",
+        "model": "claude-sonnet-5.5",
+        "judgeModel": "gpt-5.6-luna",
+        "state": "inconclusive",
+        "reason": "underpowered (2W/10T/2L: 4 discordant pair(s); no tally below 6 can reach p<=0.05, so budget more runs) [1 pair(s) excluded: the skill never activated on the skilled run]",
+        "descriptorSha": null,
+        "netWin": 0,
+        "trialCount": 14,
+        "meanScore": 0.16,
+        "confidenceInterval": {
+          "low": 0.04766143010651114,
+          "high": 0.27233856989348887
+        },
+        "signTest": {
+          "wins": 2,
+          "ties": 10,
+          "losses": 2,
+          "pValue": 1
+        },
+        "metrics": {
+          "quality": {
+            "baseline": 0.985,
+            "skilled": 0.985,
+            "delta": 0
+          },
+          "activation": {
+            "expected": 10,
+            "actual": 9,
+            "unexpected": 0,
+            "rate": 0.9
+          },
+          "efficiency": {
+            "baseline": {
+              "durationMs": 21140,
+              "tokens": 72384,
+              "turns": 4,
+              "toolCalls": 3
+            },
+            "skilled": {
+              "durationMs": 34486,
+              "tokens": 112379,
+              "turns": 5,
+              "toolCalls": 7
+            },
+            "durationDeltaPercent": 63.1,
+            "tokenDeltaPercent": 55.3
+          },
+          "efficiencyPaired": {
+            "pairCount": 9,
+            "baseline": {
+              "durationMs": 24007,
+              "tokens": 73518,
+              "turns": 4,
+              "toolCalls": 3
+            },
+            "skilled": {
+              "durationMs": 36300,
+              "tokens": 114190,
+              "turns": 5,
+              "toolCalls": 7
+            },
+            "durationDeltaPercent": 51.2,
+            "tokenDeltaPercent": 55.3
+          }
+        }
       }
     ],
     "mikado-method": [
