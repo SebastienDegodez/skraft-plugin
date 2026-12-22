@@ -1,0 +1,70 @@
+# Shared Microcks ensemble — Java
+
+One ensemble per test JVM, for mocks and contract tests alike: starting Microcks per class costs seconds each time. Always the ensemble, even without Kafka, so adding events later changes no test. The class exists already: add the artifacts to it.
+
+```java
+// src/test/java/{package}/support/MicrocksHolder.java
+public final class MicrocksHolder {
+
+    public static final MicrocksContainersEnsemble ENSEMBLE =
+            new MicrocksContainersEnsemble("quay.io/microcks/microcks-uber:1.14.0-native")
+                    .withAccessToHost(true)   // a contract test calls the application back
+                    .withMainArtifacts("contracts/{api}.yaml")
+                    .withSecondaryArtifacts("contracts/{api}.apiexamples.yaml");
+
+    static {
+        ENSEMBLE.start();   // Testcontainers stops it with the JVM
+    }
+
+    private MicrocksHolder() {
+    }
+}
+```
+
+- Artifact paths are classpath resources: `src/test/resources/`.
+- Every API goes in the same two calls: contracts in the first, `.apiexamples` and `.apimetadata` in the second.
+- Never `@Container` nor `@Testcontainers`: they stop the ensemble after each class.
+- Surefire and Failsafe forks each start their own: keep `forkCount` at 1.
+
+## Contract in another repository
+
+Microcks downloads it:
+
+```java
+                    .withMainRemoteArtifacts("https://raw.githubusercontent.com/{org}/{repo}/{tag}/{api}.yaml")
+                    .withSecondaryRemoteArtifacts("https://raw.githubusercontent.com/{org}/{repo}/{tag}/{api}.apiexamples.yaml")
+```
+
+Private repository, on each remote artifact:
+
+```java
+                    .withSecret(new Secret.Builder().name("contracts").token(System.getenv("CONTRACTS_TOKEN")).build())
+                    .withMainRemoteArtifacts(RemoteArtifact.of("https://raw.githubusercontent.com/{org}/{repo}/{tag}/{api}.yaml", "contracts"))
+```
+
+## Kafka
+
+Only when a contract is AsyncAPI. Test dependency, version managed by Spring Boot: `org.testcontainers:kafka` with Boot 3, `org.testcontainers:testcontainers-kafka` with Boot 4.
+
+```java
+    private static final Network NETWORK = Network.newNetwork();
+
+    public static final KafkaContainer KAFKA = new KafkaContainer("apache/kafka-native:3.9.1")
+            .withNetwork(NETWORK)
+            .withListener("kafka:19092");   // the address Microcks uses
+
+    public static final MicrocksContainersEnsemble ENSEMBLE =
+            new MicrocksContainersEnsemble(NETWORK, "quay.io/microcks/microcks-uber:1.14.0-native")
+                    .withAccessToHost(true)
+                    .withMainArtifacts("contracts/{events}.yaml")
+                    .withSecondaryArtifacts("contracts/{events}.apiexamples.yaml")
+                    .withAsyncFeature()
+                    .withKafkaConnection(new KafkaConnection("kafka:19092"));
+
+    static {
+        KAFKA.start();
+        ENSEMBLE.start();
+    }
+```
+
+`KafkaContainer` is the one of `org.testcontainers.kafka`. The application under test uses `KAFKA.getBootstrapServers()`.

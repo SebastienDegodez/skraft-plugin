@@ -58,13 +58,15 @@ operations:
 
 ## Metadata
 
-Path and query params already route to their example. Write `.apimetadata.yaml` only to route on a body or a header, or to answer an unknown value:
+Path and query params already route to their example. Write `.apimetadata.yaml` only to route on a body or a header, to answer an unknown value, or to reach the real API:
 
 | Need | Dispatcher |
 |---|---|
 | default answer | `FALLBACK` |
 | one body field | `JSON_BODY` |
 | several fields, header, state | `JS` |
+| the real API, outside automated tests | `PROXY` |
+| examples first, the real API for the rest, outside automated tests | `PROXY_FALLBACK` |
 
 `JS`, not `GROOVY`: Groovy answers 500 on the native image, the one skraft uses. Rules syntax: [dispatchers.md](references/dispatchers.md).
 

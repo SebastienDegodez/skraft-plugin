@@ -4,10 +4,13 @@ import { test, describe, beforeEach, afterEach } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
+import { createServer } from 'node:http'
 import { setTimeout as sleep } from 'node:timers/promises'
 
 const IMAGE = process.env.MICROCKS_IMAGE ?? 'docker.io/microcks/microcks-uber:1.14.0-native'
 const EXAMPLES = new URL('../../../plugins/skraft-framework/skills/contract-testing/examples/', import.meta.url)
+const DISPATCHERS = new URL('../references/dispatchers.md', EXAMPLES)
+const SANDBOX = 'https://sandbox.partner.example/api'
 
 const docker = (...args) => execFileSync('docker', args, { encoding: 'utf8' }).trim()
 
@@ -31,7 +34,7 @@ describe('contract-testing examples in a real Microcks', { skip: noLinuxDocker()
 
   // One Microcks per page: 01 and 02 both write eligibility-check-api.yaml.
   beforeEach(async () => {
-    container = docker('run', '-d', '--rm', '-p', '127.0.0.1::8080', IMAGE)
+    container = docker('run', '-d', '--rm', '--add-host', 'host.docker.internal:host-gateway', '-p', '127.0.0.1::8080', IMAGE)
     url = `http://${docker('port', container, '8080/tcp').split('\n')[0]}`
     for (let attempt = 0; attempt < 120; attempt++) {
       if (await fetch(`${url}/api/services`).then((r) => r.ok, () => false)) return
@@ -42,13 +45,24 @@ describe('contract-testing examples in a real Microcks', { skip: noLinuxDocker()
 
   afterEach(() => container && docker('rm', '-f', container))
 
+  async function importArtifact({ name, content, main }) {
+    const form = new FormData()
+    form.append('file', new Blob([content]), name)
+    const response = await fetch(`${url}/api/artifact/upload?mainArtifact=${main}`, { method: 'POST', body: form })
+    assert.equal(response.status, 201, `${name} is imported: ${await response.text()}`)
+  }
+
   async function importPage(page) {
-    for (const { name, content, main } of artifactsOf(page)) {
-      const form = new FormData()
-      form.append('file', new Blob([content]), name)
-      const response = await fetch(`${url}/api/artifact/upload?mainArtifact=${main}`, { method: 'POST', body: form })
-      assert.equal(response.status, 201, `${name} is imported: ${await response.text()}`)
-    }
+    for (const artifact of artifactsOf(page)) await importArtifact(artifact)
+  }
+
+  /** Puts a dispatcher of dispatchers.md on the POST of page 02, its sandbox URL replaced by a local one. */
+  async function importDispatcher(dispatcher, sandboxUrl) {
+    const reference = readFileSync(DISPATCHERS, 'utf8').replaceAll('\r\n', '\n')
+    const [, snippet] = reference.match(new RegExp(`\`\`\`yaml\\n(dispatcher: ${dispatcher}\\n[\\s\\S]*?)\`\`\``)) ?? assert.fail(`dispatchers.md shows ${dispatcher}`)
+    const metadata = artifactsOf('02-openapi-js-dispatcher.md').find(({ name }) => name.endsWith('.apimetadata.yaml'))
+    const operation = snippet.replace(SANDBOX, sandboxUrl).replace(/^(?=.)/gm, '    ')
+    await importArtifact({ ...metadata, content: metadata.content.replace(/ {4}dispatcher: [\s\S]*/, operation) })
   }
 
   async function exampleNames(service, operation) {
@@ -93,5 +107,44 @@ describe('contract-testing examples in a real Microcks', { skip: noLinuxDocker()
     assert.deepEqual(await exampleNames('Eligibility Events', 'SUBSCRIBE eligibility.checked'), [
       'Eligible driver', 'Underage driver',
     ])
+  })
+
+  describe('with a real API behind the mock', () => {
+    let realApi
+
+    beforeEach(async () => {
+      realApi = createServer((request, response) => {
+        response.writeHead(203, { 'Content-Type': 'application/json' })
+        response.end(JSON.stringify({ calledPath: request.url }))
+      })
+      await new Promise((listening) => realApi.listen(0, '0.0.0.0', listening))
+    })
+
+    afterEach(() => new Promise((closed) => realApi.close(closed)))
+
+    const sandboxUrl = () => `http://host.docker.internal:${realApi.address().port}/api`
+
+    const ask = async (driverAge) => {
+      const response = await fetch(`${url}/rest/Eligibility+Check+API/1.0.0/eligibilities`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ driverAge, vehicleType: 'CAR' }),
+      })
+      return { status: response.status, body: await response.json() }
+    }
+    const fromRealApi = { status: 203, body: { calledPath: '/api/eligibilities' } }
+
+    test('PROXY sends every call to the real API', async () => {
+      await importPage('02-openapi-js-dispatcher.md')
+      await importDispatcher('PROXY', sandboxUrl())
+
+      assert.deepEqual(await ask(16), fromRealApi)
+    })
+
+    test('PROXY_FALLBACK answers the known case, the real API the rest', async () => {
+      await importPage('02-openapi-js-dispatcher.md')
+      await importDispatcher('PROXY_FALLBACK', sandboxUrl())
+
+      assert.deepEqual(await ask(16), { status: 200, body: { eligible: false, surcharge: null } })
+      assert.deepEqual(await ask(70), fromRealApi)
+    })
   })
 })

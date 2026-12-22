@@ -39,4 +39,4 @@ operations:
           {"eventId": "b2c3d4e5", "driverId": "DRV-YOUNG", "eligible": false}
 ```
 
-The uber image alone imports events, it does not publish them. Publishing needs the async minion and a broker: `MicrocksContainersEnsemble` (Java), `MicrocksContainerEnsemble` (.NET), `withAsyncFeature()` and `withKafkaConnection(…)`.
+Microcks publishes them on Kafka once the shared ensemble has a broker: `references/microcks-ensemble.md` of `contract-testing-java` or `contract-testing-dotnet`, section Kafka.

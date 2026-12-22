@@ -1,6 +1,6 @@
 ---
 name: contract-testing-java
-description: 'Use when a Java component''s brief says `contract testing: on`, or when a Spring Boot API must be tested against its OpenAPI contract with Microcks. Gives the Spring Boot baseline test and the Microcks provider test on the random port, with the contract in this repository or in another one.'
+description: 'Use when a Java component''s brief says `contract testing: on`, or when a Spring Boot API must be tested against its OpenAPI or AsyncAPI contract with Microcks. Gives the Spring Boot baseline test and the provider test on the shared Microcks ensemble, with the contract in this repository or in another one, and Kafka events.'
 ---
 
 # Contract Testing — Java (Spring Boot)
@@ -35,51 +35,44 @@ class {Api}ContractIT {
 
     @Test
     void service_satisfies_its_contract() throws Exception {
-        Testcontainers.exposeHostPorts(port);   // before the container starts
+        Testcontainers.exposeHostPorts(port);
 
-        try (var microcks = new MicrocksContainer("quay.io/microcks/microcks-uber:1.14.0-native")
-                .withMainArtifacts("contracts/{api}.yaml")
-                .withSecondaryArtifacts("contracts/{api}.apiexamples.yaml")) {
-            microcks.start();
+        var result = MicrocksHolder.ENSEMBLE.getMicrocksContainer().testEndpoint(new TestRequest.Builder()
+                .serviceId("{API Title}:1.0.0")   // info.title:info.version
+                .runnerType(TestRunnerType.OPEN_API_SCHEMA.name())
+                .testEndpoint("http://host.testcontainers.internal:" + port)
+                .timeout(5000L)
+                .build());
 
-            var result = microcks.testEndpoint(new TestRequest.Builder()
-                    .serviceId("{API Title}:1.0.0")   // info.title:info.version
-                    .runnerType(TestRunnerType.OPEN_API_SCHEMA.name())
-                    .testEndpoint("http://host.testcontainers.internal:" + port)
-                    .timeout(5000L)
-                    .build());
-
-            assertThat(result.isSuccess())
-                    .as(() -> result.getTestCaseResults().stream()
-                            .flatMap(operation -> operation.getTestStepResults().stream())
-                            .map(step -> step.getRequestName() + ": " + step.getMessage())
-                            .toList().toString())
-                    .isTrue();
-        }
+        assertThat(result.isSuccess())
+                .as(() -> result.getTestCaseResults().stream()
+                        .flatMap(operation -> operation.getTestStepResults().stream())
+                        .map(step -> step.getRequestName() + ": " + step.getMessage())
+                        .toList().toString())
+                .isTrue();
     }
 }
 ```
 
 Microcks sends each example's request and checks status, content type and body schema against the contract. It does not compare values: assert those in the first test.
 
-Paths are classpath resources: `src/test/resources/contracts/`.
+`MicrocksHolder` is the Microcks shared by every test, mocks included. Write it, or add this contract to it: [microcks-ensemble.md](references/microcks-ensemble.md), also for a contract in another repository and for Kafka.
 
 `verify` counts calls to a mock. It proves nothing about this service.
 
-## Contract in another repository
+## Events this service publishes
 
-Microcks downloads it. Replace the artifact calls:
-
-```java
-                .withMainRemoteArtifacts("https://raw.githubusercontent.com/{org}/{repo}/{tag}/{api}.yaml")
-                .withSecondaryRemoteArtifacts("https://raw.githubusercontent.com/{org}/{repo}/{tag}/{api}.apiexamples.yaml")
-```
-
-Private repository, on each remote artifact:
+Needs the ensemble's Kafka. Make the service publish, then let Microcks read the topic:
 
 ```java
-                .withSecret(new Secret.Builder().name("contracts").token(System.getenv("CONTRACTS_TOKEN")).build())
-                .withMainRemoteArtifacts(RemoteArtifact.of("https://raw.githubusercontent.com/{org}/{repo}/{tag}/{api}.yaml", "contracts"))
+        var result = MicrocksHolder.ENSEMBLE.getMicrocksContainer().testEndpoint(new TestRequest.Builder()
+                .serviceId("{Events Title}:1.0.0")
+                .runnerType(TestRunnerType.ASYNC_API_SCHEMA.name())
+                .testEndpoint("kafka://kafka:19092/{topic}?startOffset=0")   // from the first message: no race
+                .timeout(5000L)
+                .build());
 ```
+
+Same assertion as above.
 
 File: `src/test/java/{package}/{Api}ContractIT.java`, in the entry-point module. No Docker: let the test fail, never `@Disabled`.

@@ -1,6 +1,6 @@
 ---
 name: contract-testing-dotnet
-description: 'Use when a .NET component''s brief says `contract testing: on`, or when a .NET API must be tested against its OpenAPI contract with Microcks. Gives the WebApplicationFactory baseline test and the Microcks provider test on a real Kestrel port, with the contract in this repository or in another one.'
+description: 'Use when a .NET component''s brief says `contract testing: on`, or when a .NET API must be tested against its OpenAPI or AsyncAPI contract with Microcks. Gives the WebApplicationFactory baseline test and the provider test of a real Kestrel port on the shared Microcks ensemble, with the contract in this repository or in another one, and Kafka events.'
 ---
 
 # Contract Testing — .NET
@@ -34,7 +34,7 @@ Microcks sends each example's request and checks status, content type and body s
 The container needs a real port and `WebApplicationFactory` has none. Move the composition of `Program` into a factory both use, here `{Api}Host.Create()`, which returns the `WebApplication`.
 
 ```csharp
-public class {Api}ContractVerification
+public class {Api}ContractVerification(MicrocksFixture microcks)
 {
     [Fact]
     public async Task Service_satisfies_its_contract()
@@ -43,15 +43,9 @@ public class {Api}ContractVerification
         app.Urls.Add("http://127.0.0.1:0");
         await app.StartAsync();
         var port = new Uri(app.Urls.First()).Port;
-        await TestcontainersSettings.ExposeHostPortsAsync((ushort)port);   // before the container starts
+        await TestcontainersSettings.ExposeHostPortsAsync((ushort)port);
 
-        await using var microcks = new MicrocksBuilder("quay.io/microcks/microcks-uber:1.14.0-native")
-            .WithMainArtifacts("contracts/{api}.yaml")
-            .WithSecondaryArtifacts("contracts/{api}.apiexamples.yaml")
-            .Build();
-        await microcks.StartAsync();
-
-        var result = await microcks.TestEndpointAsync(new TestRequest
+        var result = await microcks.Ensemble.MicrocksContainer.TestEndpointAsync(new TestRequest
         {
             ServiceId = "{API Title}:1.0.0",   // info.title:info.version
             RunnerType = TestRunnerType.OPEN_API_SCHEMA,
@@ -64,28 +58,24 @@ public class {Api}ContractVerification
 }
 ```
 
-Paths are read from the test output folder:
-
-```xml
-<Content Include="contracts\**" CopyToOutputDirectory="PreserveNewest" />
-```
+`MicrocksFixture` is the Microcks shared by every test, mocks included. Write it, or add this contract to it: [microcks-ensemble.md](references/microcks-ensemble.md), also for a contract in another repository and for Kafka.
 
 `VerifyAsync` counts calls to a mock. It proves nothing about this service.
 
-## Contract in another repository
+## Events this service publishes
 
-Microcks downloads it. Replace the artifact calls:
-
-```csharp
-            .WithMainRemoteArtifacts("https://raw.githubusercontent.com/{org}/{repo}/{tag}/{api}.yaml")
-            .WithSecondaryRemoteArtifacts(new RemoteArtifact("https://raw.githubusercontent.com/{org}/{repo}/{tag}/{api}.apiexamples.yaml", null))
-```
-
-Private repository, on each remote artifact:
+Needs the ensemble's Kafka. Make the service publish, then let Microcks read the topic:
 
 ```csharp
-            .WithSecrets(new Secret { Name = "contracts", Token = Environment.GetEnvironmentVariable("CONTRACTS_TOKEN") })
-            .WithMainRemoteArtifacts(new RemoteArtifact("https://raw.githubusercontent.com/{org}/{repo}/{tag}/{api}.yaml", "contracts"))
+        var result = await microcks.Ensemble.MicrocksContainer.TestEndpointAsync(new TestRequest
+        {
+            ServiceId = "{Events Title}:1.0.0",
+            RunnerType = TestRunnerType.ASYNC_API_SCHEMA,
+            TestEndpoint = "kafka://kafka:19092/{topic}?startOffset=0",   // from the first message: no race
+            Timeout = TimeSpan.FromSeconds(5),
+        });
 ```
 
-Files: `test/{Api}.ContractTests/{Api}ContractTests.cs`, `{Api}ContractVerification.cs`. No Docker: let Layer 2 fail, never skip it.
+Same assertion as above.
+
+Files: `{Api}ContractTests.cs`, `{Api}ContractVerification.cs`, in the integration test project, which holds the fixture. No Docker: let Layer 2 fail, never skip it.
