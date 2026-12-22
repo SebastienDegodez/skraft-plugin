@@ -4,7 +4,7 @@ name: skraft command (@skraft/cli) CI
 # developer's machine: its lookup must work, unchanged, on Linux, macOS and Windows.
 on:
   push:
-    branches: [main, integration/v2-next]
+    branches: [main, integration/v2-next, integration/v2.1]
     paths:
       - 'cli/**'
       - 'tests/cli/**'
@@ -12,7 +12,7 @@ on:
       - 'plugins/skraft-framework/engine/drivers/cli/**'
       - '.github/workflows/cli-ci.yml'
   pull_request:
-    branches: [main, integration/v2-next, 'v2/lot-*']
+    branches: [main, integration/v2-next, integration/v2.1, 'v2/lot-*']
     paths:
       - 'cli/**'
       - 'tests/cli/**'
@@ -22,7 +22,7 @@ on:
   workflow_dispatch:
 
 # A new push to a pull request cancels its previous run, so runners do not queue behind stale runs (#515).
-# Pushes to main and integration/v2-next are never cancelled.
+# Pushes to main and the integration branches are never cancelled.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}

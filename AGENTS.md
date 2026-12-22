@@ -4,6 +4,10 @@ This branch line builds skraft V2. `main` holds v1: never push,
 merge or open a PR to `main` from V2 work. Each lot lands on `integration/v2-next` through its own
 PR; one final PR `integration/v2-next` → `main` ships 2.0.0.
 
+`integration/v2.1` holds the work planned for 2.1.0, one PR per lot, and takes the changes of
+`integration/v2-next` by merge before each lot. It publishes no version until 2.0.0 is released;
+one final PR `integration/v2.1` → `main` ships 2.1.0.
+
 Sources of truth, in this order:
 
 1. This file — engine, drivers, zero hooks, and the Copilot driver contract (rules below). The
@@ -197,8 +201,8 @@ Everything must run on Windows and macOS, under Claude Code, Copilot CLI and VS 
 - CI: every workflow a pull request triggers keeps one run per pull request. A new push
   cancels the previous run of the same pull request (`concurrency` grouped by workflow and pull
   request number, `cancel-in-progress` on `pull_request` only), so runners do not queue behind
-  stale runs; two pull requests never cancel each other, and pushes to `main` and
-  `integration/v2-next` are never cancelled. A new workflow triggered by pull requests carries
+  stale runs; two pull requests never cancel each other, and pushes to `main`,
+  `integration/v2-next` and `integration/v2.1` are never cancelled. A new workflow triggered by pull requests carries
   the same `concurrency` block; a workflow that publishes results (`evaluation-evidence.yml`)
   does not.
 
