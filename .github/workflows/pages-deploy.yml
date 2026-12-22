@@ -1,21 +1,16 @@
 # Only main deploys: the github-pages environment refuses every other branch.
 #
-# From 2.0.0 (this file on main): one Docusaurus build of docs/website holds the whole site.
-# 2.x at / and /fr/, next at /next/ and /fr/next/, the dashboard, and the v1 trees taken from
-# the docs-archive-v1 release asset (sha256 pinned below). Nothing outside the artifact
-# survives a Pages deployment, so every version is in it.
-#
-# Until 2.0.0 main runs its own copy of this workflow, which builds integration/v2-next under
-# /v2-next/ with SKRAFT_DOCS_BASE_URL. A push to integration/v2-next therefore dispatches the
-# workflow on main instead of deploying itself (request-deploy, deleted by the final PR).
+# One Docusaurus build of docs/website holds the whole site: the handbook at / and /fr/, the
+# dashboard, and the v1 trees taken from the docs-archive-v1 release asset (sha256 pinned below).
+# Nothing outside the artifact survives a Pages deployment, so every version is in it. Until the
+# archive is pinned the deploy fails, and the site published before stays online.
 name: Deploy SKRAFT docs site to GitHub Pages
 
 on:
   push:
-    branches: [main, integration/v2-next]
+    branches: [main]
     paths:
       - "docs/website/**"
-      - "docs/site/**"
       - "eng/**"
       - "plugins/skraft-framework/**"
       - "tests/skills/**"
@@ -29,23 +24,11 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  # Set by the final PR from the docs-archive-v1 run summary (docs/v2/docusaurus-migration-plan.md §6).
+  # Set from the summary of the docs-archive-v1 run (docs-archive-v1.yml, run once from main).
   DOCS_V1_ARCHIVE_SHA256: ""
-  V1_TAGS: "v1.15.3,v1.15.2,v1.15.1,v1.15.0,v1.14.1,v1.14.0,v1.13.0,v1.12.0,v1.11.0"
+  V1_TAGS: "v1.18.2,v1.18.1,v1.18.0,v1.17.2,v1.17.1,v1.17.0,v1.16.1,v1.16.0,v1.15.3,v1.15.2,v1.15.1,v1.15.0,v1.14.1,v1.14.0"
 
 jobs:
-  request-deploy:
-    if: github.ref == 'refs/heads/integration/v2-next'
-    runs-on: ubuntu-latest
-    permissions:
-      actions: write
-    steps:
-      - name: Ask for a deploy from main
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: gh workflow run pages-deploy.yml --ref main
-
   build:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
@@ -69,7 +52,7 @@ jobs:
 
       - name: Install
         run: |
-          npm ci
+          npm install --no-audit --no-fund
           npm ci --prefix docs/website
 
       # The dashboard catalogue is derived from the plugin sources at build time,

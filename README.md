@@ -160,7 +160,8 @@ This project follows [**SemVer**](https://semver.org/) and publishes releases **
   1. computes the next version from the commit history,
   2. updates [CHANGELOG.md](CHANGELOG.md) and stamps plugin manifests and runtime package metadata
      through [scripts/set-version.mjs](scripts/set-version.mjs),
-  3. creates the **`vX.Y.Z` tag** and the **GitHub Release** with the release notes,
+  3. creates the **`vX.Y.Z` tag** and the **GitHub Release** with the release notes: the file
+     `docs/releases/X.Y.Z.md` when it exists, else the commits,
   4. commits everything with `chore(release): X.Y.Z [skip ci]`.
 
 See the [**Releases**](https://github.com/SebastienDegodez/skraft-plugin/releases) for the per-version

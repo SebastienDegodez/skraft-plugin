@@ -52,7 +52,7 @@ test('release-rules: integration/v2-next releases 2.0.0 pre-releases on the alph
   assert.deepEqual(rc.branches.find((b) => b.name === 'integration/v2-next'), { name: 'integration/v2-next', prerelease: 'alpha', channel: 'alpha' })
   assert.match(read('.github/workflows/release.yml'), /branches:\s*\n\s*-\s*main\s*\n\s*-\s*integration\/v2-next/, 'the push trigger must target integration/v2-next too')
   const [, github] = rc.plugins.find((p) => Array.isArray(p) && p[0] === '@semantic-release/github')
-  assert.equal(github.successCommentCondition, '<% return !nextRelease.channel %>', 'a pre-release must not comment or label the issues it ships')
+  assert.equal(github.successCommentCondition, "<% return !nextRelease.channel && nextRelease.version !== '2.0.0' %>", 'a pre-release, and 2.0.0 with its hundreds of pull requests, must not comment or label what it ships')
 })
 
 test('release-rules: every file the release stamps with its version is committed back', () => {

@@ -1,8 +1,8 @@
 # AGENTS.md — skraft-plugin (V2)
 
-This branch line builds skraft V2. `main` holds v1: never push,
-merge or open a PR to `main` from V2 work. Each lot lands on `integration/v2-next` through its own
-PR; one final PR `integration/v2-next` → `main` ships 2.0.0.
+`main` ships skraft V2: every merge there is a release. Never push to `main`. Work lands on the
+integration branch `integration/v2-next` through its own PR; one PR from the integration branch
+to `main`, merged with a merge commit, ships a version.
 
 Sources of truth, in this order:
 
@@ -180,7 +180,7 @@ the probe or a test says otherwise.
 - `skraft upgrade` finds each host program on the PATH and starts it with an argument list,
   never `shell: true`; a Windows `.cmd` runs through cmd.exe with plain words only. A program
   missing from the PATH is skipped, never a failure.
-- Release: semantic-release scoped to `cli/` (`cli/.releaserc.json`, `cli-release.yml`, tags
+- Release, by hand only since #579 retires the package: semantic-release scoped to `cli/` (`cli/.releaserc.json`, `cli-release.yml`, tags
   `cli-v*`): `integration/v2-next` publishes `1.0.0-alpha.N` under the npm dist-tag `alpha`,
   `main` the stable. Nothing is committed back; `cli/package.json` keeps `0.0.0-development`.
   Publishing uses npm trusted publishing (OIDC); never store an npm token beyond the first
@@ -406,6 +406,9 @@ Descriptors are prompts an agent pays for on every run, not documentation.
   touches `cli/` is scoped `cli`. `pr-title.yml` (`scripts/check-pr-title.mjs`) checks it.
 - Lot PRs reference their issue (`Refs #212`) without closing it;
   only the final PR to `main` closes issues.
+
+- The notes of a version are `docs/releases/<version>.md` when that file exists, else its
+  commits (`scripts/release-notes.mjs`). Write one for a major version.
 
 ## gh-aw workflow rules
 

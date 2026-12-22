@@ -13,14 +13,9 @@ name: Release @skraft/cli
 # publish uses the NPM_TOKEN secret (a granular token limited to @skraft). Once the package
 # exists, configure the trusted publisher and delete the secret: without it, npm uses OIDC.
 #
-# It runs as the last job of the plugin's Release workflow (release.yml calls it), never beside
-# it: Release pushes its own chore(release) commit, and semantic-release publishes nothing from a
-# branch that moved under it ("the local branch is behind the remote one"), while still exiting 0.
-# So this job checks out the branch as Release left it, and publishes only a version npm has never
-# seen. A workflow_run trigger would not do: GitHub reads workflow_run from the default branch only,
-# and main is v1.
+# It runs by hand only: the Release workflow no longer calls it, since #579 retires the package.
+# It publishes only a version npm has never seen.
 on:
-  workflow_call:
   workflow_dispatch:
 
 concurrency:

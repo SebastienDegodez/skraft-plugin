@@ -62,22 +62,22 @@ test.describe('handbook navigation', () => {
     await expect(page).toHaveURL(`${BASE}/explanation/pipeline/design`);
   });
 
-  // Before the 2.x cut there is one Docusaurus version (`current`, "2.0 preview") plus the v1 archive
+  // Before the 2.x cut there is one Docusaurus version (`current`, "2.x") plus the v1 archive
   // links, which stay on the site root in every locale (§11.1, a42befe6).
   for (const { locale, prefix, label } of [
-    { locale: 'en', prefix: '', label: '2.0 preview' },
-    { locale: 'fr', prefix: '/fr', label: 'Aperçu 2.0' },
+    { locale: 'en', prefix: '', label: '2.x' },
+    { locale: 'fr', prefix: '/fr', label: '2.x' },
   ]) {
-    test(`the version dropdown lists the preview and the v1 archive (${locale})`, async ({ page }) => {
+    test(`the version dropdown lists 2.x and the v1 archive (${locale})`, async ({ page }) => {
       await page.setViewportSize({ width: 1280, height: 900 });
       await page.goto(`${BASE}${prefix}/how-to/run-gates`);
-      const versions = page.locator('nav.navbar .dropdown').filter({ hasText: '1.15 (archived)' });
+      const versions = page.locator('nav.navbar .dropdown').filter({ hasText: '1.18 (archived)' });
       await expect(versions.locator('> a.navbar__link')).toHaveText(label);
       await versions.hover();
       const entries = versions.locator('.dropdown__menu a.dropdown__link');
-      await expect(entries).toHaveText([label, '1.15 (archived)', 'All v1 versions']);
+      await expect(entries).toHaveText([label, '1.18 (archived)', 'All v1 versions']);
       await expect(entries.nth(0)).toHaveAttribute('href', `${ROOT}${prefix}/how-to/run-gates`);
-      await expect(entries.nth(1)).toHaveAttribute('href', `${ROOT}/v1.15.3/`);
+      await expect(entries.nth(1)).toHaveAttribute('href', `${ROOT}/v1.18.2/`);
       await expect(entries.nth(2)).toHaveAttribute('href', `${ROOT}/v1/`);
     });
   }

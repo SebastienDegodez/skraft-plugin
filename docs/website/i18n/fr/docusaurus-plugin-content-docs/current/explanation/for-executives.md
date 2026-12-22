@@ -157,7 +157,7 @@ pull request de fin de run avec ses captures et son commentaire d'issue ; le plu
 `skraft-brownfield` pour le code existant ; `skraft review --pr` pour revoir une pull request
 quelconque avec les mêmes lentilles ; `skraft migrate` pour les runs commencés en v1.
 
-**À venir** : ce qui reste avant la 2.0.0 est tenu à jour dans la
+**À venir** : ce qui reste est tenu à jour dans la
 [feuille de route](../index.mdx#roadmap) de l'accueil.
 
 ## Pour qui

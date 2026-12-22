@@ -3,10 +3,10 @@
 # its own Gemfile, then gets a static "archived" banner (no fetch from the live site) and
 # v1/index.html lists the trees.
 #
-# Run it by hand from integration/v2-next before the final PR to main. `dry-run` (the default)
-# only uploads the tarball as a workflow artifact; unchecked, it also creates the release.
-# Then pin the printed sha256 as DOCS_V1_ARCHIVE_SHA256 in pages-deploy.yml. The final PR deletes
-# this workflow.
+# Run it by hand from main once 2.0.0 is merged: GitHub only offers a manual run for a workflow
+# of the default branch. `dry-run` (the default) only uploads the tarball as a workflow artifact;
+# unchecked, it also creates the release. Then pin the printed sha256 as DOCS_V1_ARCHIVE_SHA256
+# in pages-deploy.yml and delete this workflow in the same pull request.
 name: Docs archive v1
 
 on:
@@ -26,7 +26,7 @@ concurrency:
 
 env:
   # The v1 trees published today, newest first (v1/index.html keeps this order).
-  V1_TAGS: "v1.15.3 v1.15.2 v1.15.1 v1.15.0 v1.14.1 v1.14.0 v1.13.0 v1.12.0 v1.11.0"
+  V1_TAGS: "v1.18.2 v1.18.1 v1.18.0 v1.17.2 v1.17.1 v1.17.0 v1.16.1 v1.16.0 v1.15.3 v1.15.2 v1.15.1 v1.15.0 v1.14.1 v1.14.0"
   RELEASE_TAG: docs-archive-v1
   ASSET: docs-v1-archive.tar.gz
 

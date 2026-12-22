@@ -270,5 +270,5 @@ ESLint). L'essentiel :
   signé marqué `migratedFrom: "v1"`, ses phases terminées closes ; `state.json` n'est jamais
   touché, la commande est idempotente.
 
-Ce qui reste avant la 2.0.0 est dans la [feuille de route](website/i18n/fr/docusaurus-plugin-content-docs/current/index.mdx#roadmap) de
+Ce qui reste à venir est dans la [feuille de route](website/i18n/fr/docusaurus-plugin-content-docs/current/index.mdx#roadmap) de
 l'accueil du handbook.

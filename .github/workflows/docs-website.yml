@@ -1,8 +1,6 @@
 # Builds the Docusaurus handbook (docs/website) on every pull request and every push to
-# integration/v2-next. Until 2.0.0, `next` is previewed from the `docs-website-build` artifact:
+# integration/v2-next. Preview a branch from its `docs-website-build` artifact:
 #   unzip it, then `npm run docs:serve -- --dir <unzipped folder>` (or `npx docusaurus serve --dir`).
-# The hosted preview is main's deploy: it builds integration/v2-next with
-# SKRAFT_DOCS_BASE_URL=/skraft-plugin/v2-next/ and publishes it under /v2-next/.
 # The e2e job runs the Playwright suite (tests/site) on the built site. This workflow does not
 # deploy: only main publishes Pages.
 name: Docs website
@@ -11,7 +9,6 @@ on:
   pull_request:
     paths:
       - "docs/website/**"
-      - "docs/site/**"
       - "scripts/scan-drift.mjs"
       - "scripts/lint-nav.mjs"
       - "scripts/check-citations.mjs"
@@ -31,7 +28,6 @@ on:
     branches: [integration/v2-next]
     paths:
       - "docs/website/**"
-      - "docs/site/**"
       - "scripts/scan-drift.mjs"
       - "scripts/lint-nav.mjs"
       - "scripts/check-citations.mjs"
