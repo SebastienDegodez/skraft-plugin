@@ -10,7 +10,7 @@ import { setTimeout as sleep } from 'node:timers/promises'
 const IMAGE = process.env.MICROCKS_IMAGE ?? 'docker.io/microcks/microcks-uber:1.14.0-native'
 const EXAMPLES = new URL('../../../plugins/skraft-framework/skills/contract-testing/examples/', import.meta.url)
 const DISPATCHERS = new URL('../references/dispatchers.md', EXAMPLES)
-const SANDBOX = 'https://sandbox.partner.example/api'
+const BACKEND = 'https://backend.example/api'
 
 const docker = (...args) => execFileSync('docker', args, { encoding: 'utf8' }).trim()
 
@@ -56,12 +56,12 @@ describe('contract-testing examples in a real Microcks', { skip: noLinuxDocker()
     for (const artifact of artifactsOf(page)) await importArtifact(artifact)
   }
 
-  /** Puts a dispatcher of dispatchers.md on the POST of page 02, its sandbox URL replaced by a local one. */
-  async function importDispatcher(dispatcher, sandboxUrl) {
+  /** Puts a dispatcher of dispatchers.md on the POST of page 02, its backend URL replaced by a local one. */
+  async function importDispatcher(dispatcher, backendUrl) {
     const reference = readFileSync(DISPATCHERS, 'utf8').replaceAll('\r\n', '\n')
     const [, snippet] = reference.match(new RegExp(`\`\`\`yaml\\n(dispatcher: ${dispatcher}\\n[\\s\\S]*?)\`\`\``)) ?? assert.fail(`dispatchers.md shows ${dispatcher}`)
     const metadata = artifactsOf('02-openapi-js-dispatcher.md').find(({ name }) => name.endsWith('.apimetadata.yaml'))
-    const operation = snippet.replace(SANDBOX, sandboxUrl).replace(/^(?=.)/gm, '    ')
+    const operation = snippet.replace(BACKEND, backendUrl).replace(/^(?=.)/gm, '    ')
     await importArtifact({ ...metadata, content: metadata.content.replace(/ {4}dispatcher: [\s\S]*/, operation) })
   }
 
@@ -122,7 +122,7 @@ describe('contract-testing examples in a real Microcks', { skip: noLinuxDocker()
 
     afterEach(() => new Promise((closed) => realApi.close(closed)))
 
-    const sandboxUrl = () => `http://host.docker.internal:${realApi.address().port}/api`
+    const backendUrl = () => `http://host.docker.internal:${realApi.address().port}/api`
 
     const ask = async (driverAge) => {
       const response = await fetch(`${url}/rest/Eligibility+Check+API/1.0.0/eligibilities`, {
@@ -134,14 +134,14 @@ describe('contract-testing examples in a real Microcks', { skip: noLinuxDocker()
 
     test('PROXY sends every call to the real API', async () => {
       await importPage('02-openapi-js-dispatcher.md')
-      await importDispatcher('PROXY', sandboxUrl())
+      await importDispatcher('PROXY', backendUrl())
 
       assert.deepEqual(await ask(16), fromRealApi)
     })
 
     test('PROXY_FALLBACK answers the known case, the real API the rest', async () => {
       await importPage('02-openapi-js-dispatcher.md')
-      await importDispatcher('PROXY_FALLBACK', sandboxUrl())
+      await importDispatcher('PROXY_FALLBACK', backendUrl())
 
       assert.deepEqual(await ask(16), { status: 200, body: { eligible: false, surcharge: null } })
       assert.deepEqual(await ask(70), fromRealApi)

@@ -54,7 +54,7 @@ Every call goes to the real API; its answer comes back as is.
 
 ```yaml
 dispatcher: PROXY
-dispatcherRules: https://sandbox.partner.example/api
+dispatcherRules: https://backend.example/api
 ```
 
 The path and query of the operation are added to this URL. Headers are forwarded, `Authorization` included.
@@ -69,7 +69,7 @@ dispatcherRules: |-
   {
     "dispatcher": "JSON_BODY",
     "dispatcherRules": "{\"exp\": \"/driverAge\", \"operator\": \"range\", \"cases\": {\"[0;18[\": \"Underage driver\", \"default\": \"real API\"}}",
-    "proxyUrl": "https://sandbox.partner.example/api"
+    "proxyUrl": "https://backend.example/api"
   }
 ```
 
@@ -77,7 +77,7 @@ dispatcherRules: |-
 - It proxies when the inner rule returns a name that no example has, here `real API`. Without `default`, or with a `JS` that returns nothing, the first example answers and the API is never called.
 - Inner `dispatcher`: `URI_PARTS`, `URI_PARAMS`, `JSON_BODY`, `JS`.
 
-Both proxies are for exploring a sandbox or running the application locally. Automated tests stay on examples: a real call makes them depend on the network, and the DELIVER review blocks it.
+Both proxies are for a hosted Microcks that must reach the real backend; the URL is the one Microcks reaches, from where it is hosted. Not for the Testcontainers ensemble: a real call makes tests depend on the network, and the DELIVER review blocks it.
 
 ## JS
 
