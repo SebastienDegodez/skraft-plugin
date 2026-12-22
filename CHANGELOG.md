@@ -1680,6 +1680,48 @@ this branch until the V2 engine replaces them.
 * **skills:** le seuil de mutation est jugé par le moteur depuis le rapport ([#266](https://github.com/SebastienDegodez/skraft-plugin/issues/266)) ([9f435ad](https://github.com/SebastienDegodez/skraft-plugin/commit/9f435ad3487785bbd5f019d4a51385191b1116c0)), closes [#219](https://github.com/SebastienDegodez/skraft-plugin/issues/219)
 * V2 plan, ADR-001 and a rewritten AGENTS.md ([4e9613e](https://github.com/SebastienDegodez/skraft-plugin/commit/4e9613e02ca9883d8e231ba3d3a35d05b8684926)), closes [#212](https://github.com/SebastienDegodez/skraft-plugin/issues/212)
 
+## [1.18.2](https://github.com/SebastienDegodez/skraft-plugin/compare/v1.18.1...v1.18.2) (2026-11-25)
+
+### 🐛 Bug Fixes
+
+* **skraft-framework:** address [#656](https://github.com/SebastienDegodez/skraft-plugin/issues/656) review on DESIGN matrix, ADR gate, checkpoint resume and eval ([#672](https://github.com/SebastienDegodez/skraft-plugin/issues/672)) ([7643fd9](https://github.com/SebastienDegodez/skraft-plugin/commit/7643fd93ec84be47370254c72f2b0afdf8c0468c)), closes [#670](https://github.com/SebastienDegodez/skraft-plugin/issues/670) [#671](https://github.com/SebastienDegodez/skraft-plugin/issues/671) [#670](https://github.com/SebastienDegodez/skraft-plugin/issues/670) [#670](https://github.com/SebastienDegodez/skraft-plugin/issues/670) [#670](https://github.com/SebastienDegodez/skraft-plugin/issues/670) [#654](https://github.com/SebastienDegodez/skraft-plugin/issues/654)
+
+## [1.18.1](https://github.com/SebastienDegodez/skraft-plugin/compare/v1.18.0...v1.18.1) (2026-11-25)
+
+### ⚡ Performance
+
+* **skraft-framework:** the v1 architect and its reviewer follow the v2 design rules ([#658](https://github.com/SebastienDegodez/skraft-plugin/issues/658)) ([35291e5](https://github.com/SebastienDegodez/skraft-plugin/commit/35291e52da4b8fdaa88f4eb1f257f8acdbb58902)), closes [#654](https://github.com/SebastienDegodez/skraft-plugin/issues/654)
+
+## [1.18.0](https://github.com/SebastienDegodez/skraft-plugin/compare/v1.17.2...v1.18.0) (2026-11-25)
+
+### ✨ Features
+
+* **skraft-framework:** developer questions through the host's question tool, lighter outside-in-tdd, DESIGN and DISTILL reviewers on Sonnet ([#660](https://github.com/SebastienDegodez/skraft-plugin/issues/660)) ([6f90f32](https://github.com/SebastienDegodez/skraft-plugin/commit/6f90f3271e022e97e28d7917c8f480290008d435))
+
+## [1.17.2](https://github.com/SebastienDegodez/skraft-plugin/compare/v1.17.1...v1.17.2) (2026-11-25)
+
+### 🐛 Bug Fixes
+
+* **ci:** local CI runs its gates without Git's repository variables ([#664](https://github.com/SebastienDegodez/skraft-plugin/issues/664)) ([4d94778](https://github.com/SebastienDegodez/skraft-plugin/commit/4d947783c146ecc17e486ccdb962e74c2f022ab4)), closes [#663](https://github.com/SebastienDegodez/skraft-plugin/issues/663)
+* **quality-gates:** DELIVER evidence contract v7 ([#653](https://github.com/SebastienDegodez/skraft-plugin/issues/653)) ([7a368e1](https://github.com/SebastienDegodez/skraft-plugin/commit/7a368e10cc9aa3fb95dd56ad4a6b91e77bbcd60f)), closes [#661](https://github.com/SebastienDegodez/skraft-plugin/issues/661) [#663](https://github.com/SebastienDegodez/skraft-plugin/issues/663)
+
+### ⚡ Performance
+
+* **skraft-framework:** faster, assisted RESEARCH and DESIGN with stricter ADRs ([#656](https://github.com/SebastienDegodez/skraft-plugin/issues/656)) ([f8e73b7](https://github.com/SebastienDegodez/skraft-plugin/commit/f8e73b749170667156aa82400821760ff447a1bd)), closes [#654](https://github.com/SebastienDegodez/skraft-plugin/issues/654) [#654](https://github.com/SebastienDegodez/skraft-plugin/issues/654)
+
+## [1.17.1](https://github.com/SebastienDegodez/skraft-plugin/compare/v1.17.0...v1.17.1) (2026-11-23)
+
+### 🐛 Bug Fixes
+
+* **skraft-framework:** give test-only rework a commit shape the review accepts ([#652](https://github.com/SebastienDegodez/skraft-plugin/issues/652)) ([45744da](https://github.com/SebastienDegodez/skraft-plugin/commit/45744da8df2f3e024f93fbe43b36a0bbf91e1181))
+* **skraft-framework:** never run mutation testing in the pipeline ([#651](https://github.com/SebastienDegodez/skraft-plugin/issues/651)) ([8b8de08](https://github.com/SebastienDegodez/skraft-plugin/commit/8b8de08f0fd51b65dbd82f7856fad62741f0b6cc))
+
+## [1.17.0](https://github.com/SebastienDegodez/skraft-plugin/compare/v1.16.1...v1.17.0) (2026-11-21)
+
+### ✨ Features
+
+* **quality-gates:** mutation becomes the developer's command, run and judged by one gate ([#607](https://github.com/SebastienDegodez/skraft-plugin/issues/607)) ([c8b9946](https://github.com/SebastienDegodez/skraft-plugin/commit/c8b994617b8a9dfbab1b14210697c76053efa72e)), closes [#640](https://github.com/SebastienDegodez/skraft-plugin/issues/640)
+
 ## [1.16.0](https://github.com/SebastienDegodez/skraft-plugin/compare/v1.15.3...v1.16.0) (2026-11-11)
 
 ### ✨ Features
