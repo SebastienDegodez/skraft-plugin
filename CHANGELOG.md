@@ -3,6 +3,12 @@
 Toutes les modifications notables de ce projet sont documentées ici.
 Format basé sur [Conventional Commits](https://www.conventionalcommits.org/) — versionnage [SemVer](https://semver.org/).
 
+## [2.0.0-alpha.125](https://github.com/SebastienDegodez/skraft-plugin/compare/v2.0.0-alpha.124...v2.0.0-alpha.125) (2026-12-22)
+
+### ✨ Features
+
+* **skills:** accessible UI tests, by role and name (RGAA) ([#695](https://github.com/SebastienDegodez/skraft-plugin/issues/695)) ([17a1531](https://github.com/SebastienDegodez/skraft-plugin/commit/17a1531eaeaf7cdfa99f8c9e86c2f2f05b261dd0))
+
 ## [2.0.0-alpha.124](https://github.com/SebastienDegodez/skraft-plugin/compare/v2.0.0-alpha.123...v2.0.0-alpha.124) (2026-12-21)
 
 ### ✨ Features
