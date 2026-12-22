@@ -6619,6 +6619,78 @@
             "tokenDeltaPercent": 11.5
           }
         }
+      },
+      {
+        "id": "51040462555:skill:accessible-ui-tests:2026-12-22T11:09:40.248Z",
+        "timestamp": "2026-12-22T11:09:40.248Z",
+        "commit": "dd2ecc8176c0eb16e2172bcd4b9dd629d48d1e24",
+        "run": "51040462555",
+        "url": "https://github.com/SebastienDegodez/skraft-plugin/actions/runs/51040462555",
+        "runner": "vally",
+        "model": "claude-sonnet-5.5",
+        "judgeModel": "gpt-5.6-luna",
+        "state": "pass",
+        "reason": "credibly better (20W/0T/0L, sign test p=0.000, Wilcoxon p=0.000)",
+        "descriptorSha": null,
+        "netWin": 1,
+        "trialCount": 20,
+        "meanScore": -0.31,
+        "confidenceInterval": {
+          "low": -0.4405312951183093,
+          "high": -0.1794687048816907
+        },
+        "signTest": {
+          "wins": 20,
+          "ties": 0,
+          "losses": 0,
+          "pValue": 0.0000019073486328125
+        },
+        "metrics": {
+          "quality": {
+            "baseline": 0.375,
+            "skilled": 1,
+            "delta": 0.625
+          },
+          "activation": {
+            "expected": 20,
+            "actual": 20,
+            "unexpected": 0,
+            "rate": 1
+          },
+          "efficiency": {
+            "baseline": {
+              "durationMs": 27137,
+              "tokens": 72496,
+              "turns": 4,
+              "toolCalls": 3
+            },
+            "skilled": {
+              "durationMs": 30790,
+              "tokens": 80648,
+              "turns": 4,
+              "toolCalls": 4
+            },
+            "durationDeltaPercent": 13.5,
+            "tokenDeltaPercent": 11.2
+          },
+          "efficiencyPaired": {
+            "pairCount": 20,
+            "baseline": {
+              "durationMs": 27137,
+              "tokens": 72496,
+              "turns": 4,
+              "toolCalls": 3
+            },
+            "skilled": {
+              "durationMs": 30790,
+              "tokens": 80648,
+              "turns": 4,
+              "toolCalls": 4
+            },
+            "durationDeltaPercent": 13.5,
+            "tokenDeltaPercent": 11.2
+          }
+        }
       }
     ]
   },
