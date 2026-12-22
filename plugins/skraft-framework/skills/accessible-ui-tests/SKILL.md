@@ -1,10 +1,11 @@
 ---
 name: accessible-ui-tests
 description: >
-  Use when writing, changing or reviewing a UI test (React Testing Library with Vitest, or
-  Playwright), or when a test cannot find an element on screen. Query by role and accessible name,
-  markup to fix when none matches, RGAA 4.1.2 criteria: names, labels, headings, errors, status
-  messages, keyboard, language, page title.
+  Use for every UI test, component (React Testing Library with Vitest) or end-to-end (Playwright),
+  even if accessibility is not mentioned: writing, changing or reviewing tests of a React
+  component, form, list, setting, page or multilingual screen, or a test that cannot find an
+  element. Query by role and accessible name, markup to fix when none matches, RGAA 4.1.2
+  criteria: names, labels, headings, errors, status messages, keyboard, language, page title.
 ---
 
 # Accessible UI tests (RGAA 4.1.2)
