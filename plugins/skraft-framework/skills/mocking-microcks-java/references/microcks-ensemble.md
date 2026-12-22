@@ -44,7 +44,7 @@ Private repository, on each remote artifact:
 
 ## Kafka
 
-Only when a contract is AsyncAPI. Test dependency, version managed by Spring Boot: `org.testcontainers:kafka` with Boot 3, `org.testcontainers:testcontainers-kafka` with Boot 4.
+Only when a contract is AsyncAPI. Test dependency, version managed by Spring Boot: `org.testcontainers:testcontainers-kafka` with Boot 4, `org.testcontainers:kafka` with Boot 3.
 
 ```java
     private static final Network NETWORK = Network.newNetwork();

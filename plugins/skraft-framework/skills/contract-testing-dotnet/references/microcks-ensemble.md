@@ -12,7 +12,8 @@ public sealed class MicrocksFixture : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        // First, or Microcks never resolves host.testcontainers.internal. Each test exposes its Kestrel port later.
+        // Before `new`, so never build the ensemble in a field: it would not resolve host.testcontainers.internal.
+        // Each test exposes its Kestrel port later.
         await TestcontainersSettings.ExposeHostPortsAsync([]);
 
         Ensemble = new MicrocksContainerEnsemble("quay.io/microcks/microcks-uber:1.14.0-native")
@@ -28,7 +29,48 @@ public sealed class MicrocksFixture : IAsyncLifetime
 - A test class receives it: `public class QuoteTests(MicrocksFixture microcks)`.
 - xUnit v2 has no assembly fixture: `[CollectionDefinition("Microcks")]` with `ICollectionFixture<MicrocksFixture>`, `[Collection("Microcks")]` on each class, `Task` in place of `ValueTask`.
 - Paths are read from the test output folder: `<Content Include="contracts\**" CopyToOutputDirectory="PreserveNewest" />`.
+- Other `Testcontainers.*` packages: the version `Microcks.Testcontainers` depends on. A newer one can break it with `MissingMethodException` (0.3.6 with 4.17.0).
 - Every API goes in the same two calls: contracts in the first, `.apiexamples` and `.apimetadata` in the second.
+
+## Application and database shared too
+
+One fixture owns them all. Register it as the assembly fixture in place of `MicrocksFixture`, or two ensembles start.
+
+```csharp
+public sealed class SutFixture : WebApplicationFactory<Program>, IAsyncLifetime
+{
+    private readonly PostgreSqlContainer database = new PostgreSqlBuilder("postgres:17-alpine").Build();
+
+    public MicrocksFixture Microcks { get; } = new();
+
+    public int Port { get; private set; }
+
+    public async ValueTask InitializeAsync()
+    {
+        await Task.WhenAll(Microcks.InitializeAsync().AsTask(), database.StartAsync());
+
+        UseKestrel(0);
+        StartServer();
+        Port = ClientOptions.BaseAddress.Port;
+        await TestcontainersSettings.ExposeHostPortsAsync((ushort)Port);
+    }
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.UseSetting("ConnectionStrings:{Name}", database.GetConnectionString());
+        builder.UseSetting("{Downstream}Api:BaseUrl", $"{Microcks.Ensemble.MicrocksContainer.GetRestMockEndpoint("{Downstream+API+Name}", "1.0.0")}");
+    }
+
+    public override async ValueTask DisposeAsync()
+    {
+        await base.DisposeAsync();
+        await Microcks.DisposeAsync();
+        await database.DisposeAsync();
+    }
+}
+```
+
+The database keeps its rows from one test to the next: each test uses its own identifiers.
 
 ## Contract in another repository
 
