@@ -59,7 +59,8 @@ describe('ListTodos', () => {
 
 Render the component inside the feature's provider with real use cases over an in-memory
 gateway. Query by role and accessible name, act with `userEvent`, assert what the user sees.
-Never `getByTestId`, never a snapshot.
+Never `getByTestId`, never a snapshot. Load `accessible-ui-tests` for the queries
+and the markup they need.
 
 ```tsx
 // tests/unit/todos/ui/TodoList.test.tsx

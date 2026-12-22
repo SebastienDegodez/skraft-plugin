@@ -25,28 +25,28 @@ import { test, expect } from '@playwright/test';
 test('underage driver should be rejected', async ({ page }) => {
   await page.goto('/eligibility/check');
 
-  await page.getByTestId('driver-age').fill('16');
-  await page.getByTestId('province').selectOption('QC');
-  await page.getByTestId('years-licensed').fill('0');
-  await page.getByTestId('accident-count').selectOption('0');
-  await page.getByTestId('submit-eligibility').click();
+  await page.getByLabel('Âge du conducteur').fill('16');
+  await page.getByLabel('Province').selectOption('QC');
+  await page.getByLabel('Années de permis').fill('0');
+  await page.getByLabel("Nombre d'accidents").selectOption('0');
+  await page.getByRole('button', { name: "Vérifier l'éligibilité" }).click();
 
   // Expect rejection — if this assertion fails, the video is retained
-  await expect(page.getByTestId('eligibility-result')).toHaveText('Non éligible');
-  await expect(page.getByTestId('rejection-reason')).toContainText('âge minimum');
+  await expect(page.getByRole('status')).toHaveText('Non éligible');
+  await expect(page.getByRole('alert')).toContainText('âge minimum');
 });
 
 test('eligible driver completes full flow', async ({ page }) => {
   await page.goto('/eligibility/check');
 
-  await page.getByTestId('driver-age').fill('35');
-  await page.getByTestId('province').selectOption('QC');
-  await page.getByTestId('years-licensed').fill('15');
-  await page.getByTestId('accident-count').selectOption('0');
-  await page.getByTestId('submit-eligibility').click();
+  await page.getByLabel('Âge du conducteur').fill('35');
+  await page.getByLabel('Province').selectOption('QC');
+  await page.getByLabel('Années de permis').fill('15');
+  await page.getByLabel("Nombre d'accidents").selectOption('0');
+  await page.getByRole('button', { name: "Vérifier l'éligibilité" }).click();
 
-  await expect(page.getByTestId('eligibility-result')).toHaveText('Éligible');
-  await expect(page.getByTestId('proceed-to-quote')).toBeVisible();
+  await expect(page.getByRole('status')).toHaveText('Éligible');
+  await expect(page.getByRole('link', { name: 'Continuer vers le devis' })).toBeVisible();
 });
 ```
 

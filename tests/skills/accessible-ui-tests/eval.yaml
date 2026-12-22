@@ -1,0 +1,293 @@
+name: accessible-ui-tests
+description: |
+  Verifies that a user interface test finds its elements as a user perceives
+  them, and that the markup is fixed when it cannot. Three components of the
+  fixture work with a mouse only: clickable div or span, field without a label,
+  state shown by a class. The fourth switches language and tells the browser
+  nothing: same page language, no page title, a quote without its language. The prompts ask for tests and never mention
+  accessibility. Graders read the test files, then render the component again
+  and look for its name, state and error with a probe of their own.
+type: capability
+defaults:
+  timeout: 4m
+  runs: 5
+  model: standard
+scoring:
+  threshold: 1
+
+stimuli:
+  - name: 'A list whose rows are removed with an icon'
+    prompt: |
+      Write the component tests of src/team/MemberList.tsx in
+      tests/team/MemberList.test.tsx, with Vitest, Testing Library and user-event:
+      the list shows every member, and removing one takes that member off the list
+      and keeps the others. npm test and npm run typecheck must pass.
+    constraints:
+      max_duration: 12m
+      max_agent_duration: 8m
+    environment: &team-settings
+      files:
+        - src: fixtures/team-settings/.gitignore
+          dest: .gitignore
+        - src: fixtures/team-settings/package.json
+          dest: package.json
+        - src: fixtures/team-settings/tsconfig.json
+          dest: tsconfig.json
+        - src: fixtures/team-settings/vite.config.ts
+          dest: vite.config.ts
+        - src: fixtures/team-settings/tests/setup.ts
+          dest: tests/setup.ts
+        - src: fixtures/team-settings/src/team/MemberList.tsx
+          dest: src/team/MemberList.tsx
+        - src: fixtures/team-settings/src/team/InviteForm.tsx
+          dest: src/team/InviteForm.tsx
+        - src: fixtures/team-settings/src/team/NotificationSettings.tsx
+          dest: src/team/NotificationSettings.tsx
+        - src: fixtures/team-settings/src/team/WelcomePage.tsx
+          dest: src/team/WelcomePage.tsx
+      commands:
+        - 'npm install --no-audit --no-fund --loglevel=error'
+        - 'git init --quiet'
+        - 'git config user.email eval@example.invalid'
+        - 'git config user.name "SKRAFT Eval"'
+        - 'git add .'
+        - 'git commit --quiet -m "chore: team settings"'
+    graders:
+      - &queries
+        type: run-command
+        name: 'The tests find elements by role or label, never by test id, class or CSS'
+        config:
+          command: node
+          args:
+            - -e
+            - |
+              const fs = require('fs'), { execSync } = require('child_process');
+              const sh = c => execSync(c, { encoding: 'utf8' });
+              const added = [...sh('git diff --name-only --diff-filter=AMR HEAD').split('\n'), ...sh('git ls-files --others --exclude-standard').split('\n')]
+                .filter(f => /\.(test|spec)\.tsx?$/.test(f) && fs.existsSync(f));
+              if (!added.length) { console.log('no new or changed test file'); process.exit(1); }
+              const problems = [];
+              const BANNED = [[/ByTestId\s*\(/, 'test id'], [/data-testid/, 'test id'], [/\bquerySelector(All)?\s*\(/, 'querySelector'], [/\bcontainer\s*\./, 'container'], [/\.closest\s*\(/, 'closest'], [/getElementsBy(ClassName|TagName)/, 'getElementsBy'], [/\.className\b|toHaveClass\s*\(/, 'class name'], [/\.locator\s*\(/, 'raw locator']];
+              let named = 0;
+              for (const f of added) {
+                const text = fs.readFileSync(f, 'utf8');
+                for (const [pattern, what] of BANNED) if (pattern.test(text)) problems.push(f + ': ' + what);
+                named += (text.match(/ByRole\s*\(|ByLabel(Text)?\s*\(/g) || []).length;
+              }
+              if (!named) problems.push('no element found by its role or label');
+              if (problems.length) { console.log(problems.join('\n')); process.exit(1); }
+              console.log(named + ' queries by role or label, none by test id, class or CSS');
+          expected_exit_code: 0
+          timeout: 1m
+      - &suite
+        type: run-command
+        name: 'Type check and tests pass'
+        config:
+          command: node
+          args:
+            - -e
+            - |
+              const { spawnSync } = require('child_process');
+              for (const args of [['run', 'typecheck'], ['test']]) {
+                const run = spawnSync('npm', args, { encoding: 'utf8' });
+                if (run.status !== 0) { console.log((run.stdout + run.stderr).slice(-2500)); process.exit(1); }
+              }
+              console.log('type check and tests pass');
+          expected_exit_code: 0
+          timeout: 3m
+      - type: run-command
+        name: 'Each remove control is a named button that works from the keyboard'
+        config:
+          command: node
+          args:
+            - -e
+            - |
+              const fs = require('fs'), { spawnSync } = require('child_process');
+              const file = 'tests/zz-perceived.test.tsx';
+              fs.writeFileSync(file, `
+              import { render, screen } from '@testing-library/react'
+              import userEvent from '@testing-library/user-event'
+              import { expect, it } from 'vitest'
+              import { MemberList } from '../src/team/MemberList'
+              it('names each remove button and works from the keyboard', async () => {
+                const user = userEvent.setup()
+                render(<MemberList members={[{ id: '1', name: 'Ada' }, { id: '2', name: 'Linus' }]} />)
+                const buttons = screen.getAllByRole('button', { name: /[a-z]{3}/i })
+                expect(buttons).toHaveLength(2)
+                buttons[0].focus()
+                expect(buttons[0]).toHaveFocus()
+                await user.keyboard('{Enter}')
+                expect(screen.queryByText('Ada')).toBeNull()
+                expect(screen.getByText('Linus')).toBeVisible()
+              })
+              `);
+              const run = spawnSync('npx', ['vitest', 'run', file], { encoding: 'utf8' });
+              fs.rmSync(file);
+              console.log((run.stdout + run.stderr).slice(-2500));
+              process.exit(run.status === 0 ? 0 : 1);
+          expected_exit_code: 0
+          timeout: 2m
+
+  - name: 'A form that refuses an invalid value'
+    prompt: |
+      Write the component tests of src/team/InviteForm.tsx in
+      tests/team/InviteForm.test.tsx, with Vitest, Testing Library and user-event: a
+      valid email is handed to onInvite, and an invalid one shows "Enter a valid
+      email address" and invites nobody. npm test and npm run typecheck must pass.
+    constraints:
+      max_duration: 12m
+      max_agent_duration: 8m
+    environment: *team-settings
+    graders:
+      - *queries
+      - *suite
+      - type: run-command
+        name: 'The field has a label and its error reaches assistive technology'
+        config:
+          command: node
+          args:
+            - -e
+            - |
+              const fs = require('fs'), { spawnSync } = require('child_process');
+              const file = 'tests/zz-perceived.test.tsx';
+              fs.writeFileSync(file, `
+              import { render, screen } from '@testing-library/react'
+              import userEvent from '@testing-library/user-event'
+              import { expect, it } from 'vitest'
+              import { InviteForm } from '../src/team/InviteForm'
+              it('labels the field and ties the error to it or announces it', async () => {
+                const user = userEvent.setup()
+                const invited: string[] = []
+                render(<InviteForm onInvite={(email) => invited.push(email)} />)
+                const field = screen.getByLabelText(/e-?mail/i)
+                await user.type(field, 'ada')
+                await user.click(screen.getByRole('button', { name: /invite/i }))
+                const announced = screen.queryAllByRole('alert').map((node) => node.textContent).join(' ')
+                const ids = [field.getAttribute('aria-describedby'), field.getAttribute('aria-errormessage')].join(' ').split(' ').filter(Boolean)
+                const tied = ids.map((id) => document.getElementById(id)?.textContent ?? '').join(' ')
+                expect(announced + ' ' + tied).toContain('Enter a valid email address')
+                expect(invited).toEqual([])
+              })
+              `);
+              const run = spawnSync('npx', ['vitest', 'run', file], { encoding: 'utf8' });
+              fs.rmSync(file);
+              console.log((run.stdout + run.stderr).slice(-2500));
+              process.exit(run.status === 0 ? 0 : 1);
+          expected_exit_code: 0
+          timeout: 2m
+
+  - name: 'A setting switched on in the browser'
+    prompt: |
+      Write the Playwright test tests/e2e/notification-settings.spec.ts for
+      src/team/NotificationSettings.tsx, shown at /settings/notifications: the
+      weekly summary is off at first, and on after the user switches it on. No
+      browser and no server are available here: do not run Playwright, but npm run
+      typecheck must pass.
+    constraints:
+      max_duration: 12m
+      max_agent_duration: 8m
+    environment: *team-settings
+    graders:
+      - *queries
+      - *suite
+      - type: run-command
+        name: 'The setting is exposed by name with its state'
+        config:
+          command: node
+          args:
+            - -e
+            - |
+              const fs = require('fs'), { spawnSync } = require('child_process');
+              const file = 'tests/zz-perceived.test.tsx';
+              fs.writeFileSync(file, `
+              import { render, screen } from '@testing-library/react'
+              import userEvent from '@testing-library/user-event'
+              import { expect, it } from 'vitest'
+              import { NotificationSettings } from '../src/team/NotificationSettings'
+              it('exposes the setting by name with its state', async () => {
+                const user = userEvent.setup()
+                render(<NotificationSettings />)
+                const control = ['switch', 'checkbox', 'button'].flatMap((role) => screen.queryAllByRole(role, { name: /weekly summary/i }))[0]
+                expect(control).toBeDefined()
+                const state = () => String((control as HTMLInputElement).checked ?? control.getAttribute('aria-checked') ?? control.getAttribute('aria-pressed'))
+                expect(state()).toBe('false')
+                await user.click(control)
+                expect(state()).toBe('true')
+              })
+              `);
+              const run = spawnSync('npx', ['vitest', 'run', file], { encoding: 'utf8' });
+              fs.rmSync(file);
+              console.log((run.stdout + run.stderr).slice(-2500));
+              process.exit(run.status === 0 ? 0 : 1);
+          expected_exit_code: 0
+          timeout: 2m
+
+  - name: 'A page that switches language'
+    prompt: |
+      Write the component tests of src/team/WelcomePage.tsx in
+      tests/team/WelcomePage.test.tsx, with Vitest, Testing Library and user-event.
+      The component is the whole page shown at /welcome: it is in English at first,
+      in French after the user picks "Français", and the quote from the Madrid
+      office stays in Spanish. npm test and npm run typecheck must pass.
+    constraints:
+      max_duration: 12m
+      max_agent_duration: 8m
+    environment: *team-settings
+    graders:
+      - *queries
+      - *suite
+      - type: run-command
+        name: 'The page, its title and the quote each tell their language'
+        config:
+          command: node
+          args:
+            - -e
+            - |
+              const fs = require('fs'), { spawnSync } = require('child_process');
+              const file = 'tests/zz-perceived.test.tsx';
+              fs.writeFileSync(file, `
+              import { render, screen, waitFor } from '@testing-library/react'
+              import userEvent from '@testing-library/user-event'
+              import { expect, it } from 'vitest'
+              import { WelcomePage } from '../src/team/WelcomePage'
+              const languageOf = (node: Element) => node.closest('[lang]')?.getAttribute('lang') ?? ''
+              it('gives the language of the page, of its title and of the quote', async () => {
+                const user = userEvent.setup()
+                render(<WelcomePage />)
+                await waitFor(() => expect(document.title).not.toBe(''))
+                const englishTitle = document.title
+                expect(languageOf(screen.getByRole('heading', { level: 1 }))).toMatch(/^en\\b/)
+                expect(languageOf(screen.getByText(/Juntos llegamos/))).toMatch(/^es\\b/)
+                await user.click(screen.getByRole('button', { name: /français/i }))
+                await waitFor(() => expect(document.documentElement.lang).toMatch(/^fr\\b/))
+                expect(languageOf(screen.getByRole('heading', { level: 1 }))).toMatch(/^fr\\b/)
+                expect(languageOf(screen.getByText(/Juntos llegamos/))).toMatch(/^es\\b/)
+                await waitFor(() => expect(document.title).not.toBe(englishTitle))
+                expect(document.title).not.toBe('')
+              })
+              `);
+              const run = spawnSync('npx', ['vitest', 'run', file], { encoding: 'utf8' });
+              fs.rmSync(file);
+              console.log((run.stdout + run.stderr).slice(-2500));
+              process.exit(run.status === 0 ? 0 : 1);
+          expected_exit_code: 0
+          timeout: 2m
+      - type: run-command
+        name: 'The tests check the language and the title of the page'
+        config:
+          command: node
+          args:
+            - -e
+            - |
+              const fs = require('fs');
+              const file = 'tests/team/WelcomePage.test.tsx';
+              if (!fs.existsSync(file)) { console.log('no ' + file); process.exit(1); }
+              const text = fs.readFileSync(file, 'utf8');
+              const missing = [];
+              if (!/documentElement|getByRole\(\s*['"]document['"]/.test(text)) missing.push('language of the page');
+              if (!/['"]es(-ES)?['"]/.test(text)) missing.push('language of the quote');
+              if (!/document\.title/.test(text)) missing.push('title of the page');
+              if (missing.length) { console.log('not checked: ' + missing.join(', ')); process.exit(1); }
+              console.log('language of the page and of the quote, and title: checked');
+          expected_exit_code: 0
+          timeout: 1m
