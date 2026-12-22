@@ -1,9 +1,15 @@
 # Shared Microcks ensemble — .NET
 
-One ensemble per test assembly, for mocks and contract tests alike: starting Microcks per class costs seconds each time. Always the ensemble, even without Kafka, so adding events later changes no test. The fixture exists already: add the artifacts to it.
+One ensemble per test assembly, for mocks and contract tests alike: starting Microcks per class costs seconds each time. Always the ensemble, even without Kafka, so adding events later changes no test. Fixture already there: add the artifacts to it, and turn a `MicrocksContainer` into the ensemble.
+
+Packages: `Microcks.Testcontainers` 0.3.6; `Testcontainers.PostgreSql`, `Testcontainers.Kafka` 4.15.0, the version Microcks is built on. 4.17.0 breaks it: `MissingMethodException`.
 
 ```csharp
 // tests/{Sut}.IntegrationTest/MicrocksFixture.cs
+using DotNet.Testcontainers.Configurations;   // TestcontainersSettings
+using Microcks.Testcontainers;
+using Xunit;
+
 [assembly: AssemblyFixture(typeof(MicrocksFixture))]
 
 public sealed class MicrocksFixture : IAsyncLifetime
@@ -27,16 +33,23 @@ public sealed class MicrocksFixture : IAsyncLifetime
 ```
 
 - A test class receives it: `public class QuoteTests(MicrocksFixture microcks)`.
-- xUnit v2 has no assembly fixture: `[CollectionDefinition("Microcks")]` with `ICollectionFixture<MicrocksFixture>`, `[Collection("Microcks")]` on each class, `Task` in place of `ValueTask`.
+- xUnit v2 has no assembly fixture: `[CollectionDefinition("Microcks")]` with `ICollectionFixture<MicrocksFixture>`, `[Collection("Microcks")]` on each class, `Task` in place of `ValueTask`, no `TestContext`.
 - Paths are read from the test output folder: `<Content Include="contracts\**" CopyToOutputDirectory="PreserveNewest" />`.
-- Other `Testcontainers.*` packages: the version `Microcks.Testcontainers` depends on. A newer one can break it with `MissingMethodException` (0.3.6 with 4.17.0).
 - Every API goes in the same two calls: contracts in the first, `.apiexamples` and `.apimetadata` in the second.
 
 ## Application and database shared too
 
-One fixture owns them all. Register it as the assembly fixture in place of `MicrocksFixture`, or two ensembles start.
+One fixture owns them all. `MicrocksFixture` stays, without its `[assembly: …]` line, or two ensembles start. No database: drop its lines. Setting keys: those the service reads.
 
 ```csharp
+using DotNet.Testcontainers.Configurations;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Testcontainers.PostgreSql;
+using Xunit;
+
+[assembly: AssemblyFixture(typeof(SutFixture))]
+
 public sealed class SutFixture : WebApplicationFactory<Program>, IAsyncLifetime
 {
     private readonly PostgreSqlContainer database = new PostgreSqlBuilder("postgres:17-alpine").Build();
@@ -70,7 +83,9 @@ public sealed class SutFixture : WebApplicationFactory<Program>, IAsyncLifetime
 }
 ```
 
-The database keeps its rows from one test to the next: each test uses its own identifiers.
+In-process tests use `sut.CreateClient()`.
+
+The database keeps its rows, and the contract test writes some too, for the identifiers of the examples, in parallel. A test that counts rows uses another identifier, or the assembly gets `[assembly: CollectionBehavior(DisableTestParallelization = true)]`.
 
 ## Contract in another repository
 
@@ -90,9 +105,11 @@ Private repository, on each remote artifact:
 
 ## Kafka
 
-Only when a contract is AsyncAPI. Package: `Testcontainers.Kafka`.
+Only when a contract is AsyncAPI. The examples feed the mock: to test only what this service publishes, drop `WithSecondaryArtifacts`.
 
 ```csharp
+    // using DotNet.Testcontainers.Builders;  using DotNet.Testcontainers.Networks;
+    // using Microcks.Testcontainers.Connection;  using Testcontainers.Kafka;
     private readonly INetwork network = new NetworkBuilder().Build();
 
     public KafkaContainer Kafka { get; private set; } = null!;
@@ -118,6 +135,7 @@ Only when a contract is AsyncAPI. Package: `Testcontainers.Kafka`.
     {
         await Ensemble.DisposeAsync();
         await Kafka.DisposeAsync();
+        await network.DisposeAsync();
     }
 ```
 

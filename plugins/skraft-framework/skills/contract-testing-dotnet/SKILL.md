@@ -7,9 +7,11 @@ description: 'Use when a .NET component''s brief says `contract testing: on`, or
 
 Tests THIS service's API. Contract and examples: `contract-testing`. Mock of a downstream API: `mocking-microcks-dotnet`. Write both layers.
 
-Package: `Microcks.Testcontainers`. It brings Testcontainers.
+Package: `Microcks.Testcontainers` 0.3.6. It brings Testcontainers.
 
 ## Layer 1 — In-process
+
+Error format and values: those of the contract. Here, a ProblemDetails.
 
 ```csharp
 public class {Api}ContractTests(WebApplicationFactory<Program> factory) : IClassFixture<WebApplicationFactory<Program>>
@@ -34,6 +36,10 @@ Microcks sends each example's request and checks status, content type and body s
 Microcks needs a real port: Kestrel takes a free one, exposed once known.
 
 ```csharp
+using DotNet.Testcontainers.Configurations;
+using Microcks.Testcontainers;         // TestEndpointAsync
+using Microcks.Testcontainers.Model;
+
 public class {Api}ContractVerification(MicrocksFixture microcks)
 {
     [Fact]
@@ -51,7 +57,7 @@ public class {Api}ContractVerification(MicrocksFixture microcks)
             RunnerType = TestRunnerType.OPEN_API_SCHEMA,
             TestEndpoint = $"http://host.testcontainers.internal:{port}",
             Timeout = TimeSpan.FromSeconds(5),
-        });
+        }, TestContext.Current.CancellationToken);
 
         Assert.True(result.Success, JsonSerializer.Serialize(result.TestCaseResults));
     }
@@ -68,16 +74,20 @@ Before .NET 10, `UseKestrel` does not exist: move the composition of `Program` i
 
 ## Events this service publishes
 
-Needs the ensemble's Kafka. Make the service publish, then let Microcks read the topic:
+Needs the ensemble's Kafka, neither Layer 1 nor a Kestrel port. Make the service publish, then let Microcks read the topic:
 
 ```csharp
+        await using var app = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+            builder.UseSetting("{Kafka bootstrap key}", microcks.Kafka.GetBootstrapAddress()));
+        // call the endpoint or the use case that publishes
+
         var result = await microcks.Ensemble.MicrocksContainer.TestEndpointAsync(new TestRequest
         {
             ServiceId = "{Events Title}:1.0.0",
             RunnerType = TestRunnerType.ASYNC_API_SCHEMA,
             TestEndpoint = "kafka://kafka:19092/{topic}?startOffset=0",   // from the first message: no race
             Timeout = TimeSpan.FromSeconds(5),
-        });
+        }, TestContext.Current.CancellationToken);
 ```
 
 Same assertion as above.

@@ -13,10 +13,7 @@ provider contract verification belongs to `contract-testing`.
 
 ## NuGet packages
 
-```
-Microcks.Testcontainers
-Testcontainers
-```
+`Microcks.Testcontainers` 0.3.6. It brings Testcontainers.
 
 ## Recipe — one ensemble per test session
 

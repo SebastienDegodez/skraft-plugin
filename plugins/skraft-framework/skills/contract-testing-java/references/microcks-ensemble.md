@@ -1,6 +1,6 @@
 # Shared Microcks ensemble — Java
 
-One ensemble per test JVM, for mocks and contract tests alike: starting Microcks per class costs seconds each time. Always the ensemble, even without Kafka, so adding events later changes no test. The class exists already: add the artifacts to it.
+One ensemble per test JVM, for mocks and contract tests alike: starting Microcks per class costs seconds each time. Always the ensemble, even without Kafka, so adding events later changes no test. Class already there: add the artifacts to it, and turn a `MicrocksContainer` into the ensemble.
 
 ```java
 // src/test/java/{package}/support/MicrocksHolder.java
