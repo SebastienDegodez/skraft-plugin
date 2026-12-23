@@ -90,6 +90,6 @@ Needs the ensemble's Kafka, neither Layer 1 nor a Kestrel port. Make the service
         }, TestContext.Current.CancellationToken);
 ```
 
-Same assertion as above.
+Same assertion as above. A failure without any step: no message on the topic.
 
 Files: `{Api}ContractTests.cs`, `{Api}ContractVerification.cs`, in the integration test project, which holds the fixture. No Docker: let Layer 2 fail, never skip it.

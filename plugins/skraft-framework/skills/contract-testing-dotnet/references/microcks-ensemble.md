@@ -99,7 +99,7 @@ public sealed class SutFixture : WebApplicationFactory<Program>, IAsyncLifetime
 
 In-process tests use `sut.CreateClient()`.
 
-The database keeps its rows, and the contract test writes some too, for the identifiers of the examples, in parallel. A test that counts rows uses another identifier, or the assembly gets `[assembly: CollectionBehavior(DisableTestParallelization = true)]`.
+The database keeps its rows, and the contract test writes some too, for the identifiers of the examples, in parallel. A test that counts rows uses another identifier. If it can't: count before and after, with `[assembly: CollectionBehavior(DisableTestParallelization = true)]`.
 
 ## Contract in another repository
 

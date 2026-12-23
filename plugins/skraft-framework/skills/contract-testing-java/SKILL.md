@@ -32,7 +32,7 @@ class {Api}ContractIT {
         var response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
 
         assertThat(response.statusCode()).isEqualTo(404);
-        assertThat(response.headers().firstValue("content-type")).hasValue("application/problem+json");
+        assertThat(response.headers().firstValue("content-type")).hasValue("application/problem+json");   // the one of the contract
     }
 
     @Test
@@ -60,7 +60,7 @@ Microcks sends each example's request and checks status, content type and body s
 
 `MicrocksHolder` is the Microcks shared by every test, mocks included. Write it, or add this contract to it: [microcks-ensemble.md](references/microcks-ensemble.md), also for a contract in another repository and for Kafka.
 
-The service calls downstream APIs: add the `@DynamicPropertySource` of `mocking-microcks-java` to this class. The same Microcks answers as the downstream while it tests the service.
+The service has a database or calls downstream APIs: extend the `IntegrationTest` of the same page in place of `@SpringBootTest`. The same Microcks answers as the downstream while it tests the service.
 
 `verify` counts calls to a mock. It proves nothing about this service.
 
@@ -77,6 +77,6 @@ Needs the ensemble's Kafka. Make the service publish, then let Microcks read the
                 .build());
 ```
 
-Same assertion as above.
+Same assertion as above. A failure with `[]`: no message on the topic.
 
 File: `src/test/java/{package}/{Api}ContractIT.java`, in the entry-point module. No Docker: let the test fail, never `@Disabled`.
