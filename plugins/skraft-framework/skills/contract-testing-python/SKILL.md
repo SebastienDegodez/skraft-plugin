@@ -40,7 +40,9 @@ boot the same app factory with uvicorn on a real port the container can reach. L
 artifacts authored per the generic `contract-testing` skill.
 
 Dev dependencies: `microcks-testcontainers @ git+https://github.com/Caesarsage/microcks-testcontainers-python@b61580e9b8dd18be6ea98d3a24ad6248971656dd` (unofficial binding, not on PyPI: pin the commit),
-`testcontainers>=4.14`, `uvicorn`.
+`testcontainers`, `uvicorn`: latest.
+
+`{microcks}`: latest stable Microcks, 1.16.0 minimum, a release every three months. `git ls-remote --tags --sort=-v:refname https://github.com/microcks/microcks` lists them, newest first: skip `-rc`. Native image only, by number: `latest-native` can be older.
 
 ```python
 # tests/integration/contract/test_{api}_contract_verification.py
@@ -54,7 +56,7 @@ from microcks_testcontainers import MicrocksContainer, TestRequest, TestRunnerTy
 from {context}.api.app import create_app
 from {context}.api.composition import build_in_memory
 
-MICROCKS_IMAGE = "quay.io/microcks/microcks-uber:1.14.0-native"
+MICROCKS_IMAGE = "quay.io/microcks/microcks-uber:{microcks}-native"
 
 
 def free_port() -> int:

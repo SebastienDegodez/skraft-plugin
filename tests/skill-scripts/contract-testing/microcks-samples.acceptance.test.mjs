@@ -7,12 +7,18 @@ import { readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { setTimeout as sleep } from 'node:timers/promises'
 
-const IMAGE = process.env.MICROCKS_IMAGE ?? 'docker.io/microcks/microcks-uber:1.14.0-native'
 const EXAMPLES = new URL('../../../plugins/skraft-framework/skills/contract-testing/examples/', import.meta.url)
 const DISPATCHERS = new URL('../references/dispatchers.md', EXAMPLES)
 const BACKEND = 'https://backend.example/api'
 
 const docker = (...args) => execFileSync('docker', args, { encoding: 'utf8' }).trim()
+
+/** The image the skills ask for: the latest stable release, native. */
+function latestNativeImage() {
+  const tags = execFileSync('git', ['ls-remote', '--tags', '--sort=-v:refname', 'https://github.com/microcks/microcks'], { encoding: 'utf8' })
+  const [, version] = tags.match(/refs\/tags\/(\d+\.\d+\.\d+)$/m) ?? assert.fail('Microcks has a stable release tag')
+  return `docker.io/microcks/microcks-uber:${version}-native`
+}
 
 function noLinuxDocker() {
   if (process.env.CI && process.platform === 'linux') return false
@@ -29,12 +35,13 @@ function artifactsOf(page) {
 }
 
 describe('contract-testing examples in a real Microcks', { skip: noLinuxDocker() }, () => {
+  const image = process.env.MICROCKS_IMAGE ?? latestNativeImage()
   let container
   let url
 
   // One Microcks per page: 01 and 02 both write eligibility-check-api.yaml.
   beforeEach(async () => {
-    container = docker('run', '-d', '--rm', '--add-host', 'host.docker.internal:host-gateway', '-p', '127.0.0.1::8080', IMAGE)
+    container = docker('run', '-d', '--rm', '--add-host', 'host.docker.internal:host-gateway', '-p', '127.0.0.1::8080', image)
     url = `http://${docker('port', container, '8080/tcp').split('\n')[0]}`
     for (let attempt = 0; attempt < 120; attempt++) {
       if (await fetch(`${url}/api/services`).then((r) => r.ok, () => false)) return

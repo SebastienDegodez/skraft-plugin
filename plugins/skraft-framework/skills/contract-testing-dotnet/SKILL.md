@@ -7,7 +7,7 @@ description: 'Use when a .NET component''s brief says `contract testing: on`, or
 
 Tests THIS service's API. Contract and examples: `contract-testing`. Mock of a downstream API: `mocking-microcks-dotnet`. Write both layers.
 
-Package: `Microcks.Testcontainers` 0.3.6. It brings Testcontainers.
+Package: `Microcks.Testcontainers`, which brings Testcontainers. Versions: [microcks-ensemble.md](references/microcks-ensemble.md).
 
 ## Layer 1 — In-process
 

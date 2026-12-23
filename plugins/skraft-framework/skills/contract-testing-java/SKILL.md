@@ -11,10 +11,12 @@ Tests THIS service's API. Contract and examples: `contract-testing`. Mock of a d
 <dependency>
   <groupId>io.github.microcks</groupId>
   <artifactId>microcks-testcontainers</artifactId>
-  <version>0.5.1</version>
+  <version>{latest}</version>
   <scope>test</scope>
 </dependency>
 ```
+
+`{latest}`: section Versions of [microcks-ensemble.md](references/microcks-ensemble.md).
 
 ```java
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)

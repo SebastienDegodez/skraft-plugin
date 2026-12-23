@@ -2,7 +2,21 @@
 
 One ensemble per test assembly, for mocks and contract tests alike: starting Microcks per class costs seconds each time. Always the ensemble, even without Kafka, so adding events later changes no test. Fixture already there: add the artifacts to it, and turn a `MicrocksContainer` into the ensemble.
 
-Packages: `Microcks.Testcontainers` 0.3.6; `Testcontainers.PostgreSql`, `Testcontainers.Kafka` 4.15.0, the version Microcks is built on. 4.17.0 breaks it: `MissingMethodException`.
+## Versions
+
+None is written here. Look up the latest stable one when you write the test, then pin it.
+
+- `{microcks}`: latest stable Microcks, 1.16.0 minimum, a release every three months. `git ls-remote --tags --sort=-v:refname https://github.com/microcks/microcks` lists them, newest first: skip `-rc`. Native image only, by number: `latest-native` can be older.
+- `{kafka}`, `{postgres}`: the version of production, else the latest.
+- Packages: latest Microcks, then the other Testcontainers modules at the version it brings. Their own latest can break it: `MissingMethodException`.
+
+```bash
+dotnet add package Microcks.Testcontainers
+dotnet list package --include-transitive   # version of Testcontainers
+dotnet add package Testcontainers.PostgreSql --version {that version}   # same for Testcontainers.Kafka
+```
+
+## Fixture
 
 ```csharp
 // tests/{Sut}.IntegrationTest/MicrocksFixture.cs
@@ -22,7 +36,7 @@ public sealed class MicrocksFixture : IAsyncLifetime
         // Each test exposes its Kestrel port later.
         await TestcontainersSettings.ExposeHostPortsAsync([]);
 
-        Ensemble = new MicrocksContainerEnsemble("quay.io/microcks/microcks-uber:1.14.0-native")
+        Ensemble = new MicrocksContainerEnsemble("quay.io/microcks/microcks-uber:{microcks}-native")
             .WithMainArtifacts("contracts/{api}.yaml")
             .WithSecondaryArtifacts("contracts/{api}.apiexamples.yaml");
         await Ensemble.StartAsync();
@@ -52,7 +66,7 @@ using Xunit;
 
 public sealed class SutFixture : WebApplicationFactory<Program>, IAsyncLifetime
 {
-    private readonly PostgreSqlContainer database = new PostgreSqlBuilder("postgres:17-alpine").Build();
+    private readonly PostgreSqlContainer database = new PostgreSqlBuilder("postgres:{postgres}").Build();
 
     public MicrocksFixture Microcks { get; } = new();
 
@@ -118,13 +132,13 @@ Only when a contract is AsyncAPI. The examples feed the mock: to test only what 
     {
         await TestcontainersSettings.ExposeHostPortsAsync([]);   // first, as above
 
-        Kafka = new KafkaBuilder("confluentinc/cp-kafka:7.8.0")
+        Kafka = new KafkaBuilder("apache/kafka-native:{kafka}")   // confluentinc/cp-kafka: add .WithKRaft()
             .WithNetwork(network)
             .WithListener("kafka:19092")   // the address Microcks uses
             .Build();
         await Kafka.StartAsync();
 
-        Ensemble = new MicrocksContainerEnsemble(network, "quay.io/microcks/microcks-uber:1.14.0-native")
+        Ensemble = new MicrocksContainerEnsemble(network, "quay.io/microcks/microcks-uber:{microcks}-native")
             .WithMainArtifacts("contracts/{events}.yaml")
             .WithSecondaryArtifacts("contracts/{events}.apiexamples.yaml")
             .WithKafkaConnection(new KafkaConnection("kafka:19092"));

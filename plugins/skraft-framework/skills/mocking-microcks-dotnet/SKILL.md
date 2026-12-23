@@ -13,7 +13,7 @@ provider contract verification belongs to `contract-testing`.
 
 ## NuGet packages
 
-`Microcks.Testcontainers` 0.3.6. It brings Testcontainers.
+`Microcks.Testcontainers`, which brings Testcontainers. Versions: [microcks-ensemble.md](references/microcks-ensemble.md).
 
 ## Recipe — one ensemble per test session
 

@@ -16,10 +16,12 @@ dependency's OpenAPI/examples contract. Applies to a Java component whose brief 
 <dependency>
   <groupId>io.github.microcks</groupId>
   <artifactId>microcks-testcontainers</artifactId>
-  <version>0.5.1</version>
+  <version>{latest}</version>
   <scope>test</scope>
 </dependency>
 ```
+
+`{latest}`: section Versions of [microcks-ensemble.md](references/microcks-ensemble.md).
 
 Testcontainers itself comes with it; a Spring Boot component adds `spring-boot-testcontainers`
 only when its pom already manages Testcontainers through the Boot BOM.

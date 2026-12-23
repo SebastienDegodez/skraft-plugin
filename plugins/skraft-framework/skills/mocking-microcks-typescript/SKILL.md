@@ -14,7 +14,8 @@ mock wiring and the test scaffold only; provider contract verification belongs t
 
 ## Prerequisites
 
-- devDependency `@microcks/microcks-testcontainers` (0.3.x, which brings `testcontainers`).
+- devDependency `@microcks/microcks-testcontainers`, latest (`npm install -D`), which brings `testcontainers`.
+- `{microcks}`: latest stable Microcks, 1.16.0 minimum, a release every three months. `git ls-remote --tags --sort=-v:refname https://github.com/microcks/microcks` lists them, newest first: skip `-rc`. Native image only, by number: `latest-native` can be older.
 - The downstream contract (OpenAPI, plus `.apiexamples` when the examples live apart, loaded with
   `withSecondaryArtifacts([...])`) under
   `contracts/` or the location the `contract-testing` skill chose.
@@ -33,7 +34,7 @@ declare module 'vitest' {
 }
 
 export default async function setup(project: TestProject) {
-  const microcks = await new MicrocksContainer('quay.io/microcks/microcks-uber:1.14.0-native')
+  const microcks = await new MicrocksContainer('quay.io/microcks/microcks-uber:{microcks}-native')
     .withMainArtifacts([path.resolve('contracts/rates-openapi.yaml')])
     .start()
   project.provide('ratesApi', microcks.getRestMockEndpoint('Rates API', '1.0.0'))
@@ -74,7 +75,7 @@ import { MicrocksContainer } from '@microcks/microcks-testcontainers'
 const FRONT = 'http://localhost:5173'
 
 export default async function globalSetup() {
-  const microcks = await new MicrocksContainer('quay.io/microcks/microcks-uber:1.14.0-native')
+  const microcks = await new MicrocksContainer('quay.io/microcks/microcks-uber:{microcks}-native')
     .withMainArtifacts([path.resolve('contracts/claims-openapi.yaml')])
     .start()
   const front = spawn(process.execPath, [path.resolve('node_modules/vite/bin/vite.js'), '--port', '5173', '--strictPort'], {
