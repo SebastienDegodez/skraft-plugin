@@ -18,6 +18,11 @@ export const COPIES = [
 		source: '../skraft-backlog/skills/azure-boards-work-items/scripts/comment-request.mjs',
 		targets: ['skills/azure-devops-forge-writes/scripts/comment-request.mjs'],
 	},
+	// The shared Microcks ensemble: contract tests and mocks run on the same one.
+	...['java', 'dotnet'].map((stack) => ({
+		source: `skills/contract-testing-${stack}/references/microcks-ensemble.md`,
+		targets: [`skills/mocking-microcks-${stack}/references/microcks-ensemble.md`],
+	})),
 ]
 
 export function expectedFiles() {

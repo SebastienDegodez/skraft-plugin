@@ -2,7 +2,8 @@
 // The workflow viewer's fallback: the DOT files of each handbook version, copied into
 // docs/website/static/workflows/<version>/ (gitignored). `current` comes from the working tree;
 // a released version from `git show <ref>:<path>`, its ref taken from the site's
-// customFields.workflowRefs, so the fallback matches what the live fetch would read.
+// customFields.workflowRefs, so the fallback matches what the live fetch would read. Until that tag
+// exists, while the release is prepared, the released version comes from the working tree too.
 //
 //   node eng/docs/workflow-copies.mjs          writes the copies for every version of the site
 import { spawnSync } from 'node:child_process'
@@ -28,10 +29,17 @@ const fromRef = (repoRoot, ref) => git(repoRoot, ['ls-tree', '--name-only', `${r
   .split('\n').filter(isWorkflow).sort()
   .map((name) => [name, git(repoRoot, ['show', `${ref}:${WORKFLOWS}/${name}`])])
 
+/** Whether `ref` is the tag of the release this tree prepares (v2.0.0 while the plugin is 2.0.0-alpha.126). */
+const isUpcomingRelease = (repoRoot, ref) => {
+  const manifest = join(repoRoot, 'plugins', 'skraft-framework', 'plugin.json')
+  if (!existsSync(manifest) || !JSON.parse(readFileSync(manifest, 'utf8')).version.startsWith(`${ref.slice(1)}-`)) return false
+  return spawnSync('git', ['rev-parse', '--verify', '--quiet', `refs/tags/${ref}`], { cwd: repoRoot }).status !== 0
+}
+
 const filesOf = (repoRoot, version, refs) => {
   if (version === 'current') return fromWorkingTree(repoRoot)
   if (!refs[version]) throw new Error(`workflow-copies: version ${version} has no workflow ref in customFields.workflowRefs`)
-  return fromRef(repoRoot, refs[version])
+  return isUpcomingRelease(repoRoot, refs[version]) ? fromWorkingTree(repoRoot) : fromRef(repoRoot, refs[version])
 }
 
 /**

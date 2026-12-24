@@ -1,0 +1,497 @@
+---
+title: "skraft-config.json"
+description: "Le fichier de configuration des composants : emplacement, schéma, validation et messages, lignes de commande, gates, défauts de détection et règle de base."
+persona: tech-lead
+---
+
+# skraft-config.json
+
+`skraft-config.json` dit au moteur de quels composants est fait le dépôt et quelles commandes, toujours celles écrites par le développeur, les construisent et les testent.
+
+Comment décrire les composants d'un dépôt pas à pas : [Configurer les composants](../how-to/configure-components.md). Pourquoi des commandes écrites dans un fichier versionné plutôt que devinées : [Architecture](../explanation/architecture.md).
+
+## Emplacement <!-- #location -->
+
+Le fichier se trouve **à la racine du dépôt qui lance le run** (la copie de travail), à côté
+de `.copilot-tracking/`. Un fichier absent n'est pas une erreur : il vaut une config sans
+composant. `skraft init` sans slug le crée ou le complète.
+
+La configuration lue est la fusion de quatre couches, chacune un JSON Merge Patch (RFC 7386)
+sur les précédentes ; un `null` retire ce qu'une couche inférieure a posé :
+
+| Ordre | Couche | Versionnée | Peut contenir |
+| --- | --- | --- | --- |
+| 1 | défauts du plugin | — | `models`, `assign` |
+| 2 | `~/.skraft/config.json` (dossier personnel du développeur) | non | toute clé sauf `components` |
+| 3 | `skraft-config.json` (racine de la copie de travail) | oui | toutes les clés |
+| 4 | `skraft-config.local.json` (à côté du précédent) | non | toute clé sauf `components` |
+
+`skraft init` inscrit `skraft-config.local.json` et `/.repl/node_modules/` (les paquets de la
+[bibliothèque REPL](./repl.md#lib) du projet) dans le `.gitignore` de la copie de travail, chacun une fois.
+
+Chaque fichier est validé seul, puis la fusion est validée. Schémas JSON :
+`schemas/skraft-config.schema.json` et `schemas/skraft-config.local.schema.json` dans le
+plugin.
+
+```mermaid
+flowchart TD
+    I[skraft init] -->|détecte| F[skraft-config.json]
+    F -->|lu et validé| V{valide ?}
+    V -->|non| R[refus config-invalid<br/>toutes les erreurs]
+    V -->|oui| B[base par dépôt<br/>git merge-base HEAD ref]
+    B --> G[gates par skraft_repl<br/>build → format → lint → test<br/>→ architecture → coverage]
+    F --> D[skraft doctor]
+```
+
+## Exemple <!-- #example -->
+
+```json
+{
+  "baseBranch": "main",
+  "components": [
+    { "name": "api", "root": "services/payment-api", "stack": "dotnet",
+      "paths": { "src": ["src/"], "tests": ["tests/"] },
+      "commands": { "build": "dotnet build --nologo", "test": "dotnet test --nologo",
+                    "format": "dotnet format --verify-no-changes",
+                    "mutation": "dotnet stryker --since:{baseSha}" } },
+    { "name": "web", "root": "../payment-web", "stack": "react", "baseBranch": "develop",
+      "mocking": { "strategy": "inprocess" },
+      "commands": { "build": "npm run build", "lint": "npm run lint", "test": "npm test" } }
+  ]
+}
+```
+
+## Schéma — premier niveau <!-- #top-level -->
+
+| Clé | Type | Défaut | Règle |
+| --- | --- | --- | --- |
+| `baseBranch` | string | absent (la base retombe sur `main`) | ref git : sans blanc, ne commence pas par `-` ; `null` vaut absent |
+| `forge` | string | absent (déduite du remote Git, voir [Forge](#forge)) | `github` ou `azure-devops` ; `null` vaut absent. Une valeur écrite par vous l'emporte toujours sur le remote |
+| `components` | array d'objets | `[]` | chaque entrée est un composant (ci-dessous) |
+| `publish` | object | `{}` | voir [publish](#publish) |
+| `models` | object | les alias Claude Code du plugin par palier | famille de modèle → `tier` et, par hôte (`claude-code`, `copilot`), `{ "model": nom ou liste, "effort": niveau }` ; un nom est un seul mot de lettres, de chiffres, de `.`, `_` et `-`, une lettre ou un chiffre en tête, sans espace, et une liste compte au moins un nom (toute autre valeur est refusée : `models.<family>.<host>.model must be a model name or a non-empty list of model names, tried in order (…)`) ; voir [Choisir les modèles des agents](../how-to/choose-models.md) |
+| `assign` | object | lentilles `reviewer`, workers `implementer`, la correction d'un agent de phase `standard` quand elle se classe sous sa propre famille, `solution-researcher` `researcher`, `solution-architect` `planner`, `pr-writer` `economy`, défaut `implementer` | `{ "default", "types", "agents" }` : une famille, `inherit`, ou `{ "family", "<hôte>": { "effort" } }` ; lu aussi dans `~/.skraft/config.json` et `skraft-config.local.json` |
+| `rank`, `workflow` | — | — | refusées : `rank is no key: …`, `workflow is no key: …` |
+| `configurationConfirmed` | booléen | `false` | dans `skraft-config.local.json` seulement (refusé dans ce fichier et dans `~/.skraft/config.json`). Écrit `true` par le moteur quand vous répondez START à *Démarrer ce run avec la configuration de cette copie de travail ?*, qu'un run Copilot pose avant sa première phase tant qu'il est absent, et de nouveau avec `configure: true`. L'onglet Configuration du canvas skraft modifie la forge, les composants et les consentements de ce fichier, et l'`assign` et les `models` de `skraft-config.local.json`, vérifiés comme un run les charge |
+| toute autre clé | quelconque | — | conservée telle quelle, jamais lue ni réécrite |
+
+`components` n'est permis que dans `skraft-config.json` ; dans une couche personnelle :
+`components belongs in skraft-config.json, never in <fichier>`.
+
+## Schéma — un composant <!-- #component -->
+
+Toute clé hors de cette liste est refusée.
+
+| Clé | Type | Défaut | Règle |
+| --- | --- | --- | --- |
+| `name` | string | obligatoire | kebab-case (`api`, `payment-web`) ; unique dans le fichier |
+| `root` | string | obligatoire | chemin relatif à la copie de travail, non vide, jamais absolu (`/x`, `\x`, `C:x`) ; peut viser un dépôt voisin (`../payment-web`) ; normalisé (`./api/` devient `api`) |
+| `stack` | string | obligatoire | `dotnet`, `java`, `python`, `typescript`, `javascript` ou `react` |
+| `commands` | object | `{}` | nom → ligne de commande ; nom parmi `build`, `format`, `lint`, `test`, `architecture`, `coverage`, `mutation`, `e2e` ; ligne non vide |
+| `baseBranch` | string | absent (retombe sur le `baseBranch` global) | ref git ; `null` vaut absent |
+| `mocking` | object | `inprocess` pour `react`, `microcks` sinon | `strategy` vaut `microcks`, `inprocess` ou `null` ; absent ou `null` vaut le défaut de la stack. Le moteur la passe dans le brief et choisit la skill de mocking correspondante |
+| `paths` | object | `["."]` pour chaque clé, toute la racine | `{ "src": […], "tests": […] }`, dossiers relatifs à la racine du composant, jamais absolus ni commençant par `..` ; `skraft init` les écrit. En DELIVER, le software engineer n'écrit que là (droits d'écriture) |
+| `contractTesting` | boolean | `false` | `true` fait lire au software engineer les skills de contract testing de sa stack ; les lentilles de revue voient le réglage parmi ceux du composant |
+| `infrastructure` | object | `{}` : chaque ligne est celle du plugin ([politique d'infrastructure](#infrastructure)) | les lignes de la politique que les tests du composant surchargent : `entryPoint`, `internalGateway` et `clock`, chacune `{ "targeted", "walkingSkeleton" }` ; pour `react`, `entryPoint` et `clock` `{ "targeted" }` et `frontToBack` `{ "targeted", "e2e" }`. Chaque valeur parmi `in-process`, `real`, `in-memory`, `testcontainers`, `microcks`, `fake`, `msw`. `externalGateway` est refusée : `mocking.strategy` la fixe. Un étage omis garde le mécanisme du plugin |
+
+Les seuils qualité (couverture, mutation…) ne sont **pas** configurables : aucune clé ne les
+porte.
+
+## Politique d'infrastructure <!-- #infrastructure -->
+
+Sur quoi les tests d'un composant font tourner chaque sorte de dépendance, dans un scénario ciblé
+(le test d'acceptation de chaque scénario, S1 compris) et dans le walking skeleton. Un composant `react` n'en a pas, le walking skeleton vivant dans un
+composant back : son passage de bout en bout est `e2e`. Une ligne que nomme l'`infrastructure` du
+composant l'emporte ; `skraft doctor` affiche une ligne par rangée avec sa source : `plugin`,
+`skraft-config.json` (une surcharge) ou `skraft-config.json (mocking.strategy)` (une stratégie de mocking autre que celle par défaut de la stack).
+
+| Rangée | Couvre | Ciblé | Walking skeleton |
+| --- | --- | --- | --- |
+| `entryPoint` | contrôleur, CLI, UI, webhook reçu, topic consommé | `in-process` | `real` |
+| `internalGateway` | repository, base de données, cache | `in-memory` | `testcontainers` |
+| `externalGateway` | REST, SOAP, GraphQL, gRPC, Kafka, RabbitMQ, MQTT, WebSocket, webhook émis | `microcks`, ou `in-process` quand `mocking.strategy` vaut `inprocess` | comme le ciblé |
+| `clock` | horloge, aléa | `fake` | `fake` |
+
+| Rangée (`react`) | Ciblé | E2E |
+| --- | --- | --- |
+| `entryPoint` | `in-process` | — |
+| `frontToBack` | `msw`, ou `microcks` quand `mocking.strategy` vaut `microcks` | `microcks` |
+| `clock` | `fake` | — |
+
+| Mécanisme | Outil que nomme doctor |
+| --- | --- |
+| `in-process` | `WebApplicationFactory` (.NET), `MockMvc / @SpringBootTest` (Java), `FastAPI TestClient` (Python), `app.inject / supertest` (TypeScript, JavaScript), `Testing Library` (React) |
+| `testcontainers` | Testcontainers |
+| `microcks` | Microcks uber native image via Testcontainers, one container per test session ; `Playwright + Microcks` en `e2e` |
+| `msw` | MSW |
+
+`testcontainers` et `microcks` demandent Docker ou Podman : `skraft doctor` nomme celui qui
+répond, ou avertit `the tests that need Microcks or Testcontainers cannot run until
+Docker or Podman runs`. Seul `skraft-config.json` porte `infrastructure`, comme toute clé de composant.
+
+```json
+{ "name": "api", "root": "services/payment-api", "stack": "dotnet",
+  "infrastructure": { "internalGateway": { "walkingSkeleton": "in-memory" } } }
+```
+
+## `publish` <!-- #publish -->
+
+| Clé | Type | Défaut | Effet |
+| --- | --- | --- | --- |
+| `pullRequest` | boolean | absent : un run qui publie est refusé, `/skraft-init` le demande | le run peut pousser sa branche, ouvrir ou mettre à jour sa pull request et tenir un commentaire de progression sur l'issue de sa story |
+| `visuals` | boolean | absent : un run qui publie des captures est refusé, `/skraft-init` le demande (seulement avec un front end) | le run peut montrer les captures d'un front end dans la pull request (version 2 de la question ; une acceptation de la version 1, qui nommait des vidéos, est redemandée) |
+| `draft` | boolean | `true` | une pull request ouverte par skraft est un brouillon ; `false` l'ouvre prête à relire, et rend prêt un brouillon que le run a ouvert plus tôt |
+| `reviewComment` | boolean | absent : demandé une fois par dépôt | `skraft review --pr --publish` peut garder un commentaire sur la pull request revue ; écrit à la main dans le fichier de l'équipe, il l'emporte sur la réponse de chaque développeur, que le moteur garde dans son `~/.skraft/config.json` (`reviewComments`) |
+| `questionVersions` | object | `1` par clé | la version du texte de la question à laquelle chaque réponse a été donnée (`visuals`, `pullRequest`, `reviewComment`, entiers à partir de 1) ; une acceptation d'une version antérieure n'est pas réglée : le run est refusé jusqu'à ce que `/skraft-init` la repose |
+
+Le moteur écrit `pullRequest` ou `visuals`, et leur `questionVersions`, quand un humain répond à
+la question, toutes les autres clés du fichier conservées. Toute autre clé ou valeur :
+`publish must be an object of visuals, pullRequest, reviewComment and draft, each true or false`.
+
+## Forge <!-- #forge -->
+
+La forge est l'endroit où le moteur lit l'issue de la story, y tient le commentaire du run,
+ouvre la pull request et lit celle qu'une revue commente. La clé `forge` la nomme ; sans elle,
+le moteur lit l'URL du remote de la copie de travail (`origin`, sinon le premier remote que
+Git liste) :
+
+| Hôte du remote | Forge |
+| --- | --- |
+| `dev.azure.com`, `ssh.dev.azure.com`, tout `*.visualstudio.com` | `azure-devops` |
+| tout autre hôte (GitHub, GitHub Enterprise…), ou aucun remote | `github` |
+
+Sur `github`, le moteur passe par `gh` (voir plus bas), et le corps de la pull request commence par
+`Closes #<issue>` quand elle vise la branche par défaut, `Refs #<issue>` sinon. Sur
+`azure-devops`, le moteur ouvre la pull request sur Azure Repos par `az` (l'Azure CLI avec son
+extension `azure-devops`), Azure DevOps Services seulement : son corps commence par
+`Fixes #<work item>` quand elle vise la branche par défaut, ce qui clôt le work item à la fusion
+de la pull request, `#<work item>` sinon, et la pull request est liée au work item de la story à
+sa création. La story est le work item (voir
+[Azure DevOps par az](#azure-devops-through-az)), et
+le run y tient son commentaire d'avancement. `skraft review --pr` revoit aussi une pull request Azure Repos
+(voir [Azure DevOps par az](#azure-devops-through-az)).
+`gh` n'est jamais lancé sur un remote Azure DevOps. `skraft review --pr` ne lit `forge` que
+dans vos propres fichiers (`~/.skraft/config.json`, `skraft-config.local.json`), sinon depuis
+le remote : le `skraft-config.json` de la pull request en revue, écrit par son auteur, ne
+choisit aucune forge.
+
+Sous Copilot, l'onglet **Configuration** du canvas skraft la choisit : son premier choix, *D’après le remote Git : &lt;forge&gt;*, laisse `forge` hors de `skraft-config.json` et nomme la forge que donne le remote ; *GitHub* ou *Azure DevOps* l'écrit. `skraft doctor` dit quelle forge un run utilise et ce qui l'a choisie, sur sa ligne `forge`.
+
+### Le moteur et les serveurs MCP <!-- #engine-and-mcp -->
+
+Le moteur n'appelle jamais un serveur MCP : un serveur est un outil pour un agent. Il lit et écrit
+la forge uniquement par sa ligne de commande, `gh` sur `github`, `az` sur `azure-devops`, sans
+repli de l'une vers l'autre. Un serveur MCP GitHub ou Azure DevOps que vous connectez dans votre
+hôte sert les agents qui s'en servent (les skills du plugin backlog, par exemple), jamais le moteur.
+
+Un run démarré depuis une issue que la ligne de commande de la forge ne peut pas lire (pas de
+remote, `gh` ou `az` absent, pas connecté) est refusé avant que rien ne soit journalisé
+(`issue-unreadable`). Un run dont le consentement de publication est accepté dans
+`skraft-config.json` vérifie la forge avant son premier agent : hors de portée, le run est refusé
+(`forge-unreachable`, `<raison>. Fix it, then start the run again.`) et ne demande rien. La raison
+est celle que `skraft doctor` donne sur sa ligne `forge`.
+
+### GitHub par gh <!-- #github-through-gh -->
+
+Sur `github`, le moteur lit l'issue, y tient son commentaire, retrouve, ouvre et édite la pull
+request, et lit et commente la pull request en revue par `gh`, installé et connecté à l'hôte du
+dépôt. L'issue est lue sur le dépôt où `gh` la lit (son dépôt par défaut, sinon `upstream`, sinon
+`origin`) ; la pull request et le commentaire d'issue vont sur `origin`. Un run de conception
+tient son commentaire de recherche sur le dépôt où son issue est lue : dans le clone d'un fork,
+la prochaine conception de cette issue l'y retrouve. La pull request est retrouvée avant d'en
+ouvrir une, seul votre propre commentaire est réécrit, et chaque raison est fixée par le moteur,
+jamais la sortie de `gh`. Le push reste `git`.
+
+### Azure DevOps par az <!-- #azure-devops-through-az -->
+
+Sur `azure-devops`, un run démarré depuis un numéro de work item (`--issue 42`) lit ce work item,
+et tient l'avancement du run dans un seul commentaire sur lui, par `az` (l'Azure CLI avec son
+extension `azure-devops`, connectée à l'organisation). Les détails du run d'une pull request sont
+gardés dans un fil de celle-ci, par `az devops invoke` (area `git`).
+
+`skraft review --pr` sur une pull request Azure Repos la lit par `az repos pr show` et garde son
+commentaire de revue par `az devops invoke` (area `git`). Le moteur liste les fils page par page
+(100 à la fois), jusqu'à dix pages. Le commentaire de revue est un fil, créé *Closed* ; son premier
+commentaire est réécrit à chaque passe. Le moteur le retrouve à l'adresse que garde le journal,
+sinon au dernier fil dont le premier commentaire commence comme le commentaire de revue et porte le
+marqueur (tel quel, ou avec `<` et `>` en entités HTML, nommées ou numériques, et lu derrière un
+octet de marque d'ordre ou des lignes vides), quel qu'en soit l'auteur : Azure ne le dit pas ici.
+Une pull request d'un autre projet ou dépôt que celui du remote Git est refusée (`pr-unreadable`).
+Rien de cela n'est mesuré sur une vraie organisation : voir `docs/v2/host-verification.md`.
+
+Ce qu'un run lit : le titre et la page du work item, puis sa
+description, puis une section `## Acceptance criteria` tirée de `Microsoft.VSTS.Common.AcceptanceCriteria`,
+gardées dans `<slug>/plans/<date>/issue-<number>.md` pour tous les agents. Un champ écrit en HTML
+(un work item créé à la main) devient du Markdown ; un champ déjà en Markdown reste tel quel. Un
+champ que le work item n'a pas le dit en une ligne fixe (`The work item has no description …`,
+`The work item has no acceptance criteria: … is empty, or its work item type does not have it.`). Le run est refusé,
+sans rien journaliser, quand le work item n'est pas une story (`issue-not-a-story` ; les types lus
+sont `User Story`, `Product Backlog Item`, `Requirement`, `Issue` et `Bug`) ou est dans un autre
+projet de l'organisation que celui que le remote Git nomme (`issue-in-other-project`) ; le projet
+est revérifié avant chaque écriture du commentaire, sautée sinon avec une raison fixe.
+
+Le commentaire est réécrit sur place (retrouvé par l'URL que le journal a gardée, sinon le dernier
+commentaire qui commence par son marqueur caché, tel qu'écrit ou avec `<`, `>` et `&` échappés comme
+le serveur MCP d'un agent a pu l'écrire) et reposté seulement si cette recherche échoue. Deux
+réserves : la façon dont Azure Boards stocke et affiche le marqueur échappé n'est pas mesurée, et la
+recherche ne vérifie pas l'auteur d'un commentaire (Azure n'en donne aucun ici) : un commentaire que
+quelqu'un d'autre ferait commencer par le marqueur serait réécrit. Son `url` est l'adresse REST du
+commentaire, Azure Boards ne documentant aucune ancre web pour un commentaire. Ce que `az` répond
+pour un work item n'est pas encore mesuré : voir `docs/v2/host-verification.md`.
+
+## Validation et messages <!-- #validation -->
+
+Le moteur valide tout le fichier et rend **toutes** les erreurs d'un coup, jointes par `; `,
+sous la forme `skraft-config.json is invalid: <erreur>; <erreur>…` (code `config-invalid`).
+Dans les messages, `<label>` vaut `component <name>` si le nom est une chaîne, sinon
+`components[<index>]`.
+
+| Cas | Message exact |
+| --- | --- |
+| pas du JSON | `skraft-config.json is not JSON` (jamais le message du parseur, qui cite le fichier) |
+| pas un objet | `skraft-config.json must hold a JSON object` |
+| `baseBranch` global | `baseBranch must be a git ref, got <valeur JSON>` |
+| `forge` | `forge must be "github" or "azure-devops"` |
+| `publish` | `publish must be an object of visuals, pullRequest, reviewComment and draft, each true or false` ; `publish.questionVersions must be an object of visuals, pullRequest and reviewComment, each a whole number from 1` |
+| `rank`, `workflow` | `rank is no key: …` ; `workflow is no key: …` |
+| `components` hors de `skraft-config.json` | `components belongs in skraft-config.json, never in <fichier>` |
+| `configurationConfirmed` | `configurationConfirmed belongs in skraft-config.local.json, never in <fichier>` ; `configurationConfirmed must be true or false` |
+| `components` pas un tableau | `components must be an array` |
+| entrée pas un objet | `components[<index>] must be an object` |
+| nom | `components[<index>].name must be kebab-case, got <valeur JSON>` |
+| nom en double | `component name <name> is used twice` |
+| clé inconnue | `<label>: unknown key <clé> (allowed: name, root, stack, paths, commands, baseBranch, mocking, contractTesting, infrastructure)` |
+| racine | `<label>: root must be a path relative to the working copy` |
+| stack | `<label>: stack must be one of dotnet, java, python, typescript, javascript, react` |
+| `commands` pas un objet | `<label>: commands must be an object of command lines` |
+| nom de commande | `<label>: unknown command <nom> (allowed: build, format, lint, test, architecture, coverage, mutation, e2e)` |
+| ligne vide | `<label>: command <nom> must be a non-empty command line` |
+| `baseBranch` du composant | `<label>: baseBranch must be a git ref, got <valeur JSON>` |
+| `mocking` | `<label>: mocking must be { "strategy": "microcks" or "inprocess" }` |
+| `paths` | `<label>: paths must be { "src": [...], "tests": [...] }` ; `<label>: paths.<key> must list folders inside the component root` |
+| `contractTesting` | `<label>: contractTesting must be true or false` |
+| `mutationReport` | `<label>: mutationReport is gone; have the mutation command write its result to the file SKRAFT_MUTATION_RESULT names, or leave its tool's report where the tool writes it` |
+| `infrastructure` | `<label>: infrastructure must be an object of rows (allowed: <rangées>)` ; `<label>: infrastructure.externalGateway is set by mocking.strategy; write "mocking": { "strategy": ... } instead` ; `<label>: unknown infrastructure row <rangée> (allowed: <rangées>)` ; `<label>: infrastructure.<rangée> must be an object of <étages>` ; `<label>: infrastructure.<rangée>: unknown field <étage> (allowed: <étages>)` ; `<label>: infrastructure.<rangée>.<étage> must be one of in-process, real, in-memory, testcontainers, microcks, fake, msw` |
+
+## Lignes de commande <!-- #command-lines -->
+
+Une ligne de `commands` est celle du développeur : le moteur ne porte aucune ligne de commande d'aucune
+stack, et une ligne écrite ici est celle qui tourne. L'ingénieur logiciel la lance depuis la racine du
+composant par `skraft_repl`, `run(string)` sous `sh -c` (sous Windows, Git Bash quand il est installé, sinon
+`pwsh` ou `powershell` ; le shell est nommé dans la trace). Une ligne peut donc enchaîner des étapes
+(`a && b`) ou poser des variables comme ce shell le fait ; écrivez-la pour qu'elle marche dans les
+shells de votre équipe.
+
+| Règle | Détail |
+| --- | --- |
+| `{baseSha}` | remplacé, dans le brief qu'un agent lit, par le SHA de la base du dépôt du composant |
+| Non vide | une ligne vide est refusée : `<label>: command <name> must be a non-empty command line` |
+| Programme | cherché dans le PATH du shell ; un programme qui ne démarre pas fait échouer son exécution dans le REPL |
+
+## Gates <!-- #gates -->
+
+Une **gate** est une commande dont le nom est l'un des six noms ci-dessous. Le moteur n'en lance
+aucune : l'ingénieur logiciel lance chacune par `skraft_repl` dans DELIVER, et la lentille `quality-gates` de la revue DELIVER
+juge les exécutions tracées ([Gates](./gates.md#command-gates)).
+
+| Nom |
+| --- |
+| `build` |
+| `format` |
+| `lint` |
+| `test` |
+| `architecture` |
+| `coverage` |
+
+`mutation` n'est pas une gate : elle revient au développeur, recette de sa propre session (le skill
+`skraft-mutation`, [Lancer la mutation](../how-to/run-mutation.md)), et `skraft doctor` la liste avec
+les autres commandes ([Le résultat de mutation](#mutation-result)). `e2e`, l'autre nom permis, est la
+commande de bout en bout d'un front end, que l'ingénieur lance par `gate('e2e', ...)` quand la story le
+modifie. Un nom mal écrit (`tset`) rend la configuration invalide au lieu de sauter la gate en
+silence. Une gate sans commande dans un composant est déclarée absente par l'ingénieur, avec sa
+raison (`test` ne l'est jamais).
+
+### Le résultat de mutation <!-- #mutation-result -->
+
+La commande `mutation` peut écrire son résultat, score déjà calculé, dans le fichier que nomme la
+variable d'environnement `SKRAFT_MUTATION_RESULT` (la recette `skraft-mutation` la fixe sur un fichier
+de son dossier de travail) :
+
+```json
+{ "scopes": [
+  { "name": "core", "score": 84.2, "survivors": ["src/Checkout.Domain/Order.cs:12 EqualityOperator"] },
+  { "name": "boundary", "score": 91 }
+] }
+```
+
+| Champ | Règle |
+| --- | --- |
+| `name` | `core` et `boundary` pour un composant en Clean Architecture, chacun une fois au plus ; `global` seul pour un projet unique |
+| `score` | un pourcentage, de 0 à 100 ; chaque périmètre doit atteindre 80 |
+| `survivors` | facultatif : une ligne par mutant resté vivant, `<fichier>:<ligne> <détail>`, le fichier relatif à la racine du composant ; un périmètre sous 80 les laisse à tuer par des tests |
+
+Quand la commande n'y écrit rien, la recette lit le rapport qu'écrit l'outil de la stack, relatif à
+la racine du composant : `StrykerOutput/reports/mutation-report.json` (.NET),
+`reports/mutation/mutation.json` (TypeScript, JavaScript, React), `mutation-report.json` (Python),
+`target/pit-reports/mutations.xml` (Java ; `build/reports/pitest/mutations.xml` quand la commande
+nomme Gradle). Un résultat ou un rapport illisible est un échec de l'environnement, que la recette signale.
+
+Tout programme démarre tel qu'écrit, depuis la racine du composant : le moteur n'en substitue
+aucun, `python` compris. Écrivez l'interpréteur dont votre machine a besoin (`.venv/bin/python -m
+pytest` ou `.venv/Scripts/python.exe -m pytest`, ou `python -m pytest` quand il est sur le PATH ; barres
+obliques, une barre inverse étant un échappement invalide en JSON). Une équipe sur plusieurs
+systèmes choisit une forme par composant : le fichier porte une ligne par commande. Un programme
+qui ne démarre pas fait échouer son exécution dans le REPL.
+
+Avec Microcks (le défaut hors React), les tests qui l'utilisent font tourner Microcks dans un
+conteneur, Docker ou Podman. Rien n'en cherche : un tel test échoue quand aucun
+conteneur ne répond, comme tout test en échec.
+
+## Classes d'échec <!-- #failure-classes -->
+
+Le moteur ne lance aucune commande du projet, il n'en classe donc aucune. Une exécution de
+`skraft_repl` enregistre son code de sortie, son commit et son log dans la trace signée de la
+tentative ([Le REPL](./repl.md)). Le moteur ne refuse aucune tentative pour elles : la lentille
+`quality-gates` signale une gate dont la dernière exécution n'est pas sortie avec 0
+([Gates](./gates.md#command-gates)).
+
+## Composants modifiés <!-- #changed-components -->
+
+Les composants que l'histoire a modifiés sont ceux dont des fichiers ont changé depuis leur SHA de
+base (commits, index, copie de travail) ou qui ont des fichiers non suivis, dans la racine du
+composant. Ne comptent pas : les fichiers sous `.copilot-tracking/` et ceux d'un composant imbriqué
+dans celui-ci. Un composant sans base (racine hors de tout dépôt Git), ou dont Git ne sait pas lister
+les changements, compte comme modifié. Le moteur n'exige la preuve de chaque gate que pour ces
+composants.
+
+## Règle de base <!-- #base -->
+
+La **base** d'un dépôt est le commit depuis lequel on compare : `git merge-base HEAD <ref>`,
+calculé dans le dépôt de chaque composant et dans celui de la copie de travail.
+
+| Priorité | Source de `<ref>` | `source` journalisée |
+| --- | --- | --- |
+| 1 | `--base <ref>` | `flag` |
+| 2 | `baseBranch` du composant | `component` |
+| 3 | `baseBranch` global | `config` |
+| 4 | `main` | `default` |
+
+- Le moteur prend aussi la merge-base avec `origin/<ref>` et garde la plus récente des deux : une
+  branche locale en retard sur sa branche distante cède la place à `origin/<ref>`, une branche en
+  avance est gardée. Si la ref n'a pas de merge-base locale, `origin/<ref>` est la seule.
+- Un dossier hors de tout dépôt n'a pas de base ; ce n'est pas une erreur.
+- Sans merge-base même avec `origin/<ref>` : refus `base-unresolved`, une partie par dépôt
+  sans base (`the working copy (<dépôt>) has no merge base with <ref>` ou
+  `component <nom> (<dépôt>) has no merge base with <ref>`), jointes par `; `, suivies de
+  `; set baseBranch in skraft-config.json or pass --base <ref>`.
+- Si la config liste des composants et que Git ne se lance pas : refus
+  `source-control-unavailable`.
+- La base est journalisée dans `run.started.base` au **premier** init du slug. Une reprise
+  garde la base journalisée.
+
+## Détection (`skraft init` sans slug) <!-- #detection -->
+
+:::caution[Le fichier est le vôtre]
+**`skraft init` propose ; s'assurer que la configuration est juste revient au développeur.** La
+détection ne lit qu'une partie bornée de la copie de travail — quelques niveaux de profondeur, les
+manifestes qu'elle connaît, les noms de dossiers que chaque runner emploie par convention. Elle
+peut donc manquer un projet, proposer un chemin qui n'est pas celui que vous visiez, ou ne rien
+trouver du tout. Rien en aval ne la contredit : un run prend ce fichier pour la vérité, et le
+moteur n'a aucun moyen de savoir qu'un chemin que vous avez accepté n'est pas celui que vos outils
+utilisent.
+
+Un chemin faux coûte du silence, pas un échec. Des scénarios écrits là où aucun runner ne les lit
+ne tournent nulle part, et tous les gates passent quand même. Lisez donc ce que l'init a écrit
+avant le premier run, laissez `skraft doctor` vous dire ce qu'il voit, et corrigez le fichier
+plutôt que de le contourner.
+:::
+
+Le moteur cherche les projets dans la copie de travail et dans chaque dossier `--add`,
+jusqu'à **3 niveaux** de profondeur, en ignorant les dossiers cachés et `node_modules`. Un
+projet sous un projet de la **même famille** n'est pas un composant (un `.csproj` sous une
+solution) ; un projet d'une **autre famille** en est un (un front React sous une solution
+.NET). Familles : `dotnet`, `java`, `python`, `js` (typescript, javascript, react).
+
+Dans un même dossier, le premier marqueur trouvé dans cet ordre décide de la stack :
+
+| Stack | Marqueurs |
+| --- | --- |
+| `dotnet` | `*.sln`, `*.slnx`, `*.csproj`, `*.fsproj`, `*.vbproj` |
+| `java` (Maven) | `pom.xml` |
+| `java` (Gradle) | `build.gradle`, `build.gradle.kts` |
+| `python` | `pyproject.toml`, `setup.py`, `setup.cfg`, `requirements.txt` |
+| `react` / `typescript` / `javascript` | `package.json` |
+
+`skraft init` n'écrit aucune ligne de commande, pas même `mutation` : le moteur n'en détient aucune
+d'aucune stack, car elles cassent quand un outil ou une version change. Toute commande du fichier
+est celle du développeur, proposée par `/skraft-init` depuis le skill de la stack
+(`quality-gates-<stack>`).
+
+Pour `package.json` : `react` si dépendance `react`, sinon `typescript` si `tsconfig.json`
+existe ou dépendance `typescript`, sinon `javascript`. Les dépendances lues sont
+`dependencies` et `devDependencies`.
+
+`paths` proposés :
+
+| Stack | `src` | `tests` |
+| --- | --- | --- |
+| `dotnet`, `python` | `src/` s'il existe, sinon `./` | `tests/` et/ou `test/` s'ils existent |
+| `java` sans modules | `src/main/` | `src/test/` |
+| `java` Maven à modules | les `<module>` du `pom.xml` hors modules de test | les modules dont le nom contient le mot `test`, `tests` ou `it` (seul ou séparé par `-`), puis le `src/test/` de chaque autre module |
+| JS / TS / React | `src/` s'il existe, sinon `./` | `tests/`, `test/`, `__tests__/` s'ils existent, sinon comme `src` |
+
+**Nom** : nom du dossier en kebab-case (`PaymentApi` devient `payment-api`), le nom du dossier
+de la copie de travail pour la racine, `app` s'il ne reste rien ; `-2`, `-3`… si le nom est
+pris. Une racine déjà listée n'est pas reproposée. Le moteur n'écrit ni `mocking` ni
+`baseBranch` : les défauts s'appliquent.
+
+### Nouvelles suites de tests et Gherkin <!-- #test-layouts -->
+
+Le [skill de tests](pathname:///dashboard/#skill-clean-architecture-testing) définit deux suites
+par contexte : `UnitTest` cible Application et Domain via les cas d'usage, avec un dossier par
+fonctionnalité ; `IntegrationTest` couvre API, Infrastructure, Application, Domain et architecture
+avec des tests ordinaires, sans Gherkin. Aucun test dans les modules de production. Les chemins
+déjà confirmés sont conservés ; ce sont des conventions pour les nouveaux projets, pas des
+défauts de détection.
+
+Chaque composant écrit ses scénarios en Gherkin : aucune clé n'en nomme les dossiers. DISTILL
+écrit chaque `.feature` à côté des tests d'acceptation qui le lient, dans le dossier de la feature
+de l'emplacement des tests unitaires, là où le lanceur de la stack le lit ; jamais sous `docs/`.
+Les chemins sont relatifs à la racine du composant (racine du dépôt avec un seul composant).
+`<package>` désigne le chemin du package Java, par exemple `com/example/orders/unittest`.
+
+| Runner | Scénarios | Liaisons | Condition de découverte |
+| --- | --- | --- | --- |
+| Cucumber-JVM | `<context>-unit-test/src/test/resources/features` (un sous-dossier par fonctionnalité) | `<context>-unit-test/src/test/java/<package>` (sous-packages par fonctionnalité avec `steps/`) | Sélecteur de ressources du classpath, package Java de glue correspondant et runner JUnit collecté par le build |
+| pytest-bdd | `tests/unit/<feature>/features` | `tests/unit/<feature>` | Module `test_*.py` collecté qui lie les scénarios ; steps décorés dans ce module, un `conftest.py` applicable ou des plugins enregistrés |
+| behave | `tests/unit/<feature>/features` | `tests/unit/<feature>/features/steps` | Appel explicite de cette racine de fonctionnalités ; ses fichiers `steps/*.py` y sont chargés |
+
+Nommer un dossier `steps` ne suffit pas à sa collecte par pytest. Pytest ne lance pas behave ; un composant
+qui utilise les deux a besoin d'un script versionné qui lance les suites nécessaires et propage
+les échecs. Vérifier le nombre de scénarios exécutés et leurs liaisons, pas seulement un code
+de sortie nul.
+
+## Pièges & anti-patterns
+
+- **Accepter la détection sans la relire** : `skraft init` propose à partir de ce qu'il voit, et le
+  fichier est le vôtre ensuite.
+- **Une chaîne shell dans `commands`** (`npm ci && npm test`) : refusée. Mettez les étapes
+  dans un script et appelez-le.
+- **Compter sur une variable d'environnement** (`$HOME`, `%PATH%`) dans une ligne : elle part
+  telle quelle au programme.
+- **Un nom de gate mal écrit** (`Test`, `unit-test`) : ce n'est pas une gate, aucune de ses
+  exécutions ne compte dans la preuve.
+- **Une racine absolue** : refusée ; un dépôt voisin s'écrit `../nom`.
+- **Oublier Docker ou Podman avec Microcks** : démarrez-en un avant les tests, ou passez le
+  composant en `inprocess` s'il ne mocke pas avec Microcks.
+
+## Voir aussi <!-- #see-also -->
+
+- [Configurer les composants](../how-to/configure-components.md)
+- [Lancer les gates et lire leurs preuves](../how-to/run-gates.md)
+- [Ce qu'on peut adapter et le risque](../explanation/customisation-trade-offs.md)
+- [La ligne de commande skraft](./cli.md)
+- [Dossier de suivi et journal](./run-journal.md)
+
+Termes à connaître : **composant**, **gate**, **base**, **Microcks** — voir le
+[glossaire](./glossary.md).

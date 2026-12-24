@@ -62,23 +62,30 @@ test.describe('handbook navigation', () => {
     await expect(page).toHaveURL(`${BASE}/explanation/pipeline/design`);
   });
 
-  // Before the 2.x cut there is one Docusaurus version (`current`, "2.0 preview") plus the v1 archive
-  // links, which stay on the site root in every locale (§11.1, a42befe6).
-  for (const { locale, prefix, label } of [
-    { locale: 'en', prefix: '', label: '2.0 preview' },
-    { locale: 'fr', prefix: '/fr', label: 'Aperçu 2.0' },
-  ]) {
-    test(`the version dropdown lists the preview and the v1 archive (${locale})`, async ({ page }) => {
+  // 2.x is the released snapshot, at the root; `next` is the version being written. The v1 archive
+  // links stay on the site root in every locale.
+  for (const { locale, prefix } of [{ locale: 'en', prefix: '' }, { locale: 'fr', prefix: '/fr' }]) {
+    test(`the version dropdown lists next, 2.x and the v1 archive, and keeps the page (${locale})`, async ({ page }) => {
       await page.setViewportSize({ width: 1280, height: 900 });
       await page.goto(`${BASE}${prefix}/how-to/run-gates`);
-      const versions = page.locator('nav.navbar .dropdown').filter({ hasText: '1.15 (archived)' });
-      await expect(versions.locator('> a.navbar__link')).toHaveText(label);
+      const versions = page.locator('nav.navbar .dropdown').filter({ hasText: '1.18 (archived)' });
+      await expect(versions.locator('> a.navbar__link')).toHaveText('2.x');
       await versions.hover();
       const entries = versions.locator('.dropdown__menu a.dropdown__link');
-      await expect(entries).toHaveText([label, '1.15 (archived)', 'All v1 versions']);
-      await expect(entries.nth(0)).toHaveAttribute('href', `${ROOT}${prefix}/how-to/run-gates`);
-      await expect(entries.nth(1)).toHaveAttribute('href', `${ROOT}/v1.15.3/`);
-      await expect(entries.nth(2)).toHaveAttribute('href', `${ROOT}/v1/`);
+      await expect(entries).toHaveText(['next', '2.x', '1.18 (archived)', 'All v1 versions']);
+      await expect(entries.nth(0)).toHaveAttribute('href', `${ROOT}${prefix}/next/how-to/run-gates`);
+      await expect(entries.nth(1)).toHaveAttribute('href', `${ROOT}${prefix}/how-to/run-gates`);
+      await expect(entries.nth(2)).toHaveAttribute('href', `${ROOT}/v1.18.2/`);
+      await expect(entries.nth(3)).toHaveAttribute('href', `${ROOT}/v1/`);
+    });
+
+    test(`a page of next says it is unreleased and links to its 2.x page (${locale})`, async ({ page }) => {
+      await page.goto(`${BASE}${prefix}/next/how-to/run-gates`);
+      const banner = page.locator('.theme-doc-version-banner');
+      await expect(banner).toBeVisible();
+      await expect(banner.locator('a')).toHaveAttribute('href', `${ROOT}${prefix}/how-to/run-gates`);
+      await page.goto(`${BASE}${prefix}/how-to/run-gates`);
+      await expect(banner).toHaveCount(0);
     });
   }
 

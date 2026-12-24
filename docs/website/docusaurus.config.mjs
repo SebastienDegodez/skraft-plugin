@@ -5,18 +5,21 @@ import { archiveDropdownItem, archiveFooterItem, inEachLocale } from './src/conf
 const at = (path) => new URL(path, import.meta.url)
 const released = existsSync(at('./versions.json')) ? JSON.parse(readFileSync(at('./versions.json'), 'utf8')) : []
 const SITE_ROOT = '/skraft-plugin/'
-// main's deploy builds integration/v2-next with SKRAFT_DOCS_BASE_URL=/skraft-plugin/v2-next/ (preview until 2.0.0).
+// SKRAFT_DOCS_BASE_URL builds the site for another folder than the root, for a preview.
 const BASE_URL = process.env.SKRAFT_DOCS_BASE_URL || SITE_ROOT
 // The config is loaded once per locale build, after Docusaurus sets this variable (core 3.10.2 buildLocale).
 const LOCALE = process.env.DOCUSAURUS_CURRENT_LOCALE ?? 'en'
 // A raw HTML footer link has no entry in footer.json: its label is chosen here.
 const V1_ARCHIVE_LABEL = { en: 'v1 archive', fr: 'Archive v1' }[LOCALE] ?? 'v1 archive'
 const REPO = 'https://github.com/SebastienDegodez/skraft-plugin'
-const EDIT_BRANCH = process.env.SKRAFT_DOCS_EDIT_BRANCH ?? 'integration/v2-next' // 'main' after 2.0.0
+const EDIT_BRANCH = process.env.SKRAFT_DOCS_EDIT_BRANCH ?? 'main'
+// The branch `next` was taken from: pages-deploy.yml sets it when it publishes the docs of the next version.
+const NEXT_BRANCH = process.env.SKRAFT_DOCS_NEXT_BRANCH || EDIT_BRANCH
+const branchOf = (versionDocsDirPath) => (versionDocsDirPath === 'docs' ? NEXT_BRANCH : EDIT_BRANCH)
 
 // Before the 2.x cut: only `current`, served at the root. After it: 2.x at the root, current at /next.
 const versions = released.length === 0
-  ? { current: { label: '2.0 preview', path: '/', banner: 'none' } }
+  ? { current: { label: '2.x', path: '/', banner: 'none' } }
   : {
       current: { label: 'next', path: 'next', banner: 'unreleased', noIndex: true },
       '2.x': { label: '2.x', path: '/', banner: 'none' },
@@ -80,8 +83,8 @@ export default {
           showLastUpdateTime: true, // needs fetch-depth: 0 in CI
           editUrl: ({ locale, versionDocsDirPath, docPath }) =>
             locale === 'en'
-              ? `${REPO}/edit/${EDIT_BRANCH}/docs/website/${versionDocsDirPath}/${docPath}`
-              : `${REPO}/edit/${EDIT_BRANCH}/docs/website/i18n/${locale}/docusaurus-plugin-content-docs/${translatedDocsDir(versionDocsDirPath)}/${docPath}`,
+              ? `${REPO}/edit/${branchOf(versionDocsDirPath)}/docs/website/${versionDocsDirPath}/${docPath}`
+              : `${REPO}/edit/${branchOf(versionDocsDirPath)}/docs/website/i18n/${locale}/docusaurus-plugin-content-docs/${translatedDocsDir(versionDocsDirPath)}/${docPath}`,
         },
         theme: { customCss: './src/css/custom.css' },
         sitemap: { lastmod: 'date', ignorePatterns: ['/skraft-plugin/next/**', '/skraft-plugin/fr/next/**'] },
@@ -96,7 +99,7 @@ export default {
     './plugins/markdown-twin/index.mjs', // .md twins + llms.txt / llms-full.txt per locale and version
     'docusaurus-plugin-image-zoom',
   ],
-  customFields: { workflowRefs: { current: 'integration/v2-next', '2.x': 'v2.0.0' } },
+  customFields: { workflowRefs: { current: NEXT_BRANCH, '2.x': 'v2.0.0' } },
   themeConfig: {
     colorMode: { defaultMode: 'dark', respectPrefersColorScheme: false },
     docs: { sidebar: { hideable: true, autoCollapseCategories: true } },
@@ -115,7 +118,7 @@ export default {
           position: 'right',
           dropdownItemsAfter: [
             { type: 'html', value: '<hr class="dropdown__divider">' },
-            archiveDropdownItem({ baseUrl: SITE_ROOT, path: 'v1.15.3/', label: '1.15 (archived)' }),
+            archiveDropdownItem({ baseUrl: SITE_ROOT, path: 'v1.18.2/', label: '1.18 (archived)' }),
             archiveDropdownItem({ baseUrl: SITE_ROOT, path: 'v1/', label: 'All v1 versions' }),
           ],
         },

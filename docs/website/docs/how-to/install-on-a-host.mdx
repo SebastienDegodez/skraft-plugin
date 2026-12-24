@@ -131,8 +131,7 @@ Install the command once per machine, under sh as under PowerShell (Node 22 or l
 $ npm i -g @skraft/cli@alpha
 ```
 
-Until skraft 2.0.0, the command is published under the npm tag `alpha`: without it, npm installs
-an older alpha. `skraft upgrade` then keeps the command on that tag.
+The command is published under the npm tag `alpha`. `skraft upgrade` then keeps the command on that tag.
 
 npm puts `skraft` in its global folder, which is already in your PATH (with a `skraft.cmd` on
 Windows). The package holds no engine: at each call, `skraft` finds the plugin your host
@@ -146,13 +145,13 @@ From the root of your repository:
 $ skraft --version
 ```
 
-You see the plugin's version, for instance `2.0.0-alpha.19`, and on stderr the host and folder
+You see the plugin's version, for instance `2.0.0`, and on stderr the host and folder
 that answered (`plugin: copilot …`). The other guides write `skraft <command>` for this command.
 
 Then run `skraft doctor`. In a repository not configured yet:
 
 ```text
-ok    plugin: skraft 2.0.0-alpha.…
+ok    plugin: skraft 2.0.0
 ok    node: Node v22.…
 FAIL  config: no skraft-config.json; run skraft init to detect the components
 ok    vscode: …

@@ -7,6 +7,10 @@ description: "Les changements visibles par l'utilisateur de skraft, par version 
 
 Les changements visibles par l'utilisateur, regroupés par version ; le détail commit par commit est dans `CHANGELOG.md` à la racine du dépôt.
 
+## 2.0.0 <!-- #v2-0-0 -->
+
+La [note de version 2.0.0](https://github.com/SebastienDegodez/skraft-plugin/blob/main/docs/releases/2.0.0.md) (en anglais) résume ce que la V2 change et comment passer de la v1 à la V2. Les sections ci-dessous donnent les mêmes changements alpha par alpha.
+
 ## V2 — 2.0.0-alpha.1 à 2.0.0-alpha.19 (2026-10-28 → 2026-10-29) <!-- #v2 -->
 
 ### Changements incompatibles <!-- #v2-breaking -->

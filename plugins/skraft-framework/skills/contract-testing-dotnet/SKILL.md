@@ -1,133 +1,95 @@
 ---
 name: contract-testing-dotnet
-description: 'Use when a .NET component''s brief says `contract testing: on` and its provider-side contract test must be written. Provides the WebApplicationFactory + HttpClient baseline test and the MicrocksContainer + TestEndpointAsync(OPEN_API_SCHEMA) test that replays the published contract against the running service and validates response codes, headers, and ProblemDetails shape.'
+description: 'Use when a .NET component''s brief says `contract testing: on`, or when a .NET API must be tested against its OpenAPI or AsyncAPI contract with Microcks. Gives the WebApplicationFactory baseline test and the provider test of a real Kestrel port on the shared Microcks ensemble, with the contract in this repository or in another one, and Kafka events.'
 ---
 
 # Contract Testing — .NET
 
-Provider-side contract test of THIS service's API, for a .NET component whose brief line says
-`contract testing: on`. Contract authoring (OpenAPI, `.apiexamples`, `.apimetadata`) follows
-the `contract-testing` skill. Write both layers; write no consumer-side mock here.
+Tests THIS service's API. Contract and examples: `contract-testing`. Mock of a downstream API: `mocking-microcks-dotnet`. Write both layers.
 
-## Layer 1 — In-process baseline
+Package: `Microcks.Testcontainers`, which brings Testcontainers. Versions: [microcks-ensemble.md](references/microcks-ensemble.md).
 
-`WebApplicationFactory` + typed `HttpClient` integration test.
+## Layer 1 — In-process
+
+Error format and values: those of the contract. Here, a ProblemDetails.
 
 ```csharp
-public class {Api}ContractTests : IClassFixture<WebApplicationFactory<Program>>
+public class {Api}ContractTests(WebApplicationFactory<Program> factory) : IClassFixture<WebApplicationFactory<Program>>
 {
-    private readonly HttpClient _client;
-
-    public {Api}ContractTests(WebApplicationFactory<Program> factory)
-        => _client = factory.CreateClient();
-
     [Fact]
-    public async Task Get_unknown_resource_returns_problem_details_404()
+    public async Task Unknown_resource_answers_a_404_problem()
     {
-        var response = await _client.GetAsync("/resource/does-not-exist");
+        var response = await factory.CreateClient().GetAsync("/resource/does-not-exist");
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-        Assert.Equal("application/problem+json",
-            response.Content.Headers.ContentType?.MediaType);
-
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
         var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
-        Assert.NotNull(problem);
         Assert.Equal(404, problem!.Status);
     }
 }
 ```
 
-## Layer 2 — Microcks contract verification
+## Layer 2 — Microcks calls the service
 
-Provider-side conformance
-is `MicrocksContainer.TestEndpointAsync(TestRequest)` with the `OPEN_API_SCHEMA`
-runner: Microcks replays every example of the published contract against your
-RUNNING service and validates each response. Load the contract artifacts
-(`{api}.yaml` + `.apiexamples.yaml` + `.apimetadata.yaml`) authored per the
-generic `contract-testing` skill.
+Microcks sends each example's request and checks status, content type and body schema against the contract. It does not compare values: assert those in Layer 1.
 
-NuGet: `Microcks.Testcontainers` (it brings `DotNet.Testcontainers` transitively;
-do not also reference the unrelated `Testcontainers`/`TestContainers` packages).
-
-**Critical — a `WebApplicationFactory` cannot host Layer 2.** It serves the app
-in-memory and exposes no TCP port the Microcks container can reach. Boot the SUT
-on a real Kestrel port instead. Extract the app composition into a reusable
-factory (e.g. `CheckoutHost.Create()` returning a `WebApplication`) so `Program`
-and this test share the exact same wiring.
-
-Real Microcks 0.3.4 API: `new MicrocksBuilder()...Build()` returns the container,
-then `await container.StartAsync()`; `WithMainArtifacts(params string[])` loads
-the artifacts in one call; `TestEndpointAsync(request)` is an extension method.
+Microcks needs a real port: Kestrel takes a free one, exposed once known.
 
 ```csharp
-[Fact]
-public async Task Service_satisfies_the_published_contract()
+using DotNet.Testcontainers.Configurations;
+using Microcks.Testcontainers;         // TestEndpointAsync
+using Microcks.Testcontainers.Model;
+
+public class {Api}ContractVerification(MicrocksFixture microcks)
 {
-    // 1. Boot the SUT on a real port (WebApplicationFactory has none).
-    await using var app = CheckoutHost.Create();
-    app.Urls.Add("http://127.0.0.1:0");
-    await app.StartAsync();
-
-    var address = app.Services.GetRequiredService<IServer>()
-        .Features.Get<IServerAddressesFeature>()!.Addresses.First();
-    var port = int.Parse(address.Split(':').Last());
-
-    // 2. Expose that host port to the Microcks container network.
-    await TestcontainersSettings.ExposeHostPortsAsync([(ushort)port]);
-
-    // 3. Start Microcks seeded from the contract artifacts.
-    var microcks = new MicrocksBuilder()
-        .WithImage("quay.io/microcks/microcks-uber:1.14.0-native")
-        .WithMainArtifacts(
-            "contracts/{api}.yaml",
-            "contracts/{api}.apiexamples.yaml",
-            "contracts/{api}.apimetadata.yaml")
-        .Build();
-    await microcks.StartAsync();
-
-    try
+    [Fact]
+    public async Task Service_satisfies_its_contract()
     {
-        // 4. Microcks replays every example against the running service.
-        var request = new TestRequest
+        await using var app = new WebApplicationFactory<Program>();
+        app.UseKestrel(0);
+        app.StartServer();
+        var port = app.ClientOptions.BaseAddress.Port;
+        await TestcontainersSettings.ExposeHostPortsAsync((ushort)port);
+
+        var result = await microcks.Ensemble.MicrocksContainer.TestEndpointAsync(new TestRequest
         {
-            ServiceId = "{API Title}:1.0.0",       // matches "info.title:info.version"
+            ServiceId = "{API Title}:1.0.0",   // info.title:info.version
             RunnerType = TestRunnerType.OPEN_API_SCHEMA,
             TestEndpoint = $"http://host.testcontainers.internal:{port}",
             Timeout = TimeSpan.FromSeconds(5),
-        };
+        }, TestContext.Current.CancellationToken);
 
-        var testResult = await microcks.TestEndpointAsync(request);
-
-        Assert.True(testResult.Success, "Service must conform to the contract");
-    }
-    finally
-    {
-        await microcks.DisposeAsync();
-        await app.StopAsync();
+        Assert.True(result.Success, JsonSerializer.Serialize(result.TestCaseResults));
     }
 }
 ```
 
-`TestEndpointAsync` asserts that every response code, header, and body field
-(including the `ProblemDetails` shape) matches the contract. Do NOT suppress a
-failing `TestResult` (`testResult.Success == false`).
+The service has a database or calls downstream APIs: use the `SutFixture` of [microcks-ensemble.md](references/microcks-ensemble.md). One application, one database and one Microcks serve every test. Its `Port` replaces the lines that start the application and expose the port. The same Microcks answers as the downstream while it tests the service.
 
-> `VerifyAsync(name, version)` is a DIFFERENT method: in `Microcks.Testcontainers`
-> it returns a `bool` checking how many times a MOCK was invoked — a consumer-side
-> concern. It is NOT provider conformance. Use `TestEndpointAsync` here.
+Before .NET 10, `UseKestrel` does not exist: move the composition of `Program` into a method that returns the `WebApplication`, and start that one on `http://127.0.0.1:0`.
 
-Files: `test/{Api}.ContractTests/{Api}ContractTests.cs` (Layer 1) and
-`test/{Api}.ContractTests/{Api}ContractVerification.cs` (Layer 2). Layer 2 needs Docker.
+`MicrocksFixture` is the Microcks shared by every test, mocks included. Write it, or add this contract to it: [microcks-ensemble.md](references/microcks-ensemble.md), also for a contract in another repository and for Kafka.
 
-## Rules
+`VerifyAsync` counts calls to a mock. It proves nothing about this service.
 
-- Write both layers; Layer 2 never replaces Layer 1.
-- Layer 2 is `TestEndpointAsync(TestRequest{ OPEN_API_SCHEMA })` against
-  `host.testcontainers.internal:{port}` — NOT `VerifyAsync` (that returns a `bool`
-  asserting a mock was invoked, a consumer-side concern). Never suppress a failing
-  `TestResult`.
-- Layer 2 needs a real Kestrel port: a `WebApplicationFactory` exposes none. Boot
-  the SUT via a shared host factory and read the port from `IServerAddressesFeature`.
-- Real API: `MicrocksBuilder...Build()` + `await StartAsync()`,
-  `WithMainArtifacts(params string[])`, `container.TestEndpointAsync(request)`.
-  There is no `BuildAsync`, no singular `WithMainArtifact`.
+## Events this service publishes
+
+Needs the ensemble's Kafka, neither Layer 1 nor a Kestrel port. Make the service publish, then let Microcks read the topic:
+
+```csharp
+        await using var app = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+            builder.UseSetting("{Kafka bootstrap key}", microcks.Kafka.GetBootstrapAddress()));
+        // call the endpoint or the use case that publishes
+
+        var result = await microcks.Ensemble.MicrocksContainer.TestEndpointAsync(new TestRequest
+        {
+            ServiceId = "{Events Title}:1.0.0",
+            RunnerType = TestRunnerType.ASYNC_API_SCHEMA,
+            TestEndpoint = "kafka://kafka:19092/{topic}?startOffset=0",   // from the first message: no race
+            Timeout = TimeSpan.FromSeconds(5),
+        }, TestContext.Current.CancellationToken);
+```
+
+Same assertion as above. A failure without any step: no message on the topic.
+
+Files: `{Api}ContractTests.cs`, `{Api}ContractVerification.cs`, in the integration test project, which holds the fixture. No Docker: let Layer 2 fail, never skip it.
