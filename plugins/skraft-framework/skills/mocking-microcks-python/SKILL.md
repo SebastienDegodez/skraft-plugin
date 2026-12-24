@@ -15,8 +15,10 @@ provider contract verification belongs to `contract-testing-python`.
 
 ```
 microcks-testcontainers @ git+https://github.com/Caesarsage/microcks-testcontainers-python@b61580e9b8dd18be6ea98d3a24ad6248971656dd
-testcontainers>=4.14
+testcontainers
 ```
+
+`testcontainers`: latest. `{microcks}`: latest stable Microcks, 1.16.0 minimum, a release every three months. `git ls-remote --tags --sort=-v:refname https://github.com/microcks/microcks` lists them, newest first: skip `-rc`. Native image only, by number: `latest-native` can be older.
 
 `microcks-testcontainers` is an unofficial binding, not on PyPI: pin it to this commit, never
 to a branch. It mirrors the official Java/.NET API (`with_main_artifacts`,
@@ -29,7 +31,7 @@ to a branch. It mirrors the official Java/.NET API (`with_main_artifacts`,
 import pytest
 from microcks_testcontainers import MicrocksContainer
 
-MICROCKS_IMAGE = "quay.io/microcks/microcks-uber:1.14.0-native"
+MICROCKS_IMAGE = "quay.io/microcks/microcks-uber:{microcks}-native"
 
 
 @pytest.fixture(scope="session")
