@@ -99,7 +99,7 @@ const putBack = async (from, to) => {
  * the file: the rename is tried again a few times.
  * @param {string} from @param {string} to @returns {Promise<boolean>}
  */
-const renamed = async (from, to) => {
+export const renamed = async (from, to) => {
   for (let tries = 1; ; tries += 1) {
     const outcome = await rename(from, to).then(() => true, (error) => renameRefusal(error, tries))
     if (outcome !== null) return outcome

@@ -1,7 +1,9 @@
 import { spawn, spawnSync } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { windowsTreeKill } from '../process/node-processes.mjs'
+import { renamed } from '../tracking/lock-file.mjs'
 
 /**
  * The processes each skraft MCP server started for its REPL, written to `<folder>/<server pid>.json`
@@ -83,10 +85,17 @@ export const createOrphanJournal = ({ folder, platform = process.platform, creat
   })
 }
 
-/** @param {string} folder @param {Entry} entry */
+/**
+ * Written beside the entry, then renamed over it: a server that starts meanwhile would drop an
+ * entry it reads half written, and leave its processes running.
+ * @param {string} folder @param {Entry} entry
+ */
 const keepEntry = async (folder, entry) => {
   await mkdir(folder, { recursive: true })
-  await writeFile(join(folder, `${entry.server.pid}.json`), JSON.stringify(entry), 'utf8')
+  const path = join(folder, `${entry.server.pid}.json`)
+  const aside = `${path}.${randomUUID()}.tmp`
+  await writeFile(aside, JSON.stringify(entry), 'utf8')
+  await renamed(aside, path)
 }
 
 /** @param {string} folder @param {ReapHost} host @returns {Promise<number>} */

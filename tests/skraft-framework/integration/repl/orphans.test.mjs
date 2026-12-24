@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
+import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { createOrphanJournal, processExists } from '../../../../plugins/skraft-framework/engine/infrastructure/repl/orphans.mjs'
 import { tempFolder } from '../support/workspace.mjs'
@@ -27,4 +28,28 @@ test('a process this user may not signal runs all the same: a refusal (EPERM) ne
 
   assert.equal(processExists(1), true)
   assert.equal(await unreadable.gone({ pid: 1, created: 'then' }), false)
+})
+
+test('a server that starts while another records its processes reads a whole entry each time, never one half written', { timeout: 60_000 }, async (t) => {
+  const folder = tempFolder(t)
+  const orphans = createOrphanJournal({ folder })
+  const runs = Array.from({ length: 20_000 }, (_, index) => ({ pid: index + 1, created: 'Thu Dec 24 11:09:26 2026' }))
+  const entry = { server: { pid: process.pid, created: null }, kernel: null, runs }
+  await orphans.keep(entry)
+
+  let writing = true
+  const torn = []
+  const reader = (async () => {
+    while (writing) {
+      const text = await readFile(join(folder, `${process.pid}.json`), 'utf8')
+      try { JSON.parse(text) } catch { torn.push(text.length) }
+      await new Promise((done) => setTimeout(done, 5)) // Windows refuses a rename while the file is read
+    }
+  })()
+  for (let turn = 0; turn < 30; turn++) await orphans.keep(entry)
+  writing = false
+  await reader
+
+  assert.deepEqual(torn, [])
+  assert.deepEqual(await readdir(folder), [`${process.pid}.json`])
 })
