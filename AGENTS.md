@@ -51,7 +51,10 @@ scripts/
   agent-policy/    ← dispatch-tree and model-policy checks for both agent trees
 
 docs/website/      ← handbook (Docusaurus): book.yml (structure contract), docs/ (EN pages),
-                     i18n/fr/docusaurus-plugin-content-docs/current/ (FR twins), data/citations.yml
+                     i18n/fr/docusaurus-plugin-content-docs/current/ (FR twins), data/citations.yml.
+                     These pages are `next`, the version being written. The released 2.x pages are a
+                     Docusaurus snapshot: versioned_docs/version-2.x/ and its FR twin version-2.x/.
+                     A fix to a released page goes into both.
 ```
 
 ## Engine rules

@@ -13,6 +13,9 @@ const LOCALE = process.env.DOCUSAURUS_CURRENT_LOCALE ?? 'en'
 const V1_ARCHIVE_LABEL = { en: 'v1 archive', fr: 'Archive v1' }[LOCALE] ?? 'v1 archive'
 const REPO = 'https://github.com/SebastienDegodez/skraft-plugin'
 const EDIT_BRANCH = process.env.SKRAFT_DOCS_EDIT_BRANCH ?? 'main'
+// The branch `next` was taken from: pages-deploy.yml sets it when it publishes the docs of the next version.
+const NEXT_BRANCH = process.env.SKRAFT_DOCS_NEXT_BRANCH || EDIT_BRANCH
+const branchOf = (versionDocsDirPath) => (versionDocsDirPath === 'docs' ? NEXT_BRANCH : EDIT_BRANCH)
 
 // Before the 2.x cut: only `current`, served at the root. After it: 2.x at the root, current at /next.
 const versions = released.length === 0
@@ -80,8 +83,8 @@ export default {
           showLastUpdateTime: true, // needs fetch-depth: 0 in CI
           editUrl: ({ locale, versionDocsDirPath, docPath }) =>
             locale === 'en'
-              ? `${REPO}/edit/${EDIT_BRANCH}/docs/website/${versionDocsDirPath}/${docPath}`
-              : `${REPO}/edit/${EDIT_BRANCH}/docs/website/i18n/${locale}/docusaurus-plugin-content-docs/${translatedDocsDir(versionDocsDirPath)}/${docPath}`,
+              ? `${REPO}/edit/${branchOf(versionDocsDirPath)}/docs/website/${versionDocsDirPath}/${docPath}`
+              : `${REPO}/edit/${branchOf(versionDocsDirPath)}/docs/website/i18n/${locale}/docusaurus-plugin-content-docs/${translatedDocsDir(versionDocsDirPath)}/${docPath}`,
         },
         theme: { customCss: './src/css/custom.css' },
         sitemap: { lastmod: 'date', ignorePatterns: ['/skraft-plugin/next/**', '/skraft-plugin/fr/next/**'] },
@@ -96,7 +99,7 @@ export default {
     './plugins/markdown-twin/index.mjs', // .md twins + llms.txt / llms-full.txt per locale and version
     'docusaurus-plugin-image-zoom',
   ],
-  customFields: { workflowRefs: { current: 'main', '2.x': 'v2.0.0' } },
+  customFields: { workflowRefs: { current: NEXT_BRANCH, '2.x': 'v2.0.0' } },
   themeConfig: {
     colorMode: { defaultMode: 'dark', respectPrefersColorScheme: false },
     docs: { sidebar: { hideable: true, autoCollapseCategories: true } },
