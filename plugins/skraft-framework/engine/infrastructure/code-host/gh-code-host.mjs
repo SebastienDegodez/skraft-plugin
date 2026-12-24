@@ -2,6 +2,7 @@ import { ANYWHERE, holdsMarker, OPENS } from '../../domain/pipeline/forge-commen
 import { branchOnRemote } from './git-push.mjs'
 import { mergeMessagesOf } from './gh-merge-messages.mjs'
 import { boardCards } from './gh-board.mjs'
+import { openIssues } from './gh-open-issues.mjs'
 import { ancestorsOf } from './gh-issue-hierarchy.mjs'
 import { startWorkflow, workflowRunsSince } from './gh-workflow-runs.mjs'
 
@@ -36,12 +37,13 @@ export const createGhCodeHost = ({ commandRunner }) => Object.freeze({
 })
 
 /**
- * What the conductor reads and starts on the repository: its boards, the parents of an issue, the
+ * What the conductor reads and starts on the repository: its boards, its open issues, the parents of an issue, the
  * runs of a workflow, and a new one.
  * @param {CommandRunner} commandRunner
  */
 const conductorReads = (commandRunner) => ({
   boardCards: async () => boardCards(commandRunner, await repositoryOf(commandRunner)),
+  openIssues: async () => openIssues(commandRunner, await repositoryOf(commandRunner)),
   ancestors: async (/** @type {number} */ number) => ancestorsOf(commandRunner, await repositoryOf(commandRunner), number),
   workflowRunsSince: async (/** @type {string} */ workflow, /** @type {string} */ day) => workflowRunsSince(commandRunner, await repositoryOf(commandRunner), workflow, day),
   startWorkflow: async (/** @type {string} */ workflow, /** @type {string} */ input) => startWorkflow(commandRunner, await repositoryOf(commandRunner), workflow, input),

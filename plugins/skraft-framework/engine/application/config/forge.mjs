@@ -91,7 +91,7 @@ const nowhereCodeHost = (reason) => Object.freeze({
 /** What a run, a check or the conductor reads on a forge skraft cannot reach: each refused. @param {string} reason */
 const nowhereReads = (reason) => ({
   readComment: refusal(reason), readPullRequest: refusal(reason),
-  mergeMessages: refusal(reason), remoteBranches: refusal(reason), boardCards: refusal(reason),
+  mergeMessages: refusal(reason), remoteBranches: refusal(reason), boardCards: refusal(reason), openIssues: refusal(reason),
   ancestors: refusal(reason), workflowRunsSince: refusal(reason), startWorkflow: refusal(reason),
 })
 

@@ -543,8 +543,8 @@ const ciTests = async (args, services, console) => {
 }
 
 /**
- * `ci conduct [--mode shadow|act] [--paused true|false] [--daily-launches <n>] [--running-runs <n>] [--json]`:
- * what each card in Ready on a board of the repository asks, and, acting, its launch; each
+ * `ci conduct [--mode shadow|act] [--ready-by board|labels] [--paused true|false] [--daily-launches <n>] [--running-runs <n>] [--json]`:
+ * what each card in Ready on a board of the repository, or each epic whose stories are labelled ready, asks, and, acting, its launch; each
  * option as the repository's variable gives it, empty for its default. stdout holds the summary.
  * @param {string[]} args @param {CliServices} services @param {Console} console
  */
@@ -556,7 +556,7 @@ const ciConduct = async (args, services, console) => {
 }
 
 /** The conductor's options, by the key of its request. */
-const CONDUCTOR_OPTIONS = new Map([['--mode', 'mode'], ['--paused', 'paused'], ['--daily-launches', 'dailyLaunches'], ['--running-runs', 'runningRuns']])
+const CONDUCTOR_OPTIONS = new Map([['--mode', 'mode'], ['--ready-by', 'readyBy'], ['--paused', 'paused'], ['--daily-launches', 'dailyLaunches'], ['--running-runs', 'runningRuns']])
 
 /**
  * `ci design-state --issue <n> [--json]`: where the design of an issue stands, for a conductor to
@@ -827,7 +827,7 @@ const TABLE = [
     { synopsis: 'tests --base <branch> [--json]', summary: 'run each component\'s test command on a pull request, then on its base with the tests it changes: they should pass here and fail there' },
     { synopsis: 'scenarios --base <branch> [--json]', summary: 'list the scenarios, Then steps and Examples rows a pull request removes or changes, as a Markdown summary' },
     { synopsis: 'messages --pull-request <n> [--json]', summary: 'judge each message the merge of a pull request keeps by the commit convention, as a Markdown summary' },
-    { synopsis: 'conduct [--mode shadow|act] [--paused true|false] [--daily-launches <n>] [--running-runs <n>] [--json]', summary: 'say what each card in Ready on a board of the repository asks to launch, and launch it in act mode, within the guard rails' },
+    { synopsis: 'conduct [--mode shadow|act] [--ready-by board|labels] [--paused true|false] [--daily-launches <n>] [--running-runs <n>] [--json]', summary: 'say what each card in Ready on a board of the repository, or each epic whose open stories all carry skraft/ready, asks to launch, and launch it in act mode, within the guard rails' },
     { synopsis: 'design-state --issue <n> [--json]', summary: 'tell where the design of an issue stands: delivered, in-progress, designed, stale or absent' },
   ]],
   ['draft', draft, [{ synopsis: '[--json]', summary: 'push the branch and open or update a draft pull request while a design waits on a person for stories its architect cannot design' }]],

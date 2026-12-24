@@ -51,7 +51,7 @@ usage: skraft --version
        skraft ci tests --base <branch> [--json]                          run each component's test command on a pull request, then on its base with the tests it changes: they should pass here and fail there
        skraft ci scenarios --base <branch> [--json]                      list the scenarios, Then steps and Examples rows a pull request removes or changes, as a Markdown summary
        skraft ci messages --pull-request <n> [--json]                    judge each message the merge of a pull request keeps by the commit convention, as a Markdown summary
-       skraft ci conduct [--mode shadow|act] [--paused true|false] [--daily-launches <n>] [--running-runs <n>] [--json]   say what each card in Ready on a board of the repository asks to launch, and launch it in act mode, within the guard rails
+       skraft ci conduct [--mode shadow|act] [--ready-by board|labels] [--paused true|false] [--daily-launches <n>] [--running-runs <n>] [--json]   say what each card in Ready on a board of the repository, or each epic whose open stories all carry skraft/ready, asks to launch, and launch it in act mode, within the guard rails
        skraft ci design-state --issue <n> [--json]                       tell where the design of an issue stands: delivered, in-progress, designed, stale or absent
        skraft draft [--json]                                             push the branch and open or update a draft pull request while a design waits on a person for stories its architect cannot design
        skraft journal show [--last <n>] [--json]                         the active pipeline's journal: the state of its chain, then its last steps and decisions
@@ -660,11 +660,11 @@ rebase ou un commit de fusion garde chaque commit. Chacun suit `type(scope): suj
 **Effet.** Écrit le workflow du conducteur, `.github/workflows/skraft-conductor.yml`, mot pour
 mot, comme pour les runs. Il se lance à la main seulement (`workflow_dispatch`), n'appelle aucun
 modèle et ne déplace aucune carte. Il lit le secret `SKRAFT_BOARD_TOKEN` (un jeton qui lit les
-boards ; celui du workflow n'en lit aucun) et les variables `SKRAFT_CONDUCTOR_MODE`,
+boards ; celui du workflow n'en lit aucun) et les variables `SKRAFT_CONDUCTOR_MODE`, `SKRAFT_CONDUCTOR_READY_BY`,
 `SKRAFT_CONDUCTOR_PAUSED`, `SKRAFT_CONDUCTOR_DAILY_LAUNCHES`, `SKRAFT_CONDUCTOR_RUNNING_RUNS`,
 `SKRAFT_PLUGIN_REF` et `SKRAFT_PLUGIN_REPOSITORY`.
 
-## `skraft ci conduct [--mode shadow|act] [--paused true|false] [--daily-launches <n>] [--running-runs <n>] [--json]`
+## `skraft ci conduct [--mode shadow|act] [--ready-by board|labels] [--paused true|false] [--daily-launches <n>] [--running-runs <n>] [--json]`
 
 **Effet.** Lit chaque carte de la colonne `Ready` d'un board (projet) du dépôt et où en est son
 design (`ci design-state`), puis décide : une story est livrée
@@ -674,11 +674,14 @@ pas de design ou en a un périmé. Le champ `Design` d'une carte change cela : `
 story d'abord, `light` ne conçoit aucune epic, toute autre valeur bloque la carte. Une carte
 attend tant qu'un design ou une livraison d'elle est en cours, qu'une issue qui la bloque est
 ouverte, ou qu'une livraison d'un de ses contextes métier tourne. En `shadow`, le défaut, rien
-n'est lancé ; en `act`, chaque lancement part avec `gh workflow run`. Un lancement au-delà d'un
+n'est lancé ; en `act`, chaque lancement part avec `gh workflow run`. Avec
+`--ready-by labels`, aucun board n'est lu : une epic est conçue dès que chaque issue ouverte juste
+sous elle porte le label `skraft/ready` ; sinon elle attend, et ses stories manquantes sont
+nommées. Un lancement au-delà d'un
 garde-fou est retenu : une pause, les lancements d'une journée (5 par défaut), les runs en même
 temps (2). Chaque option prend la variable du dépôt telle quelle ; vide garde le défaut. stdout
 porte le résumé en Markdown. Codes : `invalid-request` (la variable nommée, sa valeur jamais
-répétée), `config-invalid`, `forge-unavailable`, `board-unreadable`, `branches-unreadable`,
+répétée), `config-invalid`, `forge-unavailable`, `board-unreadable`, `issues-unreadable`, `branches-unreadable`,
 `runs-unreadable`, `cards-unread`, `launches-failed`. GitHub seulement.
 
 ## `skraft ci design-state --issue <n> [--json]`

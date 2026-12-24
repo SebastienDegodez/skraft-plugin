@@ -9,7 +9,7 @@ const OPEN = (head) => ({ repo: `${HOST}/${REPOSITORY}`, number: 60, url: `https
 /** Now, as GitHub writes when a run was created. */
 const today = () => new Date().toISOString().replace(/\.\d+Z$/, 'Z')
 /** The options the workflow passes, each repository variable empty when the project sets none. */
-const RAILS = ['--mode', '', '--paused', '', '--daily-launches', '', '--running-runs', '']
+const RAILS = ['--mode', '', '--ready-by', '', '--paused', '', '--daily-launches', '', '--running-runs', '']
 
 /**
  * A working copy of the default branch whose pushes go to a bare repository beside it, which
@@ -65,7 +65,7 @@ test('skraft ci conduct: the survey reads the boards, their Design field, the re
     state: { parents: { 42: 7, 43: 7 }, pulls: [OPEN('design/epic-7')], board: [{ number: 7, statuses: ['Ready'] }, { number: 42, statuses: ['Backlog', 'Ready'], design: 'later' }, { number: 43, statuses: ['Backlog'] }], runs: { 'skraft-design.yml': [{ created_at: today(), status: 'in_progress', display_title: 'skraft-design' }] } },
   })
 
-  const { status, stderr, outcome } = await json(copy, 'conduct', ...RAILS.with(5, '3'))
+  const { status, stderr, outcome } = await json(copy, 'conduct', ...RAILS.with(7, '3'))
 
   assert.equal(status, 0, stderr)
   assert.deepEqual([outcome.ok, outcome.examined, outcome.rails, outcome.launched], [true, { issues: 3, onBoard: 3, ready: 2 }, { paused: false, dailyLaunches: 3, runningRuns: 2 }, { today: 1, running: 1 }])
@@ -73,9 +73,23 @@ test('skraft ci conduct: the survey reads the boards, their Design field, the re
     { issue: 7, state: 'in-progress', decision: 'wait', reason: 'its design is on the way', launch: null },
     { issue: 42, state: 'in-progress', decision: 'blocked', reason: 'its Design field is none of auto, full or light', launch: null },
   ])
-  const shown = await copy.ci('conduct', ...RAILS.with(5, '3'))
+  const shown = await copy.ci('conduct', ...RAILS.with(7, '3'))
   assert.equal(shown.stdout, `${outcome.summary}\n`)
   assert.match(outcome.summary, /^## skraft conductor \(shadow\)\n\nNothing was launched or moved: this is what the conductor would do\.\n\nExamined: 3 open issues, 3 on a board, 2 in Ready\.\nLaunches: 1 today, 3 at most a day; 1 running, 2 at most at once\.\n/)
+})
+
+test('skraft ci conduct --ready-by labels: with no board, an epic whose open stories all carry skraft/ready is examined, its design on the way; another waits for its story', async (t) => {
+  const ready = ['skraft/ready']
+  const copy = forge(t, {
+    issues: { 7: { children: [42, 43] }, 42: {}, 43: {} }, branches: ['design/epic-7'],
+    state: { parents: { 42: 7, 43: 7 }, pulls: [OPEN('design/epic-7')], open: [{ number: 7 }, { number: 42, parent: 7, labels: ready }, { number: 43, parent: 7, labels: ready }, { number: 8 }, { number: 44, parent: 8, labels: ready }, { number: 45, parent: 8 }] },
+  })
+
+  const { status, stderr, outcome } = await json(copy, 'conduct', ...RAILS.with(3, 'labels'))
+
+  assert.equal(status, 0, outcome.reason ?? stderr)
+  assert.deepEqual(outcome.examined, { issues: 6, epics: 2, complete: 1 })
+  assert.deepEqual(outcome.cards.map(({ issue, decision, reason }) => [issue, decision, reason]), [[7, 'wait', 'its design is on the way'], [8, 'wait', '1 of its 2 open stories is ready, not #45']])
 })
 
 test('skraft ci conduct: boards the forge does not give fail the job, in shadow as acting, with none of what gh printed; a guard rail set wrong fails before the forge is asked', async (t) => {
@@ -88,7 +102,7 @@ test('skraft ci conduct: boards the forge does not give fail the job, in shadow 
   assert.equal(acting.outcome.summary, `## skraft conductor\n\nNothing was surveyed: ${acting.outcome.reason}\n`)
 
   const calls = copy.calls().length
-  const wrong = await json(copy, 'conduct', ...RAILS.with(3, 'yes'))
+  const wrong = await json(copy, 'conduct', ...RAILS.with(5, 'yes'))
   assert.deepEqual([wrong.status, wrong.outcome.code, wrong.outcome.reason], [1, 'invalid-request', 'SKRAFT_CONDUCTOR_PAUSED is true, false or empty.'])
   assert.equal(copy.calls().length, calls)
 })
@@ -109,7 +123,7 @@ test('skraft ci install conductor writes the conductor\'s workflow, word for wor
   assert.deepEqual(read(shipped, 'secrets'), ['SKRAFT_BOARD_TOKEN'])
   assert.match(shipped, /\non:\n  workflow_dispatch:\n\n/)
   assert.doesNotMatch(shipped, /^\s*(schedule|cron):/m)
-  assert.match(shipped, /\n        run: node "\$SKRAFT" ci conduct --mode "\$MODE" --paused "\$PAUSED" --daily-launches "\$DAILY_LAUNCHES" --running-runs "\$RUNNING_RUNS" >> "\$GITHUB_STEP_SUMMARY"\n/)
+  assert.match(shipped, /\n        run: node "\$SKRAFT" ci conduct --mode "\$MODE" --ready-by "\$READY_BY" --paused "\$PAUSED" --daily-launches "\$DAILY_LAUNCHES" --running-runs "\$RUNNING_RUNS" >> "\$GITHUB_STEP_SUMMARY"\n/)
   assert.match(shipped, /\n      actions: write\n/)
   // The workflows it launches title their runs as it reads them, by the issue they were launched with.
   assert.match(readFileSync(join(PLUGIN_ROOT, 'ci', 'skraft-design.yml'), 'utf8'), /\nrun-name: "\$\{\{ github\.event_name == 'workflow_dispatch' && \(inputs\.epic && format\('skraft-design epic #\{0\}', inputs\.epic\) \|\| format\('skraft-design issue #\{0\}', inputs\.issue\)\) \|\| 'skraft-design' \}\}"\n/)

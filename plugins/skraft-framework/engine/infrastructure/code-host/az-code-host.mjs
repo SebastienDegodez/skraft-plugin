@@ -118,6 +118,7 @@ const refusing = (reason) => async () => ({ ok: /** @type {const} */ (false), re
 const GITHUB_ONLY = Object.freeze({
   mergeMessages: refusing('The messages a merge keeps are read on GitHub only.'),
   boardCards: refusing('A board is read on GitHub only.'),
+  openIssues: refusing('The open issues are listed on GitHub only.'),
   ancestors: refusing('The parents of an issue are read on GitHub only.'),
   workflowRunsSince: refusing('The runs of a workflow are read on GitHub only.'),
   startWorkflow: refusing('A workflow is started on GitHub only.'),

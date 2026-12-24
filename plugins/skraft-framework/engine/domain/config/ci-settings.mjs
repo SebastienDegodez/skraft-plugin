@@ -30,8 +30,9 @@ export const VARIABLES = Object.freeze([
 /** The variables that say where the plugin is taken from. */
 export const PLUGIN_SOURCE = Object.freeze(VARIABLES.filter(({ name }) => name.startsWith('SKRAFT_PLUGIN_')))
 
-/** The variables that set the conductor's mode, its pause and its ceilings, each one empty for its default. */
+/** The variables that set the conductor's mode, what makes an issue ready, its pause and its ceilings, each one empty for its default. */
 export const MODE = 'SKRAFT_CONDUCTOR_MODE'
+export const READY_BY = 'SKRAFT_CONDUCTOR_READY_BY'
 export const PAUSED = 'SKRAFT_CONDUCTOR_PAUSED'
 export const CEILINGS = Object.freeze({
   dailyLaunches: Object.freeze({ variable: 'SKRAFT_CONDUCTOR_DAILY_LAUNCHES', byDefault: 5 }),
@@ -41,10 +42,11 @@ export const CEILINGS = Object.freeze({
 /** What the conductor's workflow reads. */
 const CONDUCTOR = Object.freeze({
   secrets: Object.freeze([
-    setting('SKRAFT_BOARD_TOKEN', true, 'a token that reads the boards (projects) the issues are cards of, and the repository\'s issues and pull requests: the workflow\'s own token reads no board'),
+    setting('SKRAFT_BOARD_TOKEN', true, 'not needed when SKRAFT_CONDUCTOR_READY_BY is labels: a token that reads the boards (projects) the issues are cards of, and the repository\'s issues and pull requests: the workflow\'s own token reads no board'),
   ]),
   variables: Object.freeze([
     setting(MODE, false, 'act: the conductor launches what the cards in Ready ask; shadow, the default: it only says what it would'),
+    setting(READY_BY, false, 'labels: an epic is ready once each open story under it carries skraft/ready; board, the default: a card is ready in the column Ready'),
     setting(PAUSED, false, 'true: the conductor launches nothing, and still says what it would'),
     setting(CEILINGS.dailyLaunches.variable, false, `the designs and deliveries started in a day (UTC), whoever starts them, from 1 to 100; ${CEILINGS.dailyLaunches.byDefault} by default`),
     setting(CEILINGS.runningRuns.variable, false, `the designs and deliveries going at once, from 1 to 100; ${CEILINGS.runningRuns.byDefault} by default`),

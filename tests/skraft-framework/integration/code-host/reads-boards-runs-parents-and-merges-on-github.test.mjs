@@ -19,7 +19,7 @@ const FAKE_GH = [
   "appendFileSync(join(here, 'gh-calls.jsonl'), `${JSON.stringify(args)}\\n`)",
   "const answers = JSON.parse(readFileSync(join(here, 'gh-answers.json'), 'utf8'))",
   "const query = args.find((arg) => arg.startsWith('query=')) ?? ''",
-  "const asked = args[0] === 'workflow' ? `run ${args.at(-1)}` : query.includes('projectItems') ? 'board' : query.includes('pullRequest(') ? 'messages' : query.includes('parent {') ? 'parents' : /workflows\\/([^/]+)\\/runs/.exec(args.at(-1))?.[1]",
+  "const asked = args[0] === 'workflow' ? `run ${args.at(-1)}` : query.includes('projectItems') ? 'board' : query.includes('labels(') ? 'issues' : query.includes('pullRequest(') ? 'messages' : query.includes('parent {') ? 'parents' : /workflows\\/([^/]+)\\/runs/.exec(args.at(-1))?.[1]",
   "const { answer = '', failing = false } = answers[asked] ?? {}",
   "process.stdout.write(typeof answer === 'string' ? answer : JSON.stringify(answer))",
   "if (failing) process.stderr.write('SECRET-STDERR\\n')",
@@ -29,7 +29,7 @@ const FAKE_GH = [
 
 /**
  * The code host of a working copy whose origin is `origin` (none when null), and the fake gh that
- * answers it: `answers` gives, for each thing asked (board, parents, messages, a workflow file,
+ * answers it: `answers` gives, for each thing asked (board, issues, parents, messages, a workflow file,
  * `run <input>`), `{ answer, failing }`.
  * @param {import('node:test').TestContext} t @param {Record<string, { answer?: unknown, failing?: boolean }>} answers @param {string | null} [origin]
  */
@@ -62,6 +62,20 @@ const fieldsOf = (args) => Object.fromEntries(args.flatMap((arg, at) => (/^[a-z]
 const card = (status, { archived = false, design = null } = {}) => ({ isArchived: archived, status: status === null ? null : { name: status }, design: design === null ? null : { name: design } })
 const issuesPage = (...issues) => ({ data: { repository: { issues: { pageInfo: { hasNextPage: false, endCursor: 'c' }, nodes: issues.map(({ number, cards = [], blockedBy = [] }) => ({ number, projectItems: { nodes: cards }, blockedBy: { nodes: blockedBy } })) } } } })
 const BOARD_UNREAD = { ok: false, reason: 'GitHub did not return the boards of the open issues: the token gh uses must read projects (scope read:project).' }
+
+test('the open issues are read page after page, each with its parent, its labels and its open blockers; a forge that does not answer gives a fixed reason', async (t) => {
+  const page = (...nodes) => ({ data: { repository: { issues: { pageInfo: { hasNextPage: false, endCursor: 'c' }, nodes } } } })
+  const { codeHost, calls } = github(t, { issues: { answer: [
+    page({ number: 7, parent: null, labels: { nodes: [] }, blockedBy: { nodes: [{ number: 9, state: 'OPEN' }, { number: 8, state: 'CLOSED' }] } }),
+    page({ number: 42, parent: { number: 7 }, labels: { nodes: [{ name: 'type/story' }, { name: 'skraft/ready' }] }, blockedBy: { nodes: [] } }),
+  ] } })
+  assert.deepEqual(await codeHost.openIssues(), { ok: true, issues: [{ issue: 7, parent: null, labels: [], blockedBy: [9] }, { issue: 42, parent: 7, labels: ['type/story', 'skraft/ready'], blockedBy: [] }] })
+  const [call] = calls().filter((args) => args[1] === 'graphql')
+  assert.deepEqual(call.slice(0, 5), ['api', 'graphql', '--hostname=git.acme.test', '--paginate', '--slurp'])
+  const unread = { ok: false, reason: 'GitHub did not return the open issues.' }
+  assert.deepEqual(await github(t, { issues: { answer: [], failing: true } }).codeHost.openIssues(), unread)
+  assert.deepEqual(await github(t, {}, null).codeHost.openIssues(), { ok: false, reason: 'The configured forge names no repository.' })
+})
 
 test('the boards are read from the open issues of the remote, page after page: an archived card is no card, a card in no column is on a board, the Design field is the one of a card in Ready, and only the open blockers are kept', async (t) => {
   const pages = [
@@ -173,7 +187,7 @@ test('a pull request the forge does not give is no pull request read, with none 
   for (const messages of answers) assert.deepEqual(await github(t, { messages }).codeHost.mergeMessages(57), unread, JSON.stringify(messages))
 })
 
-test('without a remote that names a repository, nothing is asked of gh; on Azure DevOps, the board, the runs, the parents and the kept messages are refused as GitHub\'s alone', async (t) => {
+test('without a remote that names a repository, nothing is asked of gh; on Azure DevOps, the board, the open issues, the runs, the parents and the kept messages are refused as GitHub\'s alone', async (t) => {
   const { codeHost, calls } = github(t, {}, null)
   const none = { ok: false, reason: 'The configured forge names no repository.' }
   assert.deepEqual([await codeHost.boardCards(), await codeHost.ancestors(42), await codeHost.mergeMessages(57)], [none, none, none])
@@ -181,9 +195,10 @@ test('without a remote that names a repository, nothing is asked of gh; on Azure
   assert.deepEqual(calls(), [])
 
   const azure = createAzCodeHost({ commandRunner: { run: async () => assert.fail('nothing is run') } })
-  assert.deepEqual([await azure.mergeMessages(57), await azure.boardCards(), await azure.ancestors(42), await azure.workflowRunsSince('skraft-design.yml', '2026-11-30'), await azure.startWorkflow('skraft-deliver.yml', 'issue=42')].map(({ ok, reason }) => [ok, reason]), [
+  assert.deepEqual([await azure.mergeMessages(57), await azure.boardCards(), await azure.openIssues(), await azure.ancestors(42), await azure.workflowRunsSince('skraft-design.yml', '2026-11-30'), await azure.startWorkflow('skraft-deliver.yml', 'issue=42')].map(({ ok, reason }) => [ok, reason]), [
     [false, 'The messages a merge keeps are read on GitHub only.'],
     [false, 'A board is read on GitHub only.'],
+    [false, 'The open issues are listed on GitHub only.'],
     [false, 'The parents of an issue are read on GitHub only.'],
     [false, 'The runs of a workflow are read on GitHub only.'],
     [false, 'A workflow is started on GitHub only.'],
