@@ -1,12 +1,12 @@
 ---
 title: "Revoir une pull request avec skraft"
-description: "Faire passer la pull request d'un autre par la revue DELIVER de skraft, sans run, lire le verdict, le garder en commentaire, revoir après un push."
+description: "Faire passer n'importe quelle pull request par la revue DELIVER de skraft, sans run, lire le verdict, le garder en commentaire, revoir après un push."
 persona: reviewer
 ---
 
 # Revoir une pull request avec skraft
 
-Obtenez sur une pull request que skraft n'a pas produite le verdict de sa revue DELIVER (lentilles,
+Obtenez sur n'importe quelle pull request, écrite par une personne ou ouverte par un run skraft, le verdict de sa revue DELIVER (lentilles,
 réfutation, verdict calculé), et gardez-le si besoin dans un commentaire.
 
 ## Prérequis

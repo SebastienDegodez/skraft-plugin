@@ -24,4 +24,4 @@ est déclarée dans [`website/book.yml`](./website/book.yml).
 2. Consulter le [handbook](https://sebastiendegodez.github.io/skraft-plugin/fr/) : tutoriel,
    guides pratiques, référence, explications, et le
    [catalogue des agents et skills](https://sebastiendegodez.github.io/skraft-plugin/fr/dashboard/).
-3. Consulter la [feuille de route](./website/i18n/fr/docusaurus-plugin-content-docs/current/index.mdx#roadmap) pour ce qui reste avant la 2.0.0.
+3. Consulter la [feuille de route](./website/i18n/fr/docusaurus-plugin-content-docs/current/index.mdx#roadmap) pour ce qui reste à venir.

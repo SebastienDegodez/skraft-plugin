@@ -3,6 +3,201 @@
 Toutes les modifications notables de ce projet sont documentées ici.
 Format basé sur [Conventional Commits](https://www.conventionalcommits.org/) — versionnage [SemVer](https://semver.org/).
 
+## [2.0.1](https://github.com/SebastienDegodez/skraft-plugin/compare/v2.0.0...v2.0.1) (2026-12-24)
+
+### 🐛 Bug Fixes
+
+* **agents:** skip a mandatory skill only on the line that shows its preload ([34b532c](https://github.com/SebastienDegodez/skraft-plugin/commit/34b532c599ea49219237ec658ea4376d41c875b9))
+
+### ⚡ Performance
+
+* **agents:** load a preloaded skill once and group independent calls in one turn ([05390ec](https://github.com/SebastienDegodez/skraft-plugin/commit/05390ece31f3b1c7ffd3fba5fcd13eff6eabdf21)), closes [#211](https://github.com/SebastienDegodez/skraft-plugin/issues/211)
+
+# [2.0.0](https://github.com/SebastienDegodez/skraft-plugin/compare/v1.18.2...v2.0.0) (2026-12-24)
+
+**skraft 2 replaces the v1 orchestration with a tested engine.** The pipeline keeps its four phases, RESEARCH → DESIGN → DISTILL → DELIVER, and ends with a pull request. You can run them in one go, or design first and deliver later. What changes is who runs it: a program decides every step, the same one under Claude Code, GitHub Copilot CLI and VS Code, and the agents do the work.
+
+![The skraft canvas in Copilot at the end of a run: 13 steps out of 13, five phases closed, each with its agent and its review lenses](https://github.com/SebastienDegodez/skraft-plugin/raw/v2.0.0/docs/website/static/img/screenshots/shared/pipeline-canvas-done.png)
+
+_Screenshots come from the handbook and were taken during the alphas: a step may since have moved._
+
+> [!IMPORTANT]
+> Coming from v1? Go to [Upgrade from v1](#upgrade-from-v1): one command converts your configuration and your runs in progress.
+
+**Contents:** [Why a v2](#why-a-v2) · [The pipeline](#the-pipeline) · [Before the code](#before-the-code-the-backlog) · [Legacy code](#legacy-code) · [Skills](#skills) · [Breaking changes](#breaking-changes) · [Upgrade from v1](#upgrade-from-v1) · [Known limits](#known-limits)
+
+## Why a v2
+
+In v1 the method lived in the agents' instructions and in hooks. Each model applied it its own way, each host ran the hooks differently, and a run could take 8 hours on a near-empty .NET project under VS Code.
+
+| | v1 | v2 |
+|---|---|---|
+| Who decides the next step | The orchestrator agent | The engine, a tested program |
+| What runs on each tool call | Command hooks | Nothing |
+| Who starts an agent | Other agents too | Only the host's driver |
+| Who gives the review verdict | One reviewer agent per phase | The engine, from isolated lenses and a refuter |
+| Where the state lives | `state.json` | `events.jsonl`, a chained and signed journal |
+| What describes your project | Guessed from the repository | Components and commands in `skraft-config.json` |
+
+## The pipeline
+
+### One run, or one per part
+
+You no longer have to run everything at once. A story can be split into two runs, each with its own pull request:
+
+| You start | It runs | It ends with |
+|---|---|---|
+| `/skraft-design <issue>` | RESEARCH, DESIGN, PUBLISH | A pull request of documents: the architecture and its ADRs |
+| `/skraft-deliver <issue>` | DISTILL, DELIVER, PUBLISH | A pull request of tests and code |
+| `/skraft <slug>` | Every phase, PUBLISH included | One pull request with everything |
+
+The team can review the architecture before any code exists, and `/skraft-design` also takes a whole epic. A delivery starts from the merged design, or writes a light one when there is none.
+
+### One workflow you can read and change
+
+The workflow is a graph shipped with the plugin. `skraft workflow eject` copies it into your repository, where you can add an agent, a lens or a question. Reviews stay mandatory.
+
+| Phase | Who works | Who reviews |
+|---|---|---|
+| RESEARCH | `solution-researcher` | |
+| DESIGN | `solution-architect` | consistency, architecture compliance, fitness, then you ratify the ADRs |
+| DISTILL | `acceptance-designer` | coverage, business alignment, testability, boundary enforcement, then you approve the scenarios |
+| DELIVER | `software-engineer` | test integrity, architecture boundaries, cold reader, quality gates, and mock and contract fidelity when they apply |
+| PUBLISH | `pr-writer`, then the engine | |
+
+A phase sent back by its review returns at most twice. When a run is blocked or needs a decision, it asks you and resumes where it stopped.
+
+### Reviews computed in code
+
+Each lens looks at one concern and sees nothing of the others. A refuter then checks the findings that would block, and the engine computes the verdict.
+
+`/skraft review <number>` runs the same review on any pull request, from skraft or not, on GitHub or Azure Repos. From a terminal or under VS Code, type `skraft review --pr <number>`. With `--publish`, it keeps the verdict in one comment.
+
+![A review comment on a pull request: verdict NEEDS_REWORK, two findings to address with their file and line, four findings refuted](https://github.com/SebastienDegodez/skraft-plugin/raw/v2.0.0/docs/website/static/img/screenshots/shared/github-pr-review-comment.png)
+
+### A journal you can audit
+
+Every step, review and human decision is one line of `events.jsonl`, chained to the line before and signed. A hand edit breaks the chain, and the engine says so. The same journal lets a run resume after an interruption.
+
+![The Journal tab of the canvas: hash chain intact, one row per step, and the two human decisions highlighted](https://github.com/SebastienDegodez/skraft-plugin/raw/v2.0.0/docs/website/static/img/screenshots/shared/pipeline-canvas-journal.png)
+
+### Your commands, traced
+
+`skraft init` detects your components in .NET, Java, Python, TypeScript, JavaScript and React. You write their build, format, lint, test, architecture and coverage commands. The agents run them through `skraft_repl`, which keeps a signed trace of each run, and the quality-gates lens judges those traces.
+
+### A pull request at the end
+
+Every run ends with the PUBLISH phase. An agent of its own, `pr-writer`, writes what changes, why and what is left out; the engine adds the proof from the journal and, with your consent, asked once per repository, opens a draft pull request. If it could not be opened, `skraft publish` does it later.
+
+The pull request of a delivery holds what changed and why, the test plan, the result of each scenario and the front end's screenshots in light and dark. The story's issue gets one progress comment.
+
+![A draft pull request opened by skraft on GitHub: what changes, layer by layer, then why, with the story it closes](https://github.com/SebastienDegodez/skraft-plugin/raw/v2.0.0/docs/website/static/img/screenshots/shared/github-pr-published.png)
+
+### Runs in CI
+
+`skraft ci install` adds the design and the delivery as GitHub Actions workflows. They ask their questions in issue comments and resume on your reply.
+
+### Models by role
+
+Each agent belongs to a model family, from economical for the lenses to stronger for planning. Choose the model and the effort of each family per host, for the team or for yourself, and check the result with `skraft doctor`.
+
+## Before the code: the backlog
+
+`skraft-backlog` turns a PRD into epics and stories, and refines the issues you already have.
+
+- It reads the PRD as it was written, by skraft, HVE, BMad or by hand, and never rewrites it.
+- You approve the epics, then the stories. Each story is reviewed against INVEST and the Definition of Ready.
+- It publishes to GitHub Issues or Azure Boards, without duplicates.
+- On GitHub, the `skraft:prd-slicer` label on an issue starts the slicing in a workflow and asks its questions in a comment.
+
+![The backlog canvas: 2 epics and 4 stories, with ready, held back and refused stories and their points](https://github.com/SebastienDegodez/skraft-plugin/raw/v2.0.0/docs/website/static/img/screenshots/en/backlog-canvas-progress.png)
+
+`/skraft-refine <issue>` answers in one comment: ready or not, the size, what is missing and the proposed story.
+
+![A refinement comment on an issue: 3 points, Definition of Ready 3 out of 8, and what keeps the story from being ready](https://github.com/SebastienDegodez/skraft-plugin/raw/v2.0.0/docs/website/static/img/screenshots/en/github-refine-comment.png)
+
+## Legacy code
+
+`skraft-brownfield` is now a plugin of its own, with three agents to call in order:
+
+1. `brownfield-analyst` describes the system and drafts its PRD.
+2. `brownfield-harness-builder` pins today's behaviour under tests, bugs included.
+3. `brownfield-refactorer` changes the code step by step, with the Mikado Method or a Strangler Fig.
+
+## Skills
+
+**New**
+- `accessible-ui-tests`: UI tests, in React Testing Library or Playwright, find elements by role and accessible name. When one is not found, the markup is fixed, not the test. Each fix cites its criterion of the RGAA 4.1.2, the French accessibility standard: names, labels, headings, errors, status messages, keyboard, language and page title.
+- `clean-architecture-typescript`: a Node and TypeScript back end.
+- `prune-tests`: find the tests that no longer earn their place.
+- `contract-testing-java`: check that a Spring Boot service honours its OpenAPI or AsyncAPI contract.
+- `mocking-inprocess-java` and `mocking-microcks-java`.
+- `github-forge-writes` and `azure-devops-forge-writes`: the only way an agent writes to your forge.
+
+**Contract testing and mocks, checked against a real Microcks**
+- One Microcks ensemble is shared by the mocks and the contract tests, in .NET and in Java, with or without Kafka.
+- The examples and dispatchers the skills teach now load in Microcks. JavaScript replaces Groovy, which the native image cannot run.
+- The contract can live in another repository, even a private one.
+- No version is hard-coded: the skills say how to find the latest. Microcks needs its native image, 1.16.0 or later.
+
+**Stricter**
+- An ADR states one decision, ranks its drivers and says how it is confirmed. What the project already decides gets no ADR.
+- A use case never depends on another use case, in every language.
+- In .NET, only domain repositories may be asynchronous in the core, and a folder layout is now described for it.
+- The researcher reads official pages and says what each finding rests on.
+
+## Breaking changes
+
+| v1 | v2 | What to do |
+|---|---|---|
+| Hooks, and the state and artifact command line | The engine | Remove any script of yours that calls them |
+| `state.json` | `events.jsonl` | `skraft migrate` converts the runs in progress |
+| `trackingLayout`, `observability`, `depthTier` in `skraft-config.json` | `components`: root, stack, paths, commands | `skraft migrate`, then write your commands |
+| Brownfield agents and skills inside `skraft` | The `skraft-brownfield` plugin | Install it if you use them |
+| `acceptance-designer-reviewer`, `solution-architect-reviewer`, `software-engineer-reviewer` | One lens per concern, plus `finding-refuter` | Update any reference to them |
+| `contract-testing-worker`, `mock-integration-worker` | Removed: no agent starts another | Update any reference to them |
+| Skills `adr-eligibility-gate`, `contract-testing-roster`, `github-publication`, `mutation-testing`, `qa-reporting`, `quality-gates-evidence-contract`, `resolving-stack-commands` | Removed: the engine or another skill does their work | Drop them from your own agents |
+
+## Upgrade from v1
+
+You need Node 22 or later. Commit your work first: the configuration is rewritten in place.
+
+1. Update the `skraft` plugin in your host. Install `skraft-brownfield` if you use it.
+2. At the root of your repository, look at what would change, then convert:
+
+   ```console
+   $ skraft migrate --dry-run
+   $ skraft migrate
+   ```
+
+3. Run `/skraft-init` in your host to settle the commands, the models and the publication consent.
+4. Check with `skraft doctor`.
+5. Resume a migrated run with `skraft init <slug>`, then from your host.
+
+`skraft` is short for `node "<plugin folder>/engine/drivers/cli/skraft.mjs"`. `state.json` is never changed. The [migration guide](https://github.com/SebastienDegodez/skraft-plugin/blob/v2.0.0/docs/website/docs/how-to/migrate-from-v1.md) explains each message and how to fix it.
+
+New to skraft? Start with the [first run tutorial](https://github.com/SebastienDegodez/skraft-plugin/blob/v2.0.0/docs/website/docs/tutorials/getting-started.md).
+
+## Known limits
+
+- The Microcks code of the .NET and Java skills was run for real; the Python one was not.
+- Under VS Code, a full engineering run is tested on a simulated host, not yet on a real one.
+- Runs in CI need GitHub: on Azure DevOps, an answer in a comment is not read.
+- Turning a whole PRD into a backlog from your editor needs Copilot CLI.
+- Mutation testing is not part of the pipeline. Run it on your branch when you want, with the `skraft-mutation` skill.
+
+**Every change, alpha by alpha:** [CHANGELOG.md](https://github.com/SebastienDegodez/skraft-plugin/blob/v2.0.0/CHANGELOG.md).
+
+## [2.0.0-alpha.126](https://github.com/SebastienDegodez/skraft-plugin/compare/v2.0.0-alpha.125...v2.0.0-alpha.126) (2026-12-24)
+
+### 🐛 Bug Fixes
+
+* **skills:** make contract-testing work with a real Microcks, on Spring Boot and .NET ([#696](https://github.com/SebastienDegodez/skraft-plugin/issues/696)) ([deee1d6](https://github.com/SebastienDegodez/skraft-plugin/commit/deee1d6e109a3c5edfe5e09142bdc769d9c48053))
+
+### 📝 Documentation
+
+* **skills:** folder-layout convention for the .NET core and its architecture guards ([#682](https://github.com/SebastienDegodez/skraft-plugin/issues/682)) ([c7b8bc0](https://github.com/SebastienDegodez/skraft-plugin/commit/c7b8bc0f42b473c7123e16a2a4584b258081ece5))
+
 ## [2.0.0-alpha.125](https://github.com/SebastienDegodez/skraft-plugin/compare/v2.0.0-alpha.124...v2.0.0-alpha.125) (2026-12-22)
 
 ### ✨ Features
@@ -1679,6 +1874,48 @@ this branch until the V2 engine replaces them.
 * **site:** handbook Diátaxis réécrit pour la V2 (FR/EN) ([#232](https://github.com/SebastienDegodez/skraft-plugin/issues/232)) ([4500a59](https://github.com/SebastienDegodez/skraft-plugin/commit/4500a59bf59c30196717ee5bd6f87418b84c19e5)), closes [#214](https://github.com/SebastienDegodez/skraft-plugin/issues/214)
 * **skills:** le seuil de mutation est jugé par le moteur depuis le rapport ([#266](https://github.com/SebastienDegodez/skraft-plugin/issues/266)) ([9f435ad](https://github.com/SebastienDegodez/skraft-plugin/commit/9f435ad3487785bbd5f019d4a51385191b1116c0)), closes [#219](https://github.com/SebastienDegodez/skraft-plugin/issues/219)
 * V2 plan, ADR-001 and a rewritten AGENTS.md ([4e9613e](https://github.com/SebastienDegodez/skraft-plugin/commit/4e9613e02ca9883d8e231ba3d3a35d05b8684926)), closes [#212](https://github.com/SebastienDegodez/skraft-plugin/issues/212)
+
+## [1.18.2](https://github.com/SebastienDegodez/skraft-plugin/compare/v1.18.1...v1.18.2) (2026-11-25)
+
+### 🐛 Bug Fixes
+
+* **skraft-framework:** address [#656](https://github.com/SebastienDegodez/skraft-plugin/issues/656) review on DESIGN matrix, ADR gate, checkpoint resume and eval ([#672](https://github.com/SebastienDegodez/skraft-plugin/issues/672)) ([7643fd9](https://github.com/SebastienDegodez/skraft-plugin/commit/7643fd93ec84be47370254c72f2b0afdf8c0468c)), closes [#670](https://github.com/SebastienDegodez/skraft-plugin/issues/670) [#671](https://github.com/SebastienDegodez/skraft-plugin/issues/671) [#670](https://github.com/SebastienDegodez/skraft-plugin/issues/670) [#670](https://github.com/SebastienDegodez/skraft-plugin/issues/670) [#670](https://github.com/SebastienDegodez/skraft-plugin/issues/670) [#654](https://github.com/SebastienDegodez/skraft-plugin/issues/654)
+
+## [1.18.1](https://github.com/SebastienDegodez/skraft-plugin/compare/v1.18.0...v1.18.1) (2026-11-25)
+
+### ⚡ Performance
+
+* **skraft-framework:** the v1 architect and its reviewer follow the v2 design rules ([#658](https://github.com/SebastienDegodez/skraft-plugin/issues/658)) ([35291e5](https://github.com/SebastienDegodez/skraft-plugin/commit/35291e52da4b8fdaa88f4eb1f257f8acdbb58902)), closes [#654](https://github.com/SebastienDegodez/skraft-plugin/issues/654)
+
+## [1.18.0](https://github.com/SebastienDegodez/skraft-plugin/compare/v1.17.2...v1.18.0) (2026-11-25)
+
+### ✨ Features
+
+* **skraft-framework:** developer questions through the host's question tool, lighter outside-in-tdd, DESIGN and DISTILL reviewers on Sonnet ([#660](https://github.com/SebastienDegodez/skraft-plugin/issues/660)) ([6f90f32](https://github.com/SebastienDegodez/skraft-plugin/commit/6f90f3271e022e97e28d7917c8f480290008d435))
+
+## [1.17.2](https://github.com/SebastienDegodez/skraft-plugin/compare/v1.17.1...v1.17.2) (2026-11-25)
+
+### 🐛 Bug Fixes
+
+* **ci:** local CI runs its gates without Git's repository variables ([#664](https://github.com/SebastienDegodez/skraft-plugin/issues/664)) ([4d94778](https://github.com/SebastienDegodez/skraft-plugin/commit/4d947783c146ecc17e486ccdb962e74c2f022ab4)), closes [#663](https://github.com/SebastienDegodez/skraft-plugin/issues/663)
+* **quality-gates:** DELIVER evidence contract v7 ([#653](https://github.com/SebastienDegodez/skraft-plugin/issues/653)) ([7a368e1](https://github.com/SebastienDegodez/skraft-plugin/commit/7a368e10cc9aa3fb95dd56ad4a6b91e77bbcd60f)), closes [#661](https://github.com/SebastienDegodez/skraft-plugin/issues/661) [#663](https://github.com/SebastienDegodez/skraft-plugin/issues/663)
+
+### ⚡ Performance
+
+* **skraft-framework:** faster, assisted RESEARCH and DESIGN with stricter ADRs ([#656](https://github.com/SebastienDegodez/skraft-plugin/issues/656)) ([f8e73b7](https://github.com/SebastienDegodez/skraft-plugin/commit/f8e73b749170667156aa82400821760ff447a1bd)), closes [#654](https://github.com/SebastienDegodez/skraft-plugin/issues/654) [#654](https://github.com/SebastienDegodez/skraft-plugin/issues/654)
+
+## [1.17.1](https://github.com/SebastienDegodez/skraft-plugin/compare/v1.17.0...v1.17.1) (2026-11-23)
+
+### 🐛 Bug Fixes
+
+* **skraft-framework:** give test-only rework a commit shape the review accepts ([#652](https://github.com/SebastienDegodez/skraft-plugin/issues/652)) ([45744da](https://github.com/SebastienDegodez/skraft-plugin/commit/45744da8df2f3e024f93fbe43b36a0bbf91e1181))
+* **skraft-framework:** never run mutation testing in the pipeline ([#651](https://github.com/SebastienDegodez/skraft-plugin/issues/651)) ([8b8de08](https://github.com/SebastienDegodez/skraft-plugin/commit/8b8de08f0fd51b65dbd82f7856fad62741f0b6cc))
+
+## [1.17.0](https://github.com/SebastienDegodez/skraft-plugin/compare/v1.16.1...v1.17.0) (2026-11-21)
+
+### ✨ Features
+
+* **quality-gates:** mutation becomes the developer's command, run and judged by one gate ([#607](https://github.com/SebastienDegodez/skraft-plugin/issues/607)) ([c8b9946](https://github.com/SebastienDegodez/skraft-plugin/commit/c8b994617b8a9dfbab1b14210697c76053efa72e)), closes [#640](https://github.com/SebastienDegodez/skraft-plugin/issues/640)
 
 ## [1.16.0](https://github.com/SebastienDegodez/skraft-plugin/compare/v1.15.3...v1.16.0) (2026-11-11)
 

@@ -156,7 +156,7 @@ resolved assignment. How-to: [Choose the agents' models](https://sebastiendegode
 |---|---|---|---|
 | .NET | `clean-architecture-dotnet` | `quality-gates-dotnet` | Microcks (default) or in-process doubles; `WebApplicationFactory` |
 | Python | `clean-architecture-python` | `quality-gates-python` | Microcks (default) or respx; FastAPI `TestClient` |
-| Java (Maven, Spring Boot or Quarkus) | `clean-architecture-java` | not yet | not yet |
+| Java (Maven, Spring Boot or Quarkus) | `clean-architecture-java` | not yet | Microcks (default) or in-process doubles; `MockMvc` / `@SpringBootTest` |
 | TypeScript back end (Node, Vitest) | `clean-architecture-typescript` | `quality-gates-typescript` (Vitest) | MSW (default) or Microcks |
 | React / TypeScript (Vitest) | `clean-architecture-react` | `quality-gates-typescript` (Vitest) | MSW (default) or Microcks; no contract test, a front end exposes no API |
 | Node JavaScript | — | `quality-gates-javascript` (`node --test`) | MSW (default) or Microcks |

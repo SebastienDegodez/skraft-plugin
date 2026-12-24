@@ -2,7 +2,8 @@
 // skill fixtures copied in, stub programs on a PATH of their own, and the skraft CLI run as a
 // child process. No doubles.
 import { spawnSync } from 'node:child_process'
-import { chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
+import { rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, delimiter, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -27,11 +28,12 @@ export const FIXTURES = Object.freeze({
 /**
  * A temp folder removed after the test, by its real path (macOS links /var to /private/var).
  * Windows refuses to remove a folder a live process works in, and releases it a little after the
- * process exits: the removal retries, and a hook that ends such a process is registered before it.
+ * process exits: the removal retries, with `rm` since `rmSync` throws at once on a busy folder, and a
+ * hook that ends such a process is registered before it.
  */
 export const tempFolder = (t, prefix = 'skraft-it-') => {
   const dir = realpathSync.native(mkdtempSync(join(tmpdir(), prefix)))
-  t.after(() => rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }))
+  t.after(() => rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }))
   return dir
 }
 

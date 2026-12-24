@@ -84,8 +84,8 @@ le résumé et le run ouvre la pull request sur la branche de base.
 
 Résultat : une pull request titrée `feat: <le résumé> (#42)`, qui ferme l'issue quand elle est
 fusionnée dans la branche par défaut. Le brief quitte la branche de base avec elle : les briefs
-qui restent sont ceux des stories encore à livrer. Relisez-la comme toute pull request, puis
-fusionnez-la.
+qui restent sont ceux des stories encore à livrer. [Revoyez-la](./review-a-pull-request.md)
+comme toute pull request, puis fusionnez-la.
 
 ## Dépannage
 

@@ -133,6 +133,23 @@ contract, the matching fidelity lens joins the review. The why:
 [Mocking with Microcks](../deep-dive/mocking-microcks.md) and
 [Contract testing](../deep-dive/contract-testing.md).
 
+## User interface tests find what a user perceives
+
+On a `react` component, both the `acceptance-designer` and the `software-engineer` load the
+[`accessible-ui-tests`](pathname:///dashboard/#skill-accessible-ui-tests) skill when they write or change a
+component test or a Playwright test. Three rules follow:
+
+- **An element is found by its role and its accessible name**, as a screen reader announces it:
+  never by a test id, a class or a CSS selector.
+- **When a test finds nothing, the markup is fixed, not the test**: a clickable `div` becomes a
+  `button`, a field gets its `label`, a page declares its language and its title.
+- **Each fix names its RGAA 4.1.2 criterion**, the French accessibility standard
+  ([criteria and tests, in French](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/)).
+
+If the project already has an audit engine such as `axe-core`, the agent runs it on each screen it
+touches; otherwise it adds none. These tests cover the criteria they check, and no more: they never prove that a
+screen conforms to the RGAA.
+
 ## Trade-offs
 
 - **The inner loop leaves no trace in the history.** Only the story's red and its green

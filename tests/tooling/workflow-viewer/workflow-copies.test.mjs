@@ -53,6 +53,23 @@ test('current is copied from the working tree, a released version from its ref',
   })
 })
 
+const PLUGIN = join('plugins', 'skraft-framework', 'plugin.json')
+
+test('a release still in preparation has no tag yet: its workflows come from the working tree', async () => {
+  await withRepo(async (repo, staticDir) => {
+    await writeFile(join(repo, PLUGIN), JSON.stringify({ version: '3.0.0-alpha.7' }))
+    writeWorkflowCopies({ repoRoot: repo, staticDir, versions: ['3.x'], refs: { '3.x': 'v3.0.0' } })
+    assert.equal(await copy(staticDir, '3.x', 'pipeline.skraft.dot'), 'digraph working {}\n')
+  })
+})
+
+test('a missing tag still stops the build once that release is out', async () => {
+  await withRepo(async (repo, staticDir) => {
+    await writeFile(join(repo, PLUGIN), JSON.stringify({ version: '3.0.0' }))
+    assert.throws(() => writeWorkflowCopies({ repoRoot: repo, staticDir, versions: ['3.x'], refs: { '3.x': 'v3.0.0' } }), /v3\.0\.0/)
+  })
+})
+
 test('a second run replaces the copies, dropping a workflow that is gone', async () => {
   await withRepo(async (repo, staticDir) => {
     writeWorkflowCopies({ repoRoot: repo, staticDir, versions: ['current'], refs: {} })

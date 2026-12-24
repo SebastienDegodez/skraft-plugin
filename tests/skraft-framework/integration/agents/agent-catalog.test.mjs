@@ -141,7 +141,7 @@ test('the plugin ships the mocking skill of each strategy, the contract testing 
   const { agentCatalog } = createNodeAdapters({ cwd: tempFolder(t), pluginRoot: PLUGIN_ROOT })
   const names = [
     ...['dotnet', 'python', 'typescript'].flatMap((family) => [`mocking-microcks-${family}`, `mocking-inprocess-${family}`]),
-    'contract-testing', 'contract-testing-dotnet', 'contract-testing-python', 'acceptance-review-criteria',
+    'contract-testing', 'contract-testing-dotnet', 'contract-testing-java', 'contract-testing-python', 'acceptance-review-criteria',
     'acceptance-review-coverage', 'acceptance-review-business-alignment', 'acceptance-review-testability', 'acceptance-review-boundary-enforcement',
   ]
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Marks a built v1 tree as archived, once, for the docs-archive-v1 release asset. The banner is
+// Marks a built v1 tree as archived, once, for the site deploy (pages-deploy.yml). The banner is
 // static: the archive never fetches anything from the live site.
 //
 //   node eng/docs/archive-banner.mjs banner <tree dir> --tag v1.15.3 --current /skraft-plugin/

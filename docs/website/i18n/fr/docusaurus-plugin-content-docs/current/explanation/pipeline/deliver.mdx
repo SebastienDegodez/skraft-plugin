@@ -139,6 +139,23 @@ changement touche un mock ou un contrat, la lentille de fidélité correspondant
 revue. Le pourquoi : [Mocking avec Microcks](../deep-dive/mocking-microcks.md)
 et [Contract testing](../deep-dive/contract-testing.md).
 
+## Les tests d'interface trouvent ce que l'utilisateur perçoit
+
+Sur un composant `react`, l'`acceptance-designer` et le `software-engineer` chargent tous deux la skill
+[`accessible-ui-tests`](pathname:///dashboard/#skill-accessible-ui-tests) quand ils écrivent ou modifient un
+test de composant ou un test Playwright. Trois règles en découlent :
+
+- **Un élément se trouve par son rôle et son nom accessible**, comme un lecteur d'écran l'annonce :
+  jamais par un identifiant de test, une classe ou un sélecteur CSS.
+- **Quand un test ne trouve rien, on corrige le balisage, pas le test** : un `div` cliquable
+  devient un `button`, un champ reçoit son `label`, une page déclare sa langue et son titre.
+- **Chaque correction cite son critère du RGAA 4.1.2**, le référentiel français d'accessibilité
+  ([critères et tests](https://accessibilite.numerique.gouv.fr/methode/criteres-et-tests/)).
+
+Si le projet a déjà un moteur d'audit comme `axe-core`, l'agent le lance sur chaque écran
+touché ; sinon, il n'en ajoute aucun. Ces tests couvrent les critères qu'ils vérifient, rien de plus : ils
+ne prouvent jamais qu'un écran est conforme au RGAA.
+
 ## Les compromis
 
 - **La boucle interne ne laisse aucune trace dans l'historique.** Seuls le rouge de l'histoire et
