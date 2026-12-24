@@ -33,7 +33,7 @@ test('a process this user may not signal runs all the same: a refusal (EPERM) ne
 test('a server that starts while another records its processes reads a whole entry each time, never one half written', { timeout: 60_000 }, async (t) => {
   const folder = tempFolder(t)
   const orphans = createOrphanJournal({ folder })
-  const runs = Array.from({ length: 20_000 }, (_, index) => ({ pid: index + 1, created: 'Thu Dec 24 11:09:26 2026' }))
+  const runs = Array.from({ length: 4_000 }, (_, index) => ({ pid: index + 1, created: 'Thu Dec 24 11:09:26 2026' }))
   const entry = { server: { pid: process.pid, created: null }, kernel: null, runs }
   await orphans.keep(entry)
 
@@ -43,10 +43,10 @@ test('a server that starts while another records its processes reads a whole ent
     while (writing) {
       const text = await readFile(join(folder, `${process.pid}.json`), 'utf8')
       try { JSON.parse(text) } catch { torn.push(text.length) }
-      await new Promise((done) => setTimeout(done, 5)) // Windows refuses a rename while the file is read
+      await new Promise((done) => setTimeout(done, 20)) // Windows refuses a rename while the file is read; a real server reads it once
     }
   })()
-  for (let turn = 0; turn < 30; turn++) await orphans.keep(entry)
+  for (let turn = 0; turn < 150; turn++) await orphans.keep(entry)
   writing = false
   await reader
 

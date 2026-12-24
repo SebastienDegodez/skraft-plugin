@@ -94,8 +94,12 @@ const keepEntry = async (folder, entry) => {
   await mkdir(folder, { recursive: true })
   const path = join(folder, `${entry.server.pid}.json`)
   const aside = `${path}.${randomUUID()}.tmp`
-  await writeFile(aside, JSON.stringify(entry), 'utf8')
-  await renamed(aside, path)
+  try {
+    await writeFile(aside, JSON.stringify(entry), 'utf8')
+    await renamed(aside, path)
+  } finally {
+    await rm(aside, { force: true })
+  }
 }
 
 /** @param {string} folder @param {ReapHost} host @returns {Promise<number>} */
