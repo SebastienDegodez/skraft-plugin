@@ -1,0 +1,47 @@
+{
+  "baseBranch": "main",
+  "components": [
+    {
+      "name": "api",
+      "root": "api",
+      "stack": "typescript",
+      "paths": {
+        "src": [
+          "src"
+        ],
+        "tests": [
+          "tests"
+        ]
+      },
+      "commands": {
+        "build": "npx tsc --noEmit",
+        "lint": "npx eslint . --max-warnings 0",
+        "test": "npx vitest run",
+        "architecture": "node \"{{scripts:quality-gates-typescript}}/architecture-gate.mjs\" --root .. --package api --evidence api/reports/gates/architecture",
+        "coverage": "node \"{{scripts:quality-gates-typescript}}/coverage-core.mjs\" --root .. --package api --evidence api/reports/gates/coverage"
+      }
+    },
+    {
+      "name": "web",
+      "root": "web",
+      "stack": "react",
+      "paths": {
+        "src": [
+          "src"
+        ],
+        "tests": [
+          "tests",
+          "e2e"
+        ]
+      },
+      "commands": {
+        "build": "npx tsc --noEmit",
+        "lint": "npx eslint . --max-warnings 0",
+        "test": "npx vitest run",
+        "architecture": "node \"{{scripts:quality-gates-typescript}}/architecture-gate.mjs\" --root .. --package web --evidence web/reports/gates/architecture",
+        "coverage": "node \"{{scripts:quality-gates-typescript}}/coverage-core.mjs\" --root .. --package web --evidence web/reports/gates/coverage",
+        "e2e": "npx playwright test"
+      }
+    }
+  ]
+}

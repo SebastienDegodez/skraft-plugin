@@ -1,0 +1,194 @@
+---
+title: "Answer a run's question"
+description: "Answer the question a run waits on (an ADR, a consent, the machine, a blocked agent) from your host, and what becomes of a refusal."
+persona: software-engineer
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Answer a run's question
+
+Give the human decision a run waits on, so that it goes on.
+
+A run that asks a question **waits**: it does nothing more until someone answers, and starting it
+again asks the same question, without starting an agent again.
+
+## Prerequisites
+
+- A run with the status `waiting` (`skraft status`, or the **Skraft** pane).
+- For the command line: an interactive terminal at the root of the working copy; `skraft` is the command that [`npm i -g @skraft/cli`](./install-on-a-host.mdx#skraft-command) sets up; the long line `node "<plugin folder>/engine/drivers/cli/skraft.mjs"` works without it.
+
+## 1. Read the question and its key
+
+```console
+$ skraft status
+```
+
+```text
+skraft checkout: waiting
+…
+question: adr-ratification (adr)
+answer: skraft decide adr-1 RATIFIED|REJECTED (--reason <text> with REJECTED)
+Ratify the Proposed ADRs docs/adr/adr-001-card-provider.md? RATIFIED marks them Accepted; REJECTED sends DESIGN back with your reason.
+```
+
+The `answer:` line gives the key (`adr-1`) and the allowed answers:
+
+| Question | Answers | Reason required |
+|---|---|---|
+| `adr-ratification` | `RATIFIED`, `REJECTED` | with `REJECTED` |
+| `scenario-review` (header `Scenarios`) | `APPROVED`, `REVISE` | with `REVISE`: your corrections, sent to DISTILL |
+| `review-consent` (`skraft review --pr --publish`, header `PR comment`) | `ACCEPTED`, `DECLINED` | — |
+| `environment` | `RETRY` (once the machine or `skraft-config.json` is repaired), `ABORT` | — |
+| `blocked` | an instruction for the agent, or `STOP` | — |
+
+What each answer triggers: [Questions to a human](../reference/run-journal.md#human-questions).
+
+An `environment`, `blocked` or `review-ceiling` question ends with
+`The run so far (commits, refusals, incidents): <tracking folder>/run-report.md`. Open that file:
+`## Waiting on` quotes the question and the exact `skraft decide` line; `## Commits`,
+`## Refusals` and `## Incidents` show what the run did before it stopped
+([Run report](../reference/run-journal.md#run-report)).
+
+An `environment` question says who fixes it on its `Cause:` line, and where the failing command
+printed on its `Output:` line:
+
+| `Cause:` starts with | Fix before `RETRY` |
+|---|---|
+| `the machine` | install or start the program or the service, grant the permission or fix the Git hook; the `Output:` log says which |
+| `skraft-config.json` | change the command or the path the first line names ([Configure the components](./configure-components.md)) |
+
+`RETRY` runs the step again where it stopped and uses none of the agent's attempts.
+
+## 2. Answer from your host
+
+<Tabs groupId="host" queryString="host">
+<TabItem value="claude-code" label="Claude Code" default>
+
+1. Pick an option in the dialog the mod opens (header `ADR`, `Pull request`, `Environment`…).
+2. For a refusal (`REJECTED`, `REVISE`), a second dialog asks for the reason: type it under **Other**.
+3. For a `blocked` question, type your instruction under **Other**, or pick
+   `STOP`.
+
+With the dialog closed, the run waits. Answer later with a button of the **Skraft** pane, or in
+the conversation:
+
+```console title="Claude Code"
+> /skraft decide adr-1 REJECTED use the provider already under contract
+```
+
+The words after the answer form the reason; for a `blocked` question, every word after the key
+forms the instruction. `/skraft decide` records the answer, then resumes the run.
+
+Claude Code draws the dialog this way; **Type something.** is the **Other** field:
+
+```text title="Claude Code"
+☐ ADR
+
+Ratify the Proposed ADRs docs/adr/adr-001-card-provider.md? RATIFIED marks them Accepted;
+REJECTED sends DESIGN back with your reason.
+
+❯ 1. RATIFIED
+  2. REJECTED
+  3. Type something.
+─────────────────────────────────────────────────────────────
+  4. Chat about this
+
+Enter to select · ↑/↓ to navigate · Esc to cancel
+```
+
+</TabItem>
+<TabItem value="copilot-cli" label="GitHub Copilot CLI">
+
+1. The workflow logs the exact pending question and pauses. Ask Copilot to present it through
+   the offered native `ask_user` or `askQuestions` tool: pick an option, or type your instruction.
+2. For a refusal (`REJECTED`, `REVISE`), type the reason in the field that follows.
+
+Copilot reads `skraft_decide {}` without asking or recording, then relays only your native
+reply with `skraft_decide {key, answer, reason?}`. No second confirmation.
+After `Recorded: …`, Copilot resumes the SAME workflow run ID; if that ID is unavailable,
+resume that paused run from `/workflows`, not a new workflow.
+
+`/skraft decide [<key>] <answer>` works differently here than in Claude Code: it records nothing from
+the words you type. The native question tool supplies the answer.
+If the tool is unavailable or you dismiss it, Copilot reports that blocker, leaves the run paused
+and records nothing; an ordinary prose answer is not a replacement.
+
+The `skraft-pipeline` canvas shows the question but takes no answer.
+This route covers pipeline questions only; REVIEW publication still asks the host's explicit
+confirmation, not a model-relayed reply.
+
+</TabItem>
+<TabItem value="vscode" label="VS Code or a terminal">
+
+In the VS Code MCP loop, the orchestrator reads `skraft_status`, asks the exact question and
+options through the offered native `ask_user` or `askQuestions` tool, then relays your reply
+with `skraft_answer {key, answer, reason?, workspace}`. A refusal reason comes from that same
+native tool. A successful record continues with `skraft_next` in the same workspace.
+Missing native tool or dismissal: concrete blocker, paused run, no record.
+
+The standalone terminal route keeps its interactive consent:
+
+```console
+$ skraft decide adr-1 REJECTED --reason "use the provider already under contract"
+```
+
+The terminal asks `skraft decide: record REJECTED for adr-1? [y/N]`: type `y`. For a `blocked`
+question, the instruction goes between quotes: `skraft decide design-1 "use the bank gateway"`.
+Then resume the run: `skraft-run.mjs` again (Copilot SDK), or ask the orchestrator agent to run
+`skraft next` again.
+
+</TabItem>
+</Tabs>
+
+## 3. Check that the run went on
+
+```console
+$ skraft status
+```
+
+The status is no longer `waiting`. `skraft report` lists every answer given, with how it was
+recorded (`host`, `decide`, `host-confirmed`, `cli-tty`).
+
+## What becomes of a refusal
+
+- **`REJECTED` on an ADR**: the architect runs DESIGN again with your reason. Past 3 rejections,
+  the run asks the `blocked` question on `design`: an instruction starts the architect again,
+  `STOP` ends the run (`loop-ceiling`).
+- **`REVISE` on the scenarios**: the acceptance designer runs DISTILL again with your corrections,
+  then its review and the question come back. Edit the `.feature` or the test yourself first if
+  you like, and say so in the reason. Past 2 revisions, the run asks the `blocked` question on
+  `distill`.
+- **`DECLINED` on a consent**: the answer is written in `skraft-config.json`
+  (`publish.pullRequest` or `publish.visuals`) and not asked again; the run goes on locally
+  ([Publish a run's pull request](./publish-pull-request.md)).
+- **`review-consent`**: the answer (`ACCEPTED` or `DECLINED`) is kept once per repository in your
+  own `~/.skraft/config.json` (`reviewComments`), not in `skraft-config.json`; a `DECLINED` keeps
+  the review comment off the pull request.
+- **`ABORT`**: the run ends `blocked` (code `environment`); start a new slug once the machine is
+  repaired.
+- **`STOP`**: the run ends `blocked`, for good for this slug.
+
+## Troubleshooting
+
+A refused answer records nothing; the run still waits.
+
+| Message | Action |
+|---|---|
+| `no question adr-2; waiting: adr-1` | Use the key the message names. |
+| `adr-1 was already answered RATIFIED` | Nothing to do: resume the run. |
+| `REJECTED needs the reason, which goes back to the agent` | Add `--reason "…"`. |
+| `the answer must be one of RATIFIED, REJECTED` | Write one of the options. |
+| `skraft decide records a person's answer: run it yourself in an interactive terminal of your own, not an agent's shell; nothing was recorded` | Run the command yourself, in an interactive terminal. |
+| `Refused: …; nothing was recorded.` (Copilot) | Fix the key, option or required reason; relay the native reply again, then resume the same run. |
+| `not recorded — no active pipeline in this working copy` (Claude Code), while `skraft status` shows the run waiting | Answer with `skraft decide <key> …` in a terminal, then `/skraft <slug>` in Claude Code. |
+| You typed your answer in the conversation instead of the dialog | It is no answer: the run still waits. Use `/skraft decide`. |
+
+## Next steps {/* #next-steps */}
+
+- [`skraft decide`](../reference/cli.md) — arguments, keys, messages.
+- [Hosts](../reference/hosts.md) — dialog, pane, `skraft_decide` and
+  canvas, host by host.
+- [Phases](../reference/phases.md#human-questions) — who asks each question.
+- [Resume or unblock a run](./resume-a-run.mdx)

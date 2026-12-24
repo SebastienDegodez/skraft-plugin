@@ -8,9 +8,6 @@ tools:
   - Grep
   - Glob
   - Skill
-metadata:
-  cost_role_class: reviewer  # B12 target class — read-only lens, never planner (genesis token-economy)
-  dispatched_by: backlog-discoverer
 ---
 
 # Discovery Completeness Lens
@@ -22,7 +19,7 @@ Your single question: was the discovery thorough, or did something important sta
 ## Skill Loading
 
 Load on demand (C1 LAZY ASSET):
-- [discovery-review-criteria](../../skills/discovery-review-criteria/SKILL.md) — for the formal gate definitions
+- `discovery-review-criteria` — for the formal gate definitions
 
 ## Gates
 

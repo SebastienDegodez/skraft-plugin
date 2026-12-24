@@ -1,0 +1,117 @@
+---
+title: "Copier et adapter le workflow"
+description: "Copier le workflow dans .skraft/, l'adapter, le valider avec check, le comparer avec diff, le mettre à jour, ou revenir à celui du plugin."
+persona: tech-lead
+---
+
+import WorkflowViewer from '@site/src/components/WorkflowViewer';
+
+# Copier et adapter le workflow
+
+Faites suivre aux runs de votre dépôt une version adaptée du pipeline ou de la revue DELIVER, et
+gardez-la à jour avec le plugin.
+
+## Prérequis
+
+- Un dépôt configuré, Git, et un terminal à la racine de la copie de travail ; `skraft` est la commande que [`npm i -g @skraft/cli`](./install-on-a-host.mdx#skraft-command) met en place ; la ligne longue `node "<dossier du plugin>/engine/drivers/cli/skraft.mjs"` marche sans elle.
+
+## 1. Copier le workflow
+
+| Pour adapter… | Commande | Fichier écrit |
+|---|---|---|
+| le pipeline (phases, revues DESIGN et DISTILL, DELIVER et sa revue, publication) | `skraft workflow eject` | `.skraft/pipeline.skraft.dot` |
+| la revue DELIVER, aussi lancée par `skraft review --pr` | `skraft workflow eject review` | `.skraft/review.skraft.dot` |
+| le [run de design](../reference/phases.md#design-run) (`skraft design`) : sa recherche, son design, sa revue et sa publication | `skraft workflow eject design` | `.skraft/design.skraft.dot` |
+
+```text
+.skraft/pipeline.skraft.dot holds the skraft 2.0.0 pipeline; the run follows it
+```
+
+La copie porte `skraft_version="2.0.0"` dans son `graph [...]`. Dès qu'elle existe,
+chaque run de la copie de travail la suit. Une copie existante n'est jamais écrasée.
+
+Le workflow que vous copiez, tel que le moteur le lit ; **Revue** montre la revue DELIVER :
+
+<WorkflowViewer file="pipeline" />
+
+## 2. Modifier la copie
+
+Quelques modifications courantes, dans `.skraft/pipeline.skraft.dot` :
+
+| Pour… | Écrire |
+|---|---|
+| permettre plus de reprises d'une boucle | changer `max_visits` sur l'arête retour : `design_review -> design [label="NEEDS_REWORK", max_visits=5]` |
+| retirer une lentille non obligatoire | supprimer son nœud `shape=note` et ses deux arêtes |
+| ajouter une lentille de l'équipe | [Ajouter une lentille à une revue](./customise-review.md) |
+| ajouter une étape confiée à un agent du dépôt | [Ajouter un agent du dépôt au pipeline](./add-repository-agent.md) |
+| changer la famille de modèle d'un agent | `model="<famille>"` sur son nœud ([Choisir les modèles des agents](./choose-models.md)) |
+
+Le pipeline ne contient aucun nœud gate : l'ingénieur logiciel lance les gates par `skraft_repl`, et la mutation est une recette de votre session ([Lancer la mutation](./run-mutation.md)). Les fan-in
+des revues, l'appel `deliver_review` et, dans la revue, `verdict`, `test_integrity` et
+`architecture_boundaries` sont obligatoires : aucune copie ne peut les retirer ni les contourner.
+
+Dans `.skraft/delivery.skraft.dot`, ne renvoyez le run vers `light_design` qu'avant la réponse
+APPROVED de `light_design_review` : le moteur ne vérifie pas qu'un ADR approuvé là reste inchangé,
+et le light designer peut le réécrire à un passage suivant.
+
+## 3. Valider et comparer
+
+```console
+$ skraft workflow check
+$ skraft workflow diff
+```
+
+Pour la copie du run de design, ajoutez `design` : `skraft workflow check design`, `skraft workflow diff design`.
+
+Résultat attendu, pour une boucle qui tolère plus de reprises :
+
+```text
+.skraft/pipeline.skraft.dot is valid: phases RESEARCH, DESIGN, DISTILL, DELIVER, PUBLISH
+~ edge design_review -> design: max_visits 2 → 5
+.skraft/pipeline.skraft.dot: 1 changes from the skraft 2.0.0 workflow
+```
+
+Commitez `.skraft/` : toute l'équipe suit le même workflow.
+
+## 4. Mettre la copie à jour après une montée de version du plugin
+
+Après la mise à jour du plugin, `diff` signale l'écart de version en première ligne :
+
+```text
+skraft_version 2.0.0-alpha.17 → 2.0.0
+~ edge deliver_review -> deliver: max_visits 2 → 3
+.skraft/pipeline.skraft.dot carries skraft_version 2.0.0-alpha.17, this plugin is 2.0.0; 1 changes from the skraft 2.0.0 workflow
+```
+
+Les lignes suivantes mêlent vos modifications et celles du nouveau workflow. Pour repartir du
+nouveau workflow :
+
+1. Gardez la sortie de `skraft workflow diff` : elle liste vos modifications.
+2. Renommez la copie (`.skraft/pipeline.skraft.dot.old`), puis `skraft workflow eject`.
+3. Reportez vos modifications dans la nouvelle copie.
+4. `skraft workflow check`, puis `skraft workflow diff` : la ligne `skraft_version` a disparu et
+   seules vos modifications restent. Supprimez l'ancienne copie et commitez.
+
+## 5. Revenir au workflow du plugin
+
+Supprimez la copie (`.skraft/pipeline.skraft.dot` ou `.skraft/review.skraft.dot`) et commitez.
+`skraft workflow diff` répond alors `the working copy has neither .skraft/pipeline.skraft.dot nor
+.skraft/review.skraft.dot; the plugin's run as shipped …`.
+
+## Dépannage
+
+| Message | Action |
+|---|---|
+| `.skraft/pipeline.skraft.dot already exists; edit it, or remove it` | Modifier la copie existante, ou la renommer avant de copier (étape 4). |
+| `a gate node is gone: skraft runs no gate. …` (ou `goal_gate`, `locked`, `unlock`, `each`, `proposal` `is gone …`) | La copie a été éjectée avant que le moteur abandonne ses gates et sa mutation : retirer le nœud ou l'attribut, avec ses arêtes PASS et FAIL ; `skraft workflow diff` montre le pipeline du plugin ([Attributs retirés](../reference/workflow-dot.mdx#retired-attributes)). |
+| `loop a -> b -> a has no max_visits` | Ajouter `max_visits` sur une arête de la boucle. |
+| `mandatory node … is missing; this node is mandatory and cannot be removed` | Remettre le nœud obligatoire. |
+| `the workflow has no node <id> any more; restore the workflow the run started with` | Un run en cours se trouvait sur le nœud retiré : remettre le nœud le temps de finir ce run, ou démarrer un nouveau slug. |
+
+## Étapes suivantes {/* #next-steps */}
+
+- [Le workflow DOT](../reference/workflow-dot.mdx) — syntaxe, règles de
+  validité, [attributs retirés](../reference/workflow-dot.mdx#retired-attributes) et
+  [obligatoires](../reference/workflow-dot.mdx#mandatory-nodes).
+- [`skraft workflow`](../reference/cli-maintenance.md) — sorties et codes de sortie.
+- [Adapter skraft : ce que coûte chaque réglage](../explanation/customisation-trade-offs.md)

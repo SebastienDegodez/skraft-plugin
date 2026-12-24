@@ -1,33 +1,45 @@
 {
   "name": "skraft",
   "description": "skraft SDLC pipeline — agents, skills and instructions for outside-in TDD, Clean Architecture and the RESEARCH→DESIGN→DISTILL→DELIVER engineering pipeline.",
-  "version": "1.18.2",
+  "version": "2.0.0-alpha.126",
   "author": {
     "name": "SebastienDegodez"
   },
   "homepage": "https://github.com/SebastienDegodez/skraft-plugin",
   "repository": "https://github.com/SebastienDegodez/skraft-plugin",
   "license": "GPL-3.0-or-later",
+  "types": "./types/index.d.ts",
+  "mcpServers": {
+    "skraft": {
+      "command": "node",
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/engine/drivers/cli/skraft.mjs",
+        "mcp"
+      ]
+    }
+  },
   "agents": [
-    "./com.anthropic.claude-code/agents/acceptance-designer-reviewer.md",
     "./com.anthropic.claude-code/agents/acceptance-designer.md",
     "./com.anthropic.claude-code/agents/architecture-boundaries-lens.md",
-    "./com.anthropic.claude-code/agents/brownfield-analyst.md",
-    "./com.anthropic.claude-code/agents/brownfield-harness-builder.md",
-    "./com.anthropic.claude-code/agents/brownfield-refactorer.md",
+    "./com.anthropic.claude-code/agents/architecture-compliance-lens.md",
+    "./com.anthropic.claude-code/agents/boundary-enforcement-lens.md",
+    "./com.anthropic.claude-code/agents/business-alignment-lens.md",
     "./com.anthropic.claude-code/agents/cold-reader-lens.md",
+    "./com.anthropic.claude-code/agents/consistency-lens.md",
     "./com.anthropic.claude-code/agents/contract-fidelity-lens.md",
-    "./com.anthropic.claude-code/agents/contract-testing-worker.md",
+    "./com.anthropic.claude-code/agents/coverage-lens.md",
+    "./com.anthropic.claude-code/agents/finding-refuter.md",
+    "./com.anthropic.claude-code/agents/fitness-lens.md",
+    "./com.anthropic.claude-code/agents/light-designer.md",
+    "./com.anthropic.claude-code/agents/reply-interpreter.md",
     "./com.anthropic.claude-code/agents/mock-fidelity-lens.md",
-    "./com.anthropic.claude-code/agents/mock-integration-worker.md",
+    "./com.anthropic.claude-code/agents/pr-writer.md",
     "./com.anthropic.claude-code/agents/quality-gates-lens.md",
-    "./com.anthropic.claude-code/agents/refactoring-worker.md",
     "./com.anthropic.claude-code/agents/skraft-orchestrator.md",
-    "./com.anthropic.claude-code/agents/software-engineer-reviewer.md",
     "./com.anthropic.claude-code/agents/software-engineer.md",
-    "./com.anthropic.claude-code/agents/solution-architect-reviewer.md",
     "./com.anthropic.claude-code/agents/solution-architect.md",
     "./com.anthropic.claude-code/agents/solution-researcher.md",
-    "./com.anthropic.claude-code/agents/test-integrity-lens.md"
+    "./com.anthropic.claude-code/agents/test-integrity-lens.md",
+    "./com.anthropic.claude-code/agents/testability-lens.md"
   ]
 }

@@ -1,92 +1,71 @@
 ---
 name: mocking-microcks-dotnet
-description: Use when the mocking-strategy-roster resolved (microcks, .NET) — the default mocking strategy for a .NET integration test. Provides the concrete Microcks Testcontainers wiring and the WebApplicationFactory scaffold that points the system-under-test's typed HttpClient at the mock URL. Emits mock wiring only; the business TDD cycle stays with the software-engineer lead.
+description: 'Use when a .NET component''s brief line says `mocking: microcks` (the default) and a test must mock a downstream dependency (an external gateway). Provides the Microcks Testcontainers wiring, one shared ensemble per test session in an xUnit assembly or collection fixture, with Kafka when events are mocked, the WebApplicationFactory scaffold that points the system-under-test''s typed HttpClient at the mock URL, and the Docker or Podman setup.'
 ---
 
-# Mocking — Microcks x .NET adapter (default)
+# Mocking — Microcks x .NET (default)
 
-Concrete recipe that mocks a downstream dependency the SUT calls, using a
-Microcks container seeded from the dependency's OpenAPI/examples contract, and
-wires it into a `WebApplicationFactory` integration test.
-
-Loaded ONLY when `mocking-strategy-roster` resolved `(microcks, .NET)`.
-
-**Boundary:** this adapter produces mock wiring + an integration-test scaffold.
-It does NOT drive RED->GREEN, does NOT enforce Object Calisthenics, does NOT
-verify a provider contract (`VerifyAsync` is contract-testing, a different
-capability). The `software-engineer` lead integrates this into its own TDD loop.
+Mocks a downstream dependency the SUT calls with a Microcks container seeded from that
+dependency's OpenAPI/examples contract. Applies to a .NET component whose brief line says
+`mocking: microcks`, in every test the infrastructure policy runs the external gateway on Microcks
+(targeted scenarios and walking skeleton). Write mock wiring and the test scaffold only;
+provider contract verification belongs to `contract-testing`.
 
 ## NuGet packages
 
-```
-Microcks.Testcontainers
-Testcontainers
-```
+`Microcks.Testcontainers`, which brings Testcontainers. Versions: [microcks-ensemble.md](references/microcks-ensemble.md).
 
-## Recipe — mock the downstream + wire the test host
+## Recipe — one ensemble per test session
 
-Use a `MicrocksContainerEnsemble` seeded from the DOWNSTREAM dependency's
-contract, then point the SUT's client at the mock endpoint via configuration.
-The real API is `GetRestMockEndpoint(serviceName, version)` (note: `+` encodes a
-space in the service name, e.g. `"API+Pastries"`).
+`MicrocksFixture.Ensemble`, shared with the contract tests: [microcks-ensemble.md](references/microcks-ensemble.md). It also covers a contract in another repository and Kafka. For one application and one database shared by every test, use its `SutFixture` in place of the factory below. Give the ensemble the DOWNSTREAM dependency's contract and examples, not our API's.
+
+The real API is `GetRestMockEndpoint(serviceName, version)` (`+` encodes a space in the service
+name, e.g. `"API+Pastries"`).
+
+- **Acceptance test of a scenario, S1 included** (unit-test place): hand the use case the real HTTP gateway built on
+  `fixture.Ensemble.MicrocksContainer.GetRestMockEndpoint("{Downstream+API+Name}", "1.0.0")`.
+- **Walking skeleton (plain test, no Gherkin) / API test** (integration-test place): point the host's client at it.
 
 ```csharp
-public class {Sut}WebApplicationFactory<TProgram> : WebApplicationFactory<TProgram>, IAsyncLifetime
-    where TProgram : class
+public sealed class {Sut}WebApplicationFactory(MicrocksFixture microcks) : WebApplicationFactory<Program>
 {
-    private const string MicrocksImage = "quay.io/microcks/microcks-uber:1.14.0-native";
-    public MicrocksContainerEnsemble MicrocksContainerEnsemble { get; private set; } = null!;
-
-    public async ValueTask InitializeAsync()
-    {
-        var network = new NetworkBuilder().Build();
-        // Seed mocks from the DOWNSTREAM dependency's contract (not our API).
-        MicrocksContainerEnsemble = new MicrocksContainerEnsemble(network, MicrocksImage)
-            .WithMainArtifacts("resources/third-parties/{downstream-api}-openapi.yaml");
-        await MicrocksContainerEnsemble.StartAsync().ConfigureAwait(true);
-    }
-
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        base.ConfigureWebHost(builder);
-        var microcks = MicrocksContainerEnsemble.MicrocksContainer;
-        // Point the SUT's downstream client at the Microcks mock endpoint.
-        var endpoint = microcks.GetRestMockEndpoint("{Downstream+API+Name}", "1.0.0");
+        var endpoint = microcks.Ensemble.MicrocksContainer.GetRestMockEndpoint("{Downstream+API+Name}", "1.0.0");
         builder.UseSetting("{Downstream}Api:BaseUrl", $"{endpoint}");
-    }
-
-    public override async ValueTask DisposeAsync()
-    {
-        await base.DisposeAsync();
-        await MicrocksContainerEnsemble.DisposeAsync();
     }
 }
 ```
 
-The test resolves the SUT's downstream client from `Factory.Services` and
-exercises it; calls flow through the configured base URL to the Microcks mock.
-To assert the mock was actually hit, use
-`microcks.VerifyAsync("{Downstream+API+Name}", "1.0.0")` or
-`GetServiceInvocationsCountAsync(...)`.
+To assert the mock was actually hit, use `VerifyAsync("{Downstream API Name}", "1.0.0")`, spaces kept: with `+` it always answers false, or
+`GetServiceInvocationsCountAsync(...)` on `Ensemble.MicrocksContainer`.
 
-## Structured result back to the lead
+Events the application consumes: Microcks publishes each example every few seconds on this topic, read it in place of the real one.
 
-Return, do not commit:
-
-```yaml
-strategy: microcks
-stack: dotnet
-files:
-  - test/{Sut}.IntegrationTests/{Sut}WebApplicationFactory.cs
-testCommand: <resolved via resolving-stack-commands>   # e.g. dotnet test
-notes: MicrocksContainerEnsemble seeded from {downstream-api} contract ; SUT base URL -> GetRestMockEndpoint
+```csharp
+        microcks.Ensemble.AsyncMinionContainer.GetKafkaMockTopic("{Events Title}", "1.0.0", "SUBSCRIBE {channel}")
 ```
+
+Files: `tests/{Sut}.{Unit|Integration}Test/MicrocksFixture.cs`, beside the tests that use it.
+
+## Docker or Podman
+
+Testcontainers finds Docker by itself. Podman is reached once the developer sets, outside the
+tests (`~/.testcontainers.properties` or the environment):
+
+| OS | Podman |
+|---|---|
+| macOS | `podman machine start`; `docker.host` / `DOCKER_HOST` = `unix://` + the path `podman machine inspect --format '{{.ConnectionInfo.PodmanSocket.Path}}'` prints; `TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE=/var/run/docker.sock` |
+| Linux | `systemctl --user enable --now podman.socket`; `DOCKER_HOST` = `unix://` + the path `podman info --format '{{.Host.RemoteSocket.Path}}'` prints |
+| Windows | `podman machine start`; `DOCKER_HOST=npipe:////./pipe/podman-machine-default` |
+
+Rootless Podman: `TESTCONTAINERS_RYUK_DISABLED=true`; rootful: `TESTCONTAINERS_RYUK_CONTAINER_PRIVILEGED=true`.
 
 ## Rules
 
 - Mock the DOWNSTREAM dependency, never the SUT itself.
-- Use `MicrocksContainerEnsemble` + `WithMainArtifacts(...)`; resolve the mock
-  endpoint with `GetRestMockEndpoint(name, version)` and inject it via `UseSetting`.
-- Use `resolving-stack-commands` for the test command — never hardcode `dotnet test`.
-- `VerifyAsync` / `GetServiceInvocationsCountAsync` here only ASSERT the mock was
-  used; they are not provider contract verification (that is a separate capability).
+- One Microcks ensemble per test session, in the assembly or collection fixture.
+- `VerifyAsync` / `GetServiceInvocationsCountAsync` only ASSERT the mock was used; they are not
+  provider contract verification (that is a separate capability).
+- No Docker or Podman answers: never skip the test, never put a fake in its place; let the
+  container start fail and stop, blocked, naming the component (the scenario is INDETERMINATE).

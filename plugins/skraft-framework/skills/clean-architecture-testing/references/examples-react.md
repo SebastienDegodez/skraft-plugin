@@ -59,7 +59,8 @@ describe('ListTodos', () => {
 
 Render the component inside the feature's provider with real use cases over an in-memory
 gateway. Query by role and accessible name, act with `userEvent`, assert what the user sees.
-Never `getByTestId`, never a snapshot.
+Never `getByTestId`, never a snapshot. Load `accessible-ui-tests` for the queries
+and the markup they need.
 
 ```tsx
 // tests/unit/todos/ui/TodoList.test.tsx
@@ -93,7 +94,8 @@ gateway's error type, and the test asserts the message with `findByRole('alert')
 ## Infrastructure — gateway against MSW
 
 The HTTP gateway is the only code that calls `fetch`. MSW answers in place of the API, with
-`onUnhandledFrame: 'error'` so an unexpected call fails the test.
+`onUnhandledFrame: 'error'` (msw 3) or `onUnhandledRequest: 'error'` (msw 2) so an unexpected
+call fails the test.
 
 ```ts
 // tests/integration/todos/infrastructure/HttpTodoGateway.test.ts
@@ -107,7 +109,7 @@ import { HttpTodoGateway } from '../../../../src/todos/infrastructure/HttpTodoGa
 const api = 'http://api.test'
 const server = setupServer(http.get(`${api}/api/todos`, () => HttpResponse.json([{ id: '1', title: 'Buy milk', done: false }])))
 
-beforeAll(() => server.listen({ onUnhandledFrame: 'error' }))
+beforeAll(() => server.listen({ onUnhandledFrame: 'error' })) // msw 2: onUnhandledRequest
 afterEach(() => server.resetHandlers())
 afterAll(() => server.close())
 

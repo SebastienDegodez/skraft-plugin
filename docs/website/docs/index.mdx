@@ -1,0 +1,90 @@
+---
+title: "SKRAFT — The Handbook"
+description: "SKRAFT V2, a suite of three plugins (backlog, development, brownfield): where to start, and which of the four doors to open for your need."
+persona: tech-lead
+hide_table_of_contents: true
+---
+
+import Link from '@docusaurus/Link'
+import PhaseRibbon from '@site/src/components/PhaseRibbon'
+
+# SKRAFT — The Handbook
+
+SKRAFT is a suite of three plugins installed from one marketplace, under Claude Code, GitHub
+Copilot CLI and VS Code. Each covers one moment of a product's life; install the ones you need.
+
+<div className="skraft-doors">
+  <Link className="skraft-plugin" to="/explanation/backlog">
+    <strong>skraft-backlog — the backlog</strong>
+    <span>Before the code: turn a PRD into GitHub issues, triage them and refine each into a ready story.</span>
+  </Link>
+  <Link className="skraft-plugin" to="/explanation/pipeline">
+    <strong>skraft — development</strong>
+    <span>A ready story to its pull request in four phases, each delivered by one agent and reviewed by another.</span>
+  </Link>
+  <Link className="skraft-plugin" to="/explanation/brownfield">
+    <strong>skraft-brownfield — legacy code</strong>
+    <span>Characterize an existing codebase, lock its behaviour under tests, then refactor it safely.</span>
+  </Link>
+</div>
+
+## The development plugin
+
+The `skraft` plugin takes a story from research to its pull request through four phases:
+
+<PhaseRibbon />
+
+One **engine** decides the phase order, the expected outputs, the retries, the verdicts and the
+gates. **Host drivers** carry out what it asks and are the only ones that start agents; no agent
+starts another, and no command hook slows down your tool calls.
+
+## Start here
+
+Using GitHub Copilot CLI? [Set up your machine](./how-to/machine-setup.md) after installation.
+
+<div className="skraft-start">
+  <Link className="button button--primary button--lg" to="/how-to/install-on-a-host">1. Install skraft</Link>
+  <Link className="button button--outline button--primary button--lg" to="/tutorials/getting-started">2. Run your first story</Link>
+</div>
+
+## Four doors
+
+<div className="skraft-doors">
+  <Link className="skraft-door" to="/tutorials">
+    <strong>Tutorials</strong>
+    <span>Learn by doing: a first run under Claude Code, then under Copilot CLI.</span>
+  </Link>
+  <Link className="skraft-door" to="/how-to">
+    <strong>How-to guides</strong>
+    <span>Complete one precise task: install, configure, run the gates, resume a run.</span>
+  </Link>
+  <Link className="skraft-door" to="/explanation">
+    <strong>Explanation</strong>
+    <span>Understand why the engine, the phases and the guardrails work this way.</span>
+  </Link>
+  <Link className="skraft-door" to="/reference">
+    <strong>Reference</strong>
+    <span>Look up an exact fact: commands, configuration, workflow, journal, gates.</span>
+  </Link>
+</div>
+
+Deciding whether to adopt it? Read [For executives](./explanation/for-executives.md). Wondering what
+is available today? See the [roadmap](#roadmap).
+
+## Available today, and what comes next {/* #roadmap */}
+
+SKRAFT V2 was built in **lots**, tracked in the epic [#211](https://github.com/SebastienDegodez/skraft-plugin/issues/211) and its issues #212 to
+#223. They ship together in 2.0.0. This table is the project's only roadmap.
+
+| Lot | Capability | State |
+| --- | --- | --- |
+| 0 – 2 | **RESEARCH** phase end to end (pre-created document, retry when missing, stop at the cap), hash-chained journal, resume, component-based `skraft-config.json`, detection (`skraft init`), `skraft doctor` (lists each component's commands), per-repository base | Available |
+| 3 | DESIGN, DISTILL and DELIVER driven by the engine on a DOT workflow; write scope by git diff; gates run by the engineer through `skraft_repl`, the DELIVER review judges their traced runs | Available |
+| 4 | Code review through isolated lenses, refuter, computed verdict, incremental re-review | Available |
+| 5 | Human decisions (`skraft decide`, dialogs, pane buttons), ADR ratification | Available |
+| 6 | v1 agents and skills pruned | Available |
+| 7 | Mutation testing as a recipe of the developer's own session, the `skraft-mutation` skill (80 % per scope) | Available |
+| 8 | Pane view, run and QA reports, end-of-run pull request, screenshot publishing, issue progress | Available; the Copilot Canvas's display in the app is to be checked by hand |
+| 9 | `skraft-brownfield` plugin | Available |
+| 10 | VS Code: Copilot SDK driver, then the `skraft next` / `skraft record` fallback | Available |
+| 11 | `skraft migrate`, `skraft review --pr`, V2 documentation, reference run timed on Mac and Windows, version 2.0.0 | `migrate`, `review --pr`, the documentation and 2.0.0 available; timed reference run to come |

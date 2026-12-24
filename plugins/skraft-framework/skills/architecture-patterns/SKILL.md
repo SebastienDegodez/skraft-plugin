@@ -75,8 +75,8 @@ All seven context-map patterns with their risks: [references/ddd-strategic.md](r
   immutable payload, raised by the aggregate root after the state change.
 - **Repository:** one per aggregate, never for anything else; domain-named methods, returns
   aggregates, no ORM type in the interface. Interface in **Domain** when it persists an aggregate,
-  in **Application** for a CRUD entity or a read model, never in Infrastructure; the contracts
-  record the choice, never an ADR. A source read once (configuration, a catalog loaded at
+  in **Application** for a CRUD entity or a read model, never in Infrastructure; the tactical
+  design records the choice, never an ADR. A source read once (configuration, a catalog loaded at
   start) sits behind an Application loading interface, not a repository.
 - **Published contract:** an interface another story, context or extension consumes carries the
   inputs and outputs that consumer needs and an evolution rule (additions only; readers ignore
@@ -118,6 +118,12 @@ Every external request goes through a use case; a controller never touches a Dom
 repository. Any I/O abstraction (publisher, gateway, read store) is an Application interface,
 implemented in Infrastructure, injected, and exposes no framework type (`DbContext`,
 `IQueryable`).
+
+A use case never depends on another use case, directly or indirectly; logic two use cases share is a
+business decision and goes to the Domain. Read
+[references/use-cases-and-contexts.md](references/use-cases-and-contexts.md) before writing or
+reviewing a use case, a domain service, a repository or gateway interface, or a call between
+bounded contexts.
 
 ## CQRS
 

@@ -1,6 +1,6 @@
 ---
 name: clean-architecture-testing
-description: Use when it is unclear where a test belongs and what it is allowed to talk to — which test project and layer it goes in, whether it gets a real database, an in-memory fake, or no double at all, and whether a value object or a constructor is worth a test of its own. Also use when covering an adapter that calls an external API, a database or the file system, and when layer dependencies must be enforced by the build instead of by review.
+description: Use when organizing unit and integration test suites, placing executable business scenarios and their bindings, or choosing a test's entry point and doubles. Covers per-feature folders, Cucumber-JVM, pytest-bdd and behave discovery, rare extracted Domain tests, real infrastructure tests and architecture guards. Not for implementing a behaviour once its failing test is already correctly placed.
 ---
 
 # Clean Architecture Testing
@@ -35,17 +35,22 @@ A test asserting `new PolicyNumber("abc").value == "abc"` is noise. It tests the
 | Test project | Targets | Contains |
 |---|---|---|
 | `<Context>.UnitTest` | Domain + Application | Domain unit tests (rare, extracted rules) + Application acceptance tests (mocks on output gateways, in-memory fakes) |
-| `<Context>.IntegrationTest` | Infrastructure + API + Architecture | Infrastructure integration tests (real containers), API end-to-end tests (in-process app host), architecture tests |
+| `<Context>.IntegrationTest` | API + Infrastructure + Application + Domain | Full-stack API tests, Infrastructure integration tests (real containers), architecture tests; no Gherkin runner or bindings |
 
 ### Per-language mapping
 
 | Ecosystem | `UnitTest` project | `IntegrationTest` project |
 |---|---|---|
-| .NET | `tests/<Context>.UnitTest/` csproj | `tests/<Context>.IntegrationTest/` csproj |
-| Java (Maven / Gradle) | `<context>-unit-test` module | `<context>-integration-test` module |
+| .NET | `tests/<Context>.UnitTest/` csproj; an existing `.UnitTests`, `.Unit.Test(s)` or `.Test(s)` project is it | `tests/<Context>.IntegrationTest/` csproj; an existing `.IntegrationTests` or `.Integration.Test(s)` project is it |
+| Java (Maven / Gradle) | the `src/test` of the module under test, `*Test` classes run by Surefire (`mvn test`); an existing `<context>-unit-test(s)` module is it | `*IT` classes run by Failsafe (`mvn verify`), in the `src/test` of the infrastructure module (adapters) or of the entry-point module, the one carrying `spring-boot-maven-plugin` or `quarkus-maven-plugin` (API, walking skeleton, architecture); an existing `<context>-integration-test(s)` module is it |
 | Python | `tests/unit/` package | `tests/integration/` package |
 | React front end (Vitest) | `tests/unit/` folder | `tests/integration/` folder |
-| TypeScript / Node | `test/unit/` workspace | `test/integration/` workspace |
+| TypeScript / Node | `tests/unit/` folder | `tests/integration/` folder |
+
+Name a new project or module in the singular; Java adds no test module. `tests/` stands for the component's test path in
+`skraft-config.json` (`paths.tests`); a test path itself named `unit` or `integration` is that place.
+In Java the two "projects" are the two runners: a test that starts the application (`@SpringBootTest`,
+`@QuarkusTest`, `@QuarkusIntegrationTest`) is an `*IT`, never a `*Test`.
 
 ### Multi-context solutions
 
@@ -65,11 +70,28 @@ after the GitHub issue, story ID, or sprint.
 One folder per feature or bounded behavior. The folder name answers "what does this test?"
 not "which ticket created it?"
 
+### Executable Gherkin and specification-only files
+
+- Executable `.feature` files and their bindings belong to `UnitTest`, grouped by feature;
+  bindings call the use case with real Domain objects, for every scenario, S1 tagged
+  `@walking-skeleton` included. `IntegrationTest` uses ordinary tests, including the walking
+  skeleton through the real entry point; it never executes Gherkin.
+- Every scenario of the story has its binding from DISTILL on; the scenarios not delivered yet
+  fail until the story's one green. Never exclude `@walking-skeleton`, a whole feature or a tag of
+  a scenario from the runner: the engineer filters a group's scenarios by their numbers while it
+  works (`outside-in-tdd`).
+- Every component writes its scenarios in Gherkin; no configuration names their folders. Put
+  each `.feature` in the component's unit-test place, in its feature's folder, where the stack's
+  runner reads it beside its bindings; never under `docs/`. Keep the folders an existing runner
+  already reads.
+- Read `references/examples-java.md` or `references/examples-python.md` before choosing new
+  runner folders. A folder named `steps` proves neither pytest collection nor Cucumber glue.
+
 ### Forbidden combinations
 
 | Wrong | Why |
 |---|---|
-| Single test project mixing unit + integration | Slow tests pollute the fast loop; developers start skipping the suite |
+| Single test project mixing unit + integration | Slow tests pollute the fast loop; developers start skipping the suite (Java: a `*Test` that starts a container or the application is that mix) |
 | Splitting by production layer (`*.Domain.Test`, `*.Application.Test`, …) | Explodes project count, fights the boundary policy |
 | End-to-end app host test in `UnitTest` | API tests need full composition — belong in `IntegrationTest` |
 | Real container (DB / broker) in `UnitTest` | Breaks the <1 s suite promise |
@@ -103,7 +125,7 @@ Pick one mocking library per solution and stick to it. Same for the app host fac
 
 ## Per-Layer Examples (pseudo-code)
 
-Full runnable examples: [examples-dotnet.md](references/examples-dotnet.md) (.NET), [examples-java.md](references/examples-java.md) (Java / Spring Boot, Maven), [examples-python.md](references/examples-python.md) (Python, pytest) and [examples-react.md](references/examples-react.md) (React, Vitest). The roles are identical across languages.
+Full runnable examples: [examples-dotnet.md](references/examples-dotnet.md) (.NET), [examples-java.md](references/examples-java.md) (Java, Maven, Spring Boot or Quarkus), [examples-python.md](references/examples-python.md) (Python, pytest) and [examples-react.md](references/examples-react.md) (React, Vitest). The roles are identical across languages.
 
 ### Application — acceptance test
 
@@ -154,7 +176,7 @@ assert types in Application depend only on Application, Domain and the language 
   else fail with "Violations: ..."
 ```
 
-The language core excludes I/O, network and persistence. Allow-list the business code: a rule that only forbids the other layers lets every framework through.
+The language core excludes I/O, network and persistence. .NET adds layout rules (exceptions folder, use case folder, `Gateway` suffix). Allow-list the business code: a rule that only forbids the other layers lets every framework through.
 
 ## External Contract Mocks (Infrastructure & API)
 
@@ -225,7 +247,7 @@ These thoughts signal you're about to violate the policy:
 ## References
 
 - [examples-dotnet.md](references/examples-dotnet.md) — full runnable .NET examples (FakeItEasy, Testcontainers, in-process app host, architecture scanner)
-- [examples-java.md](references/examples-java.md) — full runnable Java / Spring Boot examples (JUnit 5, Mockito, Testcontainers, ArchUnit)
+- [examples-java.md](references/examples-java.md) — full runnable Java examples, Spring Boot and Quarkus (JUnit 5, Mockito, Testcontainers, ArchUnit, Surefire/Failsafe)
 - [examples-python.md](references/examples-python.md) — runnable Python examples (pytest, hand-written fakes, testcontainers, FastAPI `TestClient`, import-linter)
 - [examples-react.md](references/examples-react.md) — runnable React examples (Vitest, in-memory gateways, Testing Library, MSW, the ESLint guard)
 - [architecture-rules.md](references/architecture-rules.md) — complete architecture rule set (project references + allow-list; .NET implementation)

@@ -33,6 +33,10 @@ The language core excludes I/O, network and persistence (.NET: `System` minus `S
 
 Inside Application, one feature never depends on another (`architecture-patterns`, Feature Folders): `MyApp.Application.Loans` may use `MyApp.Application.Shared`, never `MyApp.Application.Invoicing`.
 
+### .NET layout rules
+
+Guard the folder layout of `clean-architecture-dotnet` too: a Domain `*Exception.cs` sits in `<Context>/Exceptions/`, a `*UseCase.cs` in a folder named after it (`<Feature>/<UseCase>/`), and an Application interface implemented by an adapter that depends on `System.Net.Http`, `System.IO.File`, `System.IO.Directory`, `System.IO.FileStream` or `Grpc` ends with `Gateway`. The first two read the source tree, the third scans the adapter assemblies; the C# is in `clean-architecture-dotnet` (`references/netarchtest-rules.md`).
+
 ## Implementation Pattern
 
 ```csharp
@@ -131,16 +135,39 @@ public sealed class ArchitectureTests
     // `System` is the base library; I/O, network and persistence inside it are technical details too.
     private static void AssertOnly(Assembly assembly, params string[] layers)
     {
-        var frameworks = Types.InAssembly(assembly)
-            .Should().OnlyHaveDependenciesOn([.. layers, "System"])
+        var tools = ToolNamespaces(assembly);
+        var frameworks = Business(assembly, tools)
+            .Should().OnlyHaveDependenciesOn([.. layers, "System", .. tools, .. Generated(assembly)])
             .GetResult();
-        var io = Types.InAssembly(assembly)
+        var io = Business(assembly, tools)
             .Should().NotHaveDependencyOnAny("System.IO", "System.Net", "System.Data")
             .GetResult();
 
         Assert.True(frameworks.IsSuccessful, Format(frameworks));
         Assert.True(io.IsSuccessful, Format(io));
     }
+
+    // The namespaces Coverlet and Stryker.NET add to the assembly hold no business code:
+    // scanned for none, allowed to all.
+    private static string[] ToolNamespaces(Assembly assembly) => assembly.GetTypes()
+        .Select(type => type.Namespace)
+        .OfType<string>()
+        .Where(name => name.StartsWith("Coverlet.Core.Instrumentation", StringComparison.Ordinal)
+            || name.StartsWith("Stryker", StringComparison.Ordinal))
+        .Distinct()
+        .ToArray();
+
+    // The types the compiler names `<…>` (`<>z__ReadOnlyArray`1` for a collection expression, a
+    // `file` class): out of the scan by their name, allowed to all by their full name, never by
+    // their namespace, which is the business one.
+    private static string[] Generated(Assembly assembly) => assembly.GetTypes()
+        .Where(type => type.DeclaringType is null && type.Name.StartsWith('<'))
+        .Select(type => type.FullName!)
+        .ToArray();
+
+    private static PredicateList Business(Assembly assembly, string[] tools)
+        => tools.Aggregate(Types.InAssembly(assembly).That().DoNotHaveNameStartingWith("<"),
+            (types, name) => types.And().DoNotResideInNamespace(name));
 
     private static string Format(TestResult result)
         => $"Violations: {string.Join(", ", result.FailingTypeNames ?? Array.Empty<string>())}";

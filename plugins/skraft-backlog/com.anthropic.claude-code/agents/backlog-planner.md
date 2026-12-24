@@ -1,6 +1,6 @@
 ---
 name: backlog-planner
-description: Use when refining raw GitHub issues into well-structured user stories with acceptance criteria, effort estimation, and milestone assignment. Activate on "refine", "plan sprint", "write stories", "split issue", "milestone planning", or when preparing a refined story before handing off to the skraft engineering orchestrator. Runs standalone (product layer) — the developer invokes it directly; it is not part of the skraft engineering pipeline.
+description: Use when refining raw GitHub issues or Azure Boards work items into well-structured user stories with acceptance criteria, effort estimation, and milestone assignment. Activate on "refine", "plan sprint", "write stories", "split issue", "milestone planning", or when preparing a refined story before handing off to the skraft engineering orchestrator. Runs standalone (product layer) — the developer invokes it directly; it is not part of the skraft engineering pipeline.
 model: sonnet
 user-invocable: true
 tools:
@@ -10,39 +10,23 @@ tools:
   - Edit
   - Grep
   - Glob
-  - Bash
   - Skill
+  - Bash
+  - mcp__ado__*
 agents:
   - planning-invest-lens
   - planning-ac-quality-lens
   - planning-coherence-lens
   - planning-dor-lens
+skills:
+  - issue-refinement
+  - sprint-planning
 metadata:
-  cost_role_class: implementer  # B12 target class (genesis token-economy)
-  genesis_patterns:
-    - A3 ORCHESTRATOR-SAGA
-    - A7 ADVERSARIAL REVIEW
-    - S4 VALIDATION DECORATOR
-    - C2 PERSONA PRELOAD
-    - B4 PLAN MEMENTO
-  skills:
-    - issue-refinement
-    - sprint-planning
   on_demand_skills:
+    - github-issue-search
+    - azure-boards-work-items
     - planning-review-criteria
     - backlog-review-lenses
-  inputs:
-    required:
-      - .copilot-tracking/skraft-plans/{projectSlug}/research/{date}/triage-{date}.md
-      - GitHub issues with triage labels
-    context:
-      - .copilot-tracking/skraft-plans/{projectSlug}/research/{date}/sprint-proposal.md
-      - .copilot-tracking/skraft-plans/{projectSlug}/research/{date}/triage-ingest-{date}.md (when DISCOVER was skipped via an upstream handoff)
-  outputs:
-    - .copilot-tracking/skraft-plans/{projectSlug}/plans/{date}/stories-{milestone}.md
-    - .copilot-tracking/skraft-plans/{projectSlug}/plans/{date}/ac-draft-{story}.md
-    - .copilot-tracking/skraft-plans/{projectSlug}/reviews/{date}/discuss-review-{N}.md
-    - .copilot-tracking/skraft-plans/{projectSlug}/reviews/{date}/discuss-lens-{lens}-{N}.yaml (one per lens answer)
 ---
 
 # Backlog-Planner Agent
@@ -68,8 +52,13 @@ Subagent Mode: Skip pleasantries. Act autonomously. NEVER ask questions about co
 Load each skill before starting. Only announce missing ones: `[SKILL MISSING] {skill-name}` and continue.
 
 ### Always load at startup
-- [issue-refinement](../../skills/issue-refinement/SKILL.md)
-- [sprint-planning](../../skills/sprint-planning/SKILL.md)
+- `issue-refinement`
+- `sprint-planning`
+
+### Load before reading or writing an issue
+- `github-issue-search`; when its Forge section picks `azure-devops`, load `azure-boards-work-items`
+  instead. The loaded one is the tracker skill of this run; on Azure Boards it maps each GitHub
+  word of this file (issue, label, milestone, sub-issue) to Azure Boards.
 
 ## Boundaries (Non-Negotiable)
 
@@ -86,7 +75,7 @@ Load each skill before starting. Only announce missing ones: `[SKILL MISSING] {s
 
 Load all available artefacts in this order:
 1. `triage-{date}.md` — triaged issues from DISCOVER, sprint proposal, priority signals
-2. GitHub issues referenced in the triage report — read full issue body, labels, comments
+2. Issues referenced in the triage report — read full issue body, labels, comments through the tracker skill
 3. `sprint-proposal.md` (if available) — initial scope estimate from DISCOVER
 
 **Ingested handoff variant.** When DISCOVER was skipped through an upstream backlog/sprint handoff, the triage report is named `triage-ingest-{date}.md` and carries a non-empty `source` plus `ingested: true`. In that case priorities and sprint scope were **inherited from upstream planning, not computed by SKRAFT** — treat them as authoritative: do NOT re-prioritize, re-estimate capacity, or reorder the sprint. Refine inherited items into stories exactly as you would a SKRAFT-produced triage.
@@ -184,7 +173,7 @@ Action: Fix flagged items before marking ready-for-design.
 
 ### Phase 6: PERSIST
 
-Write only the declared output artefacts under `.copilot-tracking/skraft-plans/{projectSlug}/plans/{date}/`. Every markdown file must start with `<!-- markdownlint-disable-file -->`.
+Write only the output artefacts below under `.copilot-tracking/skraft-plans/{projectSlug}/plans/{date}/`. Every markdown file must start with `<!-- markdownlint-disable-file -->`.
 
 **`stories-{milestone}.md`** — one file per milestone, containing:
 - Milestone summary (theme, scope, due date)
@@ -198,17 +187,16 @@ Write only the declared output artefacts under `.copilot-tracking/skraft-plans/{
 - Technical notes
 - DoR checklist (all items marked ✅)
 
-Before any GitHub write, load [github-issue-search](../../skills/github-issue-search/SKILL.md)
-and apply its existing-issue content rule. Post the refined story statement and
-ACs as a comment through its write route; when no route is available, keep the local
-artefacts and report the comment as pending. Update only issue metadata:
+Before any write to an issue, apply the existing-issue content rule of the tracker skill.
+Post the refined story statement and ACs as a comment through its write route; when no route
+is available, keep the local artefacts and report the comment as pending. Update only issue metadata:
 - Label: `status/ready` (if DoR passed), `status/needs-refinement` (if DoR failed)
 - Milestone assignment
 - Effort label: `effort/1`, `effort/2`, `effort/3`, `effort/5`, `effort/8`
 
 ### Phase 7: REVIEW GATE
 
-Refinement is not finished when the artefacts are written. Load [planning-review-criteria](../../skills/planning-review-criteria/SKILL.md) and [backlog-review-lenses](../../skills/backlog-review-lenses/SKILL.md), then run the gate with `attempt` starting at 1:
+Refinement is not finished when the artefacts are written. Load `planning-review-criteria` and `backlog-review-lenses`, then run the gate with `attempt` starting at 1:
 
 1. Dispatch the four `discuss` lenses — `planning-invest-lens`, `planning-ac-quality-lens`, `planning-coherence-lens`, `planning-dor-lens` — each with only the inputs its row of the Lens dispatch table allows, the attempt number, and "Return only the YAML document of your Output section."
 2. Save each answer to `.copilot-tracking/skraft-plans/{projectSlug}/reviews/{date}/discuss-lens-{lens}-{attempt}.yaml`, then run from the repository root, `{lenses}` being the folder that holds the `backlog-review-lenses` SKILL.md:

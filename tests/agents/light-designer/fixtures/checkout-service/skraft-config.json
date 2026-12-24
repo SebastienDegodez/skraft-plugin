@@ -1,0 +1,5 @@
+{
+  "components": [
+    { "name": "checkout", "root": ".", "stack": "javascript", "paths": { "src": ["src"], "tests": ["tests"] }, "commands": { "test": "npm test" } }
+  ]
+}

@@ -1,22 +1,35 @@
-import { createHash } from 'node:crypto'
-import { spawnSync } from 'node:child_process'
 import { deepStrictEqual, match, strictEqual } from 'node:assert/strict'
 import { mkdirSync, mkdtempSync, existsSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { describe, it } from 'node:test'
+import { after, describe, it } from 'node:test'
 
 import { computeMetrics } from '@microsoft/vally'
 import { CopilotAdapter } from '@microsoft/vally/trajectory'
 
-import { createAgentExecutor } from '../../eng/vally-agent-executor/executor.mjs'
+import { createAgentExecutor as createExecutor } from '../../eng/vally-agent-executor/executor.mjs'
+import { behaviourHash } from '../../eng/lib/descriptor-hash.mjs'
+
+// Each executor copies a plugin root into the temp folder on its first run; every one is shut
+// down once the file has run, whatever its test came to, and the artifact folders go with TEMP.
+const executors = []
+const createAgentExecutor = (options) => {
+  const executor = createExecutor(options)
+  executors.push(executor)
+  return executor
+}
+const TEMP = mkdtempSync(join(tmpdir(), 'skraft-agent-executor-'))
+after(async () => {
+  await Promise.allSettled(executors.map((executor) => executor.shutdown()))
+  rmSync(TEMP, { recursive: true, force: true })
+})
 
 const repoRoot = resolve(join(dirname(fileURLToPath(import.meta.url)), '../..'))
 const pluginSkills = join(repoRoot, 'plugins/skraft-framework/skills')
 const agentPath = join(repoRoot, 'plugins/skraft-framework/com.github.copilot/agents/software-engineer.agent.md')
 const relativeAgentPath = relative(repoRoot, agentPath).split('\\').join('/')
-const expectedHash = createHash('sha256').update(readFileSync(agentPath)).digest('hex')
+const expectedHash = behaviourHash(readFileSync(agentPath, 'utf8'))
 const activatedSkills = ['outside-in-tdd', 'test-design-mandates', 'craft-discipline']
 const blockedOutput = '{"status":"blocked","type":"clarification_needed"}'
 
@@ -142,7 +155,7 @@ describe('Vally real-agent executor', () => {
       name: 'Skraft - Software Engineer',
       path: relativeAgentPath,
       sha256: expectedHash,
-      declaredModel: 'claude-sonnet-5.5',
+      declaredModel: '',
     })
     deepStrictEqual(trajectory.events[0], {
       type: 'custom',
@@ -231,7 +244,7 @@ describe('Vally real-agent executor', () => {
     )
 
     calls.sessions[0].onPermissionRequest({ kind: 'write', fileName: '/tmp/work/src/domain.mjs' })
-    const [pluginRoot] = /\/\S*skraft-plugin-root-\S+?(?=\/src\/cli\/state\.mjs)/.exec(calls.sessions[0].customAgents[0].prompt)
+    const [pluginRoot] = /\/\S*skraft-plugin-root-\S+?(?=\/skills\/<skill>\/scripts\/)/.exec(calls.sessions[0].customAgents[0].prompt)
     deepStrictEqual(permissionCalls[0].context, { stimulus, workDir: '/tmp/work', readableRoots: ['/tmp/work', pluginRoot, pluginSkills] })
     await executor.shutdown()
   })
@@ -257,11 +270,11 @@ describe('Vally real-agent executor', () => {
       clock: { now: () => new Date('2026-08-12T10:00:00.000Z') },
       randomUUID: () => 'trajectory-3',
     })
-    const lenses = ['quality-gates-lens', 'architecture-boundaries-lens', 'test-integrity-lens', 'cold-reader-lens']
+    const lenses = ['discovery-completeness-lens', 'discovery-prioritization-lens', 'discovery-duplicate-lens']
     const stimulus = {
-      name: 'delivery-review-fans-out',
-      prompt: 'Review the delivered change and report a verdict.',
-      tags: { agent: 'software-engineer-reviewer', subagents: lenses, permissions: 'workspace-write' },
+      name: 'discovery-review-fans-out',
+      prompt: 'Review the discovered backlog and report a verdict.',
+      tags: { agent: 'backlog-discoverer', subagents: lenses, permissions: 'workspace-write' },
     }
 
     const trajectory = await executor.execute(stimulus, {
@@ -273,20 +286,19 @@ describe('Vally real-agent executor', () => {
     })
 
     const config = calls.sessions[0]
-    strictEqual(config.agent, 'software-engineer-reviewer')
-    deepStrictEqual(config.customAgents.map(({ name }) => name), ['software-engineer-reviewer', ...lenses])
-    deepStrictEqual(config.customAgents.map(({ infer }) => infer), [undefined, undefined, undefined, undefined, undefined])
+    strictEqual(config.agent, 'backlog-discoverer')
+    deepStrictEqual(config.customAgents.map(({ name }) => name), ['backlog-discoverer', ...lenses])
+    deepStrictEqual(config.customAgents.map(({ infer }) => infer), [undefined, undefined, undefined, undefined])
     deepStrictEqual(config.customAgents[0].tools, ['skill', 'glob', 'grep', 'view', 'create', 'edit', 'bash', 'task'])
     deepStrictEqual(config.availableTools, [
       'builtin:skill', 'builtin:glob', 'builtin:grep', 'builtin:view', 'builtin:create', 'builtin:edit', 'builtin:bash', 'builtin:task',
     ])
     deepStrictEqual(trajectory.metadata.subagents.map(({ id }) => id), lenses)
-    deepStrictEqual(trajectory.metadata.skillsConfigured, ['adversarial-review-lenses', 'qa-reporting'])
+    deepStrictEqual(trajectory.metadata.skillsConfigured, ['github-issue-search', 'issue-triage', 'azure-boards-work-items', 'discovery-review-criteria', 'backlog-review-lenses'])
     deepStrictEqual(trajectory.metadata.subagentSkillsConfigured, {
-      'quality-gates-lens': ['quality-gates-evidence-contract', 'skraft-quality-bar', 'qa-reporting'],
-      'architecture-boundaries-lens': ['clean-architecture-testing'],
-      'test-integrity-lens': [],
-      'cold-reader-lens': [],
+      'discovery-completeness-lens': [],
+      'discovery-prioritization-lens': [],
+      'discovery-duplicate-lens': [],
     })
   })
 
@@ -311,11 +323,11 @@ describe('Vally real-agent executor', () => {
       clock: { now: () => new Date('2026-08-12T10:00:00.000Z') },
       randomUUID: () => 'trajectory-4',
     })
-    const lenses = ['quality-gates-lens', 'test-integrity-lens']
+    const lenses = ['discovery-completeness-lens', 'discovery-duplicate-lens']
     const stimulus = {
-      name: 'delivery-review-fans-out',
-      prompt: 'Review the delivered change and report a verdict.',
-      tags: { agent: 'software-engineer-reviewer', subagents: lenses },
+      name: 'discovery-review-fans-out',
+      prompt: 'Review the discovered backlog and report a verdict.',
+      tags: { agent: 'backlog-discoverer', subagents: lenses },
     }
 
     await executor.execute(stimulus, {
@@ -327,7 +339,7 @@ describe('Vally real-agent executor', () => {
     })
 
     const [reviewer, firstLens] = calls.sessions[0].customAgents
-    strictEqual(reviewer.prompt.includes('quality-gates-lens, test-integrity-lens'), true)
+    strictEqual(reviewer.prompt.includes('discovery-completeness-lens, discovery-duplicate-lens'), true)
     strictEqual(reviewer.prompt.includes('Evaluation runtime sub-agent dispatch'), true)
     // The dispatch tool lets the caller choose the sub-agent's model. A suite that
     // pins one must say so, or a lens starts on whatever the lead picked — at an
@@ -335,11 +347,11 @@ describe('Vally real-agent executor', () => {
     strictEqual(reviewer.prompt.includes('Never pass `model`, `reasoning_effort` or `context_tier`'), true)
     // Dispatching your own id restarts you instead of advancing the work. One lead
     // did it six times and replayed the whole chain until the trial timed out.
-    strictEqual(reviewer.prompt.includes('You are `software-engineer-reviewer`'), true)
+    strictEqual(reviewer.prompt.includes('You are `backlog-discoverer`'), true)
     strictEqual(reviewer.prompt.includes('`general-purpose` included'), true)
     // A lens is a leaf of the chain: it is never offered as its own target.
-    strictEqual(firstLens.prompt.includes('one registered id per dispatch: test-integrity-lens'), true)
-    strictEqual(firstLens.prompt.includes('You are `quality-gates-lens`'), true)
+    strictEqual(firstLens.prompt.includes('one registered id per dispatch: discovery-duplicate-lens'), true)
+    strictEqual(firstLens.prompt.includes('You are `discovery-completeness-lens`'), true)
   })
 
   it('leaves a stimulus that delegates to nobody without a dispatch notice', async () => {
@@ -369,13 +381,10 @@ describe('Vally real-agent executor', () => {
     strictEqual(calls.sessions[0].customAgents[0].prompt.includes('Evaluation runtime sub-agent dispatch'), false)
   })
 
-  // `$CLAUDE_PLUGIN_ROOT` is exported by nobody here, so a descriptor's mandated
-  // `node "$CLAUDE_PLUGIN_ROOT/src/cli/state.mjs"` resolves to `/src/...` and the
-  // agent hunts for a CLI instead of running the phase. The executor assembles
-  // one for every agent stimulus, outside the workspace so the diff baseline —
-  // captured before execute() — stays clean, and carrying the CLI and its
-  // templates only.
-  it('assembles a runnable plugin CLI without skill entrypoints or agents under test', async t => {
+  // The executor assembles a plugin root for every agent stimulus, outside the workspace
+  // so the diff baseline — captured before execute() — stays clean, carrying the skill
+  // scripts and assets only.
+  it('assembles a plugin root of skill scripts without skill entrypoints or agents under test', async t => {
     const calls = { sessions: [] }
     const executor = createAgentExecutor({
       repoRoot,
@@ -403,39 +412,27 @@ describe('Vally real-agent executor', () => {
     })
 
     const [{ prompt }] = calls.sessions[0].customAgents
-    const [pluginRoot] = /\/\S*skraft-plugin-root-\S+?(?=\/src\/cli\/state\.mjs)/.exec(prompt)
-    strictEqual(prompt.includes(`node "${pluginRoot}/src/cli/state.mjs"`), true)
-    // The CLI renders its artefacts from templates that live beside it.
+    const [pluginRoot] = /\/\S*skraft-plugin-root-\S+?(?=\/skills\/<skill>\/scripts\/)/.exec(prompt)
+    strictEqual(prompt.includes(`node "${pluginRoot}/skills/<skill>/scripts/<script>.mjs"`), true)
     strictEqual(existsSync(join(pluginRoot, 'assets', 'templates')), true)
-    strictEqual(existsSync(join(pluginRoot, 'src', 'cli', 'state.mjs')), true)
     // A skill's scripts ship under the plugin root, as in an install; its text never does.
-    strictEqual(existsSync(join(pluginRoot, 'skills', 'quality-gates-dotnet', 'scripts', 'qg-collect.mjs')), true)
-    strictEqual(existsSync(join(pluginRoot, 'skills', 'skraft-mutation', 'scripts', 'mutation-gate', 'cli', 'mutation-gate.mjs')), true)
+    strictEqual(existsSync(join(pluginRoot, 'skills', 'quality-gates-dotnet', 'scripts', 'coverage-core.mjs')), true)
+    strictEqual(existsSync(join(pluginRoot, 'skills', 'quality-gates-python', 'scripts', 'no-mocks-in-core.mjs')), true)
     strictEqual(readdirSync(pluginRoot, { recursive: true }).some(path => path.endsWith('SKILL.md') || path.split(sep).includes('references')), false)
     strictEqual(existsSync(join(pluginRoot, 'com.anthropic.claude-code')), false)
-    // The state contract ships as in an install; the descriptors never do.
-    strictEqual(existsSync(join(pluginRoot, 'src', 'domain', 'state.schema.json')), true)
+    // The descriptors never ship.
     strictEqual(existsSync(join(pluginRoot, 'com.github.copilot')), false)
     strictEqual(existsSync(join(pluginRoot, 'docs')), false)
-    // 67 MB the dependency-free source never loads.
-    strictEqual(existsSync(join(pluginRoot, 'src', 'node_modules')), false)
+    strictEqual(existsSync(join(pluginRoot, 'engine')), false)
     // The workspace is untouched: Vally captured its diff baseline before this ran.
     deepStrictEqual(readdirSync(workDir), ['.log'])
-
-    const initialized = spawnSync('git', ['init', '-q'], { cwd: workDir, encoding: 'utf8' })
-    strictEqual(initialized.status, 0, initialized.stderr)
-    const scanned = spawnSync(process.execPath, [join(pluginRoot, 'src/cli/state.mjs'), 'scan-commits', '--count', '1'], {
-      cwd: workDir, encoding: 'utf8',
-    })
-    strictEqual(scanned.status, 0, scanned.stderr)
-    deepStrictEqual(JSON.parse(scanned.stdout), { total: 0, nonConventional: [] })
     await executor.shutdown()
     strictEqual(existsSync(pluginRoot), false)
   })
 
   it('publishes the dispatches that actually happened so a narrated fan-out cannot pass', async () => {
-    const artifactDir = mkdtempSync(join(tmpdir(), 'skraft-agent-artifacts-'))
-    const dispatched = ['quality-gates-lens', 'architecture-boundaries-lens']
+    const artifactDir = mkdtempSync(join(TEMP, 'artifacts-'))
+    const dispatched = ['discovery-completeness-lens', 'discovery-prioritization-lens']
     const rawDispatchEvents = [
       ...dispatched.map((agent, index) => ({
         type: 'tool.execution_start',
@@ -468,9 +465,9 @@ describe('Vally real-agent executor', () => {
       randomUUID: () => 'trajectory-4',
     })
     const stimulus = {
-      name: 'delivery-review-fans-out',
-      prompt: 'Review the delivered change and report a verdict.',
-      tags: { agent: 'software-engineer-reviewer', subagents: dispatched, permissions: 'workspace-write' },
+      name: 'discovery-review-fans-out',
+      prompt: 'Review the discovered backlog and report a verdict.',
+      tags: { agent: 'backlog-discoverer', subagents: dispatched, permissions: 'workspace-write' },
     }
 
     const trajectory = await executor.execute(stimulus, {
@@ -488,7 +485,7 @@ describe('Vally real-agent executor', () => {
   })
 
   it('separates the skills the dispatched sub-agent loaded from the ones the lead loaded', async () => {
-    const artifactDir = mkdtempSync(join(tmpdir(), 'skraft-agent-skill-metrics-'))
+    const artifactDir = mkdtempSync(join(TEMP, 'skill-metrics-'))
     const rawEventsWithSubagentSkills = [
       { type: 'skill.invoked', timestamp: '2026-08-29T10:00:00.000Z', data: { name: 'adversarial-review-lenses', path: '/tmp/work/.skills/adversarial-review-lenses/SKILL.md' } },
       { type: 'tool.execution_start', timestamp: '2026-08-29T10:00:01.000Z', data: { toolName: 'task', toolCallId: 'call-0', turnId: '0', arguments: { agent: 'software-engineer' } } },

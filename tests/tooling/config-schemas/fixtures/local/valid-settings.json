@@ -1,0 +1,21 @@
+{
+  "baseBranch": "develop",
+  "forge": "github",
+  "publish": {
+    "visuals": false
+  },
+  "assign": {
+    "default": "inherit",
+    "types": {
+      "worker": {
+        "family": "inherit"
+      },
+      "phase": {
+        "copilot": {
+          "effort": "max"
+        }
+      },
+      "rework": "economy"
+    }
+  }
+}

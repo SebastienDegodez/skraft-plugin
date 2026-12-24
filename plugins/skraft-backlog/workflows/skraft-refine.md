@@ -45,7 +45,7 @@ on:
         REPO: ${{ github.repository }}
         ISSUE: ${{ inputs.issue_number }}
         SKRAFT_REFINE_FORCE: ${{ inputs.force }}
-        SKRAFT_BACKLOG_VERSION: "1.18.2"
+        SKRAFT_BACKLOG_VERSION: "2.0.0-alpha.126"
       run: >-
         node .github/workflows/shared/skraft-refine-marker.mjs check
         --repo "$REPO" --issue "$ISSUE" --version "$SKRAFT_BACKLOG_VERSION"
@@ -66,17 +66,19 @@ permissions:
   contents: read
   issues: read
 
-imports:
-  - uses: shared/apm.md
+pre-agent-steps:
+  - name: Check out skraft at the release this workflow ships with
+    uses: actions/checkout@v5
     with:
-      target: copilot
-      packages:
-        - SebastienDegodez/skraft-plugin/plugins/skraft-backlog/skills/refinement-proposal#v1.18.2
-        - SebastienDegodez/skraft-plugin/plugins/skraft-backlog/skills/issue-refinement#v1.18.2
-        - SebastienDegodez/skraft-plugin/plugins/skraft-backlog/skills/issue-triage#v1.18.2
-        - SebastienDegodez/skraft-plugin/plugins/skraft-backlog/skills/github-issue-search#v1.18.2
-        - SebastienDegodez/skraft-plugin/plugins/skraft-backlog/skills/planning-review-criteria#v1.18.2
-        - SebastienDegodez/skraft-plugin/plugins/skraft-backlog/skills/backlog-review-lenses#v1.18.2
+      github-server-url: https://github.com
+      repository: SebastienDegodez/skraft-plugin
+      ref: v2.0.0-alpha.126
+      path: .skraft/skraft-plugin
+      persist-credentials: false
+  - name: Install the skraft-backlog skills
+    run: |
+      mkdir -p .github/skills
+      cp -R .skraft/skraft-plugin/plugins/skraft-backlog/skills/. .github/skills/
 
 tools:
   github:

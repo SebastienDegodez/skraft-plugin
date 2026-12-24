@@ -1,103 +1,72 @@
 ---
 name: quality-gates-dotnet
-description: "Use when the active repository is a .NET solution (`.sln` / `.csproj` present) and the software-engineer must produce falsifiable evidence for the quality gates. Every gate is recorded once, after the story's last work commit, in a log kept in a Git-ignored directory. Provides the concrete `dotnet` commands and how their outputs map onto the tech-agnostic schema. Architecture, coverage and mutation never run in a delivery: the project's CI runs them."
+description: Use in a .NET component (`.sln` / `.slnx` / `.csproj`) to pick or check the gate command lines of its skraft-config.json entry, or to read and kill the surviving mutants of the developer's own Stryker.NET run. Provides the bundled coverage and no-mocks scripts and the Stryker.NET survivor and suppression rules.
 ---
 
-# Quality Gates — .NET Adapter
+# Quality Gates — .NET
 
-Concrete recipes that bind the gates of `quality-gates-evidence-contract` to the
-.NET toolchain. Loaded ONLY when the producer detects a .NET stack.
+In a DELIVER attempt, run each gate of the component through `skraft_repl` with
+`gate(name, command, { cwd: <the component root> })`, the command from your brief, else from the
+component's `commands` in `skraft-config.json`: the engine reads the traced run as the evidence.
+Never write an evidence file by hand, never launch a mutation run. Outside a
+pipeline, when the developer asks for a gate, run its command line below from the component
+root and report its exit code and verdict line. Thresholds come from `skraft-quality-bar`
+and live in the scripts; no caller argument changes them.
 
-## Detection
+Mutation testing is the developer's: skraft runs no mutation tool and ships no mutation
+script or config. The developer writes the Stryker.NET configs and runs them apart from the
+pipeline.
 
-Activate this adapter when ANY of the following resolves at the repo root:
-- `*.sln` or `*.slnx`
-- `Directory.Packages.props`
-- `**/*.csproj`
+`<skill>` is the absolute path of the folder holding this SKILL.md; the scripts are in the
+scripts/ folder next to this SKILL.md, never in the consumer repository. Every script runs with
+`node` and no shell, so one line works in bash and PowerShell.
 
-If multiple stacks coexist, run each adapter and concatenate gate entries.
+## Gate command lines
 
-## Output paths (relative to repo root)
+| Gate | Command line in `skraft-config.json` |
+|---|---|
+| build | `dotnet build --nologo` |
+| test | `dotnet test --nologo` |
+| format | `dotnet format --verify-no-changes` |
+| architecture | `dotnet test --nologo --filter "FullyQualifiedName~.ArchitectureTests."` when any test project, `*.IntegrationTest` included, holds an `ArchitectureTests` class (NetArchTest / ArchUnitNET); otherwise `node "<skill>/scripts/no-mocks-in-core.mjs" --root . --evidence .copilot-tracking/skraft-gates/architecture` |
+| coverage | `node "<skill>/scripts/coverage-core.mjs" --root . --evidence .copilot-tracking/skraft-gates/coverage` |
 
-```
-.copilot-tracking/skraft-plans/{projectSlug}/evidence/{date}/{story}/
-```
+`--evidence` is the folder where the script keeps its own report files, relative to `--root`;
+for a component below the repository root, climb to the repository's `.copilot-tracking/`
+(`../../.copilot-tracking/skraft-gates/coverage`).
 
-Throughout this file, `$EV` is shorthand for that directory — one per story, never shared,
-ignored by Git (`.copilot-tracking/skraft-plans/*/evidence/` in `.gitignore`), never committed —
-and `$LOG` for `$EV/qg-{story}.json`. `<skill>` is this skill's folder, the one holding this
-SKILL.md: every script below ships in `<skill>/scripts/`, never in the consumer repository.
+- `no-mocks-in-core.mjs` scans every `*.Domain` and `*.Application` project, plus the
+  `*.UnitTest` project (`*.UnitTests` too) and any `*.Domain.*Tests` or `*.Application.*Tests`
+  project, for Moq, NSubstitute,
+  FakeItEasy and AutoMoq; it prints one hit per line and exits non-zero on any hit.
+- `coverage-core.mjs` runs the tests once with the XPlat Code Coverage collector
+  (`coverlet.collector`; add it to a test project that lacks it), sums the Cobertura lines of
+  every `*.Domain` and `*.Application` package, and fails below 100%, on a failing test, or when
+  no core package was measured. `--threshold` is refused.
 
-`$EV` holds the log and the screenshots, nothing else. `capture.mjs` runs a command without a
-shell, prints the last 40 lines of its output and records the gate(s) it attests in `$LOG` —
-`pass` on exit 0, `fail` otherwise, the last output line as `summary`; it exits with the
-command's code, in bash and PowerShell alike. No `.stdout`, `.exit` or hash file is written,
-and no agent ever types a status.
+## Read the survivors
 
-## Producer flow at the end of the story
+When the developer hands over their own Stryker.NET report, `files.<path>.mutants[]` with
+`status` `Survived` or `NoCoverage` are the mutants to handle; `location.start.line`,
+`mutatorName` and `replacement` say what changed.
 
-One command runs every gate, records each verdict in `$LOG` and runs `qg-verify`; it exits with
-`qg-verify`'s verdict and commits nothing:
+| Survivor | Action |
+|---|---|
+| Real gap: a behavior change no test catches | Write ONE test at the exact edge, through the use case or the public surface, asserting the observable outcome |
+| `NoCoverage` | Write the missing behavior test; a DTO or ViewModel survivor still means unasserted behavior |
+| Equivalent: no observable difference (removed log call, dead path, null check the type already forbids, arithmetic on an unused value) | Suppress that one construct with a reason; never write a test for it |
 
-```bash
-node "<skill>/scripts/qg-collect.mjs" --root . --log "$LOG" [--screenshot {png} …]
-```
-
-It refuses a `$LOG` Git does not ignore. It prints one line per gate, then the verdict. A `fail`
-or `inconclusive` is yours to fix: fix the code, then run it again. `qg-verify` takes the DELIVER
-and DISTILL bases the pipeline recorded; pass `--base` / `--red-base` only outside a pipeline.
-
-## test.acceptance / test.unit — Tests pass
-
-One run of the full suite attests both gates. The full suite includes the
-`*.ArchitectureTests` project (NetArchTest / ArchUnitNET) when the repository has one: a broken
-architecture rule fails `test.unit`. `qg-collect` writes the TRX report to a throw-away folder
-outside the repository and records its counters as `metrics`. By hand:
-
-```bash
-node "<skill>/scripts/capture.mjs" --log "$LOG" --gate test.acceptance,test.unit -- dotnet test --nologo
-```
-
-## build.compile / build.lint — Build and static analysis
-
-Use the analyzers wired into the build (Roslyn analyzers, `TreatWarningsAsErrors=true`): one
-build attests both gates.
-
-```bash
-node "<skill>/scripts/capture.mjs" --log "$LOG" --gate build.compile,build.lint -- dotnet build --nologo --no-incremental
+```csharp
+// Survivor: `age >= 18` → `age > 18`
+[Fact]
+public void A_driver_aged_exactly_18_is_eligible() { /* age = 18 */ }
 ```
 
-## test.no-mocks-core — No mocks in Domain/Application
-
-```bash
-node "<skill>/scripts/no-mocks-in-core.mjs" --root . --log "$LOG"
+```csharp
+// Stryker disable once Arithmetic: the normalized value is never observed
+var normalized = value + 0;
 ```
 
-The script scans every `*.Domain` and `*.Application` project at any depth, plus the
-`*.Domain.*Tests`, `*.Application.*Tests` and `*.UnitTests` projects, for mocking
-frameworks (Moq, NSubstitute, FakeItEasy, AutoMoq). It prints one hit per line and records the
-gate: `pass` on exit 0, `fail` with the number of hits otherwise.
-
-## commit.convention and test.integrity — derived by qg-verify
-
-Nothing to record: `qg-verify` reads every commit since the DELIVER base and checks its full
-message, and guards every test file DISTILL's `test` commit holds — a later commit may only add
-lines to it, unless its message records `PLAN_DEVIATION:`. No commit list, no cycle, no snapshot.
-
-## evidence.screenshots — Frontend stories
-
-A story whose commits touch a `@visual` scenario, `tests/e2e/`, a `package.json` declaring
-`react` or a `playwright.config.*` records at least one screenshot taken by
-`playwright-evidence`. Pass each PNG with `--screenshot`; `qg-collect` copies it into
-`$EV/screenshots/` and records its sha256 (by hand: `node "<skill>/scripts/gate-log.mjs" --log "$LOG" --screenshot {png}`).
-
-## Not run by this adapter
-
-Architecture (`arch.boundaries`), coverage (`ci.coverage`) and mutation (`ci.mutation`) are not
-pipeline gates. Coverage at 100% of Domain and Application and the mutation step run in the
-project's CI; the developer runs `/skraft-mutation` by hand. Never record them in the log.
-
-If a tool is unavailable in the environment (no SDK), the
-gate is recorded `fail` with its error as summary — NOT `not_applicable`. The
-contract treats unverifiable gates strictly so the lens can collapse them to
-`inconclusive` upstream.
+Name only the relevant mutator; `all` only when every mutation of the next construct is
+proven equivalent. The reason is mandatory. Never use `ignore-mutations`, file exclusions,
+threshold changes or a prose waiver. A test that kills no mutant is noise: delete it.

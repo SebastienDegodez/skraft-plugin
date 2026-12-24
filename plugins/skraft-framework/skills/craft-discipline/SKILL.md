@@ -7,11 +7,12 @@ description: Use when a change looks finished and is about to be committed, or a
 
 ## Overview
 
-10 self-discipline checkpoints for the `software-engineer`.
-Run at every COMMIT & VERIFY phase, before committing.
+12 self-discipline checkpoints for the `software-engineer`.
+Run at every COMMIT & VERIFY phase, once, before committing: each command below runs once for the
+commit, never again to confirm a result already read.
 
-**What this skill is NOT:** a review contract. The reviewer does not read
-this skill. It audits artifacts independently through its own gates.
+**What this skill is NOT:** a review contract. A review lens that declares
+it judges only with C10, C12 and the references; it never runs a command below.
 
 ## Checkpoints
 
@@ -31,19 +32,24 @@ The acceptance test targeted by this iteration MUST pass. No `[Skip]`.
 dotnet test
 ```
 
-Zero red tests, except the committed acceptance tests of the story's scenarios not delivered yet (`outside-in-tdd` → All Acceptance Tests First). Zero ignored tests.
+Zero red tests, the acceptance tests of every scenario included. Zero ignored tests. The commit line's
+test run is this run: run no other.
 
 ### C3 — Build passes
 
-```bash
-dotnet build
-```
+Run the component's `build` command through `skraft_repl` (`gate('build', …)`): your brief's, else `commands.build` of the component in
+`skraft-config.json`, else the stack's standard one (`dotnet build`).
 
-All projects compile without warnings. Treat warnings as errors.
+All projects compile without warnings. Treat warnings as errors. A test run that compiles the
+project is the build: run no `build` apart when the test command has just compiled it.
 
-### C4 — Static analysis passes
+### C4 — Format and static analysis pass
 
-Verify that the linter/analyzer reports no new findings.
+Run the component's `format` and `lint` commands the same way, through `skraft_repl` (brief, else `commands.format` and
+`commands.lint` in `skraft-config.json`); a missing command is skipped. When the formatter has a
+fix mode, run it first, then the check. Both report no finding, including one on a line the change
+did not write. On a story's pass those fixes go in its one commit; commit them as `style` only on a
+pass after the story is delivered.
 
 ### C5 — No skipped tests or placeholder assertions
 
@@ -66,18 +72,17 @@ Check UnitTest files:
 Test names, variables, and assertions use business vocabulary
 (see the project's FR→EN lexicon). No `test1`, `data`, `ProcessData`.
 
-### C8 — mutation stays out of the delivery
+### C8 — mutation is the developer's
 
-Run no mutation tool, mutation gate or `/skraft-mutation`: the project's CI runs mutation. The
-developer runs `/skraft-mutation`; when they ask to kill its survivors, load `mutation-testing`.
+Mutation belongs to the developer, outside the pipeline: never launch a mutation run inside a
+skraft pipeline step.
 
 ### C9 — Conventional commit format
 
 Use `git commit -s` with `type(feature): subject`, e.g.
 `test(loyalty-discount): cover expired membership`. For a known issue, end the
-body with `Refs: #N` for intermediate work or `Closes #N` (no colon) only when the whole
-issue is genuinely finished and all required gates pass. Omit the issue line
-when unknown.
+body with `Refs: #N`, also on the commit that completes the issue: a commit never
+closes an issue, the pull request body does. Omit the issue line when unknown.
 
 ### C10 — Object Calisthenics on Domain
 
@@ -87,9 +92,15 @@ Applicable to Domain code only.
 ### C11 — Parametrize Variations
 
 Multiple input variants for the same behavior MUST be a single parameterized test
-(`[Theory]/[InlineData]` in .NET, `@ParameterizedTest` in Java, `pytest.mark.parametrize` in Python,
-`it.each` / `test.each` in TypeScript and JavaScript),
+(`[Theory]/[InlineData]` in .NET, `@ParameterizedTest` in Java, `pytest.mark.parametrize` in Python, `it.each` / `test.each` in Vitest and Jest),
 not duplicated test methods. One test method per behavior, one row per case.
+
+### C12 — Every test is planned
+
+Every test the change adds is a row of the test plan or a step of the implementation plan, or the
+change-log line of its commit records `PLAN_DEVIATION: {row} — {planned} → {actual} — {rule}`.
+A Domain or unit test the test plan lists with an `Extraction Reason` is planned. A test in neither
+plan with no such line: add the line, or remove the test.
 
 ## When to Execute
 
@@ -100,7 +111,7 @@ A pre-approved, staged documentation-only change with no applicable executable t
 | PREPARE | None |
 | RED | None |
 | SYNTHESIZE-GREEN | C3 only (build) |
-| COMMIT & VERIFY | **All (C1-C11)** |
+| COMMIT & VERIFY | **All (C1-C12)** |
 
 ## On Failure
 

@@ -1,15 +1,11 @@
 ---
 name: discovery-duplicate-lens
 description: "Reviewer lens: judges whether issues describing the same problem were detected and linked instead of triaged twice."
-model: gpt-6-luna
 user-invocable: false
 tools: 
   - read/readFile
-  - search/codebase
   - skill
-metadata:
-  cost_role_class: reviewer  # B12 target class — read-only lens, never planner (genesis token-economy)
-  dispatched_by: backlog-discoverer
+  - search/codebase
 ---
 
 # Discovery Duplicate Lens
@@ -21,7 +17,7 @@ Your single question: does any pair of entries describe the same problem without
 ## Skill Loading
 
 Load on demand (C1 LAZY ASSET):
-- [discovery-review-criteria](../../skills/discovery-review-criteria/SKILL.md) — for the formal gate definitions
+- `discovery-review-criteria` — for the formal gate definitions
 
 ## Gates
 

@@ -1,4 +1,5 @@
-import { parseYaml } from '../../plugins/skraft-framework/src/domain/yaml-parser.mjs'
+import { parseYaml } from '../../eng/lib/yaml-parser.mjs'
+import { TOOLS } from '../../plugins/skraft-framework/engine/drivers/cli/mcp-tools.mjs'
 
 // Supported SKRAFT references, not an exhaustive runtime inventory.
 // VS Code d9cccddf6b34357c58b5bbfb60ea03d4c4d1df65:
@@ -11,19 +12,30 @@ const copilotTools = new Set([
   'search/codebase', 'search/fileSearch', 'search/textSearch', 'search/usages', 'search/listDirectory',
   'execute/runInTerminal', 'execute/getTerminalOutput', 'execute/killTerminal',
   'execute/sendToTerminal', 'execute/testFailure',
-  // https://code.visualstudio.com/docs/agents/reference/tools-reference (VS Code question carousel)
-  'vscode/askQuestions',
-  // Copilot CLI question tool (https://github.blog/changelog/2026-01-21-github-copilot-cli-plan-before-you-build-steer-as-you-go/)
-  'ask_user',
 ])
 
 // https://code.claude.com/docs/en/tools-reference
 // https://code.claude.com/docs/en/sub-agents#restrict-which-tools-a-subagent-can-use
-const claudeTools = new Set(['Read', 'Write', 'Edit', 'Grep', 'Glob', 'Bash', 'WebFetch', 'TaskOutput', 'TaskStop', 'Agent', 'Skill', 'AskUserQuestion'])
+const claudeTools = new Set(['Read', 'Write', 'Edit', 'Grep', 'Glob', 'Bash', 'TaskOutput', 'TaskStop', 'Agent', 'Skill', 'WebFetch'])
+// skraft's own MCP server needs no live inventory: `drivers/cli/mcp-tools.mjs` is the inventory,
+// and each host names those tools as `docs/v2/host-verification.md` measured it. By name only: a
+// wildcard over this server would hand an agent every tool the engine ever adds.
+const skraftClaudeTools = new Set(TOOLS.map(({ name }) => `mcp__plugin_skraft_skraft__${name}`))
+const skraftCopilotTools = new Set(TOOLS.map(({ name }) => `skraft/${name}`))
 const externalServers = ['graphify', 'github', 'ado', 'gitlab']
 const historicalTools = new Map([
   ['TaskOutput', 'TaskOutput was removed in Claude Code 2.1.277; use Read on the background output file on newer versions.'],
 ])
+
+// An agent that runs cells in skraft_repl ends a stuck kernel with skraft_repl_reset: the one
+// is never granted without the other.
+const skraftReference = (client, name) => (client === 'claude' ? `mcp__plugin_skraft_skraft__${name}` : `skraft/${name}`)
+
+function requireReplReset(tools, client) {
+  if (tools.includes(skraftReference(client, 'skraft_repl')) && !tools.includes(skraftReference(client, 'skraft_repl_reset'))) {
+    throw new Error('tools: names skraft_repl without skraft_repl_reset')
+  }
+}
 
 function splitTools(value) {
   const tools = []
@@ -57,15 +69,21 @@ export function validateAgentTools(content, { client, agentIds = [] }) {
     throw new Error('tools: expected tool names as a YAML list or comma-separated string')
   }
   if (new Set(tools).size !== tools.length) throw new Error('tools: duplicate reference')
+  requireReplReset(tools, client)
   const externalTools = []
   const compatibilityWarnings = []
   for (const tool of tools) {
     const externalReferences = externalServers.map((server) =>
       client === 'claude' ? `mcp__${server}__*` : `${server}/*`)
+    if (client === 'claude' && tool === 'mcp__skraft__run_pipeline') {
+      externalTools.push(tool)
+      continue
+    }
     if (externalReferences.includes(tool)) {
       externalTools.push(tool)
       continue
     }
+    if ((client === 'claude' ? skraftClaudeTools : skraftCopilotTools).has(tool)) continue
     if ((client === 'claude' ? claudeTools : copilotTools).has(tool)) {
       if (client === 'claude' && historicalTools.has(tool)) compatibilityWarnings.push(historicalTools.get(tool))
       continue

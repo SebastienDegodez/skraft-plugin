@@ -11,9 +11,17 @@ Behaviour-Driven Development translates acceptance criteria into executable spec
 
 **Core rule:** Every word in a Gherkin scenario must be understood by a domain expert who has never seen code.
 
+**Keywords in English**, whatever language the domain speaks: `Feature:`, `Scenario:`,
+`Scenario Outline:`, `Examples:`, `Given`, `When`, `Then`, `And`. Never a `# language:` header —
+skraft reads one keyword set, and the review sends a file declaring another language back naming it. The
+sentences stay in the domain's own language; only the keywords are fixed.
+
 ## Mapping AC → Gherkin
 
-Each acceptance criterion produces one or more scenarios. The mapping is explicit and traceable.
+Each acceptance criterion produces exactly one scenario. The mapping is explicit and traceable.
+
+- Each criterion has exactly one scenario of its own, tagged `@AC-<n>` with the criterion's number as the story writes it. A scenario carries one `@AC` tag; two criteria never share a scenario, even when their outcomes look alike.
+- A `Scenario Outline` holds the examples of one criterion only. An example of another criterion is a scenario of its own.
 
 | AC type | Gherkin pattern |
 |---|---|
@@ -87,11 +95,17 @@ Feature: Eligibility Check
 
 | Element | Convention | Example |
 |---|---|---|
-| Feature file | `{bounded-context}-{feature}.feature` | `eligibility-check.feature` |
+| Feature file | The component's unit-test suite, in the feature's folder beside its bindings, where the stack's runner reads it; never under `docs/` | `orders-unit-test/src/test/resources/features/place_order/place_order.feature` |
 | Feature title | Business name of the feature | `Eligibility Check` |
 | Scenario title | `{Persona} {business action} {outcome}` | `Driver with clean record obtains eligibility` |
 | Steps | Business verb + domain noun | `the driver requests an eligibility check` |
 | Scenario Outline | Same as Scenario, state the variable | `Driver eligibility varies by accident count` |
+
+Every component writes its scenarios in Gherkin. Never append a context already represented by
+the test module or feature folder. Scenarios and their bindings use the unit-test suite and call
+Application use cases, S1's included. Integration and walking-skeleton tests use ordinary test
+code, not a second Gherkin runner. `clean-architecture-testing` owns the language-specific
+placement and discovery rules.
 
 ## Tag Strategy
 
@@ -106,7 +120,7 @@ Scenario: ...
 | `@happy-path` | The primary success scenario |
 | `@edge-case` | Boundary values, limit conditions |
 | `@error-case` | System errors, missing data, invalid state |
-| `@smoke` | Minimal set for walking skeleton validation (mark ≤3 per feature) |
+| `@walking-skeleton` | S1 of the story, the scenario its walking skeleton walks, unless the test plan declares an exemption (`test-design-mandates`); S1 still runs in the Gherkin runner like any scenario |
 | `@visual` | Marks a scenario whose AC is expressed in visual/positional/style terms — requires a companion Playwright E2E test with a real measurement, see Visual AC Rule below |
 | `@frontend` `@backend` `@api` `@http` `@ui` `@infrastructure` `@database` `@persistence` | ❌ FORBIDDEN — layer leak: embed implementation vocabulary in the Gherkin layer |
 
@@ -153,6 +167,13 @@ Each violation is a BLOCKER — do not proceed until the step is rewritten in do
 | HTTP verb in step text (`POST`, `GET`, `PUT`, `DELETE`, `PATCH`) | `When I call POST /api/eligibility` | `When the driver requests an eligibility check` |
 | Class or service name (`*Service`, `*Repository`, `*Controller`, `*Handler`, `*UseCase`) | `When I invoke the EligibilityService` | `When the driver requests an eligibility check` |
 | Infrastructure vocabulary (`database`, `table`, `record`, `queue`, `topic`, `container`, `DTO`, `schema`) | `Given the database contains a record` | `Given a driver with a completed profile` |
+
+### Form
+
+- Every scenario says `Given`, `When` and `Then`.
+- An outline's `Examples` have a column for every `<placeholder>` its title and steps open.
+- No two scenarios of one file share a title.
+- Every `.feature` the test plan's coverage matrix cites exists in its component's tests paths, beside the acceptance tests that bind it.
 
 ### Forbidden tags
 

@@ -1,6 +1,6 @@
 ---
 name: skraft-quality-bar
-description: Use before running, verifying, or reporting any quality gate. States the one permanent threshold for mutation score (global, developer-owned) and line coverage, and the enforcement level of every gate. Load when about to invoke a mutation run, when deciding whether a gate blocks or merely warns, when writing or reviewing an evidence record, when a skill or descriptor appears to state a threshold of its own, and whenever a number would otherwise be copied from memory or from an older document. There are no tiers, no advisory level, and no override. Does not choose the toolchain command (resolving-stack-commands), classify survivors (mutation-testing), define the evidence schema (quality-gates-evidence-contract), or set the reviewer lens count (each review-criteria skill owns its own).
+description: Use before judging, reviewing or reporting any quality gate. States the one permanent threshold for mutation score and line coverage, and the enforcement level of every gate. Load when deciding whether a gate blocks, when reviewing a gate result, when a skill or descriptor appears to state a threshold of its own, and whenever a number would otherwise be copied from memory or from an older document. There are no tiers, no advisory level, and no override. Does not choose the gate commands (the component's commands in skraft-config.json and its quality-gates-<stack> skill), classify survivors (quality-gates-<stack>), or set the reviewer lens count (each review-criteria skill owns its own).
 ---
 <!-- markdownlint-disable-file -->
 
@@ -18,16 +18,9 @@ setting that could lower it; that dial is gone, and with it the `advisory` and
 
 | Gate | Value | Scope |
 | --- | --- | --- |
-| Mutation score | 80% | each scope: core and boundary (Clean Architecture), or global (single project) |
+| Mutation score | 80% | Domain, Application |
+| Mutation score | 80% | API, Infrastructure |
 | Line coverage | 100% | Domain, Application |
-
-Core is Domain and Application; boundary is API, Infrastructure and UI. For line coverage,
-Domain and Application are any folder (or .NET project) whose name ends with `domain` or
-`application`.
-
-Line coverage and mutation are executed by the project's CI, never by the pipeline: coverage
-with this minimal bar and no exclusion, mutation as its own CI step. No evidence log records
-them.
 
 TDD variant is Outside-In double-loop, always. `outside-in-tdd` owns the sequence.
 
@@ -41,32 +34,42 @@ rationale that grants an exemption.
 | Clean Architecture boundaries | blocking |
 | TDD cycle respected | blocking |
 | Test integrity | blocking |
-| Line coverage | executed by the project's CI, never by the pipeline |
-| Mutation | executed by the project's CI, never by the pipeline |
-| Mutation, in a `/skraft-mutation` run | every scope meets the bar |
+| Mutation Domain/Application meets the bar | blocking |
+| Mutation API/Infrastructure meets the bar | blocking |
 | Gherkin gate (user-approved scenarios) | blocking |
-| ADR for non-trivial decisions | blocking |
+| ADR for non-trivial decisions the architecture documents do not already state | blocking |
 | Object Calisthenics (Domain) | blocking |
 
-A gate that cannot run is not a passed gate. Report it as a failure and stop. Coverage and
-mutation are not pipeline gates: never report them as passed by a delivery.
+A gate that cannot run is not a passed gate. Report it as a failure and stop.
 
-## Mutation is the developer's responsibility
+## Running the gate
 
-Mutation testing must be done on every story, and running it is the developer's
-responsibility, not SKRAFT's. SKRAFT ships no mutation tool, no mutation config and no
-scaffold, and the pipeline never runs mutation: the project's CI does. The developer:
+The agent runs each gate of a component through `skraft_repl`, from the component's `commands` in
+`skraft-config.json`, and the engine checks the traced run of each on the attempt's last commit.
+Every gate takes its exit code as its verdict.
 
-1. picks the tool (Stryker.NET, StrykerJS, cosmic-ray, mutmut, PIT…) and its configuration;
-2. runs `/skraft-mutation`, which asks for the command of each component (proposing one found in
-   `CONTRIBUTING.md`) and warns when the command is a full run rather than an incremental one;
-3. makes that command compute the scores and write them as JSON to the file named by
-   `SKRAFT_MUTATION_RESULT`: `core` and `boundary` for a Clean Architecture component, `global`
-   for a single project; each scope may list its surviving mutants, one `file:line detail` line
-   each, which the team can leave out;
-4. may set the tool's own break threshold; SKRAFT judges 80% on every scope regardless.
+Mutation testing is the developer's: the story's pipeline runs no mutation, and skraft ships no
+mutation script or config. The `skraft-mutation` skill, in the developer's session, runs
+each component's `mutation` command and judges each scope against the bar above:
 
-`/skraft-mutation`'s `mutation-gate` runs each command, reads each result and returns the
-verdict as its exit code: 0 pass, 1 fail, 2 blocked. You never judge a score by reading a
-number. No caller argument sets the bar: the gate refuses one. You never run mutation, write the
-command, the tool config or the result yourself.
+- **Core** -- a file under a folder whose name ends with the word `domain` or `application`
+  (`Checkout.Domain`, `orders-application`, `src/<feature>/application`), relative to the
+  component root: 80.
+- **Boundary** -- every other file: 80.
+- **Global** -- the one scope of a single project, when the command computes its score so: 80.
+
+The command may write its result, score already computed, to the file `SKRAFT_MUTATION_RESULT`
+names: `{ "scopes": [{ "name": "core" | "boundary" | "global", "score": <percent>, "survivors":
+["<file>:<line> <detail>"] }] }`. That result is judged; without it, the report the stack's tool
+writes at its default path, whatever exit code a finished run returns. A result or report that
+cannot be read fails the gate as environment.
+
+## Threshold flags
+
+| Scope | Mutation | Coverage |
+| --- | --- | --- |
+| Domain, Application | `thresholds.break = 80` in the developer's core mutation config | 100% line coverage, enforced by the `quality-gates-<stack>` coverage script |
+| API, Infrastructure | `thresholds.break = 80` in the developer's boundary mutation config | not gated on coverage |
+
+The coverage script exits non-zero below the bar and refuses a threshold argument. A score
+judged in prose is not a gate — it is an opinion about a gate.

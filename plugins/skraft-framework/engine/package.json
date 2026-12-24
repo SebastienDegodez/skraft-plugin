@@ -1,0 +1,18 @@
+{
+  "name": "skraft-engine",
+  "version": "2.0.0-alpha.126",
+  "private": true,
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "lint": "eslint ."
+  },
+  "devDependencies": {
+    "@stryker-mutator/core": "9.6.1",
+    "@stryker-mutator/tap-runner": "9.6.1",
+    "eslint": "10.12.0"
+  }
+}

@@ -1,49 +1,45 @@
 ---
 name: quality-gates-javascript
-description: "Use in a JavaScript/Node.js project when running its existing package tests or build scripts, or when judging whether a recorded JavaScript test result is enough to call delivery verified. Owns command resolution from checked-in package scripts and recording each gate's verdict. Architecture, coverage and mutation never run in a delivery: the project's CI runs them. Not for explaining test code, TypeScript or Vitest packages (quality-gates-typescript), or coverage enforcement."
+description: Use in a plain JavaScript/Node.js component tested with `node --test` to pick or check the gate command lines of its skraft-config.json entry from its checked-in package scripts, or to read and kill the surviving mutants of the developer's own mutation run. Not for TypeScript or Vitest packages (quality-gates-typescript) or coverage enforcement.
 ---
 
-# JavaScript quality gates
+# Quality Gates — JavaScript (node --test)
 
-Load quality bar (`skraft-quality-bar`) and
-evidence contract (`quality-gates-evidence-contract`).
-Missing tooling, unsupported scope, failed gates or absent evidence block delivery.
+In a DELIVER attempt, run each gate of the component through `skraft_repl` with
+`gate(name, command, { cwd: <the component root> })`, the command from your brief, else from the
+component's `commands` in `skraft-config.json`: the engine reads the traced run as the evidence.
+Never write an evidence file by hand, never launch a mutation run. Outside a
+pipeline, when the developer asks for a gate, run its command line below from the component
+root and report its exit code and verdict line. Thresholds come from `skraft-quality-bar`.
 
-## Resolve ordinary commands first
+Mutation testing is the developer's: skraft runs no mutation tool and ships no mutation
+script or config. The developer picks the tool (StrykerJS with its TAP runner), writes its
+config and runs it apart from the pipeline.
 
-- Read checked-in package scripts in the explicitly selected package. Use its
-  `test`, `build`, `typecheck`, `lint` or dedicated acceptance scripts
-  only when present and applicable; preserve their working-directory semantics.
-- Invoke `npm --prefix <package> run <script>` for a verified script. Never use
-  `npx`, install packages, or treat an absent script as a successful gate.
-- Native Node test suites may use `node --test <explicit test paths>` from repo
-  root. For this adapter's authoring bootstrap, use
-  `node --test tests/skraft-framework/quality-gates/quality-gates-javascript-*.test.mjs`.
-- Plain no-emit JavaScript has no compilation step: `node --check <source>` checks
-  syntax only. Do not label it TypeScript compilation or architecture validation.
-- Run each gate command at execution time through the bundled
-  `node "<skill>/scripts/capture.mjs" --log <dir>/qg-{story}.json --gate test.acceptance,test.unit -- npm --prefix <package> run test`:
-  it runs without a shell, prints the last 40 lines and records the gate(s) in the log from the
-  exit code (`pass` on 0, `fail` otherwise). No `.stdout`, `.exit` or hash file is written.
-  `<skill>` is this skill's folder, the one holding this SKILL.md. `<dir>` is the story's
-  Git-ignored evidence directory (the script refuses one Git tracks); nothing in it is committed.
-- A gate that genuinely does not apply is recorded with
-  `node "<skill>/scripts/gate-log.mjs" --log <dir>/qg-{story}.json --not-applicable <gate> --rationale "<why>"`,
-  screenshots with `--screenshot <png>`. Never edit the log by hand.
-- `commit.convention` and `test.integrity` are not recorded: `qg-verify` reads the commits and
-  the RED acceptance tests from Git.
+## Gate command lines
 
-## Not run by this adapter
+| Gate | Command line in `skraft-config.json` |
+|---|---|
+| test, build, lint | the package's own `test`, `build`, `typecheck` or `lint` script (`npm run lint`), only when it exists; an absent script is no gate, never a pass |
+| test (no script) | `node --test --test-reporter=spec --test-reporter-destination=stdout <explicit test paths>` |
 
-Architecture, coverage and mutation are not pipeline gates: the project's CI runs coverage and
-mutation, the developer runs `/skraft-mutation` by hand. Never record `G5`, `G6`, `G11` nor any
-`arch.*` / `ci.*` id in a log.
+- The `test` command prints the spec reporter to stdout only, which names each failing test and
+  why; a package `test` script adds the same `--test-reporter` pair.
+- Never use `npx` or install packages for a gate. `node --check <source>` checks syntax only;
+  it is not compilation or architecture validation.
+- Line coverage is **not implemented** for this stack: leave the `coverage` command out and
+  report it as a gap, never as a pass.
 
-## Evidence
+## Read the survivors
 
-- Verify the evidence log with `node "<skill>/scripts/qg-verify/cli/qg-verify.mjs" --log <qg-{story}.json>`.
-- Use the v7 ids of `quality-gates-evidence-contract` (`test.acceptance`, `test.unit`,
-  `build.compile`, `build.lint`, `test.no-mocks-core`, `evidence.screenshots`). Never invent new gate IDs or claim all quality gates passed. Git revision alone does not
-  attest a dirty tree.
-- No TypeScript transpilation, test installation, coverage gate or automatic commit/push.
-  A frontend story's screenshots come from `playwright-evidence`.
+When the developer hands over the survivors of their own mutation run, each one as a file, a
+line, a mutator and whether a test covers it:
+
+| Survivor | Action |
+|---|---|
+| Real gap: a behavior change no test catches | Write ONE test at the exact edge, asserting the observable outcome |
+| No coverage | Write the missing behavior test |
+| Equivalent | Rewrite the construct so the mutant disappears, or report it to the developer with the reason |
+
+Never add a negative `mutate` pattern, a global exclusion or a lower threshold to buy a score.
+A test that kills no mutant is noise: delete it.

@@ -1,60 +1,55 @@
 ---
 name: playwright-evidence
 description: >
-  Use when capturing E2E test evidence for a frontend story: the success screenshots
-  recorded in the story's evidence log (the only evidence kept with the test plan), plus
-  local-only failure diagnostics (videos, traces, reports). Covers Playwright setup,
-  screenshot capture and recording, on-failure capture and trace collection.
+  Use when a front end's e2e tests must leave screenshots for the pull request, or keep
+  failure evidence (videos, traces, reports) local. Covers Playwright setup, the light and dark
+  projects, the skraft-visuals/manifest.json the engine reads, on-failure capture and traces;
+  the engine, not the agent, shows the screenshots in the pull request.
 ---
 
 # Playwright Evidence Skill
 
 ## Overview
 
-For frontend stories, the engineer records the success screenshots in the story's evidence
-directory (`.copilot-tracking/skraft-plans/{projectSlug}/evidence/{date}/{story}/screenshots/`,
-listed by the `evidence.screenshots` gate of its log). With the test plan, they are the evidence
-the QA reads; nothing else is kept as evidence. Failure diagnostics (videos, traces, HTML and JUnit
-reports) stay in Playwright's own `test-results/` and `playwright-report/` folders, local-only.
-Use the resolved tracking root and return actual repository-root-relative paths;
-never infer today's directory or read pipeline state. Backend-only work does not
-load browser capture.
+One manifest exists: `skraft-visuals/manifest.json` under the front end's root, written by the
+Playwright reporter of the component when its e2e run ends. The engine starts no e2e command:
+you run the component's e2e command through `skraft_repl` with
+`gate('e2e', <the e2e command of your brief>, { cwd: <the component's root> })`, on your last
+commit, like every other gate. After the DELIVER review the engine's `visuals` node reads the last
+traced e2e run of each front end and the manifest it left, and, with the developer's consent,
+shows the screenshots in the pull request: on GitHub gh attaches each one to it; on Azure DevOps
+the engine commits them on the working branch and links each at its commit.
 
-```
-Approved real E2E run → Engineer captures   → evidence.screenshots → Reviewed report refs
-                       mandatory success     hashed in the v7 log   remote URLs or
-                       + failure proof       (Git-ignored)          explicit local-only
-```
+Never push captures, comment on a pull request, upload evidence or write a report of your own.
+Backend-only work loads no browser capture.
 
-`{story}` is the story slug passed as `SKRAFT_STORY_ID` env var (e.g. `42-add-eligibility-check`).
-Use returned plan and evidence refs, not legacy phase-path conventions.
+## The manifest the engine reads
 
-**Scope:** capture, name and record screenshots. The engineer owns capture and recording; the
-evidence log lists them, so no manifest is written; the router consumes refs only. For report media selection load
-`qa-reporting`, then its
-[reporting contract](references/report-contract.md#media-boundary). No hosting or
-automatic upload/push. Existing remote URLs must be verified; local paths are
-local-only, never published attachments. Upload mechanism and consent require
-separate agreement; warn that traces/screenshots may expose private data.
+- Name the Playwright projects `light` and `dark` (`use: { colorScheme: 'light' | 'dark' }`).
+- Write each screenshot as a `.png` under `skraft-visuals/` in the component, and list it in
+  `skraft-visuals/manifest.json`: `{ "screenshots": [{ "title": "<alt text>", "theme": "light" | "dark", "path": "skraft-visuals/<name>.png" }] }`,
+  `path` relative to the component's root, with no `..`, no `#` and no symbolic link on the way.
+- Give each screenshot of a scenario `"scenario": "S<n>"`, its number in the test plan (the reporter
+  takes it from a test title that starts with `S<n>`): the QA table's Screenshot column of S<n> names
+  its themes. An entry without `scenario` counts for the scenario its title names (`S<n> …`, or the
+  scenario's title itself); give no other value.
+- The pull request shows the first 6 screenshots of each theme of a component, light first, dark folded.
+- Keep `skraft-visuals/` in the component's `.gitignore`.
+- Never take or list a screenshot that shows credentials, tokens or personal data; traces stay local.
 
 ## Docker Dependency Freshness (MANDATORY)
 
-Before running ANY e2e verification — first run or re-run after a fix — rebuild and restart every
-Docker Compose / Testcontainers dependency the suite talks to (`docker compose down && docker compose
-up -d --build`, or the equivalent Testcontainers container recreation). Do NOT reuse a container left
-running from a previous session or a previous story.
+Before ANY e2e run — first run or re-run after a fix — rebuild and restart every Docker Compose
+or Testcontainers dependency the suite talks to. Never reuse a container left running from a
+previous session or story.
 
-**Why:** a stale container silently passes tests against yesterday's image — the suite is green but
-proves nothing about the current code. This exact failure mode (e2e passing against an out-of-date
-dependency container) reached DELIVER undetected on a prior epic and was only caught by a manual
-rework pass. Treat it as a checklist item, not an optional troubleshooting step:
-
-1. Tear down existing dependency containers for this story before the FIRST test run of the session.
-2. Rebuild images (`--build` / equivalent) so local code/config changes are actually picked up.
-3. Re-run the full e2e suite after every dependency rebuild — a partial re-run against a mixed
-   old/new environment is worse than no run, since it produces a false-positive green.
-4. Say it in the change log (e.g. `containers: rebuilt`) so reviewers can see freshness was
-   verified, not assumed.
+1. Tear down the story's dependency containers before the FIRST test run of the session
+   (`docker compose down`).
+2. Rebuild the images so local code and config changes are picked up
+   (`docker compose up -d --build`, or the equivalent Testcontainers recreation).
+3. Re-run the full e2e suite after every rebuild; never a partial re-run against a mixed
+   old/new environment.
+4. Say in your result that the containers were rebuilt.
 
 ## Playwright Setup (TypeScript)
 
@@ -70,36 +65,27 @@ for full configuration options, parallel settings, and browser lifecycle managem
 
 ## Screenshot Capture
 
-Screenshots are mandatory for a frontend story: one whose commits touch a `@visual`
-scenario, `tests/e2e/`, a `package.json` declaring `react` or a `playwright.config.*`.
-Capture at least one success screenshot per delivered journey at its asserted outcome,
-during the real E2E run of the story, and name it after the scenario it shows. Record each PNG
-with the stack adapter's `gate-log.mjs --log {evidence dir}/qg-{story}.json --screenshot <png>`
-(on .NET, `qg-collect.mjs --screenshot <png>`): it copies the PNG into the story's evidence
-directory (ignored by Git, never committed) and records it in the `evidence.screenshots` gate of
-the v7 log (`quality-gates-evidence-contract`) with the sha256 of its bytes. A frontend story
-without a screenshot fails `qg-verify`.
-Screenshot alone never proves correctness. Do not rerun tests for report cosmetics.
+For an approved frontend journey, take one screenshot at its asserted outcome during the e2e run
+you trace, in each theme, under `skraft-visuals/`, attached with its title
+(`testInfo.attach('<title>', { path, contentType: 'image/png' })`) so the reporter lists it.
+A screenshot never proves correctness: the scenario's assertion does. Never rerun the tests to
+improve a screenshot.
 
-Success-selection and report `maxMedia` limits never truncate correctness-gate
-captures, failure diagnostics or reviewer inputs. Retain full local evidence.
-
-Wire an `afterEach` hook to capture on failure:
+Wire an `afterEach` hook to capture on failure, kept local, out of `skraft-visuals/`:
 
 ```typescript
 import { test, expect } from '@playwright/test';
 
 test.afterEach(async ({ page }, testInfo) => {
   if (testInfo.status !== testInfo.expectedStatus) {
-    const screenshotPath = `evidence/screenshots/${testInfo.title.replace(/\s+/g, '-')}-${Date.now()}.png`;
+    const screenshotPath = `test-results/failures/${testInfo.title.replace(/\s+/g, '-')}-${Date.now()}.png`;
     await page.screenshot({ path: screenshotPath, fullPage: true });
     testInfo.attachments.push({ name: 'screenshot', path: screenshotPath, contentType: 'image/png' });
   }
 });
 ```
 
-Naming convention: `{test-title}-{timestamp}.png`, under Playwright's `test-results/`: a
-failure screenshot is a local diagnostic, never recorded as evidence.
+Naming convention: `{test-title}-{timestamp}.png`, under `test-results/`, which stays local.
 Using `testInfo.attachments` makes the screenshot appear inline in the HTML report.
 Reference `references/screenshot-and-video.md` for all `page.screenshot()` options and
 on-failure hook patterns.
@@ -116,8 +102,7 @@ use: {
 
 CLI override: `npx playwright test --video=retain-on-failure`
 
-Keep Playwright's default `outputDir` (`test-results/`): videos and traces are local
-diagnostics, never evidence.
+Videos and traces go to Playwright's `outputDir` (`test-results/` by default), which stays local.
 No manual context management required — the test runner handles lifecycle.
 Reference `references/screenshot-and-video.md` for all video config options.
 
@@ -152,8 +137,9 @@ Configure multi-reporter output in `playwright.config.ts`:
 
 ```typescript
 reporter: [
-  ['html', { outputFolder: 'playwright-report' }],
-  ['junit', { outputFile: 'playwright-report/results.xml' }],
+  ['list'],
+  ['html', { outputFolder: 'playwright-report', open: 'never' }],
+  ['./skraft-visuals-reporter.ts'],
 ],
 ```
 
@@ -165,36 +151,38 @@ npx playwright test --reporter=junit
 npx playwright show-report
 ```
 
-Retain HTML/JUnit locally. Existing approved CI may expose artifacts/status checks;
-without a verified remote URL, report them as local-only. Do not add uploads or
-change CI solely to publish a report.
+Keep HTML and JUnit reports local. Do not add uploads or change CI to publish a report.
+
+## The reporter that writes the manifest
+
+`examples/04-evidence-manifest.md` holds the reporter: it lists each PNG attachment of a test under
+`skraft-visuals/` with its title and its project's theme, and writes `skraft-visuals/manifest.json`
+when the run ends. Write no other manifest.
 
 ## CI Configuration
 
-Only when CI setup/upload is separately authorized, adapt the existing job:
+Only when the developer asks for CI setup, adapt the existing job:
 
 1. `actions/setup-node@v4` with Node 20
 2. `npm ci`
 3. `npx playwright install --with-deps chromium` (cache `~/.cache/ms-playwright`)
 4. `npx playwright test --reporter=html,junit`
-5. `actions/upload-artifact@v4` — upload `playwright-report/` and `test-results/` on failure
+5. `actions/upload-artifact@v4` — upload `test-results/` and `playwright-report/` on failure
 
-Recording a screenshot never authorizes a binary upload.
+A CI artifact is never a publication path for the pull request.
 Reference `references/ci-configuration.md` for the full workflow YAML.
 
 ## Evidence Retention Policy
 
-Add to `.gitignore`:
+Add to the component's `.gitignore`:
 
 ```
-.copilot-tracking/skraft-plans/*/evidence/
 playwright-report/
 test-results/
+skraft-visuals/
 ```
 
-Preserve full local failure evidence and correctness proof; publication selection
-never deletes it, nor any screenshot the `evidence.screenshots` gate cites. CI retention follows separately approved
-policy; neither report `maxMedia` nor missing upload consent limits local proof.
+A missing consent never limits local proof: the screenshots stay on disk, unpublished.
 
 ## References
 
@@ -208,3 +196,4 @@ policy; neither report `maxMedia` nor missing upload consent limits local proof.
 - `examples/01-basic-screenshot.md` — `afterEach` on-failure screenshot with eligibility test
 - `examples/02-video-on-failure.md` — `retain-on-failure` video config, accessing video path
 - `examples/03-trace-upload.md` — manual trace capture with all options, stop and save
+- `examples/04-evidence-manifest.md` — the reporter that writes `skraft-visuals/manifest.json`

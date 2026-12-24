@@ -66,6 +66,7 @@ if [[ -n "$REPLAY_FROM" && ! -d "$REPLAY_FROM" ]]; then
 fi
 
 CHECKOUT="$(mktemp -d)"
+trap 'rm -rf "$CHECKOUT"' EXIT
 
 # The branch accumulates evidence; it is never force-replaced. A fresh branch is
 # started only when none exists yet.
@@ -85,6 +86,8 @@ if (( ${#RESULTS[@]} > 0 )); then
   [[ -n "$RUN_URL" ]] && HISTORY_ARGS+=(--url "$RUN_URL")
   for result in "${RESULTS[@]}"; do HISTORY_ARGS+=(--results "$result"); done
 
+  # Verdicts published before the behaviour hash are re-keyed once; stamped entries are skipped.
+  node eng/dashboard/migrate-descriptor-hash.mjs --history "$CHECKOUT/data/history.json"
   node eng/dashboard/update-history.mjs "${HISTORY_ARGS[@]}"
 fi
 

@@ -17,11 +17,15 @@ const targets = [
   'plugins/skraft-framework/plugin.json',
   'plugins/skraft-framework/.claude-plugin/plugin.json',
   'plugins/skraft-framework/.codex-plugin/plugin.json',
-  'plugins/skraft-framework/src/package.json',
+  'plugins/skraft-framework/engine/package.json',
   // skraft-backlog ships in lockstep with the engineering plugin: one release, one tag.
   'plugins/skraft-backlog/plugin.json',
   'plugins/skraft-backlog/.claude-plugin/plugin.json',
   'plugins/skraft-backlog/.codex-plugin/plugin.json',
+  // skraft-brownfield ships in the same lockstep.
+  'plugins/skraft-brownfield/plugin.json',
+  'plugins/skraft-brownfield/.claude-plugin/plugin.json',
+  'plugins/skraft-brownfield/.codex-plugin/plugin.json',
 ];
 
 // Text files that carry the version for a reader that cannot open a manifest: the
@@ -29,8 +33,12 @@ const targets = [
 const stamped = [
   ['plugins/skraft-backlog/skills/refinement-proposal/scripts/version.mjs', /export const VERSION = '[^']*'/, `export const VERSION = '${version}'`],
   ['plugins/skraft-backlog/workflows/skraft-refine.md', /SKRAFT_BACKLOG_VERSION: "[^"]*"/, `SKRAFT_BACKLOG_VERSION: "${version}"`],
-  // The skills the workflow installs, pinned to the release tag that ships this workflow.
-  ['plugins/skraft-backlog/workflows/skraft-refine.md', /(\/plugins\/skraft-backlog\/skills\/[\w-]+)#v[^\s]+/g, `$1#v${version}`],
+  // The workflows install their skills from the checkout pinned to this release.
+  ['plugins/skraft-backlog/workflows/skraft-refine.md', /ref: v\d[^\s]*/g, `ref: v${version}`],
+  // skraft-prd-slicer: the release its gate and shared component check out.
+  ['plugins/skraft-backlog/workflows/skraft-prd-slicer.md', /ref: v\d[^\s]*/g, `ref: v${version}`],
+  ['plugins/skraft-backlog/workflows/shared/skraft-prd-slicer-core.md', /ref: v\d[^\s]*/g, `ref: v${version}`],
+  ['plugins/skraft-backlog/workflows/shared/skraft-prd-slicer-core.md', /(skraft-prd-slicer-core\.md)@v[^\s]+/g, `$1@v${version}`],
 ];
 
 for (const [rel, pattern, replacement] of stamped) {

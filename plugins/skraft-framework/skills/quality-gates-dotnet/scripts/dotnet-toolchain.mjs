@@ -4,7 +4,7 @@
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { closeSync, existsSync, openSync, readFileSync, realpathSync, statSync } from 'node:fs'
-import { basename, dirname, isAbsolute, join, resolve } from 'node:path'
+import { isAbsolute, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 export const sha256File = (path) => createHash('sha256').update(readFileSync(path)).digest('hex')
@@ -52,16 +52,6 @@ export function absoluteDir(path) {
 
 export function fromRoot(root, path) {
 	return isAbsolute(path) || /^[A-Za-z]:[\\/]/.test(path) ? path : join(root, path)
-}
-
-export function absoluteFile(root, path) {
-	const candidate = fromRoot(root, path)
-	try {
-		if (!statSync(candidate).isFile()) return null
-	} catch {
-		return null
-	}
-	return join(realpathSync(dirname(candidate)), basename(candidate))
 }
 
 export function dotnetCommand() {

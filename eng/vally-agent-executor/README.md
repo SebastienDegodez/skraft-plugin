@@ -64,15 +64,11 @@ Agent prose such as `I loaded outside-in-tdd` satisfies none of these proofs.
 
 ## Pilot safety
 
-Initial missing-precondition pilot is read-only:
-
-- custom agent receives skill + read-only workspace tools only;
-- Copilot permission handler approves reads and rejects writes/shell requests;
-- Vally owns isolated workspace;
-- infinite sessions and session telemetry are disabled;
-- one worker and bounded timeout are required for live run.
-
-Tool mapping and file writes belong to later Node red-to-green slice, after routing is proven.
+Stimuli are read-only unless they declare `tags.permissions: workspace-write`. That
+scope enables `create`, `edit`, and `bash`; the Copilot permission handler still
+confines reads and writes to the prepared workspace and limits shell commands.
+Vally owns the isolated workspace, and infinite sessions and session telemetry
+remain disabled.
 
 ## Current status
 
@@ -109,9 +105,10 @@ Authenticate with GitHub CLI or set `COPILOT_GITHUB_TOKEN`, then run:
 npm run evals -- agents agent-behavior
 ```
 
-The missing-precondition suite declares `gpt-5.6-luna` and one run in its Vally
-defaults. Agent suites own model and run count; runner-wide `MODEL` and `RUNS`
-overrides apply only to skill comparisons. Override `AGENT_WORKERS` or
+The missing-precondition suite declares the `economy` family and its run count in
+its Vally defaults; `eng/eval-models.json` maps each family to a model. Agent
+suites own family and run count; runner-wide `MODEL` and `RUNS` overrides apply
+only to skill comparisons. Override `AGENT_WORKERS` or
 `RESULTS_DIR` through environment variables.
 The same runner discovers both `tests/skills/**` and `tests/agents/**`. Skill suites run
 paired baseline/treatment experiments; agent suites run once through their custom executor.
@@ -123,5 +120,5 @@ relevant to that behavior.
 ## Known constraints
 
 - Repository runner requests Vally 0.12.0; current developer machine may expose another global version. Plugin contract must be verified against pinned repository version.
-- Software Engineer source declares `claude-sonnet-5.5`, while runtime model still comes from Vally's model option.
+- An agent descriptor's own model is ignored: the executor runs every registered agent on the model the suite's family resolves to in `eng/eval-models.json`.
 - Agent prose makes `quality-gates-dotnet` stack-conditional, but framework configuration currently marks it mandatory. A non-.NET implementation slice must expose and resolve this mismatch rather than silently ignore it.

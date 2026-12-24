@@ -9,7 +9,7 @@ Reviewer agents use this procedure to produce an independent, defensible verdict
 
 ## When to use
 
-Every SKRAFT phase reviewer (`solution-architect-reviewer`, `acceptance-designer-reviewer`, `software-engineer-reviewer`) invokes this skill once per review pass, after reading the upstream phase artifact(s) and the relevant `*-review-criteria` skill.
+A reviewer that judges a phase artifact in one context invokes this skill once per review pass, after reading the upstream phase artifact(s) and the relevant `*-review-criteria` skill. In the SKRAFT pipeline the engine runs each review node's lenses instead and computes the verdict.
 
 ## Questions and lenses are not the same thing
 
@@ -108,7 +108,7 @@ and contributions. Do not add presentation metadata such as a lens count, numeri
 list index, or lens score.
 The same YAML payload is sent to the artifact command and returned to the caller.
 
-The reviewer writes only this file. It never modifies upstream artifacts and never edits `state.json` — the orchestrator records `state.json::verdicts[phase]` from the verdict line above via `state.mjs record-verdict`.
+The reviewer writes only this file. It never modifies upstream artifacts; the engine records the verdict.
 
 ## Where the review is written
 

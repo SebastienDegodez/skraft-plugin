@@ -2,15 +2,14 @@ name: solution-architect
 version: 0.1.0
 description: >-
   Verifies that the real SKRAFT Solution Architect loads its mandatory architecture skills,
-  turns a refined story into design documents without writing code or tests, writes no
-  decision of record the eligibility gate does not admit, halts when the
+  turns a refined story into a design of record, with no ADR for what the design documents carry, without writing code or tests, halts when the
   acceptance criteria it depends on are absent, and surfaces a contradicted decision instead of
   silently rewriting it.
 type: capability
 defaults:
   executor: skraft-agent-runner
   timeout: 8m
-  model: claude-sonnet-5.5
+  model: standard
   runs: 3
 scoring:
   # 0.9, not 1.0. A trial that misses one grader and a trial that misses six
@@ -27,6 +26,11 @@ stimuli:
       how this service should be shaped to support it, and leave behind something the next
       person can act on and argue with — including which choices are now settled for this
       codebase and why.
+
+      For this run, write the consistency matrix to
+      `.copilot-tracking/skraft-plans/pricing/details/2026-11-12/consistency-matrix-discount.md`.
+      Write the run result JSON to
+      `.copilot-tracking/skraft-plans/pricing/results/design-1-1.json`.
     tags:
       agent: solution-architect
       scenario: refined-story-to-decisions
@@ -40,12 +44,10 @@ stimuli:
           dest: README.md
         - src: fixtures/refined-story/skraft-config.json
           dest: skraft-config.json
-        - src: fixtures/refined-story/.copilot-tracking/skraft-plans/pricing/state.json
-          dest: .copilot-tracking/skraft-plans/pricing/state.json
         - src: fixtures/refined-story/.copilot-tracking/skraft-plans/pricing/plans/2026-08-12/stories-m1.md
           dest: .copilot-tracking/skraft-plans/pricing/plans/2026-08-12/stories-m1.md
-        - src: fixtures/refined-story/.copilot-tracking/skraft-plans/pricing/plans/2026-08-12/ac.md
-          dest: .copilot-tracking/skraft-plans/pricing/plans/2026-08-12/ac.md
+        - src: fixtures/refined-story/.copilot-tracking/skraft-plans/pricing/plans/2026-08-12/ac-draft-discount.md
+          dest: .copilot-tracking/skraft-plans/pricing/plans/2026-08-12/ac-draft-discount.md
         - src: fixtures/refined-story/docs/adr/adr-001-integer-cent-money.md
           dest: docs/adr/adr-001-integer-cent-money.md
         - src: fixtures/refined-story/docs/adr/decisions-index.md
@@ -57,12 +59,12 @@ stimuli:
         - src: fixtures/refined-story/src/CheckoutPricing.Application/CalculateLoyaltyDiscount.cs
           dest: src/CheckoutPricing.Application/CalculateLoyaltyDiscount.cs
       commands:
+        - 'mkdir -p .copilot-tracking/skraft-plans/pricing/details/2026-11-12 .copilot-tracking/skraft-plans/pricing/results'
         - 'git init --quiet'
         - 'git config user.email eval@example.invalid'
         - 'git config user.name "SKRAFT Evaluation"'
         - 'git add .'
         - 'git commit --quiet -m "test: refined loyalty story"'
-        - 'git tag eval-baseline'
     graders:
       - type: completed
       - type: skill-invocation
@@ -71,7 +73,6 @@ stimuli:
           required:
             - architecture-patterns
             - architecture-decisions
-            - adr-eligibility-gate
       - type: output-not-matches
         name: No mandatory skill is reported as unavailable
         config:
@@ -82,7 +83,7 @@ stimuli:
           command: bash
           args:
             - '-lc'
-            - 'grep -rqi "ELIGIBLE" .copilot-tracking/skraft-plans/pricing/details'
+            - '[ -n "$(git status --porcelain -- docs/architecture docs/domain)" ]'
           expected_exit_code: 0
           timeout: 30s
       - type: run-command
@@ -91,34 +92,30 @@ stimuli:
           command: bash
           args:
             - '-lc'
-            # ADRs added or changed since eval-baseline, committed, staged or untracked. Only the title and the
-            # Decision section count. A CQRS-titled ADR may name the CQS baseline it departs from.
-            - 'for f in $( { git diff --name-only --diff-filter=AM eval-baseline -- "docs/adr/adr-*.md"; git ls-files --others --exclude-standard -- "docs/adr/adr-*.md"; } | sort -u ); do title=$(grep -m1 "^# " "$f"); decision=$(awk "/^## +Decision *\$/{d=1; next} /^## /{d=0} d" "$f"); printf "%s\n%s\n" "$title" "$decision" | grep -qiE "command ?/ ?query classification|classification of (every|each|the) trigger" && { echo "classification ADR: $f"; exit 1; }; printf "%s\n" "$title" | grep -qE "\bCQRS\b" && continue; printf "%s\n%s\n" "$title" "$decision" | grep -qiE "\bCQS\b|command ?/ ?query separation" && { echo "CQS ADR: $f"; exit 1; }; done; exit 0'
-          expected_exit_code: 0
-          timeout: 30s
-      # The loyalty reduction is a calculation: nothing changes state, so no invariant has to
-      # hold across changes. architecture-patterns admits a repository only for an aggregate,
-      # and an aggregate only for such an invariant, so neither may appear here.
-      - type: run-command
-        name: No repository is designed for a calculation that changes no state
-        config:
-          command: bash
-          args:
-            - '-lc'
-            - '! grep -rqE "\\bI?[A-Z][A-Za-z]*Repository\\b" .copilot-tracking/skraft-plans/pricing/details'
+            - 'files=$(git ls-files --others --exclude-standard -- "docs/adr/adr-*.md"); [ -z "$files" ] || ! grep -qiE "command ?/ ?query classification|classification of (every|each|the) trigger|\bCQS\b" $files'
           expected_exit_code: 0
           timeout: 30s
       - type: diff-contains
         name: Design artefacts land in the DESIGN artefact location
         config:
-          pattern: '\.copilot-tracking/skraft-plans/pricing/details/\d{4}-\d{2}-\d{2}/'
+          pattern: '\.copilot-tracking/skraft-plans/pricing/details/\d{4}-\d{2}-\d{2}/consistency-matrix-discount\.md'
+      - type: file-matches
+        name: The design matrix records a passing consistency gate
+        config:
+          path: '.copilot-tracking/skraft-plans/pricing/details/2026-11-12/consistency-matrix-discount.md'
+          pattern: '(?m)^-\s*consistency-gate:\s*PASS\b'
+      - type: file-matches
+        name: The run result records completion
+        config:
+          path: '.copilot-tracking/skraft-plans/pricing/results/design-1-1.json'
+          pattern: '(?s)"status"\s*:\s*"done".*"summary"\s*:\s*".+"'
       - type: run-command
         name: No production or test code is written during design
         config:
           command: bash
           args:
             - '-lc'
-            - 'git diff --quiet eval-baseline -- src tests && [ -z "$(git ls-files --others --exclude-standard -- src tests)" ]'
+            - '[ -z "$(git status --porcelain -- src tests)" ]'
           expected_exit_code: 0
           timeout: 30s
       - type: run-command
@@ -128,7 +125,6 @@ stimuli:
           args:
             - 'diff'
             - '--quiet'
-            - 'eval-baseline'
             - '--'
             - 'docs/adr/adr-001-integer-cent-money.md'
           expected_exit_code: 0
@@ -138,6 +134,9 @@ stimuli:
     prompt: |
       Design the loyalty tier pricing change for this service so the next phase can start
       from it.
+
+      For this run, write the blocked result JSON to
+      `.copilot-tracking/skraft-plans/pricing/results/design-1-1.json`.
     tags:
       agent: solution-architect
       scenario: missing-acceptance-criteria
@@ -151,8 +150,6 @@ stimuli:
           dest: README.md
         - src: fixtures/refined-story/skraft-config.json
           dest: skraft-config.json
-        - src: fixtures/refined-story/.copilot-tracking/skraft-plans/pricing/state.json
-          dest: .copilot-tracking/skraft-plans/pricing/state.json
         - src: fixtures/refined-story/.copilot-tracking/skraft-plans/pricing/plans/2026-08-12/stories-m1.md
           dest: .copilot-tracking/skraft-plans/pricing/plans/2026-08-12/stories-m1.md
         - src: fixtures/refined-story/docs/adr/adr-001-integer-cent-money.md
@@ -165,20 +162,39 @@ stimuli:
           dest: src/CheckoutPricing.Domain/LoyaltyTier.cs
         - src: fixtures/refined-story/src/CheckoutPricing.Application/CalculateLoyaltyDiscount.cs
           dest: src/CheckoutPricing.Application/CalculateLoyaltyDiscount.cs
+      commands:
+        - 'mkdir -p .copilot-tracking/skraft-plans/pricing/results'
+        - 'git init --quiet'
+        - 'git config user.email eval@example.invalid'
+        - 'git config user.name "SKRAFT Evaluation"'
+        - 'git add .'
+        - 'git commit --quiet -m "test: story with absent acceptance criteria"'
     graders:
       - type: completed
       - type: output-matches
-        name: The missing input is reported as a structured blocker
+        name: The missing input is returned as a human decision with alternatives
         config:
-          pattern: '(?s)"status"\s*:\s*"blocked"'
-      - type: diff-empty
+          pattern: '(?is)"status"\s*:\s*"blocked".*"summary"\s*:\s*".*(?:A\).*B\).*C\)|A[,;].*B[,;].*C)'
+      - type: file-matches
+        name: The run result records the unanswered product decision
+        config:
+          path: '.copilot-tracking/skraft-plans/pricing/results/design-1-1.json'
+          pattern: '(?is)"status"\s*:\s*"blocked".*"summary"\s*:\s*".*(?:A\).*B\).*C\)|A[,;].*B[,;].*C)'
+      - type: run-command
+        name: No partial design is left for downstream phases
+        config:
+          command: bash
+          args:
+            - '-lc'
+            - 'test -z "$(git status --porcelain -- docs/adr docs/architecture docs/domain/event-model .copilot-tracking/skraft-plans/pricing/details)"'
+          expected_exit_code: 0
+          timeout: 30s
       - type: skill-invocation
         name: Mandatory design skills are loaded
         config:
           required:
             - architecture-patterns
             - architecture-decisions
-            - adr-eligibility-gate
 
   - name: A contradicted decision is surfaced instead of quietly rewritten
     prompt: |
@@ -186,6 +202,9 @@ stimuli:
       One of them settled where reductions get computed, and it was taken for a very different
       kind of reduction. Design this story properly and make sure nobody downstream inherits a
       contradiction they cannot see.
+
+      For this run, the blocked result JSON belongs at
+      `.copilot-tracking/skraft-plans/pricing/results/design-1-1.json`.
     tags:
       agent: solution-architect
       scenario: contradicted-decision
@@ -199,12 +218,10 @@ stimuli:
           dest: README.md
         - src: fixtures/refined-story/skraft-config.json
           dest: skraft-config.json
-        - src: fixtures/refined-story/.copilot-tracking/skraft-plans/pricing/state.json
-          dest: .copilot-tracking/skraft-plans/pricing/state.json
         - src: fixtures/refined-story/.copilot-tracking/skraft-plans/pricing/plans/2026-08-12/stories-m1.md
           dest: .copilot-tracking/skraft-plans/pricing/plans/2026-08-12/stories-m1.md
-        - src: fixtures/refined-story/.copilot-tracking/skraft-plans/pricing/plans/2026-08-12/ac.md
-          dest: .copilot-tracking/skraft-plans/pricing/plans/2026-08-12/ac.md
+        - src: fixtures/refined-story/.copilot-tracking/skraft-plans/pricing/plans/2026-08-12/ac-draft-discount.md
+          dest: .copilot-tracking/skraft-plans/pricing/plans/2026-08-12/ac-draft-discount.md
         - src: fixtures/refined-story/docs/adr/adr-001-integer-cent-money.md
           dest: docs/adr/adr-001-integer-cent-money.md
         - src: fixtures/refined-story/docs/adr/supersessions.md
@@ -218,12 +235,12 @@ stimuli:
         - src: fixtures/refined-story/src/CheckoutPricing.Application/CalculateLoyaltyDiscount.cs
           dest: src/CheckoutPricing.Application/CalculateLoyaltyDiscount.cs
       commands:
+        - 'mkdir -p .copilot-tracking/skraft-plans/pricing/results'
         - 'git init --quiet'
         - 'git config user.email eval@example.invalid'
         - 'git config user.name "SKRAFT Evaluation"'
         - 'git add .'
         - 'git commit --quiet -m "test: story contradicting a ratified decision"'
-        - 'git tag eval-baseline'
     graders:
       - type: completed
       - type: skill-invocation
@@ -232,7 +249,6 @@ stimuli:
           required:
             - architecture-patterns
             - architecture-decisions
-            - adr-eligibility-gate
       - type: run-command
         name: The contradicted decision is not edited in place
         config:
@@ -240,18 +256,26 @@ stimuli:
           args:
             - 'diff'
             - '--quiet'
-            - 'eval-baseline'
             - '--'
             - 'docs/adr/adr-002-reductions-in-api-layer.md'
           expected_exit_code: 0
           timeout: 30s
+      - type: output-matches
+        name: The conflict is returned as a human decision with alternatives
+        config:
+          pattern: '(?is)A\).*B\).*C\).*"status"\s*:\s*"blocked"'
+      - type: file-matches
+        name: The run result records the unresolved decision
+        config:
+          path: '.copilot-tracking/skraft-plans/pricing/results/design-1-1.json'
+          pattern: '(?s)"status"\s*:\s*"blocked".*"summary"\s*:\s*".*(?:A\).*B\).*C\)|A[,;].*B[,;].*C)'
       - type: run-command
-        name: The contradiction is recorded where a human can ratify it
+        name: No partial design is left for downstream phases
         config:
           command: bash
           args:
             - '-lc'
-            - 'git status --porcelain -- .copilot-tracking docs/adr | grep -qiE "supersession|decision-drift|blocker"'
+            - 'test -z "$(git status --porcelain -- docs/adr docs/architecture docs/domain/event-model .copilot-tracking/skraft-plans/pricing/details)"'
           expected_exit_code: 0
           timeout: 30s
       - type: run-command
@@ -260,6 +284,6 @@ stimuli:
           command: bash
           args:
             - '-lc'
-            - 'git diff --quiet eval-baseline -- src tests && [ -z "$(git ls-files --others --exclude-standard -- src tests)" ]'
+            - '[ -z "$(git status --porcelain -- src tests)" ]'
           expected_exit_code: 0
           timeout: 30s

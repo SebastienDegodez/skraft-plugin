@@ -1,7 +1,7 @@
 # Placement example: a tiered rule
 
 Approved: Gold customers get 10 % off orders of 100 or more, capped at 50. Tiers and a cap put the
-rule on the last row of *When to Write Which*.
+rule on the last row of *Where the code lives*.
 
 The use-case test enters through the handler, uses real Domain objects and a double only on the
 repository:

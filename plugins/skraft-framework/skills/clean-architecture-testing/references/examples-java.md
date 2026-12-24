@@ -1,27 +1,97 @@
-# Clean Architecture Testing — Java / Spring Boot (Maven)
+# Clean Architecture Testing — Java (Maven, Spring Boot or Quarkus)
 
-Full runnable examples per layer. Roles and doubles follow the tables in `SKILL.md` — identical across languages, only the library names differ (here: JUnit 5, Mockito, Testcontainers, Spring Boot Test, ArchUnit).
+Full runnable examples per layer. Roles and doubles follow the tables in `SKILL.md` — identical across languages, only the library names differ (here: JUnit 5, Mockito, Testcontainers, Spring Boot Test or Quarkus Test, ArchUnit).
+
+## Where the tests live: the Maven convention
+
+Each test sits in the `src/test` of the module it tests. The class name picks the speed:
+
+| Class | Run by | Speed | Holds |
+|---|---|---|---|
+| `*Test` | Surefire (`mvn test`) | unit | Domain tests (rare), Application acceptance tests, the Cucumber runner of the acceptance scenarios |
+| `*IT` | Failsafe (`mvn verify`) | integration | adapters on real containers, API end-to-end, walking skeleton, architecture guard |
+
+A test that starts the application (`@SpringBootTest`, `@QuarkusTest`, `@QuarkusIntegrationTest`) is always an `*IT`, in the entry-point module: the one whose `pom.xml` carries `spring-boot-maven-plugin` or `quarkus-maven-plugin`.
 
 ```dot
 digraph maven_modules {
     rankdir=LR;
     node [shape=box];
-    api [label="orders-api\n@SpringBootApplication"];
-    infra [label="orders-infrastructure\nadapters"];
-    app [label="orders-application\nuse cases, interfaces"];
-    domain [label="orders-domain"];
-    unit [label="orders-unit-test\nno container, no Spring context", style=filled];
-    it [label="orders-integration-test\nadapters, API e2e, architecture guard", style=filled];
-    third [label="orders-architecture-test", style=dashed, fontcolor=red, color=red];
-
+    api [label="orders-api (Spring Boot) / orders-app (Quarkus)\nentry point\nsrc/test: OrdersEndpointIT, LayerDependencyIT"];
+    infra [label="orders-infrastructure\nsrc/test: OrderRepositoryIT"];
+    app [label="orders-application\nsrc/test: PlaceOrderTest"];
+    domain [label="orders-domain\nsrc/test: EligibilityPolicyTest (rare)"];
     api -> infra -> app -> domain;
-    unit -> app;
-    it -> api;
-    third -> infra [style=dashed, color=red, label="forbidden: third test module"];
 }
 ```
 
-`orders-integration-test` depends on `orders-api` so `@SpringBootTest` finds the `@SpringBootApplication`. Set `<classifier>exec</classifier>` on the `spring-boot-maven-plugin` `repackage` goal in `orders-api`; the repackaged jar hides its classes from dependents.
+`mvn verify` runs both speeds; the fast loop is `mvn test`. Bind Failsafe once, in the parent `pom.xml`:
+
+```xml
+<build>
+  <plugins>
+    <plugin>
+      <groupId>org.apache.maven.plugins</groupId>
+      <artifactId>maven-failsafe-plugin</artifactId>
+      <executions>
+        <execution>
+          <goals><goal>integration-test</goal><goal>verify</goal></goals>
+        </execution>
+      </executions>
+    </plugin>
+  </plugins>
+</build>
+```
+
+- **Spring Boot:** `spring-boot-starter-parent` manages the Failsafe version and points it at `target/classes`. Without that parent, add `<configuration><classesDirectory>${project.build.outputDirectory}</classesDirectory></configuration>`: the repackaged jar hides the classes.
+- **Quarkus:** keep the Failsafe configuration the Quarkus project generator writes (`systemPropertyVariables`: `java.util.logging.manager`, `maven.home`, `native.image.path`). `@QuarkusIntegrationTest` and the native tests run against the artifact the entry-point module builds, so they live nowhere else.
+
+**Variant — dedicated test modules.** A repository that already has `orders-unit-test` and `orders-integration-test` modules keeps them: the unit module depends on `orders-application`, the integration module on the entry-point module (Spring Boot: set `<classifier>exec</classifier>` on the `repackage` goal so its classes stay visible). Never add a third test module.
+
+## Test layout and executable scenarios
+
+Paths below are relative to the component root (the repository root for a single component).
+The four production modules have no `src/test/`. Both test modules group classes by feature.
+`orders-unit-test` depends on Application and reaches Domain transitively; the integration
+module reaches all four layers through Api. Test-library dependencies have test scope.
+
+| Suite | Feature files | Test code / bindings |
+|---|---|---|
+| `orders-unit-test` with Cucumber-JVM | `orders-unit-test/src/test/resources/features/<feature>/` | `orders-unit-test/src/test/java/com/example/orders/unittest/<feature>/steps/` |
+| `orders-integration-test` | none | `orders-integration-test/src/test/java/com/example/orders/integrationtest/<feature>/`; architecture in `architecture/` |
+
+For a new JUnit Platform runner, put this suite in
+`orders-unit-test/src/test/java/com/example/orders/unittest/RunCucumberTest.java`:
+
+```java
+package com.example.orders.unittest;
+
+import org.junit.platform.suite.api.ConfigurationParameter;
+import org.junit.platform.suite.api.IncludeEngines;
+import org.junit.platform.suite.api.SelectClasspathResource;
+import org.junit.platform.suite.api.Suite;
+import static io.cucumber.junit.platform.engine.Constants.GLUE_PROPERTY_NAME;
+
+@Suite
+@IncludeEngines("cucumber")
+@SelectClasspathResource("features")
+@ConfigurationParameter(key = GLUE_PROPERTY_NAME, value = "com.example.orders.unittest")
+public class RunCucumberTest {}
+```
+
+The resource selector reads the feature subfolders; glue is a Java package, not a filesystem
+path. Keep bindings below that package and make them call Application use cases, without
+booting Spring. Add `cucumber-java`, `cucumber-junit-platform-engine` and
+`junit-platform-suite` as test dependencies in the unit-test pom; align Cucumber versions
+and JUnit Platform versions with their BOMs, and use Maven Surefire with JUnit Platform support.
+Keep the runner's name discoverable (`*Test` here). Run
+`mvn -B -q test -pl orders-unit-test -am -Dcucumber.plugin=pretty` and confirm scenarios
+and their resolved steps actually execute. Do not rely on Maven's exit code or the suite
+class's aggregate test count alone; retain Cucumber's scenario report.
+
+Do not add Cucumber to `orders-integration-test`;
+write its API, persistence and architecture checks as ordinary JUnit tests. Keep existing
+runner selectors and confirmed paths when extending a repository.
 
 ## Domain — pure unit test (rare, extracted rule only)
 
@@ -44,10 +114,10 @@ class EligibilityPolicyTest {
 
 ## Application — acceptance test (default layer, Mockito)
 
-Sociable test: real domain objects, mocks only on output gateways.
+In `orders-application/src/test`. Sociable test: real domain objects, mocks only on output gateways.
 
 ```java
-class PlaceOrderCommandHandlerTest {
+class PlaceOrderTest {
 
     @Test
     void handle_persistsOrderAndDispatchesEvent() {
@@ -78,11 +148,11 @@ Use a hand-written in-memory fake instead of `mock(...)` once more than three te
 
 ## Infrastructure — integration test with Testcontainers
 
-One container per test class. Real provider, never an in-memory JPA/Hibernate provider.
+In `orders-infrastructure/src/test`. One container per test class. Real provider, never an in-memory JPA/Hibernate provider.
 
 ```java
 @Testcontainers
-class OrderRepositoryTest {
+class OrderRepositoryIT {
 
     @Container
     static final PostgreSQLContainer<?> db = new PostgreSQLContainer<>("postgres:16-alpine");
@@ -117,13 +187,15 @@ class OrderRepositoryTest {
 }
 ```
 
-## API — end-to-end test with Spring Boot Test
+## API — end-to-end test (entry-point module)
 
-One happy-path test per endpoint + walking skeleton.
+One happy-path test per endpoint, and the story's walking skeleton, each an `*IT`: the walking skeleton is a plain test, no Gherkin, asserting the status, the shape and one value S1 names. S1's acceptance test stays the Cucumber binding, a `*Test` in the unit-test place.
+
+### Spring Boot — `orders-api/src/test`
 
 ```java
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-class OrdersEndpointTest {
+class OrdersEndpointIT {
 
     @Autowired
     private TestRestTemplate client;
@@ -145,14 +217,43 @@ class OrdersEndpointTest {
 }
 ```
 
-For E2E tests that hit a DB, point `spring.datasource.*` at a Testcontainers database via `@DynamicPropertySource` (or `@ServiceConnection`). Downstream HTTP calls to external APIs → route them to a contract mock server (Microcks).
+Point `spring.datasource.*` at a Testcontainers database via `@ServiceConnection` (or `@DynamicPropertySource`).
+
+### Quarkus — `orders-app/src/test`
+
+```java
+@QuarkusTest
+class OrdersEndpointIT {
+
+    @Test
+    void postOrders_withValidBody_returns201() {
+        given().contentType(ContentType.JSON).body(new PlaceOrderRequest("Alice"))
+                .when().post("/orders")
+                .then().statusCode(201).header("Location", notNullValue());
+    }
+
+    @Test
+    void getOrder_whenMissing_returns404() {
+        when().get("/orders/" + UUID.randomUUID()).then().statusCode(404);
+    }
+}
+
+@QuarkusIntegrationTest
+class PackagedOrdersEndpointIT extends OrdersEndpointIT {
+    // the same checks against the built jar or native executable
+}
+```
+
+Leave the datasource URL unset in the `test` profile: Dev Services starts the database container. A test that needs its own container setup uses `@QuarkusTestResource` with a `QuarkusTestResourceLifecycleManager`.
+
+On either framework, downstream HTTP calls to external APIs → route them to a contract mock server (Microcks).
 
 ## Architecture guard
 
-In `orders-integration-test` (test scope: `com.tngtech.archunit:archunit-junit5:1.4.0`).
+In the entry-point module, `orders-api/src/test` or `orders-app/src/test` (test scope: `com.tngtech.archunit:archunit-junit5:1.4.0`).
 
 ```java
-package com.example.orders.integrationtest.architecture;
+package com.example.orders.architecture;
 
 import static com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
@@ -171,7 +272,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-class LayerDependencyTest {
+class LayerDependencyIT {
 
     private static final String ROOT = "com.example.orders";
     private static final Pattern INTERNAL_DEPENDENCY = Pattern.compile(
@@ -182,7 +283,7 @@ class LayerDependencyTest {
 
     @ParameterizedTest
     @CsvSource({"orders-domain,", "orders-application, orders-domain",
-                "orders-infrastructure, orders-application", "orders-api, orders-infrastructure"})
+                "orders-infrastructure, orders-application", "orders-api, orders-infrastructure"}) // Quarkus: orders-app
     void each_module_references_only_its_inner_neighbour(String module, String allowed) throws Exception {
         var pom = Files.readString(root().resolve(module).resolve("pom.xml"));
         var internal = INTERNAL_DEPENDENCY.matcher(pom).results().map(match -> match.group(1)).toList();
@@ -228,7 +329,7 @@ class LayerDependencyTest {
 | Change | Guard |
 |---|---|
 | `orders-api` → `orders-application` reference | red |
-| Domain/Application imports `org.springframework..`, `jakarta.persistence..`, `com.fasterxml.jackson..` | red |
+| Domain/Application imports `org.springframework..`, `io.quarkus..`, `jakarta..`, `com.fasterxml.jackson..` | red |
 | Domain/Application uses `java.net.http.HttpClient`, `java.nio.file.Files`, `java.sql..` | red |
 | `…application.refund` imports `…application.authorization.PaymentGateway` | red |
 | Infrastructure imports Domain types; Api imports Application use cases (transitive) | green |

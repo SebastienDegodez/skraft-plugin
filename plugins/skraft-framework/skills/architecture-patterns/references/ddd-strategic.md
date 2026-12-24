@@ -1,7 +1,7 @@
 # DDD Strategic Design
 
 Strategic design (boundaries, relationships, subdomain classes) is domain design: record it in
-the context map, never in an ADR. Only a physical isolation or a coupling
+`docs/architecture/context-map.md`, never in an ADR. Only a physical isolation or a coupling
 mechanism between contexts that departs from the baseline goes through the ADR eligibility gate.
 
 ## Bounded context signals

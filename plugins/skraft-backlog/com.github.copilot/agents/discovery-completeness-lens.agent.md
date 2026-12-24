@@ -1,15 +1,11 @@
 ---
 name: discovery-completeness-lens
 description: "Reviewer lens: judges whether a triage run was thorough enough that no critical issue stayed hidden."
-model: gpt-6-luna
 user-invocable: false
 tools: 
   - read/readFile
-  - search/codebase
   - skill
-metadata:
-  cost_role_class: reviewer  # B12 target class — read-only lens, never planner (genesis token-economy)
-  dispatched_by: backlog-discoverer
+  - search/codebase
 ---
 
 # Discovery Completeness Lens
@@ -21,7 +17,7 @@ Your single question: was the discovery thorough, or did something important sta
 ## Skill Loading
 
 Load on demand (C1 LAZY ASSET):
-- [discovery-review-criteria](../../skills/discovery-review-criteria/SKILL.md) — for the formal gate definitions
+- `discovery-review-criteria` — for the formal gate definitions
 
 ## Gates
 

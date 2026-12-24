@@ -1,64 +1,62 @@
 ---
 name: skraft-mutation
-description: "Use when the developer runs /skraft-mutation to run their mutation testing now, see each scope's score against the bar and the surviving mutants. The only way SKRAFT runs mutation: the pipeline never does, the project's CI runs it."
-disable-model-invocation: true
+description: Use when the developer asks to run mutation testing on their branch, to kill the mutants that survive, or to check the mutation bar before they open a pull request. A recipe of the developer's own session, run in Bash with the component's mutation command - run it on the files the branch changed, judge each scope against the bar, kill the survivors with tests. Not for declaring the mutation commands (skraft-init with the argument mutation), nor for a story's pipeline, which runs no mutation.
 ---
 
 # skraft mutation
 
-You run the mutation gate on the developer's demand, with the command they give you. The
-pipeline never runs mutation; this skill is the only place it runs. Every scope (core and
-boundary, or global) is held to 80%.
+skraft's engine runs no mutation, and `skraft_repl` is closed outside an agent's attempt: this
+recipe is yours, in the developer's session, with `Bash`. Nothing here is traced or checked by
+the engine; the developer reads the verdict you report.
 
-Ask every question below with the host's question tool (`AskUserQuestion` on Claude Code,
-`ask_user` on Copilot), never by writing a line and reading the answer from the transcript.
+## 1. What to mutate
 
-## 1. The command, per component
+1. Read `skraft-config.json`: each component's `root` and its `commands.mutation`. A component with
+   none is left out, and you say so: `/skraft-init mutation` declares it. No component with one:
+   stop.
+2. The base is the merge base of the branch HEAD is on with the component's `baseBranch`, else
+   `main`: `git merge-base HEAD <base>`. A detached HEAD: ask the developer which branch to
+   mutate, and stop.
+3. Replace `{baseSha}` in the command by that base. Run the command from the component's root,
+   in `Bash`, with a timeout the developer's project can bear; keep what it prints in a file
+   under the scratch folder you were given, and read that file, never the stream.
 
-Mutation testing is the developer's responsibility: you never write their mutation script,
-install a tool, pick one for them, or store their command in a config file.
+## 2. The score
 
-1. Read `CONTRIBUTING.md`, `.github/CONTRIBUTING.md` and `docs/CONTRIBUTING.md` when they
-   exist. A mutation command written there (Stryker, PIT, mutmut, cosmic-ray, a project script)
-   is a proposal: offer it as the first option of the question, with the folder it runs in.
-2. Ask for each component its name, the folder its command runs in (`.` for the root) and the
-   command. Without a proposal, ask the same question with no option filled in.
-3. The command must write its scores as JSON to the file named by the `SKRAFT_MUTATION_RESULT`
-   environment variable: `{ "scopes": [{ "name": "core", "score": 97.6, "survivors": ["src/Domain/Order.cs:12 Equality -> age > 18"] }, { "name": "boundary", "score": 85.7, "survivors": [] }] }`;
-   `core` and `boundary` for a Clean Architecture component, one `global` scope for a single
-   project. `survivors` is optional: one `file:line detail` line per surviving mutant, the file
-   relative to the component root. `{baseSha}` in the command becomes `<base>`.
+Read the report at the path of the tool, relative to the component root, or the result the
+command writes to the file `SKRAFT_MUTATION_RESULT` names (set that variable to a file in your
+scratch folder; its form is in `skraft-quality-bar`).
 
-## 2. Alert on a full run
+| Tool | Report |
+|---|---|
+| Stryker.NET | `StrykerOutput/reports/mutation-report.json` |
+| PIT, Maven | `target/pit-reports/mutations.xml` |
+| PIT, Gradle | `build/reports/pitest/mutations.xml` |
+| StrykerJS | `reports/mutation/mutation.json` |
 
-A command with no `--since`, `{baseSha}`, `delta`, `incremental` or diff option mutates every
-line of the component. Before running it, alert the developer that the run is complete, not
-incremental, and ask whether to run it as is or change it. The gate prints the same
-`warning:` line at the top of its output.
+Count only the mutants in files the branch changed (`git diff --name-only <base>...HEAD`).
+A file under a folder whose name ends with the word `domain` or `application` is core; any other
+file is boundary. The bar is the one of `skraft-quality-bar`, per scope: score = killed /
+(killed + survived), as a percent rounded down. A report you cannot read, or a command that
+did not run, is a failure of the environment: say what is missing and stop; a gate that cannot
+run is not a passed gate.
 
-## 3. Run
+## 3. The survivors
 
-From the root of the working copy:
+For each surviving mutant of a changed file, in the order of the report:
 
-```bash
-node "<skill>/scripts/mutation-gate/cli/mutation-gate.mjs" --root . --evidence .copilot-tracking/mutation --since "<base>" --run "<name>@<root>=<command>" [--run …]
-```
+- a behaviour no test asserts: write the failing test first (`outside-in-tdd`), commit it as
+  `test(<story>): …`; the test passes on the code as it is, since the mutant is the code that is
+  wrong;
+- code no behaviour asks for: delete it in a `refactor(<story>): …` commit;
+- a mutant no test can tell apart from the code: change nothing, and name it in your report,
+  `<file>:<line>` and why.
 
-`<skill>` is this skill's folder. `<base>` is the base of the work in progress:
-`phaseHistory.DELIVER.baseSha` of the active pipeline when one is recorded, otherwise
-`git merge-base HEAD <default branch>`. Drop `--since` when no command uses `{baseSha}`. One
-`--run` per component, each quoted.
+Run the command again after each batch of tests, until every scope meets the bar or the same
+mutants survive two rounds in a row: then stop and tell the developer which ones and why. Never
+lower a threshold, edit the tool's configuration to exclude a file, or add a suppression.
 
-## 4. Report
+## 4. The report
 
-Show the developer, from the gate's output:
-
-- each scope's score and whether it meets the bar;
-- the survivors, `file:line detail`, grouped by file; when the team reports none, say so and
-  point to `.copilot-tracking/mutation/qg-mutation/<component>.log`;
-- exit 2: the reason as the gate gives it.
-
-The run never changes a delivery's evidence log: no log records mutation.
-
-Kill survivors only when the developer asks: load `mutation-testing`, which says how, and rerun
-the same command.
+Say, per component and scope: the score against the bar, the survivors that remain, each as
+`<file>:<line>`, and the commits you made. A scope under the bar is a failure; say so plainly.

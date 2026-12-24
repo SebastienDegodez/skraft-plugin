@@ -1,19 +1,17 @@
 ---
 name: mocking-inprocess-typescript
-description: Use when the mocking-strategy-roster resolved (inprocess, TypeScript) — the override mocking strategy that replaces a downstream HTTP API with an in-process double (MSW answering at the network layer, or a hand-written gateway handed to the feature) in a Vitest integration test, instead of a Microcks container. Emits mock wiring only; the business TDD cycle stays with the software-engineer lead.
+description: 'Use when a TypeScript, JavaScript or React component''s brief line says `mocking: inprocess` (the default for a React front end) and a Vitest integration test must replace a downstream HTTP API with an in-process double: MSW at the network layer for a React front end''s targeted tests of its calls to the back end, or a hand-written gateway handed to the feature.'
 ---
 
-# Mocking — In-process x TypeScript adapter (override)
+# Mocking — In-process x TypeScript (default for React)
 
 Replaces a downstream HTTP API the code under test calls with an in-process double in a Vitest
-integration test. Selected when the operator overrides the Microcks default.
-
-Loaded ONLY when `mocking-strategy-roster` resolved `(inprocess, TypeScript)`. When no library
-is named, the table below is ordered by priority: take the first row that fits and whose
-package is already a devDependency; otherwise the first row that fits.
-
-**Boundary:** mock wiring + integration-test scaffold only. No business TDD, no provider
-contract verification.
+integration test. Applies only to a TypeScript, JavaScript or React component whose brief line
+says `mocking: inprocess`: a React front end by default, whose targeted tests answer its calls to
+the back end with MSW; its Playwright e2e run reaches the back end through Microcks
+(`mocking-microcks-typescript`). Pick the library from the table below: for a React front end's
+calls to the back end, MSW; otherwise the first row that fits and is already a devDependency,
+else the first row that fits. Write mock wiring and the integration-test scaffold only.
 
 ## Libraries (table order = priority, top = highest)
 
@@ -36,7 +34,7 @@ import { HttpRatesGateway } from '../../../../src/expenses/infrastructure/HttpRa
 const api = 'http://rates.test'
 const server = setupServer(http.get(`${api}/rates/USD`, () => HttpResponse.json({ rate: 1.08 })))
 
-beforeAll(() => server.listen({ onUnhandledFrame: 'error' }))
+beforeAll(() => server.listen({ onUnhandledFrame: 'error' })) // msw 2: onUnhandledRequest
 afterEach(() => server.resetHandlers())
 afterAll(() => server.close())
 
@@ -56,24 +54,13 @@ describe('HttpRatesGateway', () => {
 A `fake` replaces the gateway object itself and is handed to the feature's provider:
 `<ExpensesProvider useCases={{ submitClaim: new SubmitClaim(new FixedRates(1.08)) }}>`.
 
-## Structured result back to the lead
-
-Return, do not commit:
-
-```yaml
-strategy: inprocess
-stack: typescript
-library: msw | fake
-files:
-  - tests/integration/{feature}/infrastructure/Http{Feature}Gateway.test.ts
-testCommand: <resolved via resolving-stack-commands>
-notes: in-process double for the {downstream} API at the gateway boundary
-```
+Files: `tests/integration/{feature}/infrastructure/Http{Feature}Gateway.test.ts`.
 
 ## Rules
 
 - Double the DOWNSTREAM API, never the feature's own use cases or components.
-- MSW lives in `tests/integration`; `tests/unit` uses hand-written in-memory gateways and no
-  `vi.mock` / `vi.fn` (G7).
-- `onUnhandledFrame: 'error'`, so a call the test did not expect fails it.
-- Use `resolving-stack-commands` for the test command — never hardcode `vitest`.
+- MSW answers the back end in `tests/integration`, and in the acceptance tests of a React front
+  end's scenarios wherever they live (the front → back policy of targeted scenarios); any other
+  test of `tests/unit` uses hand-written in-memory gateways. Never `vi.mock` / `vi.fn` (G7).
+- A call the test did not expect fails it: `onUnhandledFrame: 'error'` from msw 3,
+  `onUnhandledRequest: 'error'` below 3. Read the `msw` major in `package.json` after installing it.
