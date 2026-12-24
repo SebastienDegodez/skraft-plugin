@@ -97,12 +97,15 @@ test('STOP ends the design before any agent and writes nothing', async () => {
   assert.deepEqual([dispatched(design.host), rules(design.host)], [[], null])
 })
 
-test('a design of a single component has no contract to share and asks no one', async () => {
+test('a design of a single component asks no one: its contracts live beside the architecture, unless AGENTS.md names another place', async () => {
   const { host, outcome } = await designedForTwo({}, { components: [API] })
 
   assert.equal(outcome.status, 'done', outcome.reason)
   assert.deepEqual([asked(host), rules(host)], [[], null])
-  assert.deepEqual(settled(host), [['skipped', 'NONE', 'the working copy holds a single component, which shares no contract', 'research']])
+  assert.deepEqual(settled(host), [['skipped', 'docs/contracts/', 'the working copy holds a single component: its contracts live beside the architecture', 'research']])
+
+  const elsewhere = await designedForTwo({ 'AGENTS.md': 'Contracts: ../shop-contracts\n' }, { components: [API] })
+  assert.deepEqual([asked(elsewhere.host), settled(elsewhere.host)[0][1]], [[], '../shop-contracts/'])
 })
 
 test('Git refusing the commit of AGENTS.md asks a person to fix the machine, then keeps the answer already given', async () => {

@@ -3,7 +3,8 @@ import { joinRelative, normalizeRelative, pathUnder } from '../config/relative-p
 /**
  * Where a project keeps the contracts between its components (OpenAPI, AsyncAPI, Arazzo): one
  * line of its AGENTS.md, `Contracts: <folder>`, a folder relative to the working copy. A project
- * that names none is asked once, and the answer is kept on that line.
+ * that names none is asked once, and the answer is kept on that line; a project of a single
+ * component is not asked, and keeps them beside the architecture.
  *
  * @typedef {{ ok: true, answer: string, reason: string | null } | { ok: false, reason: string }} LocationReading
  */
@@ -15,10 +16,7 @@ export const RULES_FILE = 'AGENTS.md'
 export const BESIDE = 'BESIDE'
 const BESIDE_ARCHITECTURE = 'docs/contracts/'
 
-/** The answer the engine gives itself when nothing is shared. */
-export const NONE = 'NONE'
-
-export const SINGLE_COMPONENT = 'the working copy holds a single component, which shares no contract'
+export const SINGLE_COMPONENT = 'the working copy holds a single component: its contracts live beside the architecture'
 export const NAMED = `${RULES_FILE} says where the contracts live`
 export const STOPPED_AT_CONTRACTS = 'A person stopped the design at the place of its contracts.'
 
