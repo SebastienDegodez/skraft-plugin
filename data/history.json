@@ -6841,33 +6841,6 @@
   "agents": {
     "software-engineer": [
       {
-        "id": "45702378895:agent:software-engineer:2026-11-25T21:22:53.452Z",
-        "timestamp": "2026-11-25T21:22:53.452Z",
-        "commit": "cc9bc710a534aa86a407f67f30cd9cddebf6e72b",
-        "run": "45702378895",
-        "url": "https://github.com/SebastienDegodez/skraft-plugin/actions/runs/45702378895",
-        "runner": "vally-agent",
-        "model": "claude-sonnet-5.5",
-        "judgeModel": "none",
-        "state": "pass",
-        "reason": "conforms on every trial (3/3 at or above 0.9)",
-        "descriptorSha": "4502596a4efb4736195ade8e121a69e2fa78dc87365251d96a8a277d59dbf7f8",
-        "netWin": 1,
-        "trialCount": 3,
-        "meanScore": 1,
-        "confidenceInterval": {
-          "low": null,
-          "high": null
-        },
-        "signTest": {
-          "wins": 0,
-          "ties": 0,
-          "losses": 0,
-          "pValue": null
-        },
-        "metrics": null
-      },
-      {
         "id": "45702378895:agent:software-engineer:2026-11-25T21:22:58.434Z",
         "timestamp": "2026-11-25T21:22:58.434Z",
         "commit": "cc9bc710a534aa86a407f67f30cd9cddebf6e72b",
@@ -6878,7 +6851,7 @@
         "judgeModel": "none",
         "state": "regression",
         "reason": "broke conformance on 2 of 3 trial(s) (threshold 0.9)",
-        "descriptorSha": "4502596a4efb4736195ade8e121a69e2fa78dc87365251d96a8a277d59dbf7f8",
+        "descriptorSha": "ebb55ca73caaf68b882730b34db5c95791b3fb1bba14b73cb62d00955cac2695",
         "netWin": -0.3333333333333333,
         "trialCount": 3,
         "meanScore": 0.875,
@@ -6892,7 +6865,8 @@
           "losses": 0,
           "pValue": null
         },
-        "metrics": null
+        "metrics": null,
+        "descriptorShaKind": "behaviour"
       },
       {
         "id": "45707152624:agent:software-engineer:2026-11-25T21:46:52.687Z",
@@ -6905,7 +6879,7 @@
         "judgeModel": "none",
         "state": "pass",
         "reason": "conforms on every trial (3/3 at or above 1)",
-        "descriptorSha": "4502596a4efb4736195ade8e121a69e2fa78dc87365251d96a8a277d59dbf7f8",
+        "descriptorSha": "ebb55ca73caaf68b882730b34db5c95791b3fb1bba14b73cb62d00955cac2695",
         "netWin": 1,
         "trialCount": 3,
         "meanScore": 1,
@@ -6919,7 +6893,8 @@
           "losses": 0,
           "pValue": null
         },
-        "metrics": null
+        "metrics": null,
+        "descriptorShaKind": "behaviour"
       },
       {
         "id": "45707152624:agent:software-engineer:2026-11-25T21:54:22.485Z",
@@ -6932,7 +6907,7 @@
         "judgeModel": "none",
         "state": "regression",
         "reason": "broke conformance on 3 of 3 trial(s) (threshold 0.9)",
-        "descriptorSha": "4502596a4efb4736195ade8e121a69e2fa78dc87365251d96a8a277d59dbf7f8",
+        "descriptorSha": "ebb55ca73caaf68b882730b34db5c95791b3fb1bba14b73cb62d00955cac2695",
         "netWin": -1,
         "trialCount": 3,
         "meanScore": 0.792,
@@ -6946,7 +6921,8 @@
           "losses": 0,
           "pValue": null
         },
-        "metrics": null
+        "metrics": null,
+        "descriptorShaKind": "behaviour"
       },
       {
         "id": "45707152624:agent:software-engineer:2026-11-25T21:55:02.393Z",
@@ -6959,7 +6935,7 @@
         "judgeModel": "none",
         "state": "pass",
         "reason": "conforms on every trial (3/3 at or above 0.9)",
-        "descriptorSha": "4502596a4efb4736195ade8e121a69e2fa78dc87365251d96a8a277d59dbf7f8",
+        "descriptorSha": "ebb55ca73caaf68b882730b34db5c95791b3fb1bba14b73cb62d00955cac2695",
         "netWin": 1,
         "trialCount": 3,
         "meanScore": 1,
@@ -6973,7 +6949,8 @@
           "losses": 0,
           "pValue": null
         },
-        "metrics": null
+        "metrics": null,
+        "descriptorShaKind": "behaviour"
       },
       {
         "id": "46203378975:agent:software-engineer:2026-11-28T23:54:08.587Z",
@@ -7000,7 +6977,8 @@
           "losses": 0,
           "pValue": null
         },
-        "metrics": null
+        "metrics": null,
+        "descriptorShaKind": "behaviour"
       },
       {
         "id": "47561659076:agent:software-engineer:2026-12-05T19:54:17.505Z",
@@ -7027,7 +7005,8 @@
           "losses": 0,
           "pValue": null
         },
-        "metrics": null
+        "metrics": null,
+        "descriptorShaKind": "behaviour"
       },
       {
         "id": "50906909197:agent:software-engineer:2026-12-21T21:53:28.886Z",
@@ -7054,7 +7033,8 @@
           "losses": 0,
           "pValue": null
         },
-        "metrics": null
+        "metrics": null,
+        "descriptorShaKind": "behaviour"
       },
       {
         "id": "50911782008:agent:software-engineer:2026-12-21T22:18:31.400Z",
@@ -7081,7 +7061,8 @@
           "losses": 0,
           "pValue": null
         },
-        "metrics": null
+        "metrics": null,
+        "descriptorShaKind": "behaviour"
       },
       {
         "id": "50926053218:agent:software-engineer:2026-12-21T23:38:59.337Z",
@@ -7098,6 +7079,34 @@
         "netWin": 1,
         "trialCount": 15,
         "meanScore": 1,
+        "confidenceInterval": {
+          "low": null,
+          "high": null
+        },
+        "signTest": {
+          "wins": 0,
+          "ties": 0,
+          "losses": 0,
+          "pValue": null
+        },
+        "metrics": null,
+        "descriptorShaKind": "behaviour"
+      },
+      {
+        "id": "51663255022:agent:software-engineer:2026-12-24T20:41:43.597Z",
+        "timestamp": "2026-12-24T20:41:43.597Z",
+        "commit": "bf76b6b92f3f8642679a8ec476e772af8fcb39e1",
+        "run": "51663255022",
+        "url": "https://github.com/SebastienDegodez/skraft-plugin/actions/runs/51663255022",
+        "runner": "vally-agent",
+        "model": "gpt-5.6-luna",
+        "judgeModel": "none",
+        "state": "inconclusive",
+        "reason": "incomplete run (15 of 15 trial(s) errored)",
+        "descriptorSha": null,
+        "netWin": 0,
+        "trialCount": 15,
+        "meanScore": 0,
         "confidenceInterval": {
           "low": null,
           "high": null
@@ -7137,7 +7146,8 @@
           "losses": 0,
           "pValue": null
         },
-        "metrics": null
+        "metrics": null,
+        "descriptorShaKind": "file"
       },
       {
         "id": "45652758891:agent:acceptance-designer-reviewer:2026-11-25T16:30:24.184Z",
@@ -7164,7 +7174,8 @@
           "losses": 0,
           "pValue": null
         },
-        "metrics": null
+        "metrics": null,
+        "descriptorShaKind": "file"
       },
       {
         "id": "45654247648:agent:acceptance-designer-reviewer:2026-11-25T16:39:06.404Z",
@@ -7191,7 +7202,8 @@
           "losses": 0,
           "pValue": null
         },
-        "metrics": null
+        "metrics": null,
+        "descriptorShaKind": "file"
       },
       {
         "id": "45689158529:agent:acceptance-designer-reviewer:2026-11-25T19:54:39.828Z",
@@ -7218,7 +7230,8 @@
           "losses": 0,
           "pValue": null
         },
-        "metrics": null
+        "metrics": null,
+        "descriptorShaKind": "file"
       },
       {
         "id": "45690041062:agent:acceptance-designer-reviewer:2026-11-25T20:01:00.659Z",
@@ -7245,7 +7258,8 @@
           "losses": 0,
           "pValue": null
         },
-        "metrics": null
+        "metrics": null,
+        "descriptorShaKind": "file"
       },
       {
         "id": "45690881699:agent:acceptance-designer-reviewer:2026-11-25T20:09:45.394Z",
@@ -7272,7 +7286,8 @@
           "losses": 0,
           "pValue": null
         },
-        "metrics": null
+        "metrics": null,
+        "descriptorShaKind": "file"
       },
       {
         "id": "45694844382:agent:acceptance-designer-reviewer:2026-11-25T20:30:28.911Z",
@@ -7299,7 +7314,8 @@
           "losses": 0,
           "pValue": null
         },
-        "metrics": null
+        "metrics": null,
+        "descriptorShaKind": "file"
       },
       {
         "id": "45699336914:agent:acceptance-designer-reviewer:2026-11-25T20:58:53.593Z",
@@ -7326,7 +7342,8 @@
           "losses": 0,
           "pValue": null
         },
-        "metrics": null
+        "metrics": null,
+        "descriptorShaKind": "file"
       },
       {
         "id": "45702378895:agent:acceptance-designer-reviewer:2026-11-25T21:18:26.392Z",
@@ -7353,7 +7370,8 @@
           "losses": 0,
           "pValue": null
         },
-        "metrics": null
+        "metrics": null,
+        "descriptorShaKind": "file"
       },
       {
         "id": "45707152624:agent:acceptance-designer-reviewer:2026-11-25T21:50:04.123Z",
@@ -7380,37 +7398,11 @@
           "losses": 0,
           "pValue": null
         },
-        "metrics": null
+        "metrics": null,
+        "descriptorShaKind": "file"
       }
     ],
     "acceptance-designer": [
-      {
-        "id": "45707152624:agent:acceptance-designer:2026-11-25T21:51:13.919Z",
-        "timestamp": "2026-11-25T21:51:13.919Z",
-        "commit": "484e3d49217dc6bce622ea041640fb3e59cc1e66",
-        "run": "45707152624",
-        "url": "https://github.com/SebastienDegodez/skraft-plugin/actions/runs/45707152624",
-        "runner": "vally-agent",
-        "model": "claude-sonnet-5.5",
-        "judgeModel": "none",
-        "state": "regression",
-        "reason": "broke conformance on 3 of 9 trial(s) (threshold 0.9)",
-        "descriptorSha": "a331e1c9ab2580d2a404d57e4cd5aaceb244bf1509567efc9b3983c95dc2e88f",
-        "netWin": 0.3333333333333333,
-        "trialCount": 9,
-        "meanScore": 0.914,
-        "confidenceInterval": {
-          "low": null,
-          "high": null
-        },
-        "signTest": {
-          "wins": 0,
-          "ties": 0,
-          "losses": 0,
-          "pValue": null
-        },
-        "metrics": null
-      },
       {
         "id": "45707152624:agent:acceptance-designer:2026-11-25T21:56:27.540Z",
         "timestamp": "2026-11-25T21:56:27.540Z",
@@ -7422,7 +7414,7 @@
         "judgeModel": "none",
         "state": "pass",
         "reason": "conforms on every trial (3/3 at or above 0.9)",
-        "descriptorSha": "a331e1c9ab2580d2a404d57e4cd5aaceb244bf1509567efc9b3983c95dc2e88f",
+        "descriptorSha": "b61813b7d827a572750f7a6f67b407080d7f5d523102ac0c145bae0545611c01",
         "netWin": 1,
         "trialCount": 3,
         "meanScore": 1,
@@ -7436,7 +7428,8 @@
           "losses": 0,
           "pValue": null
         },
-        "metrics": null
+        "metrics": null,
+        "descriptorShaKind": "behaviour"
       },
       {
         "id": "45883016042:agent:acceptance-designer:2026-11-26T19:44:00.492Z",
@@ -7463,7 +7456,8 @@
           "losses": 0,
           "pValue": null
         },
-        "metrics": null
+        "metrics": null,
+        "descriptorShaKind": "behaviour"
       },
       {
         "id": "45908066950:agent:acceptance-designer:2026-11-26T23:19:00.455Z",
@@ -7490,7 +7484,8 @@
           "losses": 0,
           "pValue": null
         },
-        "metrics": null
+        "metrics": null,
+        "descriptorShaKind": "behaviour"
       },
       {
         "id": "46199519848:agent:acceptance-designer:2026-11-28T23:20:56.748Z",
@@ -7517,7 +7512,8 @@
           "losses": 0,
           "pValue": null
         },
-        "metrics": null
+        "metrics": null,
+        "descriptorShaKind": "behaviour"
       },
       {
         "id": "46203378975:agent:acceptance-designer:2026-11-29T00:12:59.545Z",
@@ -7544,7 +7540,8 @@
           "losses": 0,
           "pValue": null
         },
-        "metrics": null
+        "metrics": null,
+        "descriptorShaKind": "behaviour"
       },
       {
         "id": "47561659076:agent:acceptance-designer:2026-12-05T20:12:18.876Z",
@@ -7571,7 +7568,8 @@
           "losses": 0,
           "pValue": null
         },
-        "metrics": null
+        "metrics": null,
+        "descriptorShaKind": "behaviour"
       },
       {
         "id": "50906909197:agent:acceptance-designer:2026-12-21T22:11:02.346Z",
@@ -7598,7 +7596,8 @@
           "losses": 0,
           "pValue": null
         },
-        "metrics": null
+        "metrics": null,
+        "descriptorShaKind": "behaviour"
       },
       {
         "id": "50911782008:agent:acceptance-designer:2026-12-21T22:36:41.748Z",
@@ -7625,7 +7624,8 @@
           "losses": 0,
           "pValue": null
         },
-        "metrics": null
+        "metrics": null,
+        "descriptorShaKind": "behaviour"
       },
       {
         "id": "50926053218:agent:acceptance-designer:2026-12-21T23:56:49.221Z",
@@ -7642,6 +7642,34 @@
         "netWin": 0.92,
         "trialCount": 25,
         "meanScore": 0.989,
+        "confidenceInterval": {
+          "low": null,
+          "high": null
+        },
+        "signTest": {
+          "wins": 0,
+          "ties": 0,
+          "losses": 0,
+          "pValue": null
+        },
+        "metrics": null,
+        "descriptorShaKind": "behaviour"
+      },
+      {
+        "id": "51663255022:agent:acceptance-designer:2026-12-24T20:42:09.210Z",
+        "timestamp": "2026-12-24T20:42:09.210Z",
+        "commit": "bf76b6b92f3f8642679a8ec476e772af8fcb39e1",
+        "run": "51663255022",
+        "url": "https://github.com/SebastienDegodez/skraft-plugin/actions/runs/51663255022",
+        "runner": "vally-agent",
+        "model": "claude-sonnet-5.5",
+        "judgeModel": "none",
+        "state": "inconclusive",
+        "reason": "incomplete run (25 of 25 trial(s) errored)",
+        "descriptorSha": null,
+        "netWin": 0,
+        "trialCount": 25,
+        "meanScore": 0,
         "confidenceInterval": {
           "low": null,
           "high": null
@@ -7681,7 +7709,8 @@
           "losses": 0,
           "pValue": null
         },
-        "metrics": null
+        "metrics": null,
+        "descriptorShaKind": "file"
       },
       {
         "id": "42720164957:agent:replay-judge:2026-11-09T23:30:59.856Z",
@@ -7708,7 +7737,8 @@
           "losses": 0,
           "pValue": null
         },
-        "metrics": null
+        "metrics": null,
+        "descriptorShaKind": "file"
       },
       {
         "id": "43577639614:agent:replay-judge:2026-11-14T08:56:45.655Z",
@@ -7735,7 +7765,8 @@
           "losses": 0,
           "pValue": null
         },
-        "metrics": null
+        "metrics": null,
+        "descriptorShaKind": "file"
       },
       {
         "id": "43896449370:agent:replay-judge:2026-11-16T15:34:56.622Z",
@@ -7762,7 +7793,8 @@
           "losses": 0,
           "pValue": null
         },
-        "metrics": null
+        "metrics": null,
+        "descriptorShaKind": "file"
       },
       {
         "id": "43963066869:agent:replay-judge:2026-11-16T21:52:24.740Z",
@@ -7789,7 +7821,8 @@
           "losses": 0,
           "pValue": null
         },
-        "metrics": null
+        "metrics": null,
+        "descriptorShaKind": "file"
       },
       {
         "id": "44931568557:agent:replay-judge:2026-11-21T17:50:30.685Z",
@@ -7816,7 +7849,8 @@
           "losses": 0,
           "pValue": null
         },
-        "metrics": null
+        "metrics": null,
+        "descriptorShaKind": "file"
       },
       {
         "id": "45023477948:agent:replay-judge:2026-11-22T12:48:12.985Z",
@@ -7843,7 +7877,8 @@
           "losses": 0,
           "pValue": null
         },
-        "metrics": null
+        "metrics": null,
+        "descriptorShaKind": "file"
       }
     ],
     "solution-architect-reviewer": [
@@ -7872,7 +7907,8 @@
           "losses": 0,
           "pValue": null
         },
-        "metrics": null
+        "metrics": null,
+        "descriptorShaKind": "file"
       },
       {
         "id": "45690881699:agent:solution-architect-reviewer:2026-11-25T20:09:12.470Z",
@@ -7899,7 +7935,8 @@
           "losses": 0,
           "pValue": null
         },
-        "metrics": null
+        "metrics": null,
+        "descriptorShaKind": "file"
       },
       {
         "id": "45702378895:agent:solution-architect-reviewer:2026-11-25T21:18:05.106Z",
@@ -7926,7 +7963,8 @@
           "losses": 0,
           "pValue": null
         },
-        "metrics": null
+        "metrics": null,
+        "descriptorShaKind": "file"
       },
       {
         "id": "45707152624:agent:solution-architect-reviewer:2026-11-25T21:50:08.884Z",
@@ -7953,7 +7991,8 @@
           "losses": 0,
           "pValue": null
         },
-        "metrics": null
+        "metrics": null,
+        "descriptorShaKind": "file"
       }
     ],
     "solution-architect": [
@@ -7968,7 +8007,7 @@
         "judgeModel": "none",
         "state": "regression",
         "reason": "broke conformance on 6 of 9 trial(s) (threshold 0.9)",
-        "descriptorSha": "3c957552248af6441604eb8423d1ca238d54f6f4d92d076179b7b722334744db",
+        "descriptorSha": "026a5c612dec35de4997ccce48f64ddf7a7c0b9e5f2afbb341a8703d47b994f9",
         "netWin": -0.3333333333333333,
         "trialCount": 9,
         "meanScore": 0.815,
@@ -7982,7 +8021,8 @@
           "losses": 0,
           "pValue": null
         },
-        "metrics": null
+        "metrics": null,
+        "descriptorShaKind": "behaviour"
       },
       {
         "id": "45690881699:agent:solution-architect:2026-11-25T20:08:47.600Z",
@@ -7995,7 +8035,7 @@
         "judgeModel": "none",
         "state": "regression",
         "reason": "broke conformance on 6 of 9 trial(s) (threshold 0.9)",
-        "descriptorSha": "3c957552248af6441604eb8423d1ca238d54f6f4d92d076179b7b722334744db",
+        "descriptorSha": "026a5c612dec35de4997ccce48f64ddf7a7c0b9e5f2afbb341a8703d47b994f9",
         "netWin": -0.3333333333333333,
         "trialCount": 9,
         "meanScore": 0.815,
@@ -8009,7 +8049,8 @@
           "losses": 0,
           "pValue": null
         },
-        "metrics": null
+        "metrics": null,
+        "descriptorShaKind": "behaviour"
       },
       {
         "id": "45702378895:agent:solution-architect:2026-11-25T21:17:35.183Z",
@@ -8022,7 +8063,7 @@
         "judgeModel": "none",
         "state": "regression",
         "reason": "broke conformance on 8 of 9 trial(s) (threshold 0.9)",
-        "descriptorSha": "3c957552248af6441604eb8423d1ca238d54f6f4d92d076179b7b722334744db",
+        "descriptorSha": "026a5c612dec35de4997ccce48f64ddf7a7c0b9e5f2afbb341a8703d47b994f9",
         "netWin": -0.7777777777777778,
         "trialCount": 9,
         "meanScore": 0.747,
@@ -8036,7 +8077,8 @@
           "losses": 0,
           "pValue": null
         },
-        "metrics": null
+        "metrics": null,
+        "descriptorShaKind": "behaviour"
       },
       {
         "id": "45707152624:agent:solution-architect:2026-11-25T21:49:16.057Z",
@@ -8049,7 +8091,7 @@
         "judgeModel": "none",
         "state": "regression",
         "reason": "broke conformance on 6 of 9 trial(s) (threshold 0.9)",
-        "descriptorSha": "d619d7f543f5a8420b11ec414ab60e72e05b3654858567ee224b4dbd3f16c50b",
+        "descriptorSha": "98564290f9d01db47102a27bf2b7873cc692fa0af1a5fc96ca4201c787a17454",
         "netWin": -0.3333333333333333,
         "trialCount": 9,
         "meanScore": 0.768,
@@ -8063,7 +8105,8 @@
           "losses": 0,
           "pValue": null
         },
-        "metrics": null
+        "metrics": null,
+        "descriptorShaKind": "behaviour"
       }
     ],
     "light-designer": [
@@ -8092,7 +8135,8 @@
           "losses": 0,
           "pValue": null
         },
-        "metrics": null
+        "metrics": null,
+        "descriptorShaKind": "behaviour"
       },
       {
         "id": "47833455604:agent:light-designer:2026-12-07T13:48:35.081Z",
@@ -8119,7 +8163,8 @@
           "losses": 0,
           "pValue": null
         },
-        "metrics": null
+        "metrics": null,
+        "descriptorShaKind": "behaviour"
       },
       {
         "id": "47922609386:agent:light-designer:2026-12-07T21:31:03.902Z",
@@ -8146,7 +8191,8 @@
           "losses": 0,
           "pValue": null
         },
-        "metrics": null
+        "metrics": null,
+        "descriptorShaKind": "behaviour"
       },
       {
         "id": "47926210536:agent:light-designer:2026-12-07T21:50:19.691Z",
@@ -8173,7 +8219,8 @@
           "losses": 0,
           "pValue": null
         },
-        "metrics": null
+        "metrics": null,
+        "descriptorShaKind": "behaviour"
       },
       {
         "id": "50906909197:agent:light-designer:2026-12-21T21:55:04.345Z",
@@ -8200,7 +8247,8 @@
           "losses": 0,
           "pValue": null
         },
-        "metrics": null
+        "metrics": null,
+        "descriptorShaKind": "behaviour"
       },
       {
         "id": "50911782008:agent:light-designer:2026-12-21T22:19:24.582Z",
@@ -8227,7 +8275,8 @@
           "losses": 0,
           "pValue": null
         },
-        "metrics": null
+        "metrics": null,
+        "descriptorShaKind": "behaviour"
       },
       {
         "id": "50917216702:agent:light-designer:2026-12-21T22:49:10.975Z",
@@ -8244,6 +8293,34 @@
         "netWin": 1,
         "trialCount": 15,
         "meanScore": 1,
+        "confidenceInterval": {
+          "low": null,
+          "high": null
+        },
+        "signTest": {
+          "wins": 0,
+          "ties": 0,
+          "losses": 0,
+          "pValue": null
+        },
+        "metrics": null,
+        "descriptorShaKind": "behaviour"
+      },
+      {
+        "id": "51663255022:agent:light-designer:2026-12-24T20:41:22.259Z",
+        "timestamp": "2026-12-24T20:41:22.259Z",
+        "commit": "bf76b6b92f3f8642679a8ec476e772af8fcb39e1",
+        "run": "51663255022",
+        "url": "https://github.com/SebastienDegodez/skraft-plugin/actions/runs/51663255022",
+        "runner": "vally-agent",
+        "model": "claude-sonnet-5.5",
+        "judgeModel": "none",
+        "state": "inconclusive",
+        "reason": "incomplete run (15 of 15 trial(s) errored)",
+        "descriptorSha": null,
+        "netWin": 0,
+        "trialCount": 15,
+        "meanScore": 0,
         "confidenceInterval": {
           "low": null,
           "high": null
@@ -8283,7 +8360,8 @@
           "losses": 0,
           "pValue": null
         },
-        "metrics": null
+        "metrics": null,
+        "descriptorShaKind": "behaviour"
       }
     ]
   }
