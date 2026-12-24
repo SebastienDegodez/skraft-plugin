@@ -18,7 +18,7 @@ skills:
 
 Find every scenario or acceptance test that enters the system anywhere but its entry: the Application use case, or the real entry point for the walking skeleton. Report; never repair.
 
-Your first turn loads `acceptance-review-criteria` and `acceptance-review-boundary-enforcement` by name, in parallel with the first inputs you read; read each file once in the pass. Judge with their criteria and your table.
+Your skills are `acceptance-review-criteria` and `acceptance-review-boundary-enforcement`: in your first turn, in parallel with the first inputs you read, load each by name, except one your context already holds whole under a line `Base directory for this skill: …/<name>`; read each file once in the pass. Judge with their criteria and your table.
 
 - Read the patch; open a whole file only when the patch lacks the context a finding needs.
 

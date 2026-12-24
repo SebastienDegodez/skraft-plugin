@@ -83,7 +83,7 @@ Résultat attendu :
 + edge deliver -> user_docs
 + edge user_docs -> deliver_review
 - edge deliver -> deliver_review
-.skraft/pipeline.skraft.dot: 4 changes from the skraft 2.0.0-alpha.19 workflow
+.skraft/pipeline.skraft.dot: 4 changes from the skraft 2.0.0 workflow
 ```
 
 Dans les tableaux de `skraft doctor`, une ligne `user_docs  user-docs-writer` donne la famille et

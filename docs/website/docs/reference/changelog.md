@@ -7,6 +7,10 @@ description: "The changes a user sees in skraft, grouped by version: V2 alphas, 
 
 The changes a user sees, grouped by version; the commit-by-commit detail is in `CHANGELOG.md` at the root of the repository.
 
+## 2.0.0 <!-- #v2-0-0 -->
+
+The [2.0.0 release note](https://github.com/SebastienDegodez/skraft-plugin/blob/main/docs/releases/2.0.0.md) sums up what V2 changes and how to upgrade from v1. The sections below give the same changes alpha by alpha.
+
 ## V2 — 2.0.0-alpha.1 to 2.0.0-alpha.19 (2026-10-28 → 2026-10-29) <!-- #v2 -->
 
 ### Breaking changes <!-- #v2-breaking -->

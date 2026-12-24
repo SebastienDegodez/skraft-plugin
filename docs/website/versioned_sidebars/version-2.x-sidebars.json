@@ -1,0 +1,780 @@
+{
+  "tutorials": [
+    {
+      "type": "category",
+      "key": "tutorials",
+      "label": "Tutorials — learn",
+      "collapsible": false,
+      "collapsed": false,
+      "link": {
+        "type": "generated-index",
+        "slug": "/tutorials",
+        "title": "Tutorials — learn",
+        "description": "Guided paths where you do things: a first run under Claude Code, then under Copilot CLI, and a first existing repository turned into a backlog."
+      },
+      "items": [
+        {
+          "type": "doc",
+          "id": "tutorials/getting-started",
+          "key": "tutorials/getting-started",
+          "label": "First steps"
+        },
+        {
+          "type": "doc",
+          "id": "tutorials/first-run-copilot",
+          "key": "tutorials/first-run-copilot",
+          "label": "First run under Copilot CLI"
+        },
+        {
+          "type": "doc",
+          "id": "tutorials/first-brownfield",
+          "key": "tutorials/first-brownfield",
+          "label": "First existing repository"
+        }
+      ]
+    }
+  ],
+  "howTo": [
+    {
+      "type": "category",
+      "key": "how-to",
+      "label": "How-to guides — do",
+      "collapsible": false,
+      "collapsed": false,
+      "link": {
+        "type": "generated-index",
+        "slug": "/how-to",
+        "title": "How-to guides — do",
+        "description": "Solve a precise task: install the plugin, configure components, run the gates, resume a run, answer a question, choose the models, add a lens, adapt the workflow, add a repository agent, review a pull request, publish the pull request, migrate from v1, go from a PRD to a backlog, refine an issue, characterize then refactor existing code, evaluate a skill, propose a pattern."
+      },
+      "items": [
+        {
+          "type": "category",
+          "key": "set-up",
+          "label": "Set up",
+          "link": {
+            "type": "generated-index",
+            "slug": "/how-to/set-up",
+            "title": "Set up",
+            "description": "Install skraft, describe the repository's components, choose the models, migrate from v1."
+          },
+          "items": [
+            {
+              "type": "doc",
+              "id": "how-to/install-on-a-host",
+              "key": "how-to/install-on-a-host",
+              "label": "Install skraft on a host"
+            },
+            {
+              "type": "doc",
+              "id": "how-to/machine-setup",
+              "key": "how-to/machine-setup",
+              "label": "Set up your machine"
+            },
+            {
+              "type": "doc",
+              "id": "how-to/configure-components",
+              "key": "how-to/configure-components",
+              "label": "Configure components"
+            },
+            {
+              "type": "doc",
+              "id": "how-to/choose-models",
+              "key": "how-to/choose-models",
+              "label": "Choose the agents' models"
+            },
+            {
+              "type": "doc",
+              "id": "how-to/migrate-from-v1",
+              "key": "how-to/migrate-from-v1",
+              "label": "Migrate a working copy from v1"
+            }
+          ]
+        },
+        {
+          "type": "category",
+          "key": "run-a-story",
+          "label": "Run a story",
+          "link": {
+            "type": "generated-index",
+            "slug": "/how-to/run-a-story",
+            "title": "Run a story",
+            "description": "Run the gates, resume a run, answer its questions, run it in CI, publish its pull request."
+          },
+          "items": [
+            {
+              "type": "doc",
+              "id": "how-to/design-the-architecture",
+              "key": "how-to/design-the-architecture",
+              "label": "Design the architecture before delivery"
+            },
+            {
+              "type": "doc",
+              "id": "how-to/deliver-a-story",
+              "key": "how-to/deliver-a-story",
+              "label": "Deliver a story"
+            },
+            {
+              "type": "doc",
+              "id": "how-to/run-gates",
+              "key": "how-to/run-gates",
+              "label": "Run the gates"
+            },
+            {
+              "type": "doc",
+              "id": "how-to/keep-repl-scripts",
+              "key": "how-to/keep-repl-scripts",
+              "label": "Keep your REPL scripts in .repl"
+            },
+            {
+              "type": "doc",
+              "id": "how-to/run-mutation",
+              "key": "how-to/run-mutation",
+              "label": "Run mutation on your branch"
+            },
+            {
+              "type": "doc",
+              "id": "how-to/resume-a-run",
+              "key": "how-to/resume-a-run",
+              "label": "Resume a run"
+            },
+            {
+              "type": "doc",
+              "id": "how-to/answer-a-question",
+              "key": "how-to/answer-a-question",
+              "label": "Answer a run's question"
+            },
+            {
+              "type": "doc",
+              "id": "how-to/run-in-ci",
+              "key": "how-to/run-in-ci",
+              "label": "Run skraft in CI"
+            },
+            {
+              "type": "doc",
+              "id": "how-to/publish-pull-request",
+              "key": "how-to/publish-pull-request",
+              "label": "Publish the pull request"
+            },
+            {
+              "type": "doc",
+              "id": "how-to/attach-screenshots",
+              "key": "how-to/attach-screenshots",
+              "label": "Attach QA evidence"
+            }
+          ]
+        },
+        {
+          "type": "category",
+          "key": "review",
+          "label": "Review",
+          "link": {
+            "type": "generated-index",
+            "slug": "/how-to/review",
+            "title": "Review",
+            "description": "Have a pull request reviewed and add a lens to a review."
+          },
+          "items": [
+            {
+              "type": "doc",
+              "id": "how-to/review-a-pull-request",
+              "key": "how-to/review-a-pull-request",
+              "label": "Review a pull request with skraft"
+            },
+            {
+              "type": "doc",
+              "id": "how-to/customise-review",
+              "key": "how-to/customise-review",
+              "label": "Add a lens to a review"
+            }
+          ]
+        },
+        {
+          "type": "category",
+          "key": "adapt-the-workflow",
+          "label": "Adapt the workflow",
+          "link": {
+            "type": "generated-index",
+            "slug": "/how-to/adapt-the-workflow",
+            "title": "Adapt the workflow",
+            "description": "Copy the workflow into the repository and add a repository agent to it."
+          },
+          "items": [
+            {
+              "type": "doc",
+              "id": "how-to/eject-workflow",
+              "key": "how-to/eject-workflow",
+              "label": "Copy and adapt the workflow"
+            },
+            {
+              "type": "doc",
+              "id": "how-to/add-repository-agent",
+              "key": "how-to/add-repository-agent",
+              "label": "Add a repository agent to the pipeline"
+            }
+          ]
+        },
+        {
+          "type": "category",
+          "key": "backlog",
+          "label": "Backlog",
+          "link": {
+            "type": "generated-index",
+            "slug": "/how-to/backlog",
+            "title": "Backlog",
+            "description": "Go from a PRD to a GitHub backlog, then refine an issue."
+          },
+          "items": [
+            {
+              "type": "doc",
+              "id": "how-to/prd-to-backlog",
+              "key": "how-to/prd-to-backlog",
+              "label": "Turn a PRD into a backlog (GitHub or Azure Boards)"
+            },
+            {
+              "type": "doc",
+              "id": "how-to/refine-backlog",
+              "key": "how-to/refine-backlog",
+              "label": "Refine a backlog issue"
+            }
+          ]
+        },
+        {
+          "type": "category",
+          "key": "existing-code",
+          "label": "Existing code",
+          "link": {
+            "type": "generated-index",
+            "slug": "/how-to/existing-code",
+            "title": "Existing code",
+            "description": "Put a characterization net in place, then refactor under it."
+          },
+          "items": [
+            {
+              "type": "doc",
+              "id": "how-to/characterize-legacy",
+              "key": "how-to/characterize-legacy",
+              "label": "Put a characterization net"
+            },
+            {
+              "type": "doc",
+              "id": "how-to/refactor-legacy",
+              "key": "how-to/refactor-legacy",
+              "label": "Refactor existing code under a net"
+            }
+          ]
+        },
+        {
+          "type": "category",
+          "key": "contribute",
+          "label": "Contribute",
+          "link": {
+            "type": "generated-index",
+            "slug": "/how-to/contribute",
+            "title": "Contribute",
+            "description": "Evaluate a skill and propose a pattern."
+          },
+          "items": [
+            {
+              "type": "doc",
+              "id": "how-to/evaluate-a-skill",
+              "key": "how-to/evaluate-a-skill",
+              "label": "Evaluate a skill"
+            },
+            {
+              "type": "doc",
+              "id": "how-to/contributing",
+              "key": "how-to/contributing",
+              "label": "Propose a pattern"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "explanation": [
+    {
+      "type": "category",
+      "key": "explanation",
+      "label": "Explanation — understand",
+      "collapsible": false,
+      "collapsed": false,
+      "link": {
+        "type": "generated-index",
+        "slug": "/explanation",
+        "title": "Explanation — understand",
+        "description": "The why: choose a journey, follow the artifact flow, then understand the mechanisms that protect it."
+      },
+      "items": [
+        {
+          "type": "category",
+          "key": "orientation",
+          "label": "Orientation",
+          "link": {
+            "type": "generated-index",
+            "slug": "/explanation/orientation",
+            "title": "Orientation",
+            "description": "Where to enter: the three journeys and the list of explanation pages."
+          },
+          "items": [
+            {
+              "type": "doc",
+              "id": "explanation/pipeline/index",
+              "key": "explanation/pipeline/index",
+              "label": "Overview"
+            }
+          ]
+        },
+        {
+          "type": "category",
+          "key": "core-journey",
+          "label": "Core journey",
+          "link": {
+            "type": "generated-index",
+            "slug": "/explanation/core-journey",
+            "title": "Core journey",
+            "description": "The running example followed from the backlog to DELIVER, phase by phase."
+          },
+          "items": [
+            {
+              "type": "doc",
+              "id": "explanation/pipeline/fil-rouge",
+              "key": "explanation/pipeline/fil-rouge",
+              "label": "The running example"
+            },
+            {
+              "type": "doc",
+              "id": "explanation/backlog",
+              "key": "explanation/backlog",
+              "label": "The backlog"
+            },
+            {
+              "type": "doc",
+              "id": "explanation/pipeline/discover",
+              "key": "explanation/pipeline/discover",
+              "label": "DISCOVER"
+            },
+            {
+              "type": "doc",
+              "id": "explanation/pipeline/discuss",
+              "key": "explanation/pipeline/discuss",
+              "label": "DISCUSS"
+            },
+            {
+              "type": "doc",
+              "id": "explanation/pipeline/research",
+              "key": "explanation/pipeline/research",
+              "label": "RESEARCH"
+            },
+            {
+              "type": "doc",
+              "id": "explanation/pipeline/design",
+              "key": "explanation/pipeline/design",
+              "label": "DESIGN"
+            },
+            {
+              "type": "doc",
+              "id": "explanation/pipeline/distill",
+              "key": "explanation/pipeline/distill",
+              "label": "DISTILL"
+            },
+            {
+              "type": "doc",
+              "id": "explanation/pipeline/deliver",
+              "key": "explanation/pipeline/deliver",
+              "label": "DELIVER"
+            }
+          ]
+        },
+        {
+          "type": "category",
+          "key": "brownfield-journey",
+          "label": "Brownfield journey",
+          "link": {
+            "type": "generated-index",
+            "slug": "/explanation/brownfield-journey",
+            "title": "Brownfield journey",
+            "description": "Taking over existing code: analyse it, put it under a net, refactor it."
+          },
+          "items": [
+            {
+              "type": "doc",
+              "id": "explanation/brownfield",
+              "key": "explanation/brownfield",
+              "label": "Take over an existing system"
+            }
+          ]
+        },
+        {
+          "type": "category",
+          "key": "system-understanding",
+          "label": "Understand the system",
+          "link": {
+            "type": "generated-index",
+            "slug": "/explanation/system-understanding",
+            "title": "Understand the system",
+            "description": "The mechanisms that protect the pipeline: team, engine, journal, guardrails, costs."
+          },
+          "items": [
+            {
+              "type": "doc",
+              "id": "explanation/pipeline/team",
+              "key": "explanation/pipeline/team",
+              "label": "The team and handoffs"
+            },
+            {
+              "type": "doc",
+              "id": "explanation/architecture",
+              "key": "explanation/architecture",
+              "label": "Architecture"
+            },
+            {
+              "type": "doc",
+              "id": "explanation/event-journal",
+              "key": "explanation/event-journal",
+              "label": "The event journal"
+            },
+            {
+              "type": "doc",
+              "id": "explanation/guardrails",
+              "key": "explanation/guardrails",
+              "label": "Guardrails: from hook to engine"
+            },
+            {
+              "type": "doc",
+              "id": "explanation/token-economy",
+              "key": "explanation/token-economy",
+              "label": "Token economy"
+            },
+            {
+              "type": "doc",
+              "id": "explanation/customisation-trade-offs",
+              "key": "explanation/customisation-trade-offs",
+              "label": "Adapting skraft: what each setting costs"
+            }
+          ]
+        },
+        {
+          "type": "category",
+          "key": "craft-foundations",
+          "label": "Craft foundations",
+          "link": {
+            "type": "generated-index",
+            "slug": "/explanation/craft-foundations",
+            "title": "Craft foundations",
+            "description": "The craft practices skraft makes enforceable: craftsmanship, DDD, Clean Architecture."
+          },
+          "items": [
+            {
+              "type": "doc",
+              "id": "explanation/software-craftsmanship",
+              "key": "explanation/software-craftsmanship",
+              "label": "Software craftsmanship"
+            },
+            {
+              "type": "doc",
+              "id": "explanation/domain-driven-design",
+              "key": "explanation/domain-driven-design",
+              "label": "Domain-Driven Design"
+            },
+            {
+              "type": "doc",
+              "id": "explanation/clean-architecture",
+              "key": "explanation/clean-architecture",
+              "label": "Clean & hexagonal architecture"
+            }
+          ]
+        },
+        {
+          "type": "category",
+          "key": "deep-dives",
+          "label": "Deep dives",
+          "link": {
+            "type": "generated-index",
+            "slug": "/explanation/deep-dives",
+            "title": "Deep dives",
+            "description": "One mechanism at a time, in depth: review, TDD, walking skeleton, mocking, contracts, evaluation."
+          },
+          "items": [
+            {
+              "type": "doc",
+              "id": "explanation/deep-dive/review-before-review",
+              "key": "explanation/deep-dive/review-before-review",
+              "label": "Review before review"
+            },
+            {
+              "type": "doc",
+              "id": "explanation/deep-dive/outside-in-tdd",
+              "key": "explanation/deep-dive/outside-in-tdd",
+              "label": "Outside-In TDD"
+            },
+            {
+              "type": "doc",
+              "id": "explanation/deep-dive/walking-skeleton",
+              "key": "explanation/deep-dive/walking-skeleton",
+              "label": "Walking Skeleton"
+            },
+            {
+              "type": "doc",
+              "id": "explanation/deep-dive/mocking-microcks",
+              "key": "explanation/deep-dive/mocking-microcks",
+              "label": "Mocking with Microcks"
+            },
+            {
+              "type": "doc",
+              "id": "explanation/deep-dive/contract-testing",
+              "key": "explanation/deep-dive/contract-testing",
+              "label": "Contract testing"
+            },
+            {
+              "type": "doc",
+              "id": "explanation/deep-dive/reading-a-verdict",
+              "key": "explanation/deep-dive/reading-a-verdict",
+              "label": "Read an evaluation verdict"
+            },
+            {
+              "type": "doc",
+              "id": "explanation/evaluation-strategy",
+              "key": "explanation/evaluation-strategy",
+              "label": "Evaluation strategy"
+            }
+          ]
+        },
+        {
+          "type": "category",
+          "key": "special-contexts",
+          "label": "Special contexts",
+          "link": {
+            "type": "generated-index",
+            "slug": "/explanation/special-contexts",
+            "title": "Special contexts",
+            "description": "skraft seen by a decision maker or a product owner."
+          },
+          "items": [
+            {
+              "type": "doc",
+              "id": "explanation/for-executives",
+              "key": "explanation/for-executives",
+              "label": "For executives"
+            },
+            {
+              "type": "doc",
+              "id": "explanation/for-product-owners",
+              "key": "explanation/for-product-owners",
+              "label": "For product owners"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "reference": [
+    {
+      "type": "category",
+      "key": "reference",
+      "label": "Reference — look up",
+      "collapsible": false,
+      "collapsed": false,
+      "link": {
+        "type": "generated-index",
+        "slug": "/reference",
+        "title": "Reference — look up",
+        "description": "All the facts: hosts, commands, DOT workflow, phases, configuration, journal, pull request and comments, backlog canvas, agentic catalogue, gates, patterns, evaluation tooling, citations, glossary, changelog."
+      },
+      "items": [
+        {
+          "type": "category",
+          "key": "usage",
+          "label": "Using SKRAFT",
+          "link": {
+            "type": "generated-index",
+            "slug": "/reference/usage",
+            "title": "Using SKRAFT",
+            "description": "Hosts, commands, MCP server, DOT workflow, phases, configuration, a run's journal, pull request and comments, backlog canvas."
+          },
+          "items": [
+            {
+              "type": "doc",
+              "id": "reference/hosts",
+              "key": "reference/hosts",
+              "label": "Hosts"
+            },
+            {
+              "type": "doc",
+              "id": "reference/cli",
+              "key": "reference/cli",
+              "label": "Command line"
+            },
+            {
+              "type": "doc",
+              "id": "reference/cli-maintenance",
+              "key": "reference/cli-maintenance",
+              "label": "Setup and maintenance"
+            },
+            {
+              "type": "doc",
+              "id": "reference/mcp-server",
+              "key": "reference/mcp-server",
+              "label": "MCP server"
+            },
+            {
+              "type": "doc",
+              "id": "reference/workflow-dot",
+              "key": "reference/workflow-dot",
+              "label": "DOT workflow"
+            },
+            {
+              "type": "doc",
+              "id": "reference/phases",
+              "key": "reference/phases",
+              "label": "Phases"
+            },
+            {
+              "type": "doc",
+              "id": "reference/skraft-config",
+              "key": "reference/skraft-config",
+              "label": "skraft-config.json"
+            },
+            {
+              "type": "doc",
+              "id": "reference/run-journal",
+              "key": "reference/run-journal",
+              "label": "Tracking and journal"
+            },
+            {
+              "type": "doc",
+              "id": "reference/pull-request",
+              "key": "reference/pull-request",
+              "label": "Pull request and review comment"
+            },
+            {
+              "type": "doc",
+              "id": "reference/issue-comments",
+              "key": "reference/issue-comments",
+              "label": "Issue comments"
+            },
+            {
+              "type": "doc",
+              "id": "reference/backlog-canvas",
+              "key": "reference/backlog-canvas",
+              "label": "Backlog canvas and story map"
+            },
+            {
+              "type": "doc",
+              "id": "reference/repl",
+              "key": "reference/repl",
+              "label": "Attempt REPL"
+            }
+          ]
+        },
+        {
+          "type": "category",
+          "key": "catalogue",
+          "label": "Agentic catalogue",
+          "link": {
+            "type": "generated-index",
+            "slug": "/reference/agentic-catalogue",
+            "title": "Agentic catalogue",
+            "description": "The plugins' agents, skills, workers and lenses, and their chains."
+          },
+          "items": [
+            {
+              "type": "doc",
+              "id": "reference/catalogue",
+              "key": "reference/catalogue",
+              "label": "Agents, skills and chains"
+            }
+          ]
+        },
+        {
+          "type": "category",
+          "key": "gates",
+          "label": "Gates",
+          "link": {
+            "type": "generated-index",
+            "slug": "/reference/quality-gates",
+            "title": "Gates",
+            "description": "The command gates and each lens's review criteria."
+          },
+          "items": [
+            {
+              "type": "doc",
+              "id": "reference/gates",
+              "key": "reference/gates",
+              "label": "Gates"
+            }
+          ]
+        },
+        {
+          "type": "category",
+          "key": "patterns",
+          "label": "Patterns",
+          "link": {
+            "type": "generated-index",
+            "slug": "/reference/architecture-patterns",
+            "title": "Patterns",
+            "description": "The architecture patterns and their reference."
+          },
+          "items": [
+            {
+              "type": "doc",
+              "id": "reference/patterns",
+              "key": "reference/patterns",
+              "label": "Patterns"
+            }
+          ]
+        },
+        {
+          "type": "category",
+          "key": "evaluation",
+          "label": "Evaluation",
+          "link": {
+            "type": "generated-index",
+            "slug": "/reference/evaluation",
+            "title": "Evaluation",
+            "description": "The files, runner and verdicts of skill and agent evaluation."
+          },
+          "items": [
+            {
+              "type": "doc",
+              "id": "reference/evaluation-tooling",
+              "key": "reference/evaluation-tooling",
+              "label": "Evaluation tooling"
+            }
+          ]
+        },
+        {
+          "type": "category",
+          "key": "bibliography",
+          "label": "Bibliography & appendix",
+          "link": {
+            "type": "generated-index",
+            "slug": "/reference/bibliography",
+            "title": "Bibliography & appendix",
+            "description": "Citations, glossary and version history."
+          },
+          "items": [
+            {
+              "type": "doc",
+              "id": "reference/citations",
+              "key": "reference/citations",
+              "label": "Citations"
+            },
+            {
+              "type": "doc",
+              "id": "reference/glossary",
+              "key": "reference/glossary",
+              "label": "Glossary"
+            },
+            {
+              "type": "doc",
+              "id": "reference/changelog",
+              "key": "reference/changelog",
+              "label": "Changelog"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

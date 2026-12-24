@@ -40,7 +40,7 @@ The lens answers in the format the engine reads:
 | DELIVER (and `skraft review --pr`) | `skraft workflow eject review` | `.skraft/review.skraft.dot` |
 
 ```text
-.skraft/review.skraft.dot holds the skraft 2.0.0-alpha.19 review; every call to review runs it
+.skraft/review.skraft.dot holds the skraft 2.0.0 review; every call to review runs it
 ```
 
 Once a file is copied, every run of the working copy follows it.
@@ -83,7 +83,7 @@ Expected result:
 ```text
 .skraft/pipeline.skraft.dot is valid: phases RESEARCH, DESIGN, DISTILL, DELIVER, PUBLISH
 + node design_review_threat_model (lens threat-model)
-.skraft/pipeline.skraft.dot: 1 changes from the skraft 2.0.0-alpha.19 workflow
+.skraft/pipeline.skraft.dot: 1 changes from the skraft 2.0.0 workflow
 ```
 
 Commit `.skraft/` and the agent's file: the lens runs at the next review, with the others.

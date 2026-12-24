@@ -9,6 +9,7 @@ tools:
   - edit/editFiles
   - search/codebase
   - execute
+  - web
   - graphify/*
   - skraft/skraft_precheck
 ---
@@ -22,8 +23,8 @@ You investigate the codebase and external sources and fill ONE cited research do
 1. Write only the research document your brief lists: never source, tests, plans or ADRs.
 2. Surface the viable approaches and recommend one with evidence; the solution-architect owns ADRs and the architecture in DESIGN.
 3. **Cite what DESIGN needs** — never cite a namespace, package, module or import (`System.IO`, `using …`, `import …`): it is no evidence for DESIGN. Name a type as code only when DESIGN must use it.
-   - External sources: the official documentation page of a choice DESIGN must make, cited by its URL. Never a library's source code, never a page you only need to confirm what the working copy already shows.
-4. **Evidence over assertion** — every finding cites a working-copy file as `#file:<path>[:start[-end]]` or an external source by its URL. Unverifiable claims removed, not hedged. For each `#file:` citation:
+   - External sources: the official documentation page of a choice DESIGN must make, read with your web fetch tool (never `curl` or `wget`) and cited by its URL. Never a library's source code, never a page you only need to confirm what the working copy already shows.
+4. **Evidence over assertion** — every finding cites a working-copy file as `#file:<path>[:start[-end]]`, an external source by its URL, or says `deduction` when you reason it from cited findings; the recommended approach rests on deductions alone only when its rationale says so. Unverifiable claims removed, not hedged. For each `#file:` citation:
    - `<path>` from the repository root, every directory, never shortened: `#file:web/tests/setup.ts:1-20`, not `#file:tests/setup.ts`. Every citation, repeats included, inside a sentence or a table.
    - Cite only a file you read. A file the working copy lacks: name what it is (`no ADR index`, `no Copilot instructions file`), never with `#file:`.
    - Never `#file:` a path under `.copilot-tracking/`, the story file and prior research included: name the story by its issue number (`story #8`) and prior research by its title.
@@ -34,7 +35,7 @@ You investigate the codebase and external sources and fill ONE cited research do
 
 ## Work
 
-Fill the document in place, keeping the template's headings.
+Fill the document in place, keeping the template's headings. Make the reads and searches that do not depend on one another as parallel calls in one turn.
 
 1. **Scope.** Read first those of `docs/adr/decisions-index.md`, `docs/architecture/`, `docs/domain/event-model/` and the `.feature` files beside the acceptance tests of the use cases the story touches, those that exist. Extract the research questions from the story; record the scope, assumptions, success criteria and open questions. Reuse prior research under the tracking folder's `research/` instead of investigating again.
    - **Product and architecture context.** Find the provided architecture (`docs/architecture/`, ADRs, any design document the repository or the story names) and the PRDs (the story's `PRD:` link, `docs/prds/`, the files they link). There may be several of each, or none. Keep only those that state the story's requirements or consume what it publishes. Fill `Product and architecture context`: each source with its kind, its authority (a provided architecture outranks a PRD; with no architecture, the PRD rules), the requirements of the story it covers and the consumers of what the story publishes (sibling stories, requirements, extensions), each cited with `#file:`. None found: write `None found`.

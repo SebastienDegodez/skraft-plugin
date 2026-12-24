@@ -64,7 +64,7 @@ When `.copilot-tracking/skraft-plans/backlog/` exists, `/skraft backlog …` res
 1. At the root of the repository, install the workflow at the plugin's version:
 
    ```console
-   $ gh aw add SebastienDegodez/skraft-plugin/plugins/skraft-backlog@v2.0.0-alpha.19
+   $ gh aw add SebastienDegodez/skraft-plugin/plugins/skraft-backlog@v2.0.0
    ```
 
    The command installs `skraft-refine.md`, `skraft-refine-labels.yml` and

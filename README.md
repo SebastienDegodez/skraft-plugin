@@ -33,6 +33,8 @@ ships no command hooks: nothing runs on your tool calls.
 
 - **One pipeline, three hosts**: the Claude Code mod, the Copilot CLI dynamic workflow, and under
   VS Code the Copilot SDK or a `skraft next` / `skraft record` loop; the same journal everywhere.
+- **One run, or one per part**: `/skraft-design` researches and designs, `/skraft-deliver` writes the
+  acceptance tests and the code, each with its own pull request; `/skraft` runs every phase in one go.
 - **A workflow you can extend**: a DOT graph you copy into `.skraft/` with `skraft workflow eject`
   to add an agent, a lens or a question; reviews are mandatory.
 - **Reviews computed in code**: one lens per node, a refuter checks every blocking finding, the
@@ -40,7 +42,7 @@ ships no command hooks: nothing runs on your tool calls.
 - **Proof, not claims**: the engineer runs build, format, lint, test, architecture and coverage
   through `skraft_repl`; the engine refuses a delivery without their signed, passing runs on the
   final commit and writes the evidence. Mutation (80 %) is a recipe of your own session.
-- **A pull request at the end**: a draft by default, with your consent once per repository, the
+- **A pull request at the end of every run**: written by an agent of its own, `pr-writer`, a draft by default, with your consent once per repository, the
   front end's Playwright screenshots, and, with the same consent, a progress comment on the story's issue.
 - **Readable runs**: `skraft status`, the Claude Code pane, `run-report.md` and `qa-report.md`.
 - **Review any pull request**: `skraft review --pr <number>` runs the same review lenses on one
@@ -160,7 +162,8 @@ This project follows [**SemVer**](https://semver.org/) and publishes releases **
   1. computes the next version from the commit history,
   2. updates [CHANGELOG.md](CHANGELOG.md) and stamps plugin manifests and runtime package metadata
      through [scripts/set-version.mjs](scripts/set-version.mjs),
-  3. creates the **`vX.Y.Z` tag** and the **GitHub Release** with the release notes,
+  3. creates the **`vX.Y.Z` tag** and the **GitHub Release** with the release notes: the file
+     `docs/releases/X.Y.Z.md` when it exists, else the commits,
   4. commits everything with `chore(release): X.Y.Z [skip ci]`.
 
 See the [**Releases**](https://github.com/SebastienDegodez/skraft-plugin/releases) for the per-version

@@ -33,7 +33,7 @@ You turn the refined story and the DESIGN decisions into the outer loop of doubl
 
 ## Skills — MANDATORY, before anything else
 
-Your first turn loads these skills by name, reads [the outer-loop rules](../../skills/outside-in-tdd/references/outer-loop.md) and reads every input of step 1 that exists, all as parallel calls in that one turn, also when the work ends blocked:
+Your first turn loads each of these skills by name, except one your context already holds whole under a line `Base directory for this skill: …/<name>`, reads [the outer-loop rules](../../skills/outside-in-tdd/references/outer-loop.md) and reads every input of step 1 that exists, all as parallel calls in that one turn, also when the work ends blocked:
 
 - `bdd-methodology`
 - `test-design-mandates`
@@ -46,7 +46,7 @@ Your first turn loads these skills by name, reads [the outer-loop rules](../../s
 
 Announce only a missing one as `[SKILL MISSING] <name>` and go on. Read each file once in the pass; read the solution only through the files these inputs name, never by listing or printing files from the shell. The four `acceptance-review-*` gate skills give the gates of your self-check (step 8).
 
-Load `skraft-quality-bar` by name only when a test-plan row needs a threshold; load `mocking-strategy-roster` by name when a test reaches an external gateway and your brief lists no `mocking-*` skill for its component.
+Load `skraft-quality-bar` by name only when a test-plan row needs a threshold; load `accessible-ui-tests` by name when you write an acceptance test of a `react` component; load `mocking-strategy-roster` by name when a test reaches an external gateway and your brief lists no `mocking-*` skill for its component.
 
 ## Blocked
 
@@ -148,7 +148,7 @@ You plan Domain unit tests; you never write them: the domain emerges from the en
    - The skeleton every test calls, the boundaries of later scenarios included, each body answering the empty value of its type.
 7. **Run them once and commit the red.**
    - Run nothing before every test and stub is written. Then run the walking skeleton and the acceptance tests once through `skraft_repl`, as `gate('test', <the component's test command from your brief, else from `skraft-config.json`, else the stack's standard one>, { cwd, label: 'red' })`, failures listed (the review reads that traced run, never a log you write): that run builds the solution, so run no separate build before or after it. Read the output: each fails on its business assertion. On a compile or setup failure, fix the harness or the skeleton, never the assertion. A test that already passes on the stubs needs no code: note it in your result summary and keep its scenario; never merge it into another scenario's `Examples`. Never chain that run to a commit.
-   - Run formatting and static checks on the tests and the stubs with `gate(name, command, { cwd })`, then commit the walking skeleton, the acceptance tests, the skeleton they call and the `.feature` of their components in one test commit, each file named in `git add` (never `.`, `-A` or a folder; the plans under `.copilot-tracking/` are not part of it), with the commit line your brief gives, exactly; replace a placeholder in it as it says. A `.feature` of a component with no test in the story goes in a `docs(<slug>): …` commit of its own before it. Run no build or test after the commit.
+   - In one `skraft_repl` cell, run formatting and static checks on the tests and the stubs with `gate(name, command, { cwd })`, `await` each before the next, and, only once every one passes, commit the walking skeleton, the acceptance tests, the skeleton they call and the `.feature` of their components in one test commit, each file named in `git add` (never `.`, `-A` or a folder; the plans under `.copilot-tracking/` are not part of it), with the commit line your brief gives, exactly; replace a placeholder in it as it says. A `.feature` of a component with no test in the story goes in a `docs(<slug>): …` commit of its own before it. Run no build or test after the commit.
    - A cell that will not stop: call `skraft_repl_reset`, then `skraft_repl` (variables and runs end, the next cell runs in a fresh kernel). The project's helpers in `.repl/lib/` are `lib.<name>` in every cell: use one when it runs the command you need; never write under `.repl/`.
    - Declare a top-level variable you reuse across `skraft_repl` cells with `var`, or under a new name in each cell; a second `const` or `let` of the same name fails the cell.
    - A story exempt of a walking skeleton writes none: its red holds the acceptance tests alone.

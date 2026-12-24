@@ -43,7 +43,7 @@ graph LR
     R -->|sourced research| DE[DESIGN]
     DE -->|ratified ADRs,<br/>event model| DIS[DISTILL]
     DIS -->|failing<br/>acceptance tests| DEL[DELIVER]
-    DEL -->|reviewed code,<br/>mutation passed| P[PUBLISH]
+    DEL -->|reviewed code| P[PUBLISH]
 ```
 
 *Figure 1 — The artifact flow of the core journey: dotted, the optional product preparation;
@@ -66,6 +66,32 @@ app" — from idea to code, phase by phase:
 [Follow an end-to-end example](./fil-rouge.md).
 :::
 
+## One run, or one per part {/* #separate-runs */}
+
+You can run every phase in one go, or split the story into two runs, each with its own pull
+request. The second starts from what the first one merged.
+
+| You start | It runs | It ends with |
+| --- | --- | --- |
+| `/skraft-design <issue>` | RESEARCH, DESIGN, PUBLISH | a pull request of documents: the architecture and its ADRs |
+| `/skraft-deliver <issue>` | DISTILL, DELIVER, PUBLISH | a pull request of tests and code |
+| `/skraft <slug>` | RESEARCH, DESIGN, DISTILL, DELIVER, PUBLISH | one pull request with everything |
+
+Splitting lets a team review the architecture before any code exists, or design a whole epic at
+once. A delivery whose story has no merged design writes a light one first. The steps:
+[Design the architecture](../../how-to/design-the-architecture.md),
+[Deliver a story](../../how-to/deliver-a-story.md).
+
+**Publishing the pull request** is the last phase of each of these runs, PUBLISH, with an agent of
+its own: `pr-writer` writes what changes, why and what is left out, then the engine adds the proof
+from the journal, pushes the branch and opens the pull request. When it could not be opened,
+`skraft publish` does it later:
+[Publish a run's pull request](../../how-to/publish-pull-request.md).
+
+**Reviewing a pull request** needs no run: `/skraft review <number>` puts any pull request, from
+skraft or not, through the lenses of the DELIVER review:
+[Review a pull request](../../how-to/review-a-pull-request.md).
+
 ## What each phase brings
 
 - [DISCOVER](./discover.md) — triage before choosing:
@@ -77,9 +103,9 @@ app" — from idea to code, phase by phase:
 - [DESIGN](./design.md) — decide the architecture and
   have a human ratify it.
 - [DISTILL](./distill.md) — write the executable
-  contract before the code, one failing scenario at a time, and have a human read it.
+  contract before the code, a failing acceptance test for every scenario, and have a human read it.
 - [DELIVER](./deliver.mdx) — make that contract pass
-  one scenario and one proven commit at a time, then test the tests.
+  in one proven commit, then have the code reviewed.
 
 The inputs, outputs, paths, agents, lenses and loop-back edges of each phase are in the
 [Phases](../../reference/phases.md) reference; what each gate checks, in

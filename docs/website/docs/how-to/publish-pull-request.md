@@ -13,7 +13,7 @@ rendered from the journal.
 
 - A repository with a GitHub, GitHub Enterprise or Azure DevOps remote (`origin`, else the first remote).
 - `gh` installed (`az`, the Azure CLI, on Azure DevOps: see [On Azure DevOps](#azure-devops)); Git and ssh able to push without asking for a password.
-- Work on a branch of your own, not on the base branch.
+- For `/skraft <slug>`, a branch of your own, not the base branch. A design and a delivery create theirs (`design/<run>`, `deliver/<run>`).
 - `skraft` is the command that [`npm i -g @skraft/cli`](./install-on-a-host.mdx#skraft-command) sets up; the long line `node "<plugin folder>/engine/drivers/cli/skraft.mjs"` works without it.
 
 ## 1. Sign `gh` in to the remote's forge
@@ -44,18 +44,26 @@ one comment up to date on the story's issue. Answer yes, and it writes the answe
 
 - `draft`: without it, the pull request is opened as a draft; `false` opens it ready for review,
   and `skraft publish` then makes ready the draft the run opened before you wrote it.
-- A run started with `--from-artifacts` does not ask the question: write the two keys
-  `pullRequest` and `questionVersions` by hand.
+- No run asks the question. Without `/skraft-init`, write the two keys `pullRequest` and
+  `questionVersions` by hand.
 
 ## 3. Let the run publish
 
-At the end of the run, the PUBLISH phase has `pr-writer` write the summary, then the `publish`
-node pushes the branch (never forced, never the base nor the default branch) and opens the pull
+Every run ends with the PUBLISH phase, whether you started `/skraft-design`, `/skraft-deliver` or
+`/skraft`. It has two steps:
+
+1. **`pr-writer`**, an agent started for this only, writes the summary line, what changes, why, and
+   what is out of scope. It reads the run's documents and changes no code.
+2. **`publish`**, done by the engine with no agent, adds the other sections from the journal
+   (decisions, tests, evidence, review) and opens the pull request.
+
+The `publish` node pushes the branch (never forced, never the base nor the default branch) and opens the pull
 request, on the run's base (`baseBranch`, `--base`, else `main`). A pull request already open for
 the branch is updated.
 
 Result: the notification `skraft <slug>: done — PUBLISH closed`, and the pull request on the
-forge, starting with `Refs #<issue>` (`Closes #<issue>` when it targets the default branch).
+forge, starting with `Refs #<issue>` (`Closes #<issue>` when it targets the default branch; a design never
+closes its issue, the story is still to deliver).
 
 ![GitHub: draft pull request #4 "Refuse a driver whose licence is suspended", 11 commits from suspended-licence into main, 18 files changed; its description begins with Closes #2, then What changes (HTTP, Domain, Application, Specs) and Why](/img/screenshots/shared/github-pr-published.png)
 
@@ -80,6 +88,10 @@ pull request #128 opened as a draft: https://github.com/acme/shop/pull/128
 
 Typed by you, the command is the consent for that one publication, even with
 `"pullRequest": false`; the setting does not change.
+
+The command does not start `pr-writer` again: it reuses its text. To change that text, edit
+`details/<date>/pull-request-prose-<slug>.md` in the run's tracking folder, then type
+`skraft publish`: the pull request is updated.
 
 ## 5. Follow the run on its issue
 
@@ -108,7 +120,7 @@ its `forge` line; the rest is in [Forge](../reference/skraft-config.md#azure-dev
 | Message | Action |
 |---|---|
 | `<slug> has not completed; skraft publish opens the pull request of a completed run` | Finish or resume the run first. |
-| `pull request not opened: skraft-config.json sets publish.pullRequest to false; …` | `skraft publish`, or answer `ACCEPTED` at the next run after removing the key. |
+| `pull request not opened: skraft-config.json sets publish.pullRequest to false; …` | `skraft publish` for this one; for the next runs, set the key to `true` or run `/skraft-init`. |
 | `pull request not opened: gh, the GitHub CLI, is not installed; …` | Install `gh`, `gh auth login`, then `skraft publish`. |
 | `pull request not opened: az, the Azure CLI, is not installed; …` or `the azure-devops extension of the Azure CLI is not installed; run az extension add --name azure-devops` | Install `az` and the extension, sign in, then `skraft publish`. |
 | `HEAD is on <branch>, the branch the pull request would merge into` | Switch to a working branch, then `skraft publish`. |
@@ -119,6 +131,7 @@ Every message: [`skraft publish`](../reference/cli.md).
 
 ## Next steps <!-- #next-steps -->
 
+- [Review a pull request](./review-a-pull-request.md)
 - [Attach QA evidence](./attach-screenshots.md)
 - [Phases — PUBLISH](../reference/phases.md#publish)
 - [skraft-config.json — `publish`](../reference/skraft-config.md#publish)

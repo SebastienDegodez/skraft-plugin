@@ -20,7 +20,7 @@
       }
     ],
     [
-      "@semantic-release/release-notes-generator",
+      "./scripts/release-notes.mjs",
       {
         "preset": "conventionalcommits",
         "presetConfig": {
@@ -76,7 +76,7 @@
     [
       "@semantic-release/github",
       {
-        "successCommentCondition": "<% return !nextRelease.channel %>"
+        "successCommentCondition": "<% return !nextRelease.channel && nextRelease.version !== '2.0.0' %>"
       }
     ]
   ]

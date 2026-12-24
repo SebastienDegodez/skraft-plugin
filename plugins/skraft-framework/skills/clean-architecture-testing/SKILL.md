@@ -176,7 +176,7 @@ assert types in Application depend only on Application, Domain and the language 
   else fail with "Violations: ..."
 ```
 
-The language core excludes I/O, network and persistence. Allow-list the business code: a rule that only forbids the other layers lets every framework through.
+The language core excludes I/O, network and persistence. .NET adds layout rules (exceptions folder, use case folder, `Gateway` suffix). Allow-list the business code: a rule that only forbids the other layers lets every framework through.
 
 ## External Contract Mocks (Infrastructure & API)
 

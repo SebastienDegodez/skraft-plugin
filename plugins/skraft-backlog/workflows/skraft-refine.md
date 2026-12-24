@@ -45,7 +45,7 @@ on:
         REPO: ${{ github.repository }}
         ISSUE: ${{ inputs.issue_number }}
         SKRAFT_REFINE_FORCE: ${{ inputs.force }}
-        SKRAFT_BACKLOG_VERSION: "2.0.0-alpha.123"
+        SKRAFT_BACKLOG_VERSION: "2.0.1"
       run: >-
         node .github/workflows/shared/skraft-refine-marker.mjs check
         --repo "$REPO" --issue "$ISSUE" --version "$SKRAFT_BACKLOG_VERSION"
@@ -95,7 +95,7 @@ pre-agent-steps:
   # repository on GitHub Enterprise needs to reach github.com.
   - name: Fetch skraft at the release this workflow ships with
     env:
-      SKRAFT_REF: v2.0.0-alpha.123
+      SKRAFT_REF: v2.0.1
     run: |
       git init --quiet .skraft/skraft-plugin
       git -C .skraft/skraft-plugin fetch --quiet --depth 1 https://github.com/SebastienDegodez/skraft-plugin "$SKRAFT_REF"

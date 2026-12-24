@@ -96,10 +96,10 @@ const putBack = async (from, to) => {
 
 /**
  * Renames a file; false when it is gone. Windows refuses a rename while another process reads
- * the file: the rename is tried again a few times.
+ * the file: the rename is tried again, for about a second in all.
  * @param {string} from @param {string} to @returns {Promise<boolean>}
  */
-const renamed = async (from, to) => {
+export const renamed = async (from, to) => {
   for (let tries = 1; ; tries += 1) {
     const outcome = await rename(from, to).then(() => true, (error) => renameRefusal(error, tries))
     if (outcome !== null) return outcome
@@ -108,7 +108,7 @@ const renamed = async (from, to) => {
 }
 
 const BUSY = new Set(['EPERM', 'EBUSY', 'EACCES'])
-const TRIES = 5
+const TRIES = 10
 
 /** @param {unknown} error @param {number} tries @returns {false | null} null to try again */
 const renameRefusal = (error, tries) => {

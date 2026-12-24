@@ -19,26 +19,26 @@ test.afterEach(async ({ page }, testInfo) => {
 test('valid Quebec driver aged 30 should be eligible', async ({ page }) => {
   await page.goto('/eligibility/check');
 
-  await page.getByTestId('driver-age').fill('30');
-  await page.getByTestId('province').selectOption('QC');
-  await page.getByTestId('years-licensed').fill('10');
-  await page.getByTestId('accident-count').selectOption('0');
-  await page.getByTestId('submit-eligibility').click();
+  await page.getByLabel('Âge du conducteur').fill('30');
+  await page.getByLabel('Province').selectOption('QC');
+  await page.getByLabel('Années de permis').fill('10');
+  await page.getByLabel("Nombre d'accidents").selectOption('0');
+  await page.getByRole('button', { name: "Vérifier l'éligibilité" }).click();
 
-  await expect(page.getByTestId('eligibility-result')).toHaveText('Éligible');
+  await expect(page.getByRole('status')).toHaveText('Éligible');
 });
 
 test('driver with 3 accidents should be rejected', async ({ page }) => {
   await page.goto('/eligibility/check');
 
-  await page.getByTestId('driver-age').fill('22');
-  await page.getByTestId('province').selectOption('QC');
-  await page.getByTestId('years-licensed').fill('2');
-  await page.getByTestId('accident-count').selectOption('3');
-  await page.getByTestId('submit-eligibility').click();
+  await page.getByLabel('Âge du conducteur').fill('22');
+  await page.getByLabel('Province').selectOption('QC');
+  await page.getByLabel('Années de permis').fill('2');
+  await page.getByLabel("Nombre d'accidents").selectOption('3');
+  await page.getByRole('button', { name: "Vérifier l'éligibilité" }).click();
 
-  await expect(page.getByTestId('eligibility-result')).toHaveText('Non éligible');
-  await expect(page.getByTestId('rejection-reason')).toBeVisible();
+  await expect(page.getByRole('status')).toHaveText('Non éligible');
+  await expect(page.getByRole('alert')).toBeVisible();
 });
 ```
 
@@ -71,5 +71,5 @@ npx playwright show-report
 ## Notes
 
 - `testInfo.attach()` embeds the screenshot inline in the HTML report — no file path needed.
-- `page.getByTestId()` uses the `data-testid` attribute by default (configurable in `playwright.config.ts` via `testIdAttribute`).
+- The tests find each element by its role or label (`accessible-ui-tests`).
 - `test.afterEach` is scoped to the file; move to a shared `fixtures.ts` to apply across all spec files.
