@@ -6841,34 +6841,6 @@
   "agents": {
     "software-engineer": [
       {
-        "id": "45702378895:agent:software-engineer:2026-11-25T21:22:58.434Z",
-        "timestamp": "2026-11-25T21:22:58.434Z",
-        "commit": "cc9bc710a534aa86a407f67f30cd9cddebf6e72b",
-        "run": "45702378895",
-        "url": "https://github.com/SebastienDegodez/skraft-plugin/actions/runs/45702378895",
-        "runner": "vally-agent",
-        "model": "claude-sonnet-5.5",
-        "judgeModel": "none",
-        "state": "regression",
-        "reason": "broke conformance on 2 of 3 trial(s) (threshold 0.9)",
-        "descriptorSha": "ebb55ca73caaf68b882730b34db5c95791b3fb1bba14b73cb62d00955cac2695",
-        "netWin": -0.3333333333333333,
-        "trialCount": 3,
-        "meanScore": 0.875,
-        "confidenceInterval": {
-          "low": null,
-          "high": null
-        },
-        "signTest": {
-          "wins": 0,
-          "ties": 0,
-          "losses": 0,
-          "pValue": null
-        },
-        "metrics": null,
-        "descriptorShaKind": "behaviour"
-      },
-      {
         "id": "45707152624:agent:software-engineer:2026-11-25T21:46:52.687Z",
         "timestamp": "2026-11-25T21:46:52.687Z",
         "commit": "484e3d49217dc6bce622ea041640fb3e59cc1e66",
@@ -7098,6 +7070,33 @@
         "commit": "bf76b6b92f3f8642679a8ec476e772af8fcb39e1",
         "run": "51663255022",
         "url": "https://github.com/SebastienDegodez/skraft-plugin/actions/runs/51663255022",
+        "runner": "vally-agent",
+        "model": "gpt-5.6-luna",
+        "judgeModel": "none",
+        "state": "inconclusive",
+        "reason": "incomplete run (15 of 15 trial(s) errored)",
+        "descriptorSha": null,
+        "netWin": 0,
+        "trialCount": 15,
+        "meanScore": 0,
+        "confidenceInterval": {
+          "low": null,
+          "high": null
+        },
+        "signTest": {
+          "wins": 0,
+          "ties": 0,
+          "losses": 0,
+          "pValue": null
+        },
+        "metrics": null
+      },
+      {
+        "id": "51666345386:agent:software-engineer:2026-12-24T21:04:44.410Z",
+        "timestamp": "2026-12-24T21:04:44.410Z",
+        "commit": "85adad1b9ccda9eb9c4bf2e9078d6214a1b6c3c7",
+        "run": "51666345386",
+        "url": "https://github.com/SebastienDegodez/skraft-plugin/actions/runs/51666345386",
         "runner": "vally-agent",
         "model": "gpt-5.6-luna",
         "judgeModel": "none",
@@ -7404,34 +7403,6 @@
     ],
     "acceptance-designer": [
       {
-        "id": "45707152624:agent:acceptance-designer:2026-11-25T21:56:27.540Z",
-        "timestamp": "2026-11-25T21:56:27.540Z",
-        "commit": "484e3d49217dc6bce622ea041640fb3e59cc1e66",
-        "run": "45707152624",
-        "url": "https://github.com/SebastienDegodez/skraft-plugin/actions/runs/45707152624",
-        "runner": "vally-agent",
-        "model": "claude-sonnet-5.5",
-        "judgeModel": "none",
-        "state": "pass",
-        "reason": "conforms on every trial (3/3 at or above 0.9)",
-        "descriptorSha": "b61813b7d827a572750f7a6f67b407080d7f5d523102ac0c145bae0545611c01",
-        "netWin": 1,
-        "trialCount": 3,
-        "meanScore": 1,
-        "confidenceInterval": {
-          "low": null,
-          "high": null
-        },
-        "signTest": {
-          "wins": 0,
-          "ties": 0,
-          "losses": 0,
-          "pValue": null
-        },
-        "metrics": null,
-        "descriptorShaKind": "behaviour"
-      },
-      {
         "id": "45883016042:agent:acceptance-designer:2026-11-26T19:44:00.492Z",
         "timestamp": "2026-11-26T19:44:00.492Z",
         "commit": "93e688dd616caf134c0ff6b8774127e62d685d66",
@@ -7661,6 +7632,33 @@
         "commit": "bf76b6b92f3f8642679a8ec476e772af8fcb39e1",
         "run": "51663255022",
         "url": "https://github.com/SebastienDegodez/skraft-plugin/actions/runs/51663255022",
+        "runner": "vally-agent",
+        "model": "claude-sonnet-5.5",
+        "judgeModel": "none",
+        "state": "inconclusive",
+        "reason": "incomplete run (25 of 25 trial(s) errored)",
+        "descriptorSha": null,
+        "netWin": 0,
+        "trialCount": 25,
+        "meanScore": 0,
+        "confidenceInterval": {
+          "low": null,
+          "high": null
+        },
+        "signTest": {
+          "wins": 0,
+          "ties": 0,
+          "losses": 0,
+          "pValue": null
+        },
+        "metrics": null
+      },
+      {
+        "id": "51666345386:agent:acceptance-designer:2026-12-24T21:04:50.713Z",
+        "timestamp": "2026-12-24T21:04:50.713Z",
+        "commit": "85adad1b9ccda9eb9c4bf2e9078d6214a1b6c3c7",
+        "run": "51666345386",
+        "url": "https://github.com/SebastienDegodez/skraft-plugin/actions/runs/51666345386",
         "runner": "vally-agent",
         "model": "claude-sonnet-5.5",
         "judgeModel": "none",
@@ -8312,6 +8310,33 @@
         "commit": "bf76b6b92f3f8642679a8ec476e772af8fcb39e1",
         "run": "51663255022",
         "url": "https://github.com/SebastienDegodez/skraft-plugin/actions/runs/51663255022",
+        "runner": "vally-agent",
+        "model": "claude-sonnet-5.5",
+        "judgeModel": "none",
+        "state": "inconclusive",
+        "reason": "incomplete run (15 of 15 trial(s) errored)",
+        "descriptorSha": null,
+        "netWin": 0,
+        "trialCount": 15,
+        "meanScore": 0,
+        "confidenceInterval": {
+          "low": null,
+          "high": null
+        },
+        "signTest": {
+          "wins": 0,
+          "ties": 0,
+          "losses": 0,
+          "pValue": null
+        },
+        "metrics": null
+      },
+      {
+        "id": "51666345386:agent:light-designer:2026-12-24T21:04:22.754Z",
+        "timestamp": "2026-12-24T21:04:22.754Z",
+        "commit": "85adad1b9ccda9eb9c4bf2e9078d6214a1b6c3c7",
+        "run": "51666345386",
+        "url": "https://github.com/SebastienDegodez/skraft-plugin/actions/runs/51666345386",
         "runner": "vally-agent",
         "model": "claude-sonnet-5.5",
         "judgeModel": "none",
