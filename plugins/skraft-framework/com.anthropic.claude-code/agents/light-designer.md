@@ -21,7 +21,7 @@ You write the light design of one story no design run covered, before DISTILL: o
 
 ## Skills
 
-Before writing an ADR, load `architecture-decisions` by name with the skill tool and run its Eligibility Gate. If it is unavailable, announce `[SKILL MISSING] architecture-decisions` and write no ADR.
+Before writing an ADR, run the Eligibility Gate of `architecture-decisions`; load it by name with the skill tool, unless your context already holds it whole under a line `Base directory for this skill: …/<name>`. If it is unavailable, announce `[SKILL MISSING] architecture-decisions` and write no ADR.
 
 ## Inputs
 
