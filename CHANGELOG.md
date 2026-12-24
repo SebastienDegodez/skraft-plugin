@@ -3,6 +3,16 @@
 Toutes les modifications notables de ce projet sont documentées ici.
 Format basé sur [Conventional Commits](https://www.conventionalcommits.org/) — versionnage [SemVer](https://semver.org/).
 
+## [2.0.0-alpha.126](https://github.com/SebastienDegodez/skraft-plugin/compare/v2.0.0-alpha.125...v2.0.0-alpha.126) (2026-12-24)
+
+### 🐛 Bug Fixes
+
+* **skills:** make contract-testing work with a real Microcks, on Spring Boot and .NET ([#696](https://github.com/SebastienDegodez/skraft-plugin/issues/696)) ([deee1d6](https://github.com/SebastienDegodez/skraft-plugin/commit/deee1d6e109a3c5edfe5e09142bdc769d9c48053))
+
+### 📝 Documentation
+
+* **skills:** folder-layout convention for the .NET core and its architecture guards ([#682](https://github.com/SebastienDegodez/skraft-plugin/issues/682)) ([c7b8bc0](https://github.com/SebastienDegodez/skraft-plugin/commit/c7b8bc0f42b473c7123e16a2a4584b258081ece5))
+
 ## [2.0.0-alpha.125](https://github.com/SebastienDegodez/skraft-plugin/compare/v2.0.0-alpha.124...v2.0.0-alpha.125) (2026-12-22)
 
 ### ✨ Features
