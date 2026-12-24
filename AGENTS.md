@@ -4,9 +4,9 @@
 integration branch `integration/v2-next` through its own PR; one PR from the integration branch
 to `main`, merged with a merge commit, ships a version.
 
-`integration/v2.1` holds the work planned for 2.1.0, one PR per lot, and takes the changes of
-`integration/v2-next` by merge before each lot. It publishes no version until 2.0.0 is released;
-one final PR `integration/v2.1` → `main` ships 2.1.0.
+Work planned for 2.1.0 lands on `integration/v2.1` instead, one PR per lot. That branch takes
+`main` by merge after each release, and publishes no pre-release; one final PR
+`integration/v2.1` → `main` ships 2.1.0.
 
 Sources of truth, in this order:
 
@@ -205,9 +205,9 @@ Everything must run on Windows and macOS, under Claude Code, Copilot CLI and VS 
   cancels the previous run of the same pull request (`concurrency` grouped by workflow and pull
   request number, `cancel-in-progress` on `pull_request` only), so runners do not queue behind
   stale runs; two pull requests never cancel each other, and pushes to `main`,
-  `integration/v2-next` and `integration/v2.1` are never cancelled. A new workflow triggered by pull requests carries
-  the same `concurrency` block; a workflow that publishes results (`evaluation-evidence.yml`)
-  does not.
+  `integration/v2-next` and `integration/v2.1` are never cancelled. A new workflow triggered by
+  pull requests carries the same `concurrency` block; a workflow that publishes results
+  (`evaluation-evidence.yml`) does not.
 
 - Node code: `node:path` for paths, `spawnSync`/`spawn` with an argv array, never a shell string
   and never `shell: true` (it hides a missing program behind cmd.exe's exit code).
