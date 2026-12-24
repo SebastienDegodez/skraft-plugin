@@ -65,7 +65,7 @@ Quand `.copilot-tracking/skraft-plans/backlog/` existe, `/skraft backlog …` re
 1. À la racine du dépôt, installez le workflow à la version du plugin :
 
    ```console
-   $ gh aw add SebastienDegodez/skraft-plugin/plugins/skraft-backlog@v2.0.0-alpha.19
+   $ gh aw add SebastienDegodez/skraft-plugin/plugins/skraft-backlog@v2.0.0
    ```
 
    La commande installe `skraft-refine.md` et

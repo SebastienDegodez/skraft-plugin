@@ -24,10 +24,10 @@ and keep it up to date with the plugin.
 | the [design run](../reference/phases.md#design-run) (`skraft design`): its research, design, review and publication | `skraft workflow eject design` | `.skraft/design.skraft.dot` |
 
 ```text
-.skraft/pipeline.skraft.dot holds the skraft 2.0.0-alpha.19 pipeline; the run follows it
+.skraft/pipeline.skraft.dot holds the skraft 2.0.0 pipeline; the run follows it
 ```
 
-The copy carries `skraft_version="2.0.0-alpha.19"` in its `graph [...]`. As soon as it exists,
+The copy carries `skraft_version="2.0.0"` in its `graph [...]`. As soon as it exists,
 every run of the working copy follows it. An existing copy is never overwritten.
 
 The workflow you copy, as the engine reads it; **Review** shows the DELIVER review:
@@ -68,7 +68,7 @@ Expected result, for a loop given more rework:
 ```text
 .skraft/pipeline.skraft.dot is valid: phases RESEARCH, DESIGN, DISTILL, DELIVER, PUBLISH
 ~ edge design_review -> design: max_visits 2 → 5
-.skraft/pipeline.skraft.dot: 1 changes from the skraft 2.0.0-alpha.19 workflow
+.skraft/pipeline.skraft.dot: 1 changes from the skraft 2.0.0 workflow
 ```
 
 Commit `.skraft/`: the whole team follows the same workflow.
@@ -78,9 +78,9 @@ Commit `.skraft/`: the whole team follows the same workflow.
 After the plugin is updated, `diff` reports the version gap on its first line:
 
 ```text
-skraft_version 2.0.0-alpha.17 → 2.0.0-alpha.19
+skraft_version 2.0.0-alpha.17 → 2.0.0
 ~ edge deliver_review -> deliver: max_visits 2 → 3
-.skraft/pipeline.skraft.dot carries skraft_version 2.0.0-alpha.17, this plugin is 2.0.0-alpha.19; 1 changes from the skraft 2.0.0-alpha.19 workflow
+.skraft/pipeline.skraft.dot carries skraft_version 2.0.0-alpha.17, this plugin is 2.0.0; 1 changes from the skraft 2.0.0 workflow
 ```
 
 The lines that follow mix your edits and those of the new workflow. To start again from the new

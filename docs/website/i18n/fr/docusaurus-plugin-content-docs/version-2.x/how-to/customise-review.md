@@ -40,7 +40,7 @@ La lentille rend sa réponse dans le format que lit le moteur :
 | DELIVER (et `skraft review --pr`) | `skraft workflow eject review` | `.skraft/review.skraft.dot` |
 
 ```text
-.skraft/review.skraft.dot holds the skraft 2.0.0-alpha.19 review; every call to review runs it
+.skraft/review.skraft.dot holds the skraft 2.0.0 review; every call to review runs it
 ```
 
 Dès qu'un fichier est copié, chaque run de la copie de travail le suit.
@@ -83,7 +83,7 @@ Résultat attendu :
 ```text
 .skraft/pipeline.skraft.dot is valid: phases RESEARCH, DESIGN, DISTILL, DELIVER, PUBLISH
 + node design_review_threat_model (lens threat-model)
-.skraft/pipeline.skraft.dot: 1 changes from the skraft 2.0.0-alpha.19 workflow
+.skraft/pipeline.skraft.dot: 1 changes from the skraft 2.0.0 workflow
 ```
 
 Commitez `.skraft/` et le fichier de l'agent : la lentille tourne à la prochaine revue, avec les
