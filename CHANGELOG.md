@@ -3,6 +3,16 @@
 Toutes les modifications notables de ce projet sont documentées ici.
 Format basé sur [Conventional Commits](https://www.conventionalcommits.org/) — versionnage [SemVer](https://semver.org/).
 
+## [2.0.1](https://github.com/SebastienDegodez/skraft-plugin/compare/v2.0.0...v2.0.1) (2026-12-24)
+
+### 🐛 Bug Fixes
+
+* **agents:** skip a mandatory skill only on the line that shows its preload ([34b532c](https://github.com/SebastienDegodez/skraft-plugin/commit/34b532c599ea49219237ec658ea4376d41c875b9))
+
+### ⚡ Performance
+
+* **agents:** load a preloaded skill once and group independent calls in one turn ([05390ec](https://github.com/SebastienDegodez/skraft-plugin/commit/05390ece31f3b1c7ffd3fba5fcd13eff6eabdf21)), closes [#211](https://github.com/SebastienDegodez/skraft-plugin/issues/211)
+
 # [2.0.0](https://github.com/SebastienDegodez/skraft-plugin/compare/v1.18.2...v2.0.0) (2026-12-24)
 
 **skraft 2 replaces the v1 orchestration with a tested engine.** The pipeline keeps its four phases, RESEARCH → DESIGN → DISTILL → DELIVER, and ends with a pull request. You can run them in one go, or design first and deliver later. What changes is who runs it: a program decides every step, the same one under Claude Code, GitHub Copilot CLI and VS Code, and the agents do the work.
