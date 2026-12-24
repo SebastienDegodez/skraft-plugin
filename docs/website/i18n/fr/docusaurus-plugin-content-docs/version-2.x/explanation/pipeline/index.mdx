@@ -74,17 +74,25 @@ request. Le second part de ce que le premier a fusionné.
 
 | Vous lancez | Phases exécutées | Résultat |
 | --- | --- | --- |
-| `/skraft-design <issue>` | RESEARCH, DESIGN | une pull request de documents : l'architecture et ses ADR |
-| `/skraft-deliver <issue>` | DISTILL, DELIVER | une pull request de tests et de code |
-| `/skraft <slug>` | RESEARCH, DESIGN, DISTILL, DELIVER | une seule pull request avec le tout |
+| `/skraft-design <issue>` | RESEARCH, DESIGN, PUBLISH | une pull request de documents : l'architecture et ses ADR |
+| `/skraft-deliver <issue>` | DISTILL, DELIVER, PUBLISH | une pull request de tests et de code |
+| `/skraft <slug>` | RESEARCH, DESIGN, DISTILL, DELIVER, PUBLISH | une seule pull request avec le tout |
 
 Découper permet à l'équipe de relire l'architecture avant tout code, ou de concevoir une épique
 entière d'un coup. Une livraison dont la story n'a pas de conception fusionnée commence par une
-conception légère. Relire une pull request ne demande aucun run : `skraft review --pr <numéro>`
-le fait sur n'importe laquelle. Les étapes :
+conception légère. Les étapes :
 [Concevoir l'architecture](../../how-to/design-the-architecture.md),
-[Livrer une story](../../how-to/deliver-a-story.md),
-[Relire une pull request](../../how-to/review-a-pull-request.md).
+[Livrer une story](../../how-to/deliver-a-story.md).
+
+**Publier la pull request** est la dernière phase de chacun de ces runs, PUBLISH, avec un agent
+dédié : `pr-writer` écrit ce qui change, pourquoi et ce qui reste de côté, puis le moteur ajoute
+les preuves tirées du journal, pousse la branche et ouvre la pull request. Si elle n'a pas pu être
+ouverte, `skraft publish` le fait plus tard :
+[Publier la pull request d'un run](../../how-to/publish-pull-request.md).
+
+**Revoir une pull request** ne demande aucun run : `/skraft review <numéro>` fait passer n'importe
+quelle pull request, ouverte par skraft ou non, devant les lentilles de la revue DELIVER :
+[Revoir une pull request](../../how-to/review-a-pull-request.md).
 
 ## Ce que chaque phase apporte
 

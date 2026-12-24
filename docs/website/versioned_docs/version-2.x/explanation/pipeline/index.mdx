@@ -73,15 +73,23 @@ request. The second starts from what the first one merged.
 
 | You start | It runs | It ends with |
 | --- | --- | --- |
-| `/skraft-design <issue>` | RESEARCH, DESIGN | a pull request of documents: the architecture and its ADRs |
-| `/skraft-deliver <issue>` | DISTILL, DELIVER | a pull request of tests and code |
-| `/skraft <slug>` | RESEARCH, DESIGN, DISTILL, DELIVER | one pull request with everything |
+| `/skraft-design <issue>` | RESEARCH, DESIGN, PUBLISH | a pull request of documents: the architecture and its ADRs |
+| `/skraft-deliver <issue>` | DISTILL, DELIVER, PUBLISH | a pull request of tests and code |
+| `/skraft <slug>` | RESEARCH, DESIGN, DISTILL, DELIVER, PUBLISH | one pull request with everything |
 
 Splitting lets a team review the architecture before any code exists, or design a whole epic at
-once. A delivery whose story has no merged design writes a light one first. No run is needed to
-review a pull request: `skraft review --pr <number>` does it on any of them. The steps:
+once. A delivery whose story has no merged design writes a light one first. The steps:
 [Design the architecture](../../how-to/design-the-architecture.md),
-[Deliver a story](../../how-to/deliver-a-story.md),
+[Deliver a story](../../how-to/deliver-a-story.md).
+
+**Publishing the pull request** is the last phase of each of these runs, PUBLISH, with an agent of
+its own: `pr-writer` writes what changes, why and what is left out, then the engine adds the proof
+from the journal, pushes the branch and opens the pull request. When it could not be opened,
+`skraft publish` does it later:
+[Publish a run's pull request](../../how-to/publish-pull-request.md).
+
+**Reviewing a pull request** needs no run: `/skraft review <number>` puts any pull request, from
+skraft or not, through the lenses of the DELIVER review:
 [Review a pull request](../../how-to/review-a-pull-request.md).
 
 ## What each phase brings

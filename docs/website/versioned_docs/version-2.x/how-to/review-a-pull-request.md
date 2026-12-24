@@ -1,12 +1,12 @@
 ---
 title: "Review a pull request with skraft"
-description: "Put someone else's pull request through skraft's DELIVER review with no run, read the verdict, keep it in a comment, review again after a push."
+description: "Put any pull request through skraft's DELIVER review with no run, read the verdict, keep it in a comment, review again after a push."
 persona: reviewer
 ---
 
 # Review a pull request with skraft
 
-Get, on a pull request skraft did not produce, the verdict of its DELIVER review (lenses,
+Get, on any pull request, written by a person or opened by a skraft run, the verdict of its DELIVER review (lenses,
 refutation, computed verdict), and keep it in a comment if needed.
 
 ## Prerequisites

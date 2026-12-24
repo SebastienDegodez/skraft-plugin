@@ -81,7 +81,7 @@ writes the summary and the run opens the pull request on the base branch.
 
 Result: a pull request titled `feat: <the summary> (#42)`, which closes the issue when it merges
 into the default branch. The brief leaves the base branch with it: the briefs that stay are those
-of the stories still to deliver. Review it as any pull request, then merge it.
+of the stories still to deliver. [Review it](./review-a-pull-request.md) as any pull request, then merge it.
 
 ## Troubleshooting
 
