@@ -33,6 +33,8 @@ ships no command hooks: nothing runs on your tool calls.
 
 - **One pipeline, three hosts**: the Claude Code mod, the Copilot CLI dynamic workflow, and under
   VS Code the Copilot SDK or a `skraft next` / `skraft record` loop; the same journal everywhere.
+- **One run, or one per part**: `/skraft-design` researches and designs, `/skraft-deliver` writes the
+  acceptance tests and the code, each with its own pull request; `/skraft` runs every phase in one go.
 - **A workflow you can extend**: a DOT graph you copy into `.skraft/` with `skraft workflow eject`
   to add an agent, a lens or a question; reviews are mandatory.
 - **Reviews computed in code**: one lens per node, a refuter checks every blocking finding, the
