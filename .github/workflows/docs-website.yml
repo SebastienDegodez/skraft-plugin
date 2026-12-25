@@ -1,5 +1,5 @@
 # Builds the Docusaurus handbook (docs/website) on every pull request and every push to
-# integration/v2-next or integration/v2.1. Preview a branch from its `docs-website-build` artifact:
+# integration/v2.1. Preview a branch from its `docs-website-build` artifact:
 #   unzip it, then `npm run docs:serve -- --dir <unzipped folder>` (or `npx docusaurus serve --dir`).
 # The e2e job runs the Playwright suite (tests/site) on the built site. This workflow does not
 # deploy: only main publishes Pages.
@@ -25,7 +25,7 @@ on:
       - "playwright.config.mjs"
       - ".github/workflows/docs-website.yml"
   push:
-    branches: [integration/v2-next, integration/v2.1]
+    branches: [integration/v2.1]
     paths:
       - "docs/website/**"
       - "scripts/scan-drift.mjs"

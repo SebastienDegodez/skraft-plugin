@@ -6,7 +6,7 @@ name: Copilot host smoke
 # requires only the checks that hold without one; the report of every check is uploaded.
 on:
   push:
-    branches: [main, integration/v2-next, integration/v2.1]
+    branches: [main, integration/v2.1]
     paths:
       # The engine: the extension imports the driver, and the driver the whole engine.
       - 'plugins/skraft-framework/engine/**'
@@ -16,7 +16,7 @@ on:
       - 'package.json'
       - '.github/workflows/copilot-host-smoke.yml'
   pull_request:
-    branches: [main, integration/v2-next, integration/v2.1, 'v2/lot-*']
+    branches: [main, integration/v2.1, 'v2/lot-*']
     paths:
       # The engine: the extension imports the driver, and the driver the whole engine.
       - 'plugins/skraft-framework/engine/**'
@@ -28,7 +28,7 @@ on:
   workflow_dispatch:
 
 # A new push to a pull request cancels its previous run, so runners do not queue behind stale runs (#515).
-# Pushes to main and the integration branches are never cancelled.
+# Pushes to main and integration/v2.1 are never cancelled.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
