@@ -2,7 +2,7 @@ name: skraft-framework CI
 
 on:
   push:
-    branches: [main, integration/v2-next]
+    branches: [main, integration/v2.1]
     paths:
       - 'playwright.pipeline-canvas.config.mjs'
       - 'plugins/skraft-framework/engine/**'
@@ -32,7 +32,7 @@ on:
       - '.agents/plugins/marketplace.json'
       - '.github/workflows/skraft-framework-ci.yml'
   pull_request:
-    branches: [main, integration/v2-next, 'v2/lot-*']
+    branches: [main, integration/v2.1, 'v2/lot-*']
     paths:
       - 'playwright.pipeline-canvas.config.mjs'
       - 'plugins/skraft-framework/engine/**'
@@ -69,7 +69,7 @@ on:
         default: false
 
 # A new push to a pull request cancels its previous run, so runners do not queue behind stale runs (#515).
-# Pushes to main and integration/v2-next are never cancelled.
+# Pushes to main and integration/v2.1 are never cancelled.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}

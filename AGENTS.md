@@ -1,7 +1,7 @@
 # AGENTS.md — skraft-plugin (V2)
 
 `main` ships skraft V2: every merge there is a release. Never push to `main`. Work lands on the
-integration branch `integration/v2-next` through its own PR; one PR from the integration branch
+integration branch `integration/v2.1` through its own PR; one PR from the integration branch
 to `main`, merged with a merge commit, ships a version.
 
 Sources of truth, in this order:
@@ -184,8 +184,7 @@ the probe or a test says otherwise.
   never `shell: true`; a Windows `.cmd` runs through cmd.exe with plain words only. A program
   missing from the PATH is skipped, never a failure.
 - Release, by hand only since #579 retires the package: semantic-release scoped to `cli/` (`cli/.releaserc.json`, `cli-release.yml`, tags
-  `cli-v*`): `integration/v2-next` publishes `1.0.0-alpha.N` under the npm dist-tag `alpha`,
-  `main` the stable. Nothing is committed back; `cli/package.json` keeps `0.0.0-development`.
+  `cli-v*`): only `main` publishes. Nothing is committed back; `cli/package.json` keeps `0.0.0-development`.
   Publishing uses npm trusted publishing (OIDC); never store an npm token beyond the first
   release.
 - Tests: `tests/cli/<feature>/`, real processes on a temporary HOME whose name holds a space, on
@@ -201,7 +200,7 @@ Everything must run on Windows and macOS, under Claude Code, Copilot CLI and VS 
   cancels the previous run of the same pull request (`concurrency` grouped by workflow and pull
   request number, `cancel-in-progress` on `pull_request` only), so runners do not queue behind
   stale runs; two pull requests never cancel each other, and pushes to `main` and
-  `integration/v2-next` are never cancelled. A new workflow triggered by pull requests carries
+  `integration/v2.1` are never cancelled. A new workflow triggered by pull requests carries
   the same `concurrency` block; a workflow that publishes results (`evaluation-evidence.yml`)
   does not.
 
@@ -281,7 +280,7 @@ Follow the plugin's `outside-in-tdd` skill; these rules add what the engine need
   `mutate` list. `thresholds.break` is 80; change thresholds only on explicit instruction.
 - An explicitly requested changed-lines run mutates only the engine lines added or changed since
   the merge base with the target branch: `node eng/mutation-scope.mjs --base origin/<base> --run`
-  (`npm run mutation:engine:changed` against `integration/v2-next`, uncommitted changes
+  (`npm run mutation:engine:changed` against `integration/v2.1`, uncommitted changes
   included; `node scripts/local-ci.mjs --mutation` runs the same).
 - Run Stryker as a non-root user: as root, a test that relies on a read-only file
   (`agent-loop/loop-lease.test.mjs`) passes no more and the initial run fails.

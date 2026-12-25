@@ -58,11 +58,8 @@ anything by itself. `SKRAFT_UPDATE_CHECK=0` turns the check off (it is off in CI
 
 `@skraft/cli` has its own version, independent of the plugin's, computed by semantic-release
 from the commits that touch this folder only (`.releaserc.json`, `semantic-release-monorepo`):
-`feat` → minor, `fix` → patch, `BREAKING CHANGE` → major. The `Release @skraft/cli` workflow
-runs on each push that touches `cli/`:
-
-- `integration/v2-next`: `1.0.0-alpha.N`, dist-tag `alpha` (`npm i -g @skraft/cli@alpha`);
-- `main`: stable, dist-tag `latest`, starting at `1.0.0`.
+`feat` → minor, `fix` → patch, `BREAKING CHANGE` → major. The `Release @skraft/cli` workflow,
+run by hand, publishes from `main` only: stable, dist-tag `latest`, starting at `1.0.0`.
 
 Tags are `cli-v<version>`. Nothing is committed back: `package.json` keeps
 `0.0.0-development`, the version is written into the package at publish time. Commits that touch
