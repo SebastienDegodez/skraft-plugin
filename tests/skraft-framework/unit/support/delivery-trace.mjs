@@ -65,3 +65,16 @@ export const writeRedTrace = async (host, { step, visit, attempt }) => {
   await host.tracking.write(host.slug, `${folder}/1.log`, text)
   await host.tracking.write(host.slug, `${folder}/runs.jsonl`, `${await lineOf(host, record, false)}\n`)
 }
+
+/**
+ * The runs of an attempt so far, in order, the way `skraft_repl` writes them while its agent
+ * works: one signed line per ended run, each in the first component's root unless it says otherwise.
+ * @param {any} host @param {{ step: string, visit: number, attempt: number }} step
+ * @param {Array<{ command: string, exitCode: number, gate?: string, cwd?: string } & Record<string, any>>} runs @param {{ unsigned?: boolean }} [trace]
+ */
+export const writeRuns = async (host, { step, visit, attempt }, runs, { unsigned = false } = {}) => {
+  const folder = `logs/runs/${step}-${visit}-${attempt}`
+  const [first] = componentsOf(host)
+  const records = runs.map((run, index) => ({ type: 'run', run: index + 1, cell: 1, at: 'then', argv: ['sh', '-c', run.command], shell: 'sh', cwd: first.root, gate: null, label: null, durationMs: 1, signal: null, timedOut: false, killed: false, started: true, bytes: 0, cut: false, sha256: '', log: `${folder}/${index + 1}.log`, headBefore: null, headAfter: null, clean: false, ...run }))
+  await host.tracking.write(host.slug, `${folder}/runs.jsonl`, `${(await Promise.all(records.map((record) => lineOf(host, record, unsigned)))).join('\n')}\n`)
+}

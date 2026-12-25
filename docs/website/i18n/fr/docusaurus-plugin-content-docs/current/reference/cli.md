@@ -247,10 +247,21 @@ design.
 skraft <slug>: <status>
 RESEARCH  pending|open|closed
 agent: <agent> (<step>, attempt <n>)
+walking skeleton  red|green[, delivered]
+S<n>  red|green[, delivered]  <titre> (<composant>)
 answer: skraft decide <clé> <A>|<B> (--reason <text> with <refus>)
 cost: ~$<montant>
 <raison>
 ```
+
+Les lignes des scénarios apparaissent une fois le plan de l'acceptance designer enregistré, à partir
+de ce que le run a déjà gardé : aucun test n'est lancé, aucun agent n'est interrogé. Un scénario est
+`red` tant que la dernière exécution de `skraft_repl` qui nomme son test (`S<n>_`), ou la suite
+entière de son composant, n'est pas passée ; il est `delivered` une fois que le moteur a accepté le
+commit vert de son groupe. `green` seul ne dit que le résultat de cette dernière exécution : un filtre
+qui ne trouve aucun test peut passer aussi. Une story sans walking skeleton affiche
+`walking skeleton  none (<exemption>)`. Quand la trace d'une tentative ne se vérifie pas, ses
+exécutions ne comptent pas et `runs not counted: <raison>` suit.
 
 Sans pipeline actif, la première ligne est `skraft: idle`. La ligne `agent:` devient
 `question: <type> (<step>)` sur un nœud question ; `, pass <n>` suit l'étape à partir du deuxième passage. La ligne `answer:`
@@ -283,6 +294,9 @@ Ratify the Proposed ADRs docs/adr/adr-001-card-provider.md? RATIFIED marks them 
 | `graph.edges` | `[{ from, to, label, taken }]` | les arêtes entre ces étapes ; `taken` = nombre de fois où le run l'a prise |
 | `reviews` | `[{ step, visit, verdict, lenses: [{ lens, verdict, findings }] }]` | dernier passage de chaque étape de revue ; `verdict` = `approved`, `needs-rework` ou `blocked`, `null` tant que le passage n'est pas enregistré ; `findings` = nombre de constats de la lentille |
 | `evidence` | `[{ gate, folder, run, log }]` | les exécutions tracées de `skraft_repl` que la dernière tentative de livraison a journalisées, dans l'ordre où elles ont tourné (l'événement `evidence.checked`) ; `[]` tant qu'aucune ne l'a fait |
+| `scenarios` | `{ skeleton, list, reason }` ou null | où en sont les tests de la story, `null` tant que son plan n'est pas enregistré ; `reason` = pourquoi les exécutions d'une tentative ne comptent pas, vide si toutes comptent |
+| `scenarios.skeleton` | `{ state, exemption, delivered }` | le walking skeleton ; `state` = `red`, `green` ou `exempt` ; `exemption` = pourquoi la story n'en a pas, `null` sinon |
+| `scenarios.list` | `[{ index, title, component, state, delivered }]` | une entrée par scénario ; `state` = `red` ou `green` ; `delivered` = un commit vert accepté contient son code |
 
 Signification de chaque statut :
 [Dossier de suivi et journal](./run-journal.md). Code 1
