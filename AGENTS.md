@@ -184,8 +184,7 @@ the probe or a test says otherwise.
   never `shell: true`; a Windows `.cmd` runs through cmd.exe with plain words only. A program
   missing from the PATH is skipped, never a failure.
 - Release, by hand only since #579 retires the package: semantic-release scoped to `cli/` (`cli/.releaserc.json`, `cli-release.yml`, tags
-  `cli-v*`): `integration/v2-next` publishes `1.0.0-alpha.N` under the npm dist-tag `alpha`,
-  `main` the stable. Nothing is committed back; `cli/package.json` keeps `0.0.0-development`.
+  `cli-v*`): only `main` publishes. Nothing is committed back; `cli/package.json` keeps `0.0.0-development`.
   Publishing uses npm trusted publishing (OIDC); never store an npm token beyond the first
   release.
 - Tests: `tests/cli/<feature>/`, real processes on a temporary HOME whose name holds a space, on

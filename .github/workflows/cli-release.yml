@@ -2,8 +2,7 @@ name: Release @skraft/cli
 
 # The skraft command has its own version, computed from the commits that touch cli/ only
 # (semantic-release-monorepo): feat → minor, fix → patch, BREAKING → major. Tags cli-v<version>.
-# - main: stable, npm dist-tag latest.
-# - integration/v2-next: 1.0.0-alpha.N, npm dist-tag alpha (npm i -g @skraft/cli@alpha).
+# Only main releases: stable, npm dist-tag latest.
 # Nothing is committed back: cli/package.json keeps 0.0.0-development; the version is written
 # into the package at publish time.
 #

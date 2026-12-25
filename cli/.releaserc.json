@@ -1,9 +1,6 @@
 {
   "extends": "semantic-release-monorepo",
-  "branches": [
-    "main",
-    { "name": "integration/v2-next", "prerelease": "alpha", "channel": "alpha" }
-  ],
+  "branches": ["main"],
   "tagFormat": "cli-v${version}",
   "plugins": [
     ["@semantic-release/commit-analyzer", {
