@@ -56,7 +56,7 @@ test('an unknown command or a malformed option prints the usage on stderr and ex
     'skraft ci tests --base <branch> [--json]',
     'skraft ci scenarios --base <branch> [--json]',
     'skraft ci messages --pull-request <n> [--json]',
-    'skraft ci conduct [--mode shadow|act] [--ready-by board|labels] [--paused true|false] [--daily-launches <n>] [--running-runs <n>] [--json]',
+    'skraft ci conduct [--mode shadow|act] [--paused true|false] [--daily-launches <n>] [--running-runs <n>] [--json]',
     'skraft ci design-state --issue <n> [--json]',
     'skraft draft [--json]',
     'skraft journal show [--last <n>] [--json]',

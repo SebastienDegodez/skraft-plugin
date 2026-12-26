@@ -66,7 +66,6 @@
  *   fetchKept: (request: { job: number, name: string, folder: string }) => Promise<{ ok: true } | { ok: false, reason: string }>,
  *   defaultBranch: () => Promise<string | null>,
  *   boardCards: () => Promise<{ ok: true, cards: BoardCard[] } | { ok: false, reason: string }>,
- *   openIssues: () => Promise<{ ok: true, issues: import('../../domain/architecture/epic-gate.mjs').OpenIssue[] } | { ok: false, reason: string }>,
  *   ancestors: (number: number) => Promise<{ ok: true, ancestors: number[] } | { ok: false, reason: string }>,
  *   workflowRunsSince: (workflow: string, day: string) => Promise<{ ok: true, runs: WorkflowRun[] } | { ok: false, reason: string }>,
  *   startWorkflow: (workflow: string, input: string) => Promise<{ ok: true } | { ok: false, reason: string }>,
@@ -97,8 +96,6 @@
  *   each board it is a card of: none for an issue on no board, an empty text for a card in no
  *   column; design: its Design field on a board it is in Ready on, empty when it has none there;
  *   blockedBy: the issues still open it is blocked by (GitHub only, for the conductor);
- *   openIssues: every open issue of the repository, with the issue it is right under, its labels and
- *   the open issues it is blocked by (GitHub only, for the conductor);
  *   ancestors: the issues above an issue, nearest first, none for an issue that is no sub-issue (GitHub only);
  *   workflowRunsSince: the runs of a workflow file of the repository created on that day (YYYY-MM-DD) or
  *   after, none for a workflow the repository does not hold; startWorkflow: a run of a workflow file

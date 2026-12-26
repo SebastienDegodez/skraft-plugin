@@ -1,11 +1,9 @@
-import { DELIVERY_BRANCHES, NAMED, incomplete, LAUNCHED_WORKFLOWS, askedOf, daysOf, decided, examinedOf, failedLaunch, failedLaunches, goingOf, launchedCard, unblocked, oneByContext, deliveriesOn, deliveriesGoing, launchedOf, railed, readyCards, refusalSummary, summaryOf, unread, unreadAmong, waitingOn } from '../../domain/architecture/conduct.mjs'
-import { epicsExamined, epicsOf, isComplete } from '../../domain/architecture/epic-gate.mjs'
+import { DELIVERY_BRANCHES, LAUNCHED_WORKFLOWS, askedOf, daysOf, decided, examinedOf, failedLaunch, failedLaunches, goingOf, launchedCard, unblocked, oneByContext, deliveriesOn, deliveriesGoing, launchedOf, railed, readyCards, refusalSummary, summaryOf, unread, unreadAmong, waitingOn } from '../../domain/architecture/conduct.mjs'
 import { ciForge } from './ci-forge.mjs'
 import { createDesignState } from './design-state-usecase.mjs'
 
 /**
- * Conductor (#662) — reads the cards a person moved to Ready, or the epics whose stories carry the
- * label skraft/ready (SKRAFT_CONDUCTOR_READY_BY labels), and decides, for each one, what to
+ * Conductor (#662) — reads the cards a person moved to Ready and decides, for each one, what to
  * launch. In shadow, the default, it only says so; acting (SKRAFT_CONDUCTOR_MODE act), it starts
  * each workflow with `gh workflow run`. Nothing is moved or written. A card whose issue a run still
  * going names waits; the guard rails a project sets in its variables (a pause, the launches a day,
@@ -35,12 +33,12 @@ const refused = (code, reason, mode) => ({ ...failed(code, reason), summary: ref
 const survey = async (deps, request) => {
   const asked = askedOf(request)
   if (!asked.ok) return refused('invalid-request', asked.reason)
-  const read = await forgeRead(deps, asked.readyBy)
+  const read = await forgeRead(deps)
   if (!read.ok) return refused(read.code, read.reason, asked.mode)
-  const blockers = new Map(read.asking.open.map(({ issue, blockedBy }) => [issue, blockedBy]))
-  const waiting = unblocked(waitingOn(await cardsOf(deps, read.asking, read.branches), read.going), blockers)
+  const blockers = new Map(read.cards.map(({ issue, blockedBy }) => [issue, blockedBy]))
+  const waiting = unblocked(waitingOn(await cardsOf(deps, read.cards, read.branches), read.going), blockers)
   const cards = railed(oneByContext(waiting, await busyOf(deps, read)), asked.rails, read.launched)
-  return surveyed(read.asking.examined, asked.mode === 'act' ? await launchAll({ ...deps, codeHost: read.codeHost }, cards) : cards, asked, read.launched)
+  return surveyed(read.cards, asked.mode === 'act' ? await launchAll({ ...deps, codeHost: read.codeHost }, cards) : cards, asked, read.launched)
 }
 
 /**
@@ -61,43 +59,17 @@ const launch = async (deps, card) => {
   return started.ok ? launchedCard(card) : failedLaunch(card, started.reason)
 }
 
-/**
- * What asks for a launch, from the board or the labels: the issues that ask (ready), the cards
- * already decided (waiting), what is known of each (open), and what was looked at.
- * @typedef {{ ok: true, ready: number[], waiting: import('../../domain/architecture/conduct.mjs').Card[],
- *   open: Array<{ issue: number, design?: string, blockedBy: number[] }>, examined: import('../../domain/architecture/conduct.mjs').Examined }} Asking
- */
-
-/** @param {any} codeHost @returns {Promise<any>} */
-const onTheBoard = async (codeHost) => {
-  const board = await codeHost.boardCards()
-  if (!board.ok) return failed('board-unreadable', board.reason)
-  const ready = readyCards(board.cards)
-  return { ok: true, ready, waiting: [], open: board.cards, examined: examinedOf(board.cards, ready.length) }
-}
-
-/** @param {any} codeHost @returns {Promise<any>} */
-const byTheLabels = async (codeHost) => {
-  const listed = await codeHost.openIssues()
-  if (!listed.ok) return failed('issues-unreadable', listed.reason)
-  const epics = epicsOf(listed.issues)
-  const ready = epics.filter(isComplete).map(({ issue }) => issue)
-  return { ok: true, ready, waiting: epics.filter((epic) => !isComplete(epic)).map(incomplete), open: epics, examined: epicsExamined(listed.issues, epics) }
-}
-
-const ASKING = Object.freeze({ board: onTheBoard, labels: byTheLabels })
-
-/** What the forge says asks, the run branches and the runs, before any card is read. @param {any} deps @param {'board' | 'labels'} readyBy */
-const forgeRead = async (deps, readyBy) => {
+/** What the forge says of the board, the run branches and the runs, before any card is read. @param {any} deps */
+const forgeRead = async (deps) => {
   const forge = await ciForge(deps)
   if (!forge.ok) return forge
-  const asking = await ASKING[readyBy](forge.codeHost)
-  if (!asking.ok) return asking
+  const board = await forge.codeHost.boardCards()
+  if (!board.ok) return failed('board-unreadable', board.reason)
   const branches = await runBranchesOf(forge.codeHost)
   if (!branches.ok) return failed('branches-unreadable', branches.reason)
   const runs = await launchesOf(forge.codeHost, daysOf(deps.clock.now()))
   if (!runs.ok) return failed('runs-unreadable', runs.reason)
-  return { ok: true, codeHost: forge.codeHost, asking, branches, launched: runs.launched, going: runs.going }
+  return { ok: true, codeHost: forge.codeHost, cards: board.cards, branches, launched: runs.launched, going: runs.going }
 }
 
 /** The designs and deliveries started today, those still going, and the issue each one going names. @param {any} codeHost @param {{ today: string, since: string }} days */
@@ -136,39 +108,39 @@ const busyOf = async (deps, { branches, going }) => {
 }
 
 /**
- * Each issue that asks, decided from where its design stands and what its Design field says, among
- * those that wait already, in the order of their numbers.
- * @param {any} deps @param {Asking} asking
+ * Each card in Ready, decided from where its design stands and what its Design field says.
+ * @param {any} deps @param {Array<{ issue: number, statuses: string[], design?: string }>} open the open issues on the boards
  * @param {{ design: string[], delivery: string[] }} branches
  */
-const cardsOf = async (deps, { ready, waiting, open }, branches) => {
+const cardsOf = async (deps, open, branches) => {
   const fields = new Map(open.map(({ issue, design }) => [issue, design]))
-  const cards = [...waiting]
-  for (const issue of ready) {
+  const cards = []
+  for (const issue of readyCards(open)) {
     const design = await createDesignState(deps).of({ issue })
     cards.push(design.ok ? decided(design, branches, fields.get(issue)) : unread(issue, design.reason))
   }
-  return cards.sort((one, other) => one.issue - other.issue)
+  return cards
 }
 
 /** @param {import('../../domain/architecture/conduct.mjs').Card[]} cards */
 const issuesOf = (cards) => cards.map(({ issue }) => `#${issue}`).join(', ')
 
-/** What fails a survey: a card not read, then a launch refused; null when nothing does. @param {import('../../domain/architecture/conduct.mjs').Card[]} cards @param {'board' | 'labels'} readyBy */
-const failureOf = (cards, readyBy) => {
+/** What fails a survey: a card not read, then a launch refused; null when nothing does. @param {import('../../domain/architecture/conduct.mjs').Card[]} cards */
+const failureOf = (cards) => {
   const missed = unreadAmong(cards)
-  if (missed.length > 0) return failed('cards-unread', `${missed.length} of the ${cards.length} ${NAMED[readyBy]} could not be read: ${issuesOf(missed)}`)
+  if (missed.length > 0) return failed('cards-unread', `${missed.length} of the ${cards.length} cards in Ready could not be read: ${issuesOf(missed)}`)
   const refusedLaunches = failedLaunches(cards)
   const tried = cards.filter(({ decision }) => decision === 'launched').length + refusedLaunches.length
   return refusedLaunches.length === 0 ? null : failed('launches-failed', `${refusedLaunches.length} of the ${tried} launches failed: ${issuesOf(refusedLaunches)}`)
 }
 
 /**
- * @param {import('../../domain/architecture/conduct.mjs').Examined} examined @param {import('../../domain/architecture/conduct.mjs').Card[]} cards
- * @param {{ mode: import('../../domain/architecture/conduct.mjs').Mode, readyBy: 'board' | 'labels', rails: import('../../domain/architecture/conduct.mjs').Rails }} asked
+ * @param {Array<{ issue: number, statuses: string[] }>} open the open issues examined @param {import('../../domain/architecture/conduct.mjs').Card[]} cards
+ * @param {{ mode: import('../../domain/architecture/conduct.mjs').Mode, rails: import('../../domain/architecture/conduct.mjs').Rails }} asked
  * @param {import('../../domain/architecture/conduct.mjs').Launched} launched
  */
-const surveyed = (examined, cards, asked, launched) => {
+const surveyed = (open, cards, asked, launched) => {
+  const examined = examinedOf(open, cards.length)
   const told = { mode: asked.mode, examined, rails: asked.rails, launched, cards, summary: summaryOf(examined, cards, asked, launched) }
-  return { ...(failureOf(cards, asked.readyBy) ?? { ok: true }), ...told }
+  return { ...(failureOf(cards) ?? { ok: true }), ...told }
 }

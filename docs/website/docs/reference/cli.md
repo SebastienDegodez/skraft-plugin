@@ -51,7 +51,7 @@ usage: skraft --version
        skraft ci tests --base <branch> [--json]                          run each component's test command on a pull request, then on its base with the tests it changes: they should pass here and fail there
        skraft ci scenarios --base <branch> [--json]                      list the scenarios, Then steps and Examples rows a pull request removes or changes, as a Markdown summary
        skraft ci messages --pull-request <n> [--json]                    judge each message the merge of a pull request keeps by the commit convention, as a Markdown summary
-       skraft ci conduct [--mode shadow|act] [--ready-by board|labels] [--paused true|false] [--daily-launches <n>] [--running-runs <n>] [--json]   say what each card in Ready on a board of the repository, or each epic whose open stories all carry skraft/ready, asks to launch, and launch it in act mode, within the guard rails
+       skraft ci conduct [--mode shadow|act] [--paused true|false] [--daily-launches <n>] [--running-runs <n>] [--json]   say what each card in Ready on a board of the repository asks to launch, and launch it in act mode, within the guard rails
        skraft ci design-state --issue <n> [--json]                       tell where the design of an issue stands: delivered, in-progress, designed, stale or absent
        skraft draft [--json]                                             push the branch and open or update a draft pull request while a design waits on a person for stories its architect cannot design
        skraft journal show [--last <n>] [--json]                         the active pipeline's journal: the state of its chain, then its last steps and decisions
@@ -644,11 +644,11 @@ cites its issue (`#12`, `GH-12` or its URL). A message that breaks it fails (cod
 **Effect.** Writes the conductor's workflow, `.github/workflows/skraft-conductor.yml`, word for
 word, as for the runs. It runs by hand only (`workflow_dispatch`), calls no model and moves no
 card. It reads the secret `SKRAFT_BOARD_TOKEN` (a token that reads the boards; the workflow's own
-token reads none) and the variables `SKRAFT_CONDUCTOR_MODE`, `SKRAFT_CONDUCTOR_READY_BY`, `SKRAFT_CONDUCTOR_PAUSED`,
+token reads none) and the variables `SKRAFT_CONDUCTOR_MODE`, `SKRAFT_CONDUCTOR_PAUSED`,
 `SKRAFT_CONDUCTOR_DAILY_LAUNCHES`, `SKRAFT_CONDUCTOR_RUNNING_RUNS`, `SKRAFT_PLUGIN_REF` and
 `SKRAFT_PLUGIN_REPOSITORY`.
 
-## `skraft ci conduct [--mode shadow|act] [--ready-by board|labels] [--paused true|false] [--daily-launches <n>] [--running-runs <n>] [--json]`
+## `skraft ci conduct [--mode shadow|act] [--paused true|false] [--daily-launches <n>] [--running-runs <n>] [--json]`
 
 **Effect.** Reads each card in the column `Ready` of a board (project) of the repository and where
 its design stands (`ci design-state`), then decides: a story is delivered
@@ -658,12 +658,10 @@ stale one. A card's `Design` field changes that: `full` designs a story first, `
 epic, any other value blocks the card. A card waits while a design or a delivery of it is on the
 way, while an issue it is blocked by is open, or while a delivery in one of its bounded contexts
 is going. In `shadow`, the default, nothing is launched; in `act`, each launch starts with
-`gh workflow run`. With `--ready-by labels`, no board is read: an epic is designed once each open
-issue right under it carries the label `skraft/ready`, and waits, its missing stories named,
-while one does not. A launch past a guard rail is held: a pause, the launches of a day (5 by
+`gh workflow run`. A launch past a guard rail is held: a pause, the launches of a day (5 by
 default), the runs at once (2). Each option takes the repository variable as it is; empty keeps
 the default. stdout holds the summary in Markdown. Codes: `invalid-request` (the variable named,
-its value never repeated), `config-invalid`, `forge-unavailable`, `board-unreadable`, `issues-unreadable`,
+its value never repeated), `config-invalid`, `forge-unavailable`, `board-unreadable`,
 `branches-unreadable`, `runs-unreadable`, `cards-unread`, `launches-failed`. GitHub only.
 
 ## `skraft ci design-state --issue <n> [--json]`

@@ -155,23 +155,6 @@ story. Mettez dans le secret `SKRAFT_BOARD_TOKEN` un jeton qui lit les boards.
   `SKRAFT_CONDUCTOR_RUNNING_RUNS` (2). Il ne déplace jamais une carte et ne fusionne jamais.
 - Le champ `Design` d'une carte (`auto`, `full`, `light`) change ce qu'il lance pour elle.
 
-### Sans board : les labels du raffinement
-
-Mettez la variable `SKRAFT_CONDUCTOR_READY_BY` à `labels` : le conducteur ne lit alors aucun board
-et n'a pas besoin de `SKRAFT_BOARD_TOKEN`. Une epic est prête quand chaque issue ouverte juste sous
-elle porte `skraft/ready`, le label que le [workflow de raffinement](./refine-backlog.md) pose et
-retire.
-
-| Epic | Recevrait |
-| --- | --- |
-| Toutes ses stories ouvertes sont prêtes, dont une sans design ou avec un design périmé | un design de l'epic |
-| Une story n'est pas prête | attendre ; le résumé la nomme |
-| Aucune story n'est prête | rien ; elle n'est pas listée |
-
-Il ne lance pas encore de livraison d'après les labels, et vous le lancez toujours à la main.
-
-### Avec un board
-
 Ce que recevrait chaque carte de `Ready` :
 
 | Carte dans Ready | Recevrait |

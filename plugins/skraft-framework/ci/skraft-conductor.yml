@@ -7,9 +7,6 @@
 #   run's summary what it would launch: `gh workflow run skraft-design.yml -f epic=<n>` for an
 #   issue whose open stories have no design or a stale one, `gh workflow run skraft-deliver.yml
 #   -f issue=<n>` for a story, nothing while a design or a delivery of it is on the way.
-# - With the variable SKRAFT_CONDUCTOR_READY_BY set to `labels`, no board is read: an epic is
-#   designed once each open story under it carries the label skraft/ready, which the skraft-refine
-#   workflow sets; one with a story not ready yet waits, and the summary says which.
 # - Shadow, the default: nothing is launched, no card is moved, nothing is written on the forge.
 #   Read the summaries, then launch by hand what you agree with. Set the variable
 #   SKRAFT_CONDUCTOR_MODE to `act` for the conductor to start each workflow itself
@@ -29,10 +26,9 @@
 # Secrets:
 # - SKRAFT_BOARD_TOKEN: a token that reads the boards (projects) the issues are cards of, and the
 #   repository's issues and pull requests (a classic token: read:project, and repo for a private
-#   repository). The workflow's own token reads no board. Not needed with the labels.
+#   repository). The workflow's own token reads no board.
 # Variables:
 # - SKRAFT_CONDUCTOR_MODE: `act` for the conductor to launch; `shadow`, or empty, and it only says.
-# - SKRAFT_CONDUCTOR_READY_BY: `labels`, or `board` (the default): what makes an issue ready.
 # - SKRAFT_CONDUCTOR_PAUSED: true for the conductor to launch nothing; it still says what it would.
 # - SKRAFT_CONDUCTOR_DAILY_LAUNCHES: designs and deliveries started in a day (UTC), from 1 to 100; 5
 #   by default.
@@ -93,11 +89,10 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Survey what is ready
+      - name: Survey the cards in Ready
         env:
           MODE: ${{ vars.SKRAFT_CONDUCTOR_MODE }}
-          READY_BY: ${{ vars.SKRAFT_CONDUCTOR_READY_BY }}
           PAUSED: ${{ vars.SKRAFT_CONDUCTOR_PAUSED }}
           DAILY_LAUNCHES: ${{ vars.SKRAFT_CONDUCTOR_DAILY_LAUNCHES }}
           RUNNING_RUNS: ${{ vars.SKRAFT_CONDUCTOR_RUNNING_RUNS }}
-        run: node "$SKRAFT" ci conduct --mode "$MODE" --ready-by "$READY_BY" --paused "$PAUSED" --daily-launches "$DAILY_LAUNCHES" --running-runs "$RUNNING_RUNS" >> "$GITHUB_STEP_SUMMARY"
+        run: node "$SKRAFT" ci conduct --mode "$MODE" --paused "$PAUSED" --daily-launches "$DAILY_LAUNCHES" --running-runs "$RUNNING_RUNS" >> "$GITHUB_STEP_SUMMARY"

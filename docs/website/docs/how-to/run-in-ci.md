@@ -151,22 +151,6 @@ secret `SKRAFT_BOARD_TOKEN` to a token that reads the boards.
   `SKRAFT_CONDUCTOR_RUNNING_RUNS` (2). It never moves a card and never merges.
 - A card's `Design` field (`auto`, `full`, `light`) changes what it launches for that card.
 
-### Without a board: the labels of the refinement
-
-Set the variable `SKRAFT_CONDUCTOR_READY_BY` to `labels`: the conductor then reads no board, and
-needs no `SKRAFT_BOARD_TOKEN`. An epic is ready once each open issue right under it carries
-`skraft/ready`, the label the [refinement workflow](./refine-backlog.md) sets and removes.
-
-| Epic | Would |
-| --- | --- |
-| Every open story is ready, one of them with no design or a stale one | a design of the epic |
-| One story is not ready | wait; the summary names it |
-| No story is ready | nothing; it is not listed |
-
-It launches no delivery by the labels yet, and you still run it by hand.
-
-### With a board
-
 What each card in `Ready` would get:
 
 | Card in Ready | Would |

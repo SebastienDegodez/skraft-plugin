@@ -65,20 +65,15 @@ export const DESIGNED_42 = { [BRIEF_42]: markdown(brief(42)) }
  * issue on no board having none and a card in no column an empty one; or the cards as the forge
  * lists them; or a text, the reason it cannot be read. runs: the runs of each workflow since the
  * day before, when each started, whether it is still going and its title; or a text, the reason
- * they cannot be read. open: the open issues with their parent and labels, or a text, the reason
  * they cannot be read. refused: the inputs whose launch GitHub refuses.
  */
-export const conductor = ({ board = { 42: ['Ready'] }, open = [], runs = {}, now = NOW, refused = [], ...given } = {}) => {
+export const conductor = ({ board = { 42: ['Ready'] }, runs = {}, now = NOW, refused = [], ...given } = {}) => {
   const { deps, codeHost, read } = repository(given)
-  const asked = { board: 0, issues: 0, runs: [], launched: [] }
+  const asked = { board: 0, runs: [], launched: [] }
   codeHost.boardCards = async () => {
     asked.board += 1
     if (typeof board === 'string') return { ok: false, reason: board }
     return { ok: true, cards: Array.isArray(board) ? board : Object.entries(board).map(([issue, statuses]) => ({ issue: Number(issue), statuses })) }
-  }
-  codeHost.openIssues = async () => {
-    asked.issues += 1
-    return typeof open === 'string' ? { ok: false, reason: open } : { ok: true, issues: open }
   }
   codeHost.workflowRunsSince = async (workflow, day) => {
     asked.runs.push([workflow, day])

@@ -62,8 +62,6 @@ const FAKE_GH = [
   "  const query = field('query') ?? ''",
   "  const card = ({ number, statuses, design = '', blockedBy = [] }) => ({ number, blockedBy: { nodes: blockedBy.map((one) => ({ number: one, state: 'OPEN' })) }, projectItems: { nodes: statuses.map((name) => ({ isArchived: false, status: name === '' ? null : { name }, design: design === '' ? null : { name: design } })) } })",
   "  if (query.includes('projectItems')) { if (!Array.isArray(state.board)) refused(); said(JSON.stringify([{ data: { repository: { issues: { pageInfo: { hasNextPage: false, endCursor: null }, nodes: state.board.map(card) } } } }])) }",
-  "  const listed = ({ number, parent = null, labels = [] }) => ({ number, parent: parent === null ? null : { number: parent }, labels: { nodes: labels.map((name) => ({ name })) }, blockedBy: { nodes: [] } })",
-  "  if (query.includes('labels(')) { if (!Array.isArray(state.open)) refused(); said(JSON.stringify([{ data: { repository: { issues: { pageInfo: { hasNextPage: false, endCursor: null }, nodes: state.open.map(listed) } } } }])) }",
   "  const chain = (number) => (state.parents?.[number] === undefined ? null : { number: state.parents[number], parent: chain(state.parents[number]) })",
   "  if (query.includes('parent {') && state.parents !== null) said(JSON.stringify({ data: { repository: { issue: { number: Number(field('number')), parent: chain(Number(field('number'))) } } } }))",
   "  refused()",
