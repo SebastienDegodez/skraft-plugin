@@ -9,7 +9,11 @@ node tests/skraft-backlog/trial/run-trial.mjs --repo <you>/skraft-refine-trial -
 node tests/skraft-backlog/trial/run-trial.mjs --repo <you>/skraft-refine-trial
 ```
 
-The trial repository needs the engine secret (`COPILOT_GITHUB_TOKEN`), and the skills the
+To compare the hosts on the same issues, run it once with `--engine claude` and once with
+`--engine copilot`: each run creates its own issues, whose titles name the engine.
+
+The trial repository needs the engine secret (`ANTHROPIC_API_KEY`, or `COPILOT_GITHUB_TOKEN` with
+`--engine copilot`), and the skills the
 workflow pins (`#v<version>`) must exist at that tag, so run it against a released version.
 
 | Scenario | Checks |

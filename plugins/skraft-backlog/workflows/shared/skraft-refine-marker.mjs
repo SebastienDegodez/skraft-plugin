@@ -9,6 +9,7 @@
 //   node refine-marker.mjs hash --issue-file <issue.json>            → the same, from { title, body }
 //   node refine-marker.mjs check --repo o/r [--issue N] [--version V] [--force]
 //                                [--event-name E --event-path P]
+//   node refine-marker.mjs label --repo o/r --issue N
 //
 // Without --version, `check` takes the version of the skill it ships in (./version.mjs).
 // In a GitHub Actions step, --event-name and --event-path default to GITHUB_EVENT_NAME and
@@ -17,9 +18,13 @@
 // run with --issue — then reads the issue through `gh api`.
 //
 // It prints `todo=true|false` and a reason; with GITHUB_OUTPUT set it also writes `todo=…` and
-// the resolved `issue=…` number there. It always exits 0. A failed lookup answers todo=true, so
+// the resolved `issue=…` number there. `check` always exits 0. A failed lookup answers todo=true, so
 // an outage costs one extra run instead of hiding the workflow; an event that does not ask for a
 // refinement answers todo=false.
+//
+// `label` reports the last trusted proposal on the issue: `skraft/ready` when it found the issue
+// ready as it reads now, `skraft/needs-answer` when it did not. An issue edited since loses
+// `skraft/ready`. It exits 1 when a label cannot be read or written.
 //
 // This file is self-contained on purpose: the workflow installs a copy of it under
 // .github/workflows/shared/ and runs it before any skill is available.
@@ -29,6 +34,8 @@ import { appendFileSync, readFileSync, realpathSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
 export const COMMAND = 'skraft-refine'
+export const READY_LABEL = 'skraft/ready'
+export const WAITING_LABEL = 'skraft/needs-answer'
 const TRUSTED = new Set(['OWNER', 'MEMBER', 'COLLABORATOR'])
 
 /** Normalized hash of what the proposal was written for: the issue title and body. */
@@ -37,13 +44,14 @@ export function issueHash(title, body) {
   return createHash('sha256').update(text, 'utf8').digest('hex').slice(0, 16)
 }
 
-export const renderMarker = ({ version, hash }) => `<sub>${COMMAND} v=${version} hash=${hash}</sub>`
+/** `readiness` is what check-proposal.mjs derived: READY or NEEDS_REFINEMENT. */
+export const renderMarker = ({ version, hash, readiness }) => `<sub>${COMMAND} v=${version} hash=${hash}${readiness ? ` readiness=${readiness}` : ''}</sub>`
 
-const MARKER = new RegExp(`\\b${COMMAND}\\s+v=(\\d[\\w.+-]*)\\s+hash=([0-9a-f]{16})\\b`)
+const MARKER = new RegExp(`\\b${COMMAND}\\s+v=(\\d[\\w.+-]*)\\s+hash=([0-9a-f]{16})\\b(?:\\s+readiness=(READY|NEEDS_REFINEMENT)\\b)?`)
 
 export function parseMarker(text) {
   const match = MARKER.exec(String(text ?? ''))
-  return match ? { version: match[1], hash: match[2] } : null
+  return match ? { version: match[1], hash: match[2], ...(match[3] ? { readiness: match[3] } : {}) } : null
 }
 
 const COMMAND_LINE = new RegExp(`^\\s*/${COMMAND}(?![\\w-])`)
@@ -99,7 +107,36 @@ export function decide({ issue, comments = [], version, force = false }) {
   return { todo: true, reason: stale ? 'the issue or the plugin version changed since the last proposal' : 'no proposal yet' }
 }
 
+/**
+ * The labels the last trusted proposal calls for, against those the issue carries.
+ * @param {{ issue: { title: string, body: string, labels?: { name: string }[] }, comments: object[] }} input
+ * @returns {{ add: string[], remove: string[] }}
+ */
+export function labelChanges({ issue, comments = [] }) {
+  const carried = new Set((issue?.labels ?? []).map((label) => label.name))
+  const last = comments.filter(trusted).map((comment) => parseMarker(comment.body)).filter(Boolean).at(-1)
+  const change = (add, remove) => ({ add: add.filter((name) => !carried.has(name)), remove: remove.filter((name) => carried.has(name)) })
+  if (last?.hash !== issueHash(issue?.title, issue?.body)) return change([], [READY_LABEL])
+  if (last.readiness === 'READY') return change([READY_LABEL], [WAITING_LABEL])
+  if (last.readiness === 'NEEDS_REFINEMENT') return change([WAITING_LABEL], [READY_LABEL])
+  return change([], [])
+}
+
 const ghJson = (run, args) => JSON.parse(run('gh', ['api', ...args]))
+
+const readIssue = (run, repo, number) => ({
+  issue: ghJson(run, [`repos/${repo}/issues/${number}`]),
+  comments: ghJson(run, ['--paginate', '--slurp', `repos/${repo}/issues/${number}/comments?per_page=100`]).flat(),
+})
+
+/** Writes the labels the last proposal calls for, through `gh api`. */
+export function label({ repo, issue: number }, { run = defaultRun } = {}) {
+  const changes = labelChanges(readIssue(run, repo, number))
+  const path = `repos/${repo}/issues/${number}/labels`
+  for (const name of changes.remove) run('gh', ['api', '--method', 'DELETE', `${path}/${encodeURIComponent(name)}`])
+  for (const name of changes.add) run('gh', ['api', '--method', 'POST', path, '-f', `labels[]=${name}`])
+  return changes
+}
 
 /** Decides from the event, then reads the issue and its comments through `gh api`. */
 export function check({ repo, issue, version, force = false, eventName, payload }, { run = defaultRun } = {}) {
@@ -110,9 +147,7 @@ export function check({ repo, issue, version, force = false, eventName, payload 
   if (!/^\d+$/.test(number)) return { todo: false, reason: 'no issue number' }
   if (!version) return { issue: number, todo: true, reason: 'no version given' }
   try {
-    const data = ghJson(run, [`repos/${repo}/issues/${number}`])
-    const pages = ghJson(run, ['--paginate', '--slurp', `repos/${repo}/issues/${number}/comments?per_page=100`])
-    return { issue: number, ...decide({ issue: data, comments: pages.flat(), version, force: asked.force }) }
+    return { issue: number, ...decide({ ...readIssue(run, repo, number), version, force: asked.force }) }
   } catch (error) {
     return { issue: number, todo: true, reason: `lookup failed, running anyway: ${String(error.message).split('\n')[0]}` }
   }
@@ -137,7 +172,7 @@ export function parseArgs(argv) {
     if (value === undefined) throw new Error(`${arg} needs a value`)
     options[key] = value
   }
-  if (mode !== 'check' && mode !== 'hash') throw new Error('usage: refine-marker.mjs hash|check …')
+  if (!['check', 'hash', 'label'].includes(mode)) throw new Error('usage: refine-marker.mjs hash|check|label …')
   return options
 }
 
@@ -152,6 +187,22 @@ function printHash({ title, bodyFile, issueFile }, { read, log }) {
   return 0
 }
 
+function printLabels(options, { run, log }) {
+  if (!/^[\w.-]+\/[\w.-]+$/.test(String(options.repo ?? '')) || !/^\d+$/.test(String(options.issue ?? ''))) {
+    log('refine-marker: label needs --repo <owner/repo> and --issue <number>')
+    return 2
+  }
+  try {
+    const { add, remove } = label(options, { run })
+    log(`added=${add.join(',')}`)
+    log(`removed=${remove.join(',')}`)
+    return 0
+  } catch (error) {
+    log(`refine-marker: cannot label issue ${options.issue}: ${String(error.message).split('\n')[0]}`)
+    return 1
+  }
+}
+
 const shippedVersion = async () => {
   try { return (await import('./version.mjs')).VERSION } catch { return undefined }
 }
@@ -160,6 +211,7 @@ export async function main(argv, { run = defaultRun, log = console.log, env = pr
   let options
   try { options = parseArgs(argv) } catch (error) { log(`refine-marker: ${error.message}`); return 2 }
   if (options.mode === 'hash') return printHash(options, { read, log })
+  if (options.mode === 'label') return printLabels(options, { run, log })
   const force = options.force || /^(true|1)$/i.test(String(env.SKRAFT_REFINE_FORCE ?? ''))
   const eventName = options.eventName ?? env.GITHUB_EVENT_NAME
   const eventPath = options.eventPath ?? env.GITHUB_EVENT_PATH

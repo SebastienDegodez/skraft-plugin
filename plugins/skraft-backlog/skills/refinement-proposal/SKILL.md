@@ -93,7 +93,7 @@ node {skill}/scripts/render-comment.mjs --proposal {work}/proposal.json --issue-
 
 Post `{work}/comment.md` as one new comment through the write route of the tracker skill,
 byte for byte, on issue `{number}`: its last line is the
-`<sub>skraft-refine v=… hash=…</sub>` marker the next run
+`<sub>skraft-refine v=… hash=… readiness=…</sub>` marker the next run
 looks for. Add no label unless the caller asked for labels.
 
 Answer with one line: readiness, size, and the comment link when the host returned one.

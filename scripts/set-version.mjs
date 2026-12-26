@@ -34,7 +34,7 @@ const stamped = [
   ['plugins/skraft-backlog/skills/refinement-proposal/scripts/version.mjs', /export const VERSION = '[^']*'/, `export const VERSION = '${version}'`],
   ['plugins/skraft-backlog/workflows/skraft-refine.md', /SKRAFT_BACKLOG_VERSION: "[^"]*"/, `SKRAFT_BACKLOG_VERSION: "${version}"`],
   // The workflows install their skills from the checkout pinned to this release.
-  ['plugins/skraft-backlog/workflows/skraft-refine.md', /ref: v\d[^\s]*/g, `ref: v${version}`],
+  ['plugins/skraft-backlog/workflows/skraft-refine.md', /SKRAFT_REF: v\d[^\s]*/g, `SKRAFT_REF: v${version}`],
   // skraft-prd-slicer: the release its gate and shared component check out.
   ['plugins/skraft-backlog/workflows/skraft-prd-slicer.md', /ref: v\d[^\s]*/g, `ref: v${version}`],
   ['plugins/skraft-backlog/workflows/shared/skraft-prd-slicer-core.md', /ref: v\d[^\s]*/g, `ref: v${version}`],
