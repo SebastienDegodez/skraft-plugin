@@ -102,7 +102,8 @@ $ npm run dashboard:preview
 
 Open `http://127.0.0.1:4173/dashboard/`: the **Quality** tab shows the skill's verdict, its
 baseline and skilled scores, and its activation rate. On a PR that touches an evaluated skill, the
-`skill-evaluation` workflow posts the same verdict as a comment.
+`skill-evaluation` workflow comments what changed; once the repository owner adds the `evaluate`
+label, it posts the same verdict there.
 
 ## 7. Replay a pair
 

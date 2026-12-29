@@ -30,7 +30,7 @@ figure by figure:
 | `eng/lib/verdict.mjs`, `eng/lib/agent-verdict.mjs` | The verdict rules of a skill and of an agent suite. |
 | `eng/build-pr-comment.mjs`, `eng/check-pr-regressions.mjs` | Pull request comment; failure on a skill regression. |
 | `eng/dashboard/` | Verdict history, dashboard data, replayable sessions, retention. |
-| `.github/workflows/skill-evaluation.yml` | Lint, planning, evaluation, scheduled publication, model comparison. |
+| `.github/workflows/skill-evaluation.yml` | Lint, planning, evaluation on demand, publication, model comparison. |
 | `.github/workflows/evaluation-evidence.yml` | Publication of a pull request's evidence, cleanup when it closes. |
 
 What the tooling writes is never committed: `eval-results/`, `eval-results-pilot/`,
@@ -125,8 +125,12 @@ making the verdict `inconclusive`.
 ## Pull request comment
 
 The workflow keeps **one** comment per pull request, found again by the hidden marker
-`<!-- skraft:skill-evaluation -->` and rewritten on each evaluation with the commit evaluated. The
-same table goes to the run summary.
+`<!-- skraft:skill-evaluation -->` and rewritten on each push and each evaluation, with its commit. The
+same content goes to the run summary.
+
+A push calls no model: the comment lists the subjects changed since they were last evaluated, with
+their files, and says how to evaluate them. The verdicts that still stand stay below, marked
+`reused`.
 
 | Table | Columns |
 |---|---|
@@ -149,11 +153,11 @@ Mentions in the Reason column:
 | Job | Trigger | Blocking | Calls a model |
 |---|---|---|---|
 | `lint` | Pull request touching skills, agents, specs, `eng/` | yes | no |
-| `plan` | Same-repository pull request, schedule (Monday 03:00 UTC), manual dispatch | no | no |
-| `evaluate-subject` | One cell per planned subject, at most 8 at once | an errored skill cell fails; an agent cell never | yes |
-| `evaluate-pr` | After a pull request's cells | only on a credible skill `regression` | no |
-| `publish` | After a scheduled or manual run: `dashboard-data` branch | no | no |
-| `compare-matrix`, `compare-models`, `publish-comparison` | Manual dispatch with `models`: one skill per model, a single judge | no | yes (`compare-models`) |
+| `plan` | Same-repository pull request, manual dispatch | no | no |
+| `evaluate-subject` | On demand only: the repository owner adds the `evaluate` label to the pull request, or starts the workflow by hand. One cell per subject to evaluate, at most 8 at once | an errored skill cell fails; an agent cell never | yes |
+| `evaluate-pr` | Every push, and after a pull request's cells | only on a credible skill `regression` | no |
+| `publish` | After a manual run: `dashboard-data` branch | no | no |
+| `compare-matrix`, `compare-models`, `publish-comparison` | Manual dispatch with `models`, by the owner: one skill per model, a single judge | no | yes (`compare-models`) |
 | `publish-pr` (`evaluation-evidence.yml`) | After a pull request evaluation: verdicts and trajectories published together | yes | no |
 | `cleanup-pr-replay` (`evaluation-evidence.yml`) | The pull request closes | no | no |
 
@@ -163,10 +167,12 @@ Mentions in the Reason column:
   stages. A tooling or code pull request evaluates nothing and passes the gate.
 - A subject whose AI-content fingerprint (`eng/eval-reuse.mjs`) equals the one of the pull
   request's latest evaluation is carried over, marked reused, never published as a fresh
-  measurement; a cell older than 14 days, a "Re-run all jobs", a scheduled or manual run replay
-  everything.
-- A new push cancels the pull request's evaluation in progress. A pull request from a fork is not
-  evaluated: `COPILOT_GITHUB_TOKEN` is not given to it.
+  measurement; a cell older than 14 days, a "Re-run all jobs" of an evaluation, a manual run
+  replay everything.
+- The `evaluate` label is removed as soon as it is read: add it again for another evaluation.
+- A new push does not cancel an evaluation in progress; its comment then says which commit it
+  describes. A pull request from a fork is not evaluated: `COPILOT_GITHUB_TOKEN` is not given to
+  it.
 
 ## Dashboard and replay
 
@@ -176,7 +182,7 @@ Mentions in the Reason column:
 | Evidence: verdicts, trend, sessions | the `dashboard-data` branch | the evaluation workflows, read by the browser |
 
 Every trial records its trajectory; the AGENTVIZ replay is served under `/dashboard/replay/`,
-baseline and skill side by side. Scheduled sessions are kept 14 days; a pull request's sessions
+baseline and skill side by side. The sessions of a manual run are kept 14 days; a pull request's sessions
 go when it closes, its verdicts stay.
 
 | Command | Effect |

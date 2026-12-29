@@ -385,6 +385,11 @@ Descriptors are prompts an agent pays for on every run, not documentation.
 - Agent fixtures live under `tests/agents/<suite>/fixtures/<state>/`; specs stage explicit files
   from a named state.
 - `eng/run-vally-evals.sh` is the only eval entry point.
+- CI evaluates **on demand only**: a pull request, a push or a schedule never calls a model. The
+  repository owner asks, with the `evaluate` label or a manual run of `skill-evaluation.yml`; the PR
+  comment lists what changed since the last evaluation. An agent acts under the owner's GitHub
+  account, so the workflow cannot tell them apart: **never add that label, dispatch or re-run that
+  workflow unless the human asked for this evaluation.**
 - Evaluation models are pinned, in one place: `eng/eval-models.json` maps each evaluation family
   to a versioned model, names the default family and pins the judge. Nothing else under `eng/`,
   `scripts/`, `.github/workflows/`, `tests/skills/` or `tests/agents/` names a versioned model: a

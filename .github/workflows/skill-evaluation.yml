@@ -10,13 +10,19 @@ name: Skill evaluation
 #                 exercises, the spec folder and the files it stages) — a PR that
 #                 touches only tooling or code plans none, and evaluate-pr still
 #                 refreshes the comment and passes the gate; every spec on a
-#                 schedule. Skipped for fork PRs (no secrets there).
+#                 manual run that names none. Skipped for fork PRs (no secrets there).
 #                 On a PR, a subject whose AI-content fingerprint (eng/eval-reuse.mjs)
 #                 equals the one the PR's latest evaluation recorded is not run
 #                 again: its cell is carried, marked reused, into the comment and
 #                 the merge gate, and never published as a fresh measurement.
-#                 A cell older than 14 days, a "Re-run all jobs" (run attempt
-#                 above 1), and scheduled or dispatched runs run every subject.
+#                 A cell older than 14 days, a "Re-run all jobs" of a requested
+#                 evaluation, and dispatched runs run every subject.
+#   Evaluations run ON DEMAND ONLY. Opening or pushing a pull request calls no
+#   model: the comment lists what changed since it was last evaluated. The
+#   repository owner, and nobody else, spends tokens: by adding the `evaluate`
+#   label to the PR (removed as soon as it is read, so it can be added again), or
+#   by a manual run. There is no schedule.
+#
 #   evaluate-subject — one runner per subject, all in parallel, each running
 #                 its baseline and skilled arms side by side.
 #   evaluate-pr — gathers the PR's cells, keeps ONE verdict comment on the PR
@@ -24,7 +30,7 @@ name: Skill evaluation
 #                 regression.
 #   A companion workflow publishes complete PR verdicts and trajectories from
 #   trusted default-branch code, then removes trajectories when the PR closes.
-#   publish     — scheduled or dispatched. Gathers the cells (every skill run
+#   publish     — dispatched. Gathers the cells (every skill run
 #                 twice, baseline vs skilled; every agent suite once) and
 #                 publishes verdicts and recorded agent sessions to the
 #                 `dashboard-data` branch.
@@ -38,7 +44,7 @@ name: Skill evaluation
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened]
+    types: [opened, synchronize, reopened, labeled]
     # Tooling paths (eng/**, tests/dashboard/**, this file) stay so
     # the `lint` job runs on them; the planner alone decides what is evaluated,
     # and a tooling-only PR evaluates nothing.
@@ -60,9 +66,6 @@ on:
       - '.github/workflows/skill-evaluation.yml'
       - '!eng/docs/**'
       - '!tests/dashboard/doc-versions.unit.test.mjs'
-  schedule:
-    # Monday, 03:00 UTC.
-    - cron: '0 3 * * 1'
   workflow_dispatch:
     inputs:
       skill:
@@ -82,12 +85,14 @@ permissions:
   contents: read
 
 concurrency:
-  group: skill-evaluation-${{ github.ref }}
-  # A new push makes a running PR evaluation stale: its verdict would describe a
-  # commit nobody will merge. Cancel it instead of queueing the fresh run behind
-  # up to 150 minutes of obsolete work. Scheduled and dispatched runs are never
-  # cancelled.
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  # A new push cancels the lint and the plan of the previous one. A requested
+  # evaluation is in a group of its own and is never cancelled: its tokens are
+  # spent, and the ledger it leaves still serves the subjects the push did not
+  # touch. Any other label gets a group per run, so it cancels nothing.
+  group: >-
+    skill-evaluation-${{ github.ref }}${{ github.event.action == 'labeled'
+    && (github.event.label.name == 'evaluate' && '-evaluate' || format('-label-{0}', github.run_id)) || '' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action != 'labeled' }}
 
 env:
   VALLY_PACKAGE: '@microsoft/vally-cli@0.12.0'
@@ -123,6 +128,7 @@ env:
 jobs:
   lint:
     name: Lint skills and eval specs
+    if: github.event.action != 'labeled' || github.event.label.name == 'evaluate'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -191,7 +197,7 @@ jobs:
           done
 
   # ── One runner per subject ──────────────────────────────────────────────────
-  # PR, scheduled and dispatched runs share the same three steps: plan which
+  # PR and dispatched runs share the same three steps: plan which
   # subjects to run, evaluate each one on its own runner, then gather every
   # cell's evidence in one job that alone posts or publishes it. Running the
   # cells side by side is what turns "sum of every eval" into "longest eval":
@@ -202,7 +208,8 @@ jobs:
     # Fork PRs have no access to COPILOT_GITHUB_TOKEN, so skip rather than fail.
     # A dispatch that names models wants the comparison below, not this path.
     if: >-
-      (github.event_name == 'pull_request' && github.event.action != 'closed'
+      (github.event_name == 'pull_request'
+        && (github.event.action != 'labeled' || github.event.label.name == 'evaluate')
         && github.event.pull_request.head.repo.full_name == github.repository)
       || (github.event_name != 'pull_request' && inputs.models == '')
     runs-on: ubuntu-latest
@@ -210,15 +217,27 @@ jobs:
       contents: read
       # Reads the evaluation ledger an earlier run of this PR left as an artifact.
       actions: read
+      # Takes the `evaluate` label off once read.
+      pull-requests: write
     outputs:
       # The subjects that run on this push, and how many.
       matrix: ${{ steps.plan.outputs.matrix }}
       count: ${{ steps.plan.outputs.count }}
       # The subjects the verdict covers: the ones that run plus the reused ones.
       planned: ${{ steps.plan.outputs.planned }}
-      # 'true' when eval-plan/ (fingerprints and reused cells) was uploaded.
+      # 'true' when eval-plan/ holds fingerprints and reused cells, so a ledger can be left.
       reuse: ${{ steps.plan.outputs.reuse }}
     steps:
+      # Off at once, so the owner can ask again without removing it by hand.
+      - name: Take the evaluate label off
+        if: github.event.action == 'labeled'
+        continue-on-error: true
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7.1.0
+        with:
+          script: |
+            const { owner, repo } = context.repo
+            await github.rest.issues.removeLabel({ owner, repo, issue_number: context.issue.number, name: 'evaluate' })
+
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: ${{ github.event_name == 'pull_request' && '0' || '1' }}
@@ -265,7 +284,7 @@ jobs:
             const name = `eval-ledger-pr-${pr.number}`
             const { data: current } = await github.rest.actions.getWorkflowRun({ owner, repo, run_id: context.runId })
             const { data } = await github.rest.actions.listWorkflowRuns({
-              owner, repo, workflow_id: current.workflow_id, event: 'pull_request', branch: pr.head.ref, per_page: 30,
+              owner, repo, workflow_id: current.workflow_id, event: 'pull_request', branch: pr.head.ref, per_page: 100,
             })
             for (const run of data.workflow_runs) {
               if (run.id === context.runId || run.status !== 'completed') continue
@@ -294,6 +313,9 @@ jobs:
         id: plan
         env:
           EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          # Only a re-run of a requested evaluation measures every subject again.
+          ATTEMPT: ${{ github.event.action == 'labeled' && github.run_attempt || '1' }}
         run: |
           set -euo pipefail
           planned=$(node -p 'require("./matrix.json").include.length')
@@ -302,12 +324,14 @@ jobs:
           if [ "$EVENT" = "pull_request" ] && [ "$planned" != "0" ]; then
             # `yaml` was installed under eng/ by the listing step.
             if node eng/eval-reuse.mjs plan --matrix matrix.json --previous previous-ledger --out-dir eval-plan \
-                --attempt "$GITHUB_RUN_ATTEMPT" > reuse-matrix.json; then
+                --attempt "$ATTEMPT" --base "$BASE" > reuse-matrix.json; then
               mv reuse-matrix.json run-matrix.json
               reuse=true
             else
-              echo "::warning::Could not plan which subjects to reuse; every planned subject runs."
+              echo "::warning::Could not plan which subjects to reuse; every planned subject is left to run."
               rm -rf eval-plan
+              mkdir eval-plan
+              node -p 'JSON.stringify({ pending: require("./matrix.json").include })' > eval-plan/plan.json
             fi
           fi
           count=$(node -p 'require("./run-matrix.json").include.length')
@@ -316,7 +340,7 @@ jobs:
           echo "planned=$planned" >> "$GITHUB_OUTPUT"
           echo "reuse=$reuse" >> "$GITHUB_OUTPUT"
           {
-            echo "## Evaluation plan — $count of $planned subject(s) run"
+            echo "## Evaluation plan — $count of $planned subject(s) to evaluate"
             echo
             node -e 'for (const { kind, name } of require("./run-matrix.json").include) console.log(`- ${kind}: \`${name}\``)'
             if [ "$reuse" = "true" ]; then
@@ -328,7 +352,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Hand the reuse plan to the verdict job
-        if: steps.plan.outputs.reuse == 'true'
+        if: github.event_name == 'pull_request' && steps.plan.outputs.planned != '0'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: eval-plan
@@ -349,7 +373,12 @@ jobs:
     # stopped. Gate the spend on the static check. `plan` runs beside `lint`, so
     # waiting on both costs nothing extra.
     needs: [lint, plan]
-    if: needs.plan.outputs.count != '0'
+    # The one gate on the spend. `triggering_actor` is who labelled, dispatched or
+    # re-ran: nobody but the owner, whatever the event.
+    if: >-
+      needs.plan.outputs.count != '0' && github.triggering_actor == github.repository_owner
+      && (github.event_name == 'workflow_dispatch'
+        || (github.event.action == 'labeled' && github.event.label.name == 'evaluate'))
     runs-on: ubuntu-latest
     # Each spec budgets its own trials, so the wall clock follows the spec, not
     # a flat one-trial-per-stimulus floor.
@@ -462,16 +491,14 @@ jobs:
     # check keeps pointing at the job that carries the regression gate.
     name: Pre-merge evaluation (changed skills and agent suites only)
     needs: [plan, evaluate-subject]
-    # Runs when a cell failed too: the cells that did finish are still evidence,
-    # and the comment must say which subject errored. Runs when every planned
-    # subject was reused as well: the comment and the gate still cover them. And
-    # runs when no subject was planned (no AI change): the comment says nothing
-    # was evaluated and the gate passes. No ledger is written then (reuse is
-    # false), so the PR's last ledger stays the one the next push reads.
+    # Runs on every push, evaluated or not: the comment says what changed and is
+    # left to evaluate, and the gate covers the verdicts that still stand. Runs
+    # when a cell failed too: the cells that did finish are still evidence. When
+    # nothing was evaluated no ledger is written, so the PR's last one stays the
+    # one the next run reads.
     if: >-
       !cancelled() && github.event_name == 'pull_request'
       && needs.plan.result == 'success'
-      && (needs.evaluate-subject.result != 'skipped' || needs.plan.outputs.count == '0')
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -486,7 +513,7 @@ jobs:
       # Every cell wrote eval-results/<subject>/, so merging them rebuilds the
       # exact layout a single sequential run used to produce.
       - name: Collect every subject
-        if: needs.plan.outputs.count != '0'
+        if: needs.evaluate-subject.result != 'skipped'
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           pattern: eval-part-*
@@ -497,7 +524,7 @@ jobs:
       # each stamped with the run that measured it. Kept apart from
       # eval-results/ on purpose: only fresh cells go to the publisher.
       - name: Collect the reused cells
-        if: needs.plan.outputs.reuse == 'true'
+        if: needs.plan.outputs.planned != '0'
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: eval-plan
@@ -506,7 +533,7 @@ jobs:
       # evaluation-evidence.yml looks for exactly this name to publish the PR's
       # verdicts and trajectories from trusted code. Fresh cells only.
       - name: Upload trajectories
-        if: needs.plan.outputs.count != '0'
+        if: needs.evaluate-subject.result != 'skipped'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: eval-results-pr-${{ github.event.pull_request.number }}
@@ -515,10 +542,10 @@ jobs:
           retention-days: 3
           overwrite: true
 
-      # What the next push of this PR reads to skip what did not change. A
-      # ledger that is not written only means the next push runs everything.
+      # What the next run of this PR reads to skip what did not change. A
+      # ledger that is not written only means the next evaluation runs everything.
       - name: Record the evaluation ledger
-        if: needs.plan.outputs.reuse == 'true'
+        if: needs.plan.outputs.reuse == 'true' && needs.evaluate-subject.result != 'skipped'
         continue-on-error: true
         env:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
@@ -541,8 +568,11 @@ jobs:
       - name: Build the PR comment
         env:
           PLANNED: ${{ needs.plan.outputs.planned }}
+          EVALUATED: ${{ needs.evaluate-subject.result != 'skipped' }}
         run: |
-          node eng/build-pr-comment.mjs --results-dir eval-results --reused-dir eval-plan/reused --planned "$PLANNED" --out pr-comment.md
+          pending=()
+          if [ "$EVALUATED" != "true" ] && [ "$PLANNED" != "0" ]; then pending=(--pending eval-plan/plan.json); fi
+          node eng/build-pr-comment.mjs --results-dir eval-results --reused-dir eval-plan/reused --planned "$PLANNED" "${pending[@]}" --out pr-comment.md
           # The PR comment is replaced on every run; the run summary keeps this
           # run's verdicts for anyone comparing pushes.
           cat pr-comment.md >> "$GITHUB_STEP_SUMMARY"
@@ -551,6 +581,8 @@ jobs:
       # it again; a comment posted before the marker existed is adopted rather
       # than duplicated.
       - name: Post or update the PR comment
+        env:
+          EVALUATED: ${{ needs.evaluate-subject.result != 'skipped' }}
         uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7.1.0
         with:
           script: |
@@ -560,12 +592,20 @@ jobs:
             const issue_number = context.issue.number
             const sha = context.payload.pull_request.head.sha
             const runUrl = `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`
+            // A push does not cancel a requested evaluation, so its verdict may land late.
+            const { data: live } = await github.rest.pulls.get({ owner, repo, pull_number: issue_number })
+            const late = live.head.sha === sha ? [] : [
+              `> The pull request moved to \`${live.head.sha.slice(0, 7)}\` since: this describes \`${sha.slice(0, 7)}\`. ` +
+                'Adding the `evaluate` label again evaluates only what changed in between.',
+              '',
+            ]
             const body = [
               marker,
+              ...late,
               fs.readFileSync('pr-comment.md', 'utf8').trimEnd(),
               '',
-              `<sub>Evaluated at \`${sha.slice(0, 7)}\` · [workflow run](${runUrl}) · ${new Date().toISOString()} — ` +
-                'this comment is replaced by every new evaluation of this PR; each run summary keeps its own verdicts.</sub>',
+              `<sub>${process.env.EVALUATED === 'true' ? 'Evaluated' : 'Checked, without calling a model,'} at \`${sha.slice(0, 7)}\` · [workflow run](${runUrl}) · ${new Date().toISOString()} — ` +
+                'this comment is replaced on every push and evaluation of this PR; each run summary keeps its own verdicts.</sub>',
             ].join('\n')
 
             const comments = await github.paginate(github.rest.issues.listComments, {
@@ -682,7 +722,7 @@ jobs:
 
   compare-matrix:
     name: Resolve the model arms
-    if: github.event_name == 'workflow_dispatch' && inputs.models != ''
+    if: github.event_name == 'workflow_dispatch' && inputs.models != '' && github.triggering_actor == github.repository_owner
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -710,6 +750,8 @@ jobs:
   compare-models:
     name: ${{ matrix.model }} versus baseline
     needs: compare-matrix
+    # Repeated from compare-matrix: "Re-run failed jobs" skips that one.
+    if: github.triggering_actor == github.repository_owner
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:

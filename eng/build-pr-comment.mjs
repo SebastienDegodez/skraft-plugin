@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 // Render the changed-skill and changed-agent verdicts from a PR run as a PR comment.
 //
-//   node eng/build-pr-comment.mjs --results-dir eval-results [--reused-dir eval-plan/reused] [--planned <n>] [--out file]
+//   node eng/build-pr-comment.mjs --results-dir eval-results [--reused-dir eval-plan/reused] [--planned <n>] [--pending <plan.json>] [--out file]
 //
 // --planned 0: the PR changed no subject's AI content, so nothing was planned.
+// --pending: evaluation was not asked for; the `pending` subjects of that plan
+// (eng/eval-reuse.mjs) are listed with what changed and how to evaluate them.
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
@@ -15,6 +17,7 @@ const { values } = parseArgs({
     'results-dir': { type: 'string', default: 'eval-results' },
     'reused-dir': { type: 'string' },
     planned: { type: 'string' },
+    pending: { type: 'string' },
     out: { type: 'string' },
     help: { type: 'boolean', default: false },
   },
@@ -22,7 +25,7 @@ const { values } = parseArgs({
 })
 
 if (values.help) {
-  console.log('Usage: node eng/build-pr-comment.mjs --results-dir <dir> [--reused-dir <dir>] [--planned <n>] [--out <file>]')
+  console.log('Usage: node eng/build-pr-comment.mjs --results-dir <dir> [--reused-dir <dir>] [--planned <n>] [--pending <plan.json>] [--out <file>]')
   process.exit(0)
 }
 
@@ -39,6 +42,7 @@ for (const dir of [values['results-dir'], values['reused-dir']].filter(Boolean))
 }
 
 const planned = values.planned === undefined ? undefined : Number(values.planned)
-const comment = buildPrComment(results, { planned })
+const pending = values.pending ? (JSON.parse(readFileSync(values.pending, 'utf8')).pending ?? []) : []
+const comment = buildPrComment(results, { planned, pending })
 if (values.out) writeFileSync(values.out, comment)
 else console.log(comment)

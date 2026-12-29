@@ -129,6 +129,22 @@ describe('eval-reuse CLI on a pull request pushed twice', () => {
     ])
   })
 
+  it('names, for each subject left to evaluate, the files changed since the evaluation that measured it', () => {
+    planPush('plan-pending', 'ledger-1', '--base', first.sha)
+    deepStrictEqual(readJson('plan-pending/plan.json').pending, [
+      { kind: 'skill', name: 'bdd-methodology', since: first.sha, files: ['tests/skills/bdd-methodology/eval.yaml'] },
+    ])
+  })
+
+  it('names the files changed since the base when a subject was never evaluated', () => {
+    planPush('plan-never', undefined, '--base', first.sha)
+    deepStrictEqual(readJson('plan-never/plan.json').pending, [
+      { kind: 'skill', name: 'bdd-methodology', since: null, files: ['tests/skills/bdd-methodology/eval.yaml'] },
+      { kind: 'skill', name: 'outside-in-tdd', since: null, files: [] },
+      { kind: 'agent', name: 'commit-convention', since: null, files: [] },
+    ])
+  })
+
   it('runs only the subject the new push changed and carries the others from the run that measured them', () => {
     const { include } = planPush('plan-2', 'ledger-1')
     deepStrictEqual(include, [cell('skill', 'bdd-methodology')])

@@ -44,6 +44,31 @@ describe('PR verdict CLIs with cells reused from an earlier evaluation', () => {
     ok(result.stdout.includes('| outside-in-tdd | 🔴 regression · reused |'), result.stdout)
   })
 
+  it('says what changed and was not evaluated, how to ask for it, and keeps the carried verdicts', () => {
+    writeFileSync(join(workspace, 'plan.json'), JSON.stringify({
+      pending: [
+        { kind: 'skill', name: 'clean-architecture-java', since: 'ccccccc1', files: ['plugins/skraft-framework/skills/clean-architecture-java/SKILL.md'] },
+        { kind: 'agent', name: 'commit-convention', since: null, files: [] },
+      ],
+    }))
+    const result = node('eng/build-pr-comment.mjs', '--results-dir', 'none', '--reused-dir', 'eval-plan/reused', '--pending', 'plan.json')
+    strictEqual(result.status, 0, result.stderr)
+    const comment = result.stdout
+    ok(comment.startsWith('## Evaluation on demand: 2 subjects changed, not evaluated'), comment)
+    ok(comment.includes('add the `evaluate` label'), comment)
+    ok(comment.includes('| skill `clean-architecture-java` | since the evaluation of `ccccccc` | `plugins/skraft-framework/skills/clean-architecture-java/SKILL.md` |'), comment)
+    ok(comment.includes('| agent `commit-convention` | never evaluated on this PR | — |'), comment)
+    ok(comment.includes('| outside-in-tdd | 🔴 regression · reused |'), comment)
+    ok(!comment.includes('No verdict was produced'), comment)
+  })
+
+  it('asks for nothing when every verdict still stands', () => {
+    writeFileSync(join(workspace, 'plan.json'), JSON.stringify({ pending: [] }))
+    const result = node('eng/build-pr-comment.mjs', '--results-dir', 'none', '--reused-dir', 'eval-plan/reused', '--pending', 'plan.json')
+    strictEqual(result.status, 0, result.stderr)
+    ok(!result.stdout.includes('Evaluation on demand'), result.stdout)
+  })
+
   it('blocks the merge on a reused regression', () => {
     strictEqual(node('eng/check-pr-regressions.mjs', '--results-dir', 'eval-results').status, 0)
     strictEqual(node('eng/check-pr-regressions.mjs', '--results-dir', 'eval-results', '--reused-dir', 'eval-plan/reused').status, 1)

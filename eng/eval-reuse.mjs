@@ -3,9 +3,12 @@
 // PR's latest evaluation, and leave the ledger the next push reads.
 //
 //   node eng/eval-reuse.mjs plan --matrix matrix.json [--previous <ledger-dir>] --out-dir eval-plan
-//                                [--rev HEAD] [--attempt <run attempt>]
+//                                [--rev HEAD] [--attempt <run attempt>] [--base <sha>]
 //     prints the matrix still to run; writes <out>/plan.json and the reused cells
 //     under <out>/reused/<kind>-<name>/results.json, each stamped with its run.
+//     plan.json also names, under `pending`, each subject left to run with the files
+//     of its AI content changed since the evaluation that last measured it, or since
+//     --base when this PR never measured it.
 //     An attempt above 1 is a re-run of the workflow and reuses nothing.
 //   node eng/eval-reuse.mjs record --plan eval-plan --results-dir eval-results --out-dir eval-ledger
 //                                  --measured-sha <sha> --head-sha <sha> --run-id <id> --run-url <url>
@@ -21,10 +24,11 @@ import { dirname, join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 
 import { parseTree, withBehaviourBlobs, planReuse, recordLedger, stampReused, subjectFingerprint, subjectKey } from './lib/eval-reuse.mjs'
+import { subjectContent } from './lib/changed-skills.mjs'
 import { subjectInputsAt } from './subject-inputs.mjs'
 
 const USAGE = [
-  'Usage: node eng/eval-reuse.mjs plan --matrix <file> [--previous <dir>] --out-dir <dir> [--rev <rev>] [--attempt <n>]',
+  'Usage: node eng/eval-reuse.mjs plan --matrix <file> [--previous <dir>] --out-dir <dir> [--rev <rev>] [--attempt <n>] [--base <sha>]',
   '       node eng/eval-reuse.mjs record --plan <dir> --results-dir <dir> --out-dir <dir>',
   '            --measured-sha <sha> --head-sha <sha> --run-id <id> --run-url <url> [--measured-at <iso>]',
 ].join('\n')
@@ -44,6 +48,7 @@ const { values, positionals } = parseArgs({
     'run-url': { type: 'string' },
     'measured-at': { type: 'string' },
     attempt: { type: 'string', default: '1' },
+    base: { type: 'string' },
     help: { type: 'boolean', default: false },
   },
   strict: true,
@@ -88,6 +93,27 @@ function readPrevious(dir) {
   return { ledger: ledger ? { ...ledger, subjects } : null, cells }
 }
 
+// The files changed between a commit and the planned one; null when that commit is
+// gone, as after a force-push.
+function changedSince(sha) {
+  if (!sha) return null
+  const diff = git(['-c', 'core.quotePath=false', 'diff', '--name-only', sha, values.rev, '--'])
+  return diff.status === 0 ? diff.stdout.split('\n').filter(Boolean) : null
+}
+
+// Why each subject left to run is out of date: the commit whose evaluation it
+// outgrew, if any, and the files of its AI content that moved since.
+function pendingSubjects(run, inputs, ledger) {
+  return run.map((entry) => {
+    const { kind, name } = entry
+    const since = ledger?.subjects?.[subjectKey(entry)]?.headSha ?? null
+    const sinceEvaluation = changedSince(since)
+    const content = subjectContent(entry, inputs[subjectKey(entry)])
+    const files = (sinceEvaluation ?? changedSince(values.base) ?? []).filter((path) => content.some((pattern) => pattern.test(path)))
+    return { kind, name, since: sinceEvaluation ? since : null, files }
+  })
+}
+
 // What each subject reads is taken from its spec at the same commit
 // (eng/subject-inputs.mjs). A spec that cannot be parsed throws, the plan fails,
 // and the workflow runs every planned subject.
@@ -101,13 +127,14 @@ async function plan() {
     if (shown.status !== 0) fail(`git cat-file blob ${blob} failed: ${shown.stderr.trim()}`)
     return shown.stdout
   })
-  const planned = await Promise.all(
-    include.map(async (entry) => ({
-      ...entry,
-      key: subjectKey(entry),
-      fingerprint: subjectFingerprint(entry, { tree, ...(await subjectInputsAt(values.rev, entry)) }),
-    }))
+  const inputs = Object.fromEntries(
+    await Promise.all(include.map(async (entry) => [subjectKey(entry), await subjectInputsAt(values.rev, entry)]))
   )
+  const planned = include.map((entry) => ({
+    ...entry,
+    key: subjectKey(entry),
+    fingerprint: subjectFingerprint(entry, { tree, ...inputs[subjectKey(entry)] }),
+  }))
   const fingerprints = Object.fromEntries(planned.map(({ key, fingerprint }) => [key, fingerprint]))
   const previous = readPrevious(values.previous)
   const { run, reused } = planReuse({
@@ -126,6 +153,7 @@ async function plan() {
   writeJson(join(out, 'plan.json'), {
     planned,
     reused: reused.map(({ kind, name, key, from }) => ({ kind, name, key, from })),
+    pending: pendingSubjects(run, inputs, previous.ledger),
   })
   console.log(JSON.stringify({ include: run }))
 }
