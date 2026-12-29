@@ -1,0 +1,37 @@
+# Keeps skraft/ready and skraft/needs-answer true outside a skraft-refine run: an edited issue is no
+# longer ready, and a proposal a person posted from their editor counts. No model, no secret.
+name: skraft-refine-labels
+
+on:
+  issues:
+    types: [edited]
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: skraft-refine-labels-${{ github.event.issue.number }}
+
+jobs:
+  label:
+    if: >-
+      !github.event.issue.pull_request
+      && (github.event_name == 'issues' || contains(github.event.comment.body, '<sub>skraft-refine v='))
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .github/workflows/shared/skraft-refine-marker.mjs
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Label the issue from its last proposal
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          ISSUE: ${{ github.event.issue.number }}
+        run: >-
+          node .github/workflows/shared/skraft-refine-marker.mjs label
+          --repo "$REPO" --issue "$ISSUE"

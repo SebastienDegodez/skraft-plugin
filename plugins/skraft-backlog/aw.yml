@@ -8,6 +8,8 @@ description: Comments a refinement proposal on each new GitHub issue — Definit
 includes:
   - workflows/skraft-refine.md
   - workflows/skraft-prd-slicer.md
+  - source: workflows/skraft-refine-labels.yml
+    destination: .github/workflows/skraft-refine-labels.yml
 resources:
   - source: workflows/shared/skraft-refine-marker.mjs
     destination: .github/workflows/shared/skraft-refine-marker.mjs
@@ -16,6 +18,14 @@ config:
     name: skraft-refine
     description: Ask skraft-backlog for a refinement proposal on this issue
     color: 1f6feb
+  - type: repo-label
+    name: skraft/ready
+    description: The last refinement found this issue ready as it reads now (set by skraft-refine)
+    color: 0e8a16
+  - type: repo-label
+    name: skraft/needs-answer
+    description: Complete this issue, then comment /skraft-refine (set by skraft-refine)
+    color: fbca04
   - type: repo-label
     name: skraft:prd-slicer
     description: Slice the PRD of this issue into a backlog (skraft-prd-slicer)

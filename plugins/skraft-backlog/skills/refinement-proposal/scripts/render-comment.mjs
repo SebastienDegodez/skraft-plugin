@@ -91,7 +91,7 @@ export function renderComment(proposal, { issue = proposal.issue, version = VERS
 
   push(`<details><summary>${t.review}</summary>`, '', t.reviewLine(proposal.review.verdict, proposal.review.attempts))
   if (proposal.review.unresolved?.length) push('', `**${t.unresolved}**`, '', ...proposal.review.unresolved.map((finding) => `- ${String(finding).trim()}`))
-  push('', '</details>', '', '---', `<sub>${t.footer(version)}</sub>`, '', renderMarker({ version, hash: issueHash(issue?.title, issue?.body) }), '')
+  push('', '</details>', '', '---', `<sub>${t.footer(version)}</sub>`, '', renderMarker({ version, hash: issueHash(issue?.title, issue?.body), readiness: derived.readiness }), '')
   return lines.join('\n')
 }
 

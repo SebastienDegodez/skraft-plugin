@@ -19,7 +19,7 @@ const checked = (mutate = () => {}) => {
 test('the comment ends with the visible marker of the issue text and the shipped version', () => {
   const comment = renderComment(checked(), { issue: frenchIssue })
   const lines = comment.trimEnd().split('\n')
-  assert.deepEqual(parseMarker(lines.at(-1)), { version: VERSION, hash: issueHash(frenchIssue.title, frenchIssue.body) })
+  assert.deepEqual(parseMarker(lines.at(-1)), { version: VERSION, hash: issueHash(frenchIssue.title, frenchIssue.body), readiness: 'NEEDS_REFINEMENT' })
   assert.doesNotMatch(comment, /<!--/)
 })
 

@@ -35,7 +35,7 @@ critères et la story proposée — à la demande, ou automatiquement à chaque 
    **un** commentaire. Ses fichiers de travail sont sous `.copilot-tracking/skraft-refine/42/`.
 3. Résultat attendu : une ligne avec la disponibilité (prête ou à affiner), la taille et le lien
    du commentaire. Le commentaire finit par un marqueur visible
-   `skraft-refine v=<version> hash=<empreinte>`.
+   `skraft-refine v=<version> hash=<empreinte> readiness=<READY ou NEEDS_REFINEMENT>`.
 
    Sur l'[issue n° 1 du dépôt de démonstration](https://github.com/SebastienDegodez/skraft-demo-meetup/issues/1),
    le commentaire commence et finit ainsi :
@@ -68,10 +68,11 @@ Quand `.copilot-tracking/skraft-plans/backlog/` existe, `/skraft backlog …` re
    $ gh aw add SebastienDegodez/skraft-plugin/plugins/skraft-backlog@v2.0.0
    ```
 
-   La commande installe `skraft-refine.md` et
-   `.github/workflows/shared/skraft-refine-marker.mjs`, crée le label `skraft-refine` et compile
-   le workflow. Le run copie ses skills depuis le checkout skraft épinglé, sans APM.
-2. Ajoutez le secret du moteur, `COPILOT_GITHUB_TOKEN`, au dépôt ou à l'organisation.
+   La commande installe `skraft-refine.md`, `skraft-refine-labels.yml` et
+   `.github/workflows/shared/skraft-refine-marker.mjs`, crée les labels et compile le workflow. Le run copie ses skills depuis le checkout skraft épinglé, sans APM.
+2. Ajoutez le secret `ANTHROPIC_API_KEY` au dépôt ou à l'organisation : le workflow tourne avec
+   Claude, et gh-aw n'accepte pas de jeton d'abonnement Claude. Pour le faire tourner avec Copilot,
+   ajoutez `--engine copilot` à la commande de l'étape 1 et le secret `COPILOT_GITHUB_TOKEN`.
 3. Commitez et poussez ce que la commande a écrit sous `.github/workflows/`.
 
 Le workflow se déclenche ensuite ainsi :
@@ -84,7 +85,13 @@ Le workflow se déclenche ensuite ainsi :
 | À la main | Actions → skraft-refine → Run workflow, avec `issue_number` et `force` ; ou `gh workflow run skraft-refine.lock.yml -f issue_number=42 -f force=true` |
 
 Résultat attendu : le run réagit 👀 sur l'issue ou le commentaire, puis poste la proposition ;
-les propositions plus anciennes du workflow sont masquées.
+les propositions plus anciennes du workflow sont masquées. L'issue porte ensuite l'un de ces deux
+labels :
+
+| Label | Sens | Suite |
+|---|---|---|
+| `skraft/ready` | L'issue est prête, telle qu'elle est écrite | Modifier son titre ou son texte retire le label |
+| `skraft/needs-answer` | Il manque quelque chose ; la proposition dit quoi | Compléter le texte de l'issue, puis commenter `/skraft-refine` |
 
 Par défaut, seuls les utilisateurs ayant au moins l'accès en écriture déclenchent un workflow
 gh-aw : l'issue d'un contributeur extérieur n'est raffinée qu'une fois qu'un mainteneur ajoute le

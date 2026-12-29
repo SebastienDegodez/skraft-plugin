@@ -209,10 +209,12 @@ gh aw add SebastienDegodez/skraft-plugin/plugins/skraft-backlog@v<version>
 ```
 
 `gh aw add` reads [aw.yml](aw.yml): it installs `workflows/skraft-refine.md` and
-`.github/workflows/shared/skraft-refine-marker.mjs`, creates the `skraft-refine` label, and
-compiles the workflow. Both backlog workflows copy their skills from the pinned skraft checkout
-without APM. Set the engine secret (`COPILOT_GITHUB_TOKEN` for the Copilot engine) in the
-repository or the organization.
+`.github/workflows/shared/skraft-refine-marker.mjs`, creates the labels, and compiles the
+workflow; it also installs `skraft-refine-labels.yml`, which calls no model. Both backlog workflows copy their skills from the pinned skraft checkout
+without APM. `skraft-refine` runs on Claude: set the secret `ANTHROPIC_API_KEY` in the repository
+or the organization; gh-aw accepts no Claude subscription token. To run it on Copilot instead, add
+`--engine copilot` to `gh aw add` and set `COPILOT_GITHUB_TOKEN`, the secret `skraft-prd-slicer`
+needs in any case.
 
 | Trigger | How |
 |---|---|
@@ -233,8 +235,14 @@ already covers — for its current title, body and the installed version — is 
 run that goes on reacts 👀 to the issue or the comment. The agent's GitHub tools are
 read-only; its only write is one comment through safe outputs, aimed at the issue number the
 check resolved, and older proposals of the workflow are hidden. The proposal ends with a small
-`skraft-refine v=… hash=…` line: gh-aw strips HTML comments from what it posts, so the marker
-the next run looks for is visible.
+`skraft-refine v=… hash=… readiness=…` line: gh-aw strips HTML comments from what it posts, so the
+marker the next run looks for is visible.
+
+Once the comment is posted, a job without a model labels the issue from that line: `skraft/ready`,
+or `skraft/needs-answer` while something is missing. Complete the issue's text, then comment
+`/skraft-refine` to have it judged again. Editing a ready issue removes `skraft/ready`. These labels
+are not `status/ready`, which triage sets by hand. A label the workflow's own token sets starts no
+other workflow.
 
 Who pays: a workflow run uses the repository's or organization's engine secret. To run a
 refinement on your own subscription, use `/skraft-refine` in your editor; the comment carries the

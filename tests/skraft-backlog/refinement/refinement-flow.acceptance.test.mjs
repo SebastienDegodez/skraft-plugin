@@ -47,7 +47,7 @@ test('in a repository skraft was never initialised in: resolve the documents, ch
     assert.equal(rendered.status, 0, rendered.stdout)
     const comment = readFileSync(join(work, 'comment.md'), 'utf8')
     assert.match(comment, /^## 🛠️ Proposition de refinement — à retravailler/)
-    assert.match(comment, /\n<sub>skraft-refine v=\S+ hash=[0-9a-f]{16}<\/sub>\n$/)
+    assert.match(comment, /\n<sub>skraft-refine v=\S+ hash=[0-9a-f]{16} readiness=NEEDS_REFINEMENT<\/sub>\n$/)
     assert.doesNotMatch(comment, /<!--/, 'gh-aw strips HTML comments from what it posts: the marker must not be one')
 
     // 4. Posted by a member, the comment makes the next run skip; an edit to the issue does not.
@@ -58,7 +58,7 @@ test('in a repository skraft was never initialised in: resolve the documents, ch
     // 5. The hash subcommand agrees with the marker, so a person can check it by hand.
     writeFileSync(join(work, 'body.txt'), frenchIssue.body)
     const hash = execFileSync(process.execPath, [join(skill, 'scripts/refine-marker.mjs'), 'hash', '--title', frenchIssue.title, '--body-file', join(work, 'body.txt')], { encoding: 'utf8' }).trim()
-    assert.ok(comment.endsWith(`<sub>skraft-refine v=${VERSION} hash=${hash}</sub>\n`))
+    assert.ok(comment.endsWith(`<sub>skraft-refine v=${VERSION} hash=${hash} readiness=NEEDS_REFINEMENT</sub>\n`))
 
     // 6. Nothing above read a skraft-config.json, and nothing asked for one: refinement needs no key of it.
     assert.ok(!existsSync(join(repo, 'skraft-config.json')), 'the flow ran through on a repository that holds no skraft-config.json')
