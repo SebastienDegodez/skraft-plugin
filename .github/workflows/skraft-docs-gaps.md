@@ -3,7 +3,7 @@ model: sonnet
 engine:
   id: copilot
 description: |
-  Weekly completeness sweep of the SKRAFT book. Reads the contract
+  On-demand completeness sweep of the SKRAFT book. Reads the contract
   docs/website/book.yml, compares what SHOULD exist (the contract) against
   what exists (the files) and what is in the sources (patterns, gates and
   agentic descriptors). It writes a declared page that is missing or empty, in
@@ -12,10 +12,9 @@ description: |
   drift item the scanner reports. It never invents a figure: one it cannot trace
   to the code is phrased qualitatively.
 
+# On demand only: each run calls a model, so the repository's admin starts it by hand.
 on:
-  schedule:
-    # Weekly, offset from the sync workflow to avoid collision.
-    - cron: "weekly on tuesday"
+  roles: [admin]
   workflow_dispatch:
     inputs:
       part:
@@ -112,7 +111,7 @@ drift item names changes.
 
 ## Procedure
 
-Detection is a **deterministic tool**; repair is the **agent chain**. This weekly
+Detection is a **deterministic tool**; repair is the **agent chain**. This
 sweep orchestrates them across the WHOLE book; it never re-implements the
 three-way diff in prose.
 
@@ -188,7 +187,7 @@ English.
 
 ## Usage
 
-- **Automatic**: every Tuesday, the workflow checks the book's completeness and
-  opens a `docs(gaps):` PR when a gap exists.
+- **On demand only**: no schedule starts it. It checks the book's completeness
+  and opens a `docs(gaps):` PR when a gap exists.
 - **Manual**: `gh aw run skraft-docs-gaps` (use `--part` to target one book
   part).

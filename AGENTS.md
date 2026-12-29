@@ -424,6 +424,9 @@ Descriptors are prompts an agent pays for on every run, not documentation.
 
 ## gh-aw workflow rules
 
+- `skraft-docs-sync` and `skraft-docs-gaps` call a model, so they run **on demand only**, started by
+  hand by the repository's admin: never give them a push or a schedule, and never dispatch one unless
+  the human asked for it.
 - Never hand-compute `frontmatter_hash` in `.github/workflows/*.lock.yml`. Run
   `gh aw compile <workflow-name>` and diff the result; install it with
   `gh extension install github/gh-aw` if missing.
