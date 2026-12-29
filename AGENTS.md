@@ -384,6 +384,11 @@ Descriptors are prompts an agent pays for on every run, not documentation.
 - Agent fixtures live under `tests/agents/<suite>/fixtures/<state>/`; specs stage explicit files
   from a named state.
 - `eng/run-vally-evals.sh` is the only eval entry point.
+- CI evaluates **on demand only**: a pull request, a push or a schedule never calls a model. The
+  repository owner asks, with the `evaluate` label or a manual run of `skill-evaluation.yml`; the PR
+  comment lists what changed since the last evaluation. An agent acts under the owner's GitHub
+  account, so the workflow cannot tell them apart: **never add that label, dispatch or re-run that
+  workflow unless the human asked for this evaluation.**
 - Evaluation models are pinned, in one place: `eng/eval-models.json` maps each evaluation family
   to a versioned model, names the default family and pins the judge. Nothing else under `eng/`,
   `scripts/`, `.github/workflows/`, `tests/skills/` or `tests/agents/` names a versioned model: a
@@ -418,6 +423,9 @@ Descriptors are prompts an agent pays for on every run, not documentation.
 
 ## gh-aw workflow rules
 
+- `skraft-docs-sync` and `skraft-docs-gaps` call a model, so they run **on demand only**, started by
+  hand by the repository's admin: never give them a push or a schedule, and never dispatch one unless
+  the human asked for it.
 - Never hand-compute `frontmatter_hash` in `.github/workflows/*.lock.yml`. Run
   `gh aw compile <workflow-name>` and diff the result; install it with
   `gh extension install github/gh-aw` if missing.

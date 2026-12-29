@@ -30,7 +30,7 @@ verdict, chiffre par chiffre :
 | `eng/lib/verdict.mjs`, `eng/lib/agent-verdict.mjs` | Règles du verdict d'un skill et d'une suite d'agent. |
 | `eng/build-pr-comment.mjs`, `eng/check-pr-regressions.mjs` | Commentaire de pull request ; échec sur une régression de skill. |
 | `eng/dashboard/` | Historique des verdicts, données du tableau de bord, sessions rejouables, rétention. |
-| `.github/workflows/skill-evaluation.yml` | Lint, planification, évaluation, publication planifiée, comparaison de modèles. |
+| `.github/workflows/skill-evaluation.yml` | Lint, planification, évaluation à la demande, publication, comparaison de modèles. |
 | `.github/workflows/evaluation-evidence.yml` | Publication des preuves d'une pull request, nettoyage à sa fermeture. |
 
 Ce que l'outillage écrit n'est jamais commité : `eval-results/`, `eval-results-pilot/`,
@@ -126,8 +126,12 @@ verdict `inconclusive`.
 ## Commentaire de pull request
 
 Le workflow tient **un** commentaire par pull request, retrouvé par le marqueur caché
-`<!-- skraft:skill-evaluation -->` et réécrit à chaque évaluation avec le commit évalué. La même
-table va dans le résumé du run.
+`<!-- skraft:skill-evaluation -->` et réécrit à chaque push et à chaque évaluation, avec son commit. Le
+même contenu va dans le résumé du run.
+
+Un push n'appelle aucun modèle : le commentaire liste les sujets changés depuis leur dernière
+évaluation, avec leurs fichiers, et dit comment les évaluer. Les verdicts encore valables restent
+dessous, marqués `reused`.
 
 | Table | Colonnes |
 |---|---|
@@ -150,11 +154,11 @@ Mentions de la colonne Reason :
 | Job | Déclenchement | Bloquant | Appelle un modèle |
 |---|---|---|---|
 | `lint` | Pull request touchant skills, agents, specs, `eng/` | oui | non |
-| `plan` | Pull request du dépôt, planification (lundi 03:00 UTC), lancement manuel | non | non |
-| `evaluate-subject` | Une cellule par sujet planifié, au plus 8 à la fois | une cellule de skill en erreur échoue ; une cellule d'agent jamais | oui |
-| `evaluate-pr` | Après les cellules d'une pull request | seulement sur une `regression` de skill crédible | non |
-| `publish` | Après un run planifié ou manuel : branche `dashboard-data` | non | non |
-| `compare-matrix`, `compare-models`, `publish-comparison` | Lancement manuel avec `models` : un même skill par modèle, un seul juge | non | oui (`compare-models`) |
+| `plan` | Pull request du dépôt, lancement manuel | non | non |
+| `evaluate-subject` | À la demande seulement : le propriétaire du dépôt pose le label `evaluate` sur la pull request, ou lance le workflow à la main. Une cellule par sujet à évaluer, au plus 8 à la fois | une cellule de skill en erreur échoue ; une cellule d'agent jamais | oui |
+| `evaluate-pr` | À chaque push, et après les cellules d'une pull request | seulement sur une `regression` de skill crédible | non |
+| `publish` | Après un run manuel : branche `dashboard-data` | non | non |
+| `compare-matrix`, `compare-models`, `publish-comparison` | Lancement manuel avec `models`, par le propriétaire : un même skill par modèle, un seul juge | non | oui (`compare-models`) |
 | `publish-pr` (`evaluation-evidence.yml`) | Après une évaluation de pull request : verdicts et trajectoires publiés ensemble | oui | non |
 | `cleanup-pr-replay` (`evaluation-evidence.yml`) | Fermeture de la pull request | non | non |
 
@@ -164,9 +168,12 @@ Mentions de la colonne Reason :
   Une pull request d'outillage ou de code n'évalue rien et passe la porte.
 - Un sujet dont l'empreinte de contenu IA (`eng/eval-reuse.mjs`) est celle de la dernière
   évaluation de la pull request est repris, marqué réutilisé, jamais publié comme mesure neuve ;
-  une cellule de plus de 14 jours, un « Re-run all jobs », un run planifié ou manuel rejouent tout.
-- Un nouveau push annule l'évaluation en cours de la pull request. Une pull request venue d'un
-  fork n'est pas évaluée : `COPILOT_GITHUB_TOKEN` ne lui est pas donné.
+  une cellule de plus de 14 jours, un « Re-run all jobs » d'une évaluation, un run manuel rejouent
+  tout.
+- Le label `evaluate` est retiré dès qu'il est lu : posez-le de nouveau pour une autre évaluation.
+- Un nouveau push n'annule pas une évaluation en cours ; son commentaire dit alors quel commit il
+  décrit. Une pull request venue d'un fork n'est pas évaluée : `COPILOT_GITHUB_TOKEN` ne lui est
+  pas donné.
 
 ## Tableau de bord et rejeu
 
@@ -176,7 +183,7 @@ Mentions de la colonne Reason :
 | Preuves : verdicts, tendance, sessions | la branche `dashboard-data` | les workflows d'évaluation, lus par le navigateur |
 
 Chaque essai enregistre sa trajectoire ; le rejeu AGENTVIZ est servi sous `/dashboard/replay/`,
-témoin et skill côte à côte. Les sessions planifiées sont gardées 14 jours ; celles d'une pull
+témoin et skill côte à côte. Les sessions d'un run manuel sont gardées 14 jours ; celles d'une pull
 request disparaissent à sa fermeture, ses verdicts restent.
 
 | Commande | Effet |
