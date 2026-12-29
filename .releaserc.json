@@ -1,8 +1,5 @@
 {
-  "branches": [
-    "main",
-    { "name": "integration/v2-next", "prerelease": "alpha", "channel": "alpha" }
-  ],
+  "branches": ["main"],
   "tagFormat": "v${version}",
   "plugins": [
     [
