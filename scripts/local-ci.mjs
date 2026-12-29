@@ -110,7 +110,7 @@ if (withMutation && results.every((r) => r.ok)) {
     run({
       name: 'Engine mutation testing (Stryker, changed lines)',
       cmd: 'node',
-      args: [join('eng', 'mutation-scope.mjs'), '--base', 'origin/integration/v2-next', '--run'],
+      args: [join('eng', 'mutation-scope.mjs'), '--base', 'origin/integration/v2.1', '--run'],
     }),
   )
 } else if (withMutation) {
