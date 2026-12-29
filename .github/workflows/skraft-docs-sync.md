@@ -9,27 +9,9 @@ description: |
   are only touched for a drift item the scanner reports. Scanner decides
   activation, orchestrator repairs a non-empty ledger, zero drift is a no-op.
 
+# On demand only: each run calls a model, so the repository's admin starts it by hand.
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - 'plugins/skraft-framework/**'
-      - 'plugins/skraft-backlog/**'
-      - 'plugins/skraft-brownfield/**'
-      - 'eng/catalog/**'
-      - 'eng/lib/catalogue-topology.mjs'
-      - 'scripts/scan-drift.mjs'
-      - 'scripts/lib/book.mjs'
-      - '.github/agents/skraft-docs-*.agent.md'
-      - '.github/instructions/skraft-handbook-*.instructions.md'
-      - 'docs/website/book.yml'
-      - 'docs/website/data/citations.yml'
-      - '!docs/website/docs/**'
-      - '!docs/website/i18n/**'
-  schedule:
-    # Weekly safety net: catches any drift missed by a push.
-    - cron: "weekly on monday"
+  roles: [admin]
   workflow_dispatch:
     inputs:
       ref:
@@ -184,7 +166,6 @@ English.
 
 ## Usage
 
-- **Automatic**: on every push to `main` that changes a source or the contract,
-  the workflow reconciles source-driven drift and opens a `docs(sync):` PR.
-- **Weekly net**: the Monday `schedule` catches any missed drift.
+- **On demand only**: no push and no schedule starts it. `npm run docs:drift`
+  calls no model and says whether it is worth a run.
 - **Manual**: `gh aw run skraft-docs-sync` (use `--ref` to target a SHA).

@@ -102,7 +102,8 @@ $ npm run dashboard:preview
 
 Ouvrez `http://127.0.0.1:4173/dashboard/` : l'onglet **Qualité** montre le verdict du skill, ses
 scores baseline et avec skill, et son taux d'activation. Sur une PR qui touche un skill évalué, le
-workflow `skill-evaluation` poste le même verdict en commentaire.
+workflow `skill-evaluation` dit en commentaire ce qui a changé ; une fois le label `evaluate` posé
+par le propriétaire du dépôt, il y poste le même verdict.
 
 ## 7. Rejouer une paire
 

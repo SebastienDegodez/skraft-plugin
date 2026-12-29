@@ -237,13 +237,46 @@ export function hasRegression(results) {
   return extractVerdicts(results).some((verdict) => verdictState(verdict) === 'regression')
 }
 
+// A PR that touches a shared skill can change dozens of files of one subject; the
+// diff is one click away, so the cell names the first ones only.
+const FILES_SHOWN = 5
+
+const filesCell = (files) => {
+  if (!files?.length) return '—'
+  const shown = files.slice(0, FILES_SHOWN).map((file) => `\`${file}\``).join('<br>')
+  return files.length > FILES_SHOWN ? `${shown}<br>and ${files.length - FILES_SHOWN} more` : shown
+}
+
+/** What changed without being evaluated, and how the owner asks for it. */
+function pendingSection(pending) {
+  if (!pending.length) return []
+  const count = `${pending.length} subject${pending.length > 1 ? 's' : ''}`
+  return [
+    `## Evaluation on demand: ${count} changed, not evaluated`,
+    '',
+    '**No token was spent.** To evaluate what is listed here, and nothing else, the repository owner can add the ' +
+      '`evaluate` label to this pull request. Leaving it aside does not block the merge.',
+    '',
+    '| Subject | Changed | Files |',
+    '| --- | --- | --- |',
+    ...pending.map(({ kind, name, since, files }) => {
+      const changed = since ? `since the evaluation of \`${since.slice(0, 7)}\`` : 'never evaluated on this PR'
+      return `| ${kind} \`${name}\` | ${changed} | ${filesCell(files)} |`
+    }),
+    '',
+  ]
+}
+
 /**
  * Render the changed-skill and changed-agent verdicts as a PR-comment-ready markdown table.
  *
  * `planned: 0` means the PR changed no skill's or agent suite's AI content, so
  * no subject was planned at all — said as such, not as a missing verdict.
+ *
+ * `pending` are the subjects whose evaluation nobody asked for yet: they open the
+ * comment, above the verdicts that still stand.
  */
-export function buildPrComment(results, { planned } = {}) {
+export function buildPrComment(results, { planned, pending = [] } = {}) {
   if (planned === 0) {
     return [
       '## Skill evaluation — baseline vs skilled',
@@ -255,6 +288,7 @@ export function buildPrComment(results, { planned } = {}) {
   const verdicts = extractVerdicts(results)
   const agentVerdicts = extractAgentVerdicts(results)
   if (!verdicts.length && !agentVerdicts.length) {
+    if (pending.length) return pendingSection(pending).join('\n')
     return [
       '## Skill evaluation — baseline vs skilled',
       '',
@@ -262,7 +296,7 @@ export function buildPrComment(results, { planned } = {}) {
     ].join('\n')
   }
 
-  return [...reuseNote([...verdicts, ...agentVerdicts]), ...skillSection(verdicts), ...agentSection(agentVerdicts)].join('\n')
+  return [...pendingSection(pending), ...reuseNote([...verdicts, ...agentVerdicts]), ...skillSection(verdicts), ...agentSection(agentVerdicts)].join('\n')
 }
 
 function skillSection(verdicts) {
