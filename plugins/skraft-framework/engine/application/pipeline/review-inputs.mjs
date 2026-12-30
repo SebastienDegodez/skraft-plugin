@@ -64,12 +64,13 @@ const documentsOf = ({ workflow, run, phase, events }) => {
 }
 
 /**
- * The output of the designer's traced run of the acceptance tests, labelled `red`, of the nodes of the phase.
+ * The outputs of the designer's traced runs of the acceptance tests, the one labelled `red` and those
+ * that saw a guard fail, of the nodes of the phase.
  * @param {RunFacts['events']} events @param {Workflow} workflow @param {string} phase @returns {string[]}
  */
 const redLogsOf = (events, workflow, phase) => events
   .filter((event) => event.type === 'evidence.checked' && event.red === true && workflow.nodes[event.step]?.phase === phase)
-  .map((event) => event.runs[0].log)
+  .flatMap((event) => event.runs.map((/** @type {{ log: string }} */ { log }) => log))
 
 /**
  * The trace of the runs of the last delivering attempt of each node of the phase whose trace the
