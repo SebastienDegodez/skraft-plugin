@@ -22,8 +22,8 @@
  * }} ScenarioOutcome
  *   ac: its acceptance-criteria tags (`@AC-1`); red, green: the short shas of the commit holding its
  *   acceptance test and of the green that delivered its group; suite: the run of the whole suite it
- *   stands on; named: whether that run's log names its test (`S<n>_`), null without a log; reason:
- *   why it is not proven, '' when it passed.
+ *   stands on; named: whether that run's log names its test (`S<n>_`) or its
+ *   criterion's tag, null without a log; reason: why it is not proven, '' when it passed.
  */
 
 /** The statuses a scenario may have. */
@@ -104,15 +104,17 @@ const passedRun = ({ started, exitCode, killed, timedOut }) => started && exitCo
  * The run the scenario stands on, and whether its log names the scenario's test.
  * @param {import('../pipeline/scenarios.mjs').StoryScenario} scenario @param {ComponentSuite | null} suite
  */
-const suiteProof = ({ index }, suite) => {
+const suiteProof = (scenario, suite) => {
   if (suite === null || suite.run === null || !suite.verified) return { suite: null, named: null }
   const { run, headAfter, durationMs } = suite.run
-  return { suite: { run, sha: headAfter === null ? '' : short(headAfter), durationMs }, named: suite.log === null ? null : namedIn(suite.log, index) }
+  return { suite: { run, sha: headAfter === null ? '' : short(headAfter), durationMs }, named: suite.log === null ? null : namedIn(suite.log, scenario) }
 }
 
 /**
  * Whether a log names the scenario's test: `S<n>_`, or `test_S<n>_`, not inside a longer word,
- * whatever the case.
- * @param {string} log @param {number} index
+ * whatever the case; or the tag of its criterion (`@AC-1`), which a Gherkin runner prints above
+ * the title it names the test after.
+ * @param {string} log @param {import('../pipeline/scenarios.mjs').StoryScenario} scenario
  */
-const namedIn = (log, index) => new RegExp(`(?<![A-Za-z0-9])(?:test_)?S${index}_`, 'i').test(log)
+const namedIn = (log, { index, tags }) => new RegExp(`(?<![A-Za-z0-9])(?:test_)?S${index}_`, 'i').test(log)
+  || acOf(tags).some((tag) => new RegExp(`${tag.replace(/[^\w@-]/g, '\\$&')}(?![\\w-])`).test(log))

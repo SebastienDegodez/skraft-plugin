@@ -97,7 +97,7 @@ Feature: Eligibility Check
 |---|---|---|
 | Feature file | The component's unit-test suite, in the feature's folder beside its bindings, where the stack's runner reads it; never under `docs/` | `orders-unit-test/src/test/resources/features/place_order/place_order.feature` |
 | Feature title | Business name of the feature | `Eligibility Check` |
-| Scenario title | `{Persona} {business action} {outcome}` | `Driver with clean record obtains eligibility` |
+| Scenario title | `{Persona} {business action} {outcome}`, never a scenario number (`S1_…`): the `@AC-<n>` tag identifies it | `Driver with clean record obtains eligibility` |
 | Steps | Business verb + domain noun | `the driver requests an eligibility check` |
 | Scenario Outline | Same as Scenario, state the variable | `Driver eligibility varies by accident count` |
 
@@ -173,6 +173,7 @@ Each violation is a BLOCKER — do not proceed until the step is rewritten in do
 - Every scenario says `Given`, `When` and `Then`.
 - An outline's `Examples` have a column for every `<placeholder>` its title and steps open.
 - No two scenarios of one file share a title.
+- No title starts with a scenario number (`S1_…`, `S1 …`): numbers live in the test plan and in the names of tests written in code.
 - Every `.feature` the test plan's coverage matrix cites exists in its component's tests paths, beside the acceptance tests that bind it.
 
 ### Forbidden tags

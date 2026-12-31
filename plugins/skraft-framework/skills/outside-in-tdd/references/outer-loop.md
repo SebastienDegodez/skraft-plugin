@@ -15,9 +15,10 @@ cycles, green, commits, mutation) belongs to the software-engineer.
 - **No placeholder.** A test or stub that asserts nothing fails on nothing: no `[Skip]`,
   `[Ignore]`, `.skip`, `#if false`, `Assert.Fail()`, `assert.fail()`, `Assert.True(false, …)`,
   `throw new NotImplementedException()` or `throw new Error('not implemented')`.
-- **All acceptance tests first.** Write the walking skeleton and the test of every scenario, each
-  name starting with its scenario's number and an underscore (`S4_…`, `test_s4_…`), run them once,
-  and read that each fails on a business assertion — never a build or setup error. One that
+- **All acceptance tests first.** Write the walking skeleton and the test of every scenario, a
+  test written in code named by its scenario's number and an underscore (`S4_…`, `test_s4_…`),
+  never a number in a `.feature` title: a runner that names its tests after the titles filters by
+  the `@AC-<n>` tag. Run them once, and read that each fails on a business assertion — never a build or setup error. One that
   already passes on the stubs needs no code: note it and keep its scenario; never merge it into
   another scenario's `Examples`. Commit them all in one `test` commit: the red of every scenario.
 - **Iron rule.** The values are the `.feature`'s, verbatim. Once committed, the engineer never

@@ -42,6 +42,17 @@ test('a scenario passed when its acceptance test is its red commit\'s, a green d
   assert.ok((await sectionOf(host, 'QA')).startsWith('QA: 2/2 scenarios passed on `root-2` (run r4, 0 s).'))
 })
 
+test('a scenario a Gherkin runner names by its title, with no number, is named in the log by the tag of its criterion', async () => {
+  const namedWith = async (log) => {
+    const host = await delivered({ log: (run) => (run.gate === 'test' ? log : '') })
+    return (await scenariosOf(host)).map((row) => row.split(' | ').at(-2))
+  }
+
+  assert.deepEqual(await namedWith('@AC-1 @walking-skeleton\nScenario: Customer pays by card # features/checkout.feature:4\n'), ['yes', 'no'])
+  assert.deepEqual(await namedWith('\u001b[36m@AC-2\u001b[0m\nScenario: Customer is refused an expired card\n'), ['no', 'yes'])
+  assert.deepEqual(await namedWith('@AC-10\nScenario: Customer prints the receipt\n@AC-2-bis\n'), ['no', 'no'])
+})
+
 test('a whole suite that failed, or ran on another commit than the final one, proves no scenario', async () => {
   const failed = await delivered({ edit: (run) => (run.gate === 'test' ? { ...run, exitCode: 1 } : run) })
   assert.deepEqual(await scenariosOf(failed), [

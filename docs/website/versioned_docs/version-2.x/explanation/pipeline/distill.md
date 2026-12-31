@@ -36,8 +36,10 @@ and of S2 through the use case; its implementation plan puts them in two groups,
 In one pass DISTILL writes the scenarios, the test plan, the implementation plan, the
 [walking skeleton](../deep-dive/walking-skeleton.md) and the acceptance test of every scenario,
 and commits those tests **failing**, in one `test` commit whose message the brief gives
-(`test(<story>): acceptance tests S1–S<n>`). Each acceptance test's name starts with its
-scenario's number (`S2_…`, `test_s2_…`). The designer runs the tests once with the component's test
+(`test(<story>): acceptance tests S1–S<n>`). An acceptance test written in code has a name
+starting with its scenario's number (`S2_…`, `test_s2_…`); a title of the `.feature` never holds it.
+Where the runner names its tests after the titles, as Cucumber does, the scenario's `@AC-2` tag
+finds it. The designer runs the tests once with the component's test
 command, reads that each fails on an **assertion**, and sends that run's output to the log the
 brief names. The engine runs no test: it checks the commit's place and content in the history, and
 the DISTILL review reads the tests, the skeleton and that log. This is the outer loop of

@@ -37,8 +37,10 @@ d'implémentation les range en deux groupes, un par règle.
 En un seul passage, DISTILL écrit les scénarios, le plan de test, le plan d'implémentation, le
 [walking skeleton](../deep-dive/walking-skeleton.md) et le test d'acceptation de chaque scénario,
 et commite ces tests **en échec**, en un seul commit `test` dont le brief donne le message
-(`test(<story>): acceptance tests S1–S<n>`). Le nom de chaque test d'acceptation commence par le
-numéro de son scénario (`S2_…`, `test_s2_…`). Le designer lance les tests une fois avec la commande de test
+(`test(<story>): acceptance tests S1–S<n>`). Le nom d'un test d'acceptation écrit en code commence par
+le numéro de son scénario (`S2_…`, `test_s2_…`) ; un titre du `.feature` ne le porte jamais. Quand le
+runner nomme ses tests d'après les titres, comme Cucumber, le tag `@AC-2` du scénario le retrouve.
+Le designer lance les tests une fois avec la commande de test
 du composant, lit que chacun échoue sur une **assertion**, et envoie la sortie de ce lancement dans
 le log que nomme le brief. Le moteur ne lance aucun test : il vérifie la place et le contenu du
 commit dans l'historique, et la revue DISTILL lit les tests, le squelette et ce log. C'est la boucle

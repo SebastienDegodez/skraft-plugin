@@ -128,8 +128,8 @@ const SCENARIO_WORK = Object.freeze({
     '  the scenarios one rule of the story makes pass together (`S1, S2` or `S3–S5`), every scenario once, S1 in group 1.',
     '- Write the failing walking skeleton, a plain test with no Gherkin in the integration tests of S1\'s component: it enters by the real entry point,',
     '  crosses the chain the production wiring builds, asserts the response\'s status, its shape and one value S1 names, and no other rule.',
-    '- Write the failing acceptance test of every scenario, the binding of its Gherkin entering by its use case, each test\'s name starting with its',
-    '  scenario\'s number (`S1_…`, `test_s1_…`); with them, the skeleton of every class they call, each returning an empty value.',
+    '- Write the failing acceptance test of every scenario, the binding of its Gherkin entering by its use case; name a test written in code after its scenario\'s number (`S1_…`, `test_s1_…`),',
+    '  never a title of the `.feature`, found by its `@AC-<n>` tag; with them, the skeleton of every class they call, each returning an empty value.',
   ],
   delivery: ({ groups, oracles, skeleton }) => [
     ...section('- Groups, in the order you work them; their code and their unit tests go in one green commit (a group whose acceptance tests already pass needs no code: name the scenario whose code makes them pass on the change-log line):', groups.map(groupLine)),
