@@ -41,6 +41,7 @@ Name the pattern in the finding's `description`:
 - **Circular verification**: the test recomputes the expected value with the production formula, then asserts equality.
 - **Implementation mirroring**: `Verify()` / `MustHaveHappened()` without a state assertion; the test asserts how, not what.
 - **Fixture theater**: the setup creates the exact expected end state, or the patch changes only test files for a behaviour it claims to implement.
+- **Unproven guard**: a row of the test plan's `## Guards` table with no `Guard S<n>` entry in the change log naming the condition removed, its production file and a log; or whose log, which the `runs.jsonl` among your documents lists as a run labelled `guard`, does not show that guard failing on its assertion.
 
 ## G9 — Iron Rule
 

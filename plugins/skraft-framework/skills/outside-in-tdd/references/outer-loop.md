@@ -19,7 +19,8 @@ cycles, green, commits, mutation) belongs to the software-engineer.
   test written in code named by its scenario's number and an underscore (`S4_…`, `test_s4_…`),
   never a number in a `.feature` title: a runner that names its tests after the titles filters by
   the `@AC-<n>` tag. Run them once, and read that each fails on a business assertion — never a build or setup error. One that
-  already passes on the stubs needs no code: note it and keep its scenario; never merge it into
-  another scenario's `Examples`. Commit them all in one `test` commit: the red of every scenario.
+  already passes on the stubs keeps its scenario, never merged into another scenario's `Examples`:
+  it is a guard, seen failing in a run of its own before the commit (`outside-in-tdd`, Guards). Commit
+  them all in one `test` commit: the red of every scenario.
 - **Iron rule.** The values are the `.feature`'s, verbatim. Once committed, the engineer never
   edits an acceptance test; a wrong one comes back to you.

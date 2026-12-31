@@ -3,6 +3,16 @@
 Toutes les modifications notables de ce projet sont documentées ici.
 Format basé sur [Conventional Commits](https://www.conventionalcommits.org/) — versionnage [SemVer](https://semver.org/).
 
+## [2.0.2](https://github.com/SebastienDegodez/skraft-plugin/compare/v2.0.1...v2.0.2) (2026-12-31)
+
+### 🐛 Bug Fixes
+
+* **skraft-framework:** accept a test already green before the code as a proven guard ([#713](https://github.com/SebastienDegodez/skraft-plugin/issues/713)) ([34c1999](https://github.com/SebastienDegodez/skraft-plugin/commit/34c1999adfb58270bbef592cca2307dd5c6646c4))
+
+### 📝 Documentation
+
+* describe the proven guard in the released 2.x handbook ([46f9158](https://github.com/SebastienDegodez/skraft-plugin/commit/46f915893256365dc2cf52da6c5063de0fb3c783))
+
 ## [2.0.1](https://github.com/SebastienDegodez/skraft-plugin/compare/v2.0.0...v2.0.1) (2026-12-24)
 
 ### 🐛 Bug Fixes

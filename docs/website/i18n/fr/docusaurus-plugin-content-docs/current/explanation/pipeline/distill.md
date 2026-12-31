@@ -55,7 +55,25 @@ comportement ; pour le walking skeleton, chaque classe de la chaîne qu'il trave
 d'entrée, cas d'usage, ports, adaptateurs, câblage), en réutilisant l'existant — pour que le test
 échoue sur une **assertion**. Remplacer le module manquant
 par une doublure dans les tests est refusé : le squelette est le vrai module, que DELIVER
-remplira. Un test qui finit en erreur, est sauté, passe ou ne finit jamais est refusé de même.
+remplira. Un test qui finit en erreur, est sauté, passe sans être une garde prouvée ou ne finit
+jamais est refusé de même.
+
+### Les gardes : un test qui passe déjà <!-- #guards -->
+
+Certains scénarios disent que rien ne se passe : « l'équipe n'a rien désactivé, donc la proposition
+ne parle d'aucune technique ». Le code d'aujourd'hui le fait déjà : leur test passe avant la première
+ligne écrite. Il reste nécessaire : sans lui, un code qui affiche toujours le message passerait. Un
+tel test est une **garde**, et on le voit échouer autrement :
+
+| Quand | Ce que fait l'agent | Ce qui doit arriver |
+| --- | --- | --- |
+| avant le code (DISTILL) | nomme le scénario rouge dont le code pourrait casser la garde, casse à la main le code de production, lance la garde, remet le code | la garde échoue sur son assertion |
+| après le code (DELIVER) | retire la condition que la garde protège, lance la garde, remet la condition | la garde échoue de nouveau ; si tous les tests restent verts, la condition est supprimée |
+
+Le plan de test liste chaque garde sous `## Guards`, avec le log de son run. La revue DISTILL (T3) lit
+ce log, et la revue DELIVER (G7) celui d'après le code. Le changement qui casse le code n'est jamais
+commité. Le moteur ne lance rien de tout cela : il remet aux revues les runs tracés. S1 et le walking
+skeleton ne sont jamais des gardes, et une story faite seulement de gardes s'arrête, bloquée.
 
 La machine peut aussi être en cause. Quand aucun runtime de conteneurs ne répond, les tests qui
 ont besoin de Docker ou de Podman ne peuvent pas tourner : le designer s'arrête, bloqué, et demande

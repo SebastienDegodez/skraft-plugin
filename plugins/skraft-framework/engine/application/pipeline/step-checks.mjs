@@ -11,7 +11,7 @@ import { checkDesignRecords } from './design-records.mjs'
 import { lightBriefFailures } from '../architecture/light-design.mjs'
 import { checkResearchRecords } from './research-records.mjs'
 import { EJECTED } from '../workflow/called-workflows.mjs'
-import { redRunOf, tracedRuns } from './evidence-checks.mjs'
+import { redRunsOf, tracedRuns } from './evidence-checks.mjs'
 import { planOf, scenarioFailures, scenarioJudging, scenarioRecord } from './scenario-checks.mjs'
 
 /**
@@ -153,12 +153,13 @@ const evidenceOf = async ({ deps, slug }, { role, evidence }) => {
 const evidenceMarks = ({ red, invalid }) => ({ ...(red === true ? { red: true } : {}), ...(invalid === undefined ? {} : { invalid }) })
 
 /**
- * The designer's traced run of the acceptance tests, labelled `red`: kept for the review, never required.
+ * The designer's traced run of the acceptance tests, labelled `red`, first, and those that saw a guard
+ * fail: kept for the review, never required.
  * @param {any} deps @param {{ slug: string, folder: string, events: any[] }} attempt
  */
 const redEvidence = async (deps, attempt) => {
-  const red = await redRunOf(deps, attempt)
-  return { checked: red === null ? null : [red], red: true }
+  const runs = await redRunsOf(deps, attempt)
+  return { checked: runs.length === 0 ? null : runs, red: true }
 }
 
 /**
