@@ -146,7 +146,16 @@ You plan Domain unit tests; you never write them: the domain emerges from the en
    - The acceptance test of every scenario, the binding of its Gherkin, in the unit-test place, values verbatim from its steps, its name starting with its scenario's number; put `// {Scenario title}` on each case; parametrize an outline with one row per example line (`[Theory]` / `[InlineData]` in .NET).
    - The skeleton every test calls, the boundaries of later scenarios included, each body answering the empty value of its type.
 7. **Run them once and commit the red.**
-   - Run nothing before every test and stub is written. Then run the walking skeleton and the acceptance tests once through `skraft_repl`, as `gate('test', <the component's test command from your brief, else from `skraft-config.json`, else the stack's standard one>, { cwd, label: 'red' })`, failures listed (the review reads that traced run, never a log you write): that run builds the solution, so run no separate build before or after it. Read the output: each fails on its business assertion. On a compile or setup failure, fix the harness or the skeleton, never the assertion. A test that already passes on the stubs needs no code: note it in your result summary and keep its scenario; never merge it into another scenario's `Examples`. Never chain that run to a commit.
+   - Run nothing before every test and stub is written. Then run the walking skeleton and the acceptance tests once through `skraft_repl`, as `gate('test', <the component's test command from your brief, else from `skraft-config.json`, else the stack's standard one>, { cwd, label: 'red' })`, failures listed (the review reads that traced run, never a log you write): that run builds the solution, so run no separate build before or after it. Read the output: each fails on its business assertion. On a compile or setup failure, fix the harness or the skeleton, never the assertion. Never merge a test that already passes into another scenario's `Examples`. Never chain that run to a commit.
+   - A test or an example row that passes in that run is a guard: prove it before the commit (`outside-in-tdd`, Guards, conditions 1 and 2). For each guard, change the production code by hand, run the guard alone with `run(<the component's test command, filtered to the guard>, { cwd, label: 'guard' })`, read that it fails on its business assertion, and restore the code; `git diff` then shows no trace of the change. Add its row to the test plan, under a `## Guards` heading after the Scenarios table, `Run` being the log of that run:
+
+     ```
+     | Guard | Red | Broken by | Run |
+     |---|---|---|---|
+     | S2 | S1 | `src/Orders/PlaceOrder.cs`: the discount note is always added | `logs/runs/distill-1-1/2.log` |
+     ```
+
+     A guard that cannot be proven, S1 or the walking skeleton passing, or every scenario a guard → blocked, the summary naming each one and why.
    - In one `skraft_repl` cell, run formatting and static checks on the tests and the stubs with `gate(name, command, { cwd })`, `await` each before the next, and, only once every one passes, commit the walking skeleton, the acceptance tests, the skeleton they call and the `.feature` of their components in one test commit, each file named in `git add` (never `.`, `-A` or a folder; the plans under `.copilot-tracking/` are not part of it), with the commit line your brief gives, exactly; replace a placeholder in it as it says. A `.feature` of a component with no test in the story goes in a `docs(<slug>): …` commit of its own before it. Run no build or test after the commit.
    - A cell that will not stop: call `skraft_repl_reset`, then `skraft_repl` (variables and runs end, the next cell runs in a fresh kernel). The project's helpers in `.repl/lib/` are `lib.<name>` in every cell: use one when it runs the command you need; never write under `.repl/`.
    - Declare a top-level variable you reuse across `skraft_repl` cells with `var`, or under a new name in each cell; a second `const` or `let` of the same name fails the cell.
@@ -154,7 +163,7 @@ You plan Domain unit tests; you never write them: the domain emerges from the en
 8. **Self-check**, before your result, written out as this list, each item checked:
    - list each acceptance criterion of the story with the scenario carrying its `@AC-<n>` tag: every criterion has exactly one scenario of its own, and no scenario carries two `@AC` tags (an outline's examples belong to one criterion);
    - every input and expected value of every test matches its `.feature` step exactly: none invented;
-   - every acceptance test and the walking skeleton failed on a business assertion in the run of step 7, committed in one test commit;
+   - every acceptance test and the walking skeleton failed on a business assertion in the run of step 7, a guard in its own run listed under `## Guards`, committed in one test commit;
    - no production behaviour written: stubs only;
    - the acceptance tests live in the component's unit-test place, never under its integration tests: an HTTP, API or infrastructure test alone never stands for one;
    - the `.feature`, the test plan, the implementation plan and the acceptance tests pass every gate of the four `acceptance-review-*` skills (G1–G11, B1, T1–T4, E1–E2); fix each place that fails one.
@@ -162,7 +171,7 @@ You plan Domain unit tests; you never write them: the domain emerges from the en
 
 ## Rework
 
-On a pass the review or the human sent back, the feedback in your brief is the whole scope: read the findings and every artefact they name, skip the rest of steps 1 and 2, edit in place only the artefacts and the acceptance tests it names; keep everything else, and keep every change the human's corrections say they made themselves. A finding names a defect class by its gate: fix every place of those artefacts that breaks the same gate, every scenario included, not only the line it cites. Commit what you change outside the tracking folder in one test commit with the commit line of your brief, after one run that shows every acceptance test and the walking skeleton still failing on an assertion; with nothing to change outside the tracking folder, commit nothing.
+On a pass the review or the human sent back, the feedback in your brief is the whole scope: read the findings and every artefact they name, skip the rest of steps 1 and 2, edit in place only the artefacts and the acceptance tests it names; keep everything else, and keep every change the human's corrections say they made themselves. A finding names a defect class by its gate: fix every place of those artefacts that breaks the same gate, every scenario included, not only the line it cites. Commit what you change outside the tracking folder in one test commit with the commit line of your brief, after one run that shows every acceptance test and the walking skeleton still failing on an assertion, a guard excepted; prove again each guard whose test or production code you changed, and keep the row of the others; with nothing to change outside the tracking folder, commit nothing.
 
 ## Refused commits
 

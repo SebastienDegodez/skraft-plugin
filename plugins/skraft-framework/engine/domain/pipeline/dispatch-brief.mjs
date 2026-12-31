@@ -147,7 +147,7 @@ const SCENARIO_WORK = Object.freeze({
  * @type {Readonly<Record<BriefScenario['kind'], (scenario: BriefScenario, story: { slug: string, issue: number | null }) => string[]>>}
  */
 const SCENARIO_COMMIT = Object.freeze({
-  plan: (_scenario, story) => [`- Run the acceptance tests once through \`skraft_repl\`, as \`gate('test', <the component's test command>, { cwd, label: 'red' })\`, and read its output: every acceptance test and the walking skeleton fail, each on its assertion. Then commit them, the skeleton they call and the scenarios in one commit, exactly:`, `  ${commitCommand('test', 'acceptance tests S1–S<n>, n the last scenario of your test plan', story)}`],
+  plan: (_scenario, story) => [`- Run the acceptance tests once through \`skraft_repl\`, as \`gate('test', <the component's test command>, { cwd, label: 'red' })\`, and read its output: every acceptance test and the walking skeleton fail, each on its assertion, except a guard (\`outside-in-tdd\`, Guards), seen failing in a run of its own labelled \`guard\`. Then commit them, the skeleton they call and the scenarios in one commit, exactly:`, `  ${commitCommand('test', 'acceptance tests S1–S<n>, n the last scenario of your test plan', story)}`],
   delivery: ({ groups }, story) => [
     '- Commit once, naming each file you changed; in sh or PowerShell 7:', `  ${chained(greenSteps(groups, story))}`,
     '  in Windows PowerShell 5.1:', `  ${chainedIn51(greenSteps(groups, story))}`,

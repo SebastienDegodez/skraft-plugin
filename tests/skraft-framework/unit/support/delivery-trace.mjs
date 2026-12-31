@@ -54,14 +54,22 @@ export const writeE2eTrace = async (host, { cwd, command, exitCode, folder = 'lo
 }
 
 /**
- * The designer's run of its acceptance tests, the way `skraft_repl` writes it: one signed line labelled `red`, its log beside it.
- * @param {any} host @param {{ step: string, visit: number, attempt: number }} step
+ * The designer's runs of its acceptance tests, the way `skraft_repl` writes them: one signed line per label, its log
+ * beside it; `red` alone, or the labels given, in the order they ran.
+ * @param {any} host @param {{ step: string, visit: number, attempt: number }} step @param {{ labels?: string[] }} [trace]
  */
-export const writeRedTrace = async (host, { step, visit, attempt }) => {
+export const writeRedTrace = async (host, { step, visit, attempt }, { labels = ['red'] } = {}) => {
   const folder = `logs/runs/${step}-${visit}-${attempt}`
+  const lines = []
+  for (const [index, label] of labels.entries()) lines.push(await designerRun(host, { folder, run: index + 1, label }))
+  await host.tracking.write(host.slug, `${folder}/runs.jsonl`, `${lines.join('\n')}\n`)
+}
+
+/** @param {any} host @param {{ folder: string, run: number, label: string }} traced */
+const designerRun = async (host, { folder, run, label }) => {
   const [first] = componentsOf(host)
   const text = 'S1_pays: expected paid 10, got nothing\n'
-  const record = { type: 'run', run: 1, cell: 1, at: 'then', command: 'dotnet test', argv: ['sh', '-c', 'dotnet test'], shell: 'sh', cwd: first?.root ?? '.', gate: 'test', label: 'red', durationMs: 1, exitCode: 1, signal: null, timedOut: false, killed: false, started: true, bytes: text.length, cut: false, sha256: await host.deps.hasher.sha256(text), log: `${folder}/1.log`, headBefore: null, headAfter: null, clean: true }
-  await host.tracking.write(host.slug, `${folder}/1.log`, text)
-  await host.tracking.write(host.slug, `${folder}/runs.jsonl`, `${await lineOf(host, record, false)}\n`)
+  const record = { type: 'run', run, cell: 1, at: 'then', command: 'dotnet test', argv: ['sh', '-c', 'dotnet test'], shell: 'sh', cwd: first?.root ?? '.', gate: label === 'red' ? 'test' : null, label, durationMs: 1, exitCode: 1, signal: null, timedOut: false, killed: false, started: true, bytes: text.length, cut: false, sha256: await host.deps.hasher.sha256(text), log: `${folder}/${run}.log`, headBefore: null, headAfter: null, clean: true }
+  await host.tracking.write(host.slug, record.log, text)
+  return lineOf(host, record, false)
 }

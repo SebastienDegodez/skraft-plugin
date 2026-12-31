@@ -25,13 +25,15 @@ export const tracedRuns = async (deps, attempt) => {
 const factOf = ({ run, gate, cwd, log, sha256 }) => ({ run, gate: gate ?? '', cwd, log, sha256 })
 
 /**
- * The traced run of the acceptance tests the designer labelled `red`: the last one of the attempt,
- * which the review of DISTILL reads in place of a log; null when the trace holds none or cannot be read.
+ * The traced run of the acceptance tests the designer labelled `red`, the last one of the attempt,
+ * then each run labelled `guard`, which saw a test that passes in the red fail: what the review of
+ * DISTILL reads in place of a log; none when the trace holds no red or cannot be read.
  * @param {any} deps @param {{ slug: string, folder: string, events: any[] }} attempt
- * @returns {Promise<TracedRun | null>}
+ * @returns {Promise<TracedRun[]>}
  */
-export const redRunOf = async (deps, attempt) => {
+export const redRunsOf = async (deps, attempt) => {
   const trace = await readTrace(deps, attempt)
-  const found = trace.ok ? trace.records.findLast((record) => record.type === 'run' && record.label === 'red') : undefined
-  return found === undefined || found.type !== 'run' ? null : factOf(found)
+  const runs = trace.ok ? trace.records.flatMap((record) => (record.type === 'run' ? [record] : [])) : []
+  const red = runs.findLast(({ label }) => label === 'red')
+  return red === undefined ? [] : [red, ...runs.filter(({ label }) => label === 'guard')].map(factOf)
 }
