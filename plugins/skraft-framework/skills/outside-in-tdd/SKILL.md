@@ -127,7 +127,7 @@ error only when read: a red is never chained to a commit; a green is.
 
 | Pass | Commits |
 |---|---|
-| Acceptance tests of the story (skraft DISTILL) | One `test` commit: the walking skeleton and the acceptance test of every scenario, with the skeleton they call, after one run whose output shows each failing on a business assertion |
+| Acceptance tests of the story (skraft DISTILL) | One `test` commit: the walking skeleton and the acceptance test of every scenario, with the skeleton they call, after one run whose output shows each failing on a business assertion, a guard in its own run (*Guards*) |
 | Story in DELIVER, one dispatch | The inner cycles commit nothing. One `feat` or `fix` commit for the whole story, once every group's scenarios and the walking skeleton pass: its unit tests and every format or lint fix included, chained: `<test command, unfiltered> && git add <each file> && git commit -s -m "<subject>" -m "Refs: #N"` in sh and PowerShell 7; in Windows PowerShell 5.1, `<test command, unfiltered>; if ($?) { git add <each file>; if ($?) { git commit -s -m "<subject>" -m "Refs: #N" } }`; the lines the brief gives; the gates (`build`, `format`, `lint`) ran just before it |
 | The review sent the story back (skraft DELIVER, after the story's commit) | Each cycle: one `feat` or `fix` commit holding its test and its code, once green, never a `test` commit of its own; `refactor` for a change under green, `style` for format or lint fixes |
 | No scenario: a session without skraft | Each cycle: `test` with the failing test, then `feat` or `fix` with the code; `refactor` for a change under green |
@@ -201,19 +201,45 @@ Code no approved behaviour asks for and no test covers: delete it. Run no mutati
   abstractions.
 - **All acceptance tests first:** write the acceptance test of every scenario, each name starting
   with its scenario's number, run them once and read that each fails on a business assertion,
-  never a build or setup error; commit them all in one `test` commit. Never skip one: a scenario
-  not delivered yet stays an active, failing test, left out by the name filter (Commit policy).
+  never a build or setup error; one that passes is a guard or a finding (*Guards*); commit
+  them all in one `test` commit. Never skip one: a scenario not delivered yet stays an active, failing test, left out by the name filter (Commit policy).
 - **One group at a time, one commit:** the implementation plan groups the scenarios by the rule
   they pin down: consecutive scenarios that enter through the same use case and state one rule or
   its edge cases form one group; a scenario on its own is a group of one. One dispatch works every
   group in plan order and makes one green commit for the story. For each group, in one turn: run its
-  acceptance tests filtered by their numbers; scenarios that already pass are covered by an earlier
-  one: confirm it with the deletion test (*Post-GREEN wiring verification*), write no code for
-  them, name the covering scenario on the change-log line; write the code its red tests demand,
-  nothing more. After the last group run the chained commit, whose unfiltered test run is the one
+  acceptance tests filtered by their numbers; scenarios that already pass, a guard excepted, are
+  covered by an earlier one: confirm it with the deletion test (*Post-GREEN wiring verification*),
+  write no code for them, name the covering scenario on the change-log line; write the
+  code its red tests demand, nothing more. After the last group run the chained commit, whose unfiltered test run is the one
   run of the whole suite and the `test` gate; then run each other gate on that commit.
-- A scenario's acceptance test that already passes on the stubs needs no code: note it and keep
-  its scenario; never merge it into another scenario's `Examples`.
+- A scenario's acceptance test that already passes on the stubs keeps its scenario; never merge it
+  into another scenario's `Examples`. It is a guard, proven as *Guards* says.
+
+## Guards
+
+A guard is an acceptance test, or one example row of an outline, that passes before any code because
+its scenario says that something does not happen or does not change. It counts only when all three
+hold:
+
+1. **It names its red:** a scenario or example of the same story, entering through the same use case,
+   that failed in the red run and whose code could break the guard. S1 and the walking skeleton are
+   never guards.
+2. **Seen failing before the code:** change by hand the production code it reaches so that it gives
+   the outcome the guard forbids (its red's outcome, hardcoded, with no condition); run the guard
+   alone, labelled `guard`; it fails on its business assertion. Restore the code; never commit the
+   change.
+3. **Seen failing after the code:** once its red is green, take out of the production code the
+   condition that keeps the guard passing; run the guard alone, labelled `guard`; it fails on its
+   business assertion. Put the condition back.
+
+- Changing the test, its data or a double to make a guard fail proves nothing.
+- Still passing at 2: the test proves nothing; assert the outcome the scenario forbids, then break the
+  code again.
+- Still passing at 3: delete that condition when every other test stays green without it, then repeat
+  3 on what is left of the code its red demanded. When no change of that code makes the guard fail,
+  stop, blocked, naming the guard.
+- A guard demands no code beyond that condition. A story whose scenarios are all guards has no red:
+  stop, blocked, naming them.
 
 ## Concentric circles
 

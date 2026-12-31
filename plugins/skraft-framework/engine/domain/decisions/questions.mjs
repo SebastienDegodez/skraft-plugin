@@ -162,7 +162,7 @@ export const scenarioReviewText = ({ scenarios, features, skeleton, exemption, o
   `DELIVER makes them pass in one pass and one commit, working the groups in this order: ${groups.map(({ index, scenarios: numbers }) => `${index}. ${numbers.map((number) => `S${number}`).join(', ')}`).join('; ')}. ` +
   `${skeleton === null ? `The story has no walking skeleton (exemption: ${exemption}). ` : ''}` +
   `The acceptance tests of every scenario${skeleton === null ? '' : ', the walking skeleton and the skeleton of its chain'} are ${redText(oracle)}. ` +
-  `skraft does not run them: check that each fails on its own assertion; ${log === null ? 'the designer traced no run of them through skraft_repl: ask for it' : `the designer's traced run is in ${log}`}. ` +
+  `skraft does not run them: check that each fails on its own assertion, a guard of the test plan in its own run; ${log === null ? 'the designer traced no run of them through skraft_repl: ask for it' : `the designer's traced run is in ${log}`}. ` +
   'APPROVED delivers them; REVISE sends DISTILL back with your corrections (edit the .feature or the test yourself first if you like, and say so).'
 
 /** @param {ReviewedRed} red */

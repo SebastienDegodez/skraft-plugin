@@ -51,7 +51,24 @@ event model names, each returning the empty value of its type, with no behaviour
 skeleton, every class of the chain it crosses (entry point, use case, ports, adapters, wiring),
 reusing what exists — so the test fails on an **assertion**. Replacing the missing module with a test double is refused:
 the skeleton is the real module, which DELIVER will fill in. A test that errors, is skipped,
-passes or never finishes is refused the same way.
+passes without being a proven guard or never finishes is refused the same way.
+
+### Guards: a test that already passes <!-- #guards -->
+
+Some scenarios say that nothing happens: "the team turned nothing off, so the proposal mentions no
+technique". Today's code already does that, so their test passes before any line is written. It is
+still needed: without it, code that always shows the message would pass. Such a test is a **guard**,
+and it is seen failing another way:
+
+| When | What the agent does | What must happen |
+| --- | --- | --- |
+| before the code (DISTILL) | names the red scenario whose code could break the guard, breaks the production code by hand, runs the guard, restores the code | the guard fails on its assertion |
+| after the code (DELIVER) | takes out the condition the guard protects, runs the guard, puts the condition back | the guard fails again; if every test stays green, the condition is deleted |
+
+The test plan lists each guard under `## Guards`, with the log of its run. The DISTILL review (T3)
+reads that log, and the DELIVER review (G7) the one made after the code. The change that breaks the
+code is never committed. The engine runs none of this: it hands the reviews the traced runs. S1 and
+the walking skeleton are never guards, and a story made only of guards stops, blocked.
 
 The machine can also be the one at fault. When no container runtime answers, the tests that need
 Docker or Podman cannot run: the designer stops, blocked, asking for one to be started. The step is
