@@ -71,7 +71,8 @@ qu'une fois tous les tests passés ; un deuxième vert est refusé (`green-split
 
 DISTILL commite tous les tests d'acceptation rouges d'un coup, à côté du walking skeleton en échec,
 dans un seul commit de test : l'historique ne porte qu'un rouge pour toute la story, et la revue lit
-le run qui montre chaque test échouer sur son assertion métier. Le moteur ne voit jamais échouer les
+le run qui montre chaque test échouer sur son assertion métier ; un test qui passe déjà n'est accepté que comme
+[garde](../pipeline/distill.md#guards) prouvée. Le moteur ne voit jamais échouer les
 tests unitaires de la boucle interne ; la mutation, que le développeur lance sur sa branche hors du
 pipeline, montre qu'ils détecteraient une erreur.
 

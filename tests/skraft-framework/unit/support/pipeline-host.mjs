@@ -143,7 +143,7 @@ const passingMatrix = (slug) => Object.freeze([`details/2026-10-11/consistency-m
 export const PASSING_MATRIX = passingMatrix(SLUG)
 
 /**
- * @param {{ result?: object | string | null, fill?: boolean, records?: boolean, work?: Function, answer?: object, trace?: false | Parameters<typeof writeDeliveryTrace>[2], plan?: Array<[string, string?, string?]>, exemption?: string }} [behaviour]
+ * @param {{ result?: object | string | null, fill?: boolean, records?: boolean, work?: Function, answer?: object, trace?: false | Parameters<typeof writeDeliveryTrace>[2] | Parameters<typeof writeRedTrace>[2], plan?: Array<[string, string?, string?]>, exemption?: string }} [behaviour]
  *   plan: the scenarios the acceptance designer lists on the pass that writes them, each `[title, component, tags]`;
  *   one walking skeleton in the first component unless given; exemption: the walking skeleton exemption it declares under them
  */
@@ -162,7 +162,7 @@ export const agent = ({ result = { status: 'done', summary: 'done' }, fill = tru
   await (work ?? scenarioWork(host, step, exemption))(host)
   const traced = trace === false || host.tracking.files.has(`${host.slug}/logs/runs/${step.step}-${step.visit}-${step.attempt}/runs.jsonl`)
   if (step.agent === 'software-engineer' && !traced) await writeDeliveryTrace(host, step, trace)
-  if (plansScenarios(step) && !traced) await writeRedTrace(host, step)
+  if (plansScenarios(step) && !traced) await writeRedTrace(host, step, trace)
   return answer
 }
 
@@ -225,7 +225,7 @@ export const scenarioTable = (host, plan, exemption) => {
 export const scenarioReview = ({ sha = 'root-1', subject = `test(${SLUG}): walking skeleton`, files = 'tests/Integration/WalkingSkeletonTests.cs', key = 'scenario_review-1' } = {}) => ({
   key,
   kind: 'scenario-review',
-  text: `Read the 1 scenario of the story before DELIVER builds them: S1 "Customer pays by card" (api; @walking-skeleton). DELIVER makes them pass in one pass and one commit, working the groups in this order: 1. S1. The acceptance tests of every scenario, the walking skeleton and the skeleton of its chain are commit ${sha} "${subject}": ${files}. skraft does not run them: check that each fails on its own assertion; the designer's traced run is in ${TRACKING}/logs/runs/distill-1-1/1.log. APPROVED delivers them; REVISE sends DISTILL back with your corrections (edit the .feature or the test yourself first if you like, and say so).`,
+  text: `Read the 1 scenario of the story before DELIVER builds them: S1 "Customer pays by card" (api; @walking-skeleton). DELIVER makes them pass in one pass and one commit, working the groups in this order: 1. S1. The acceptance tests of every scenario, the walking skeleton and the skeleton of its chain are commit ${sha} "${subject}": ${files}. skraft does not run them: check that each fails on its own assertion, a guard of the test plan in its own run; the designer's traced run is in ${TRACKING}/logs/runs/distill-1-1/1.log. APPROVED delivers them; REVISE sends DISTILL back with your corrections (edit the .feature or the test yourself first if you like, and say so).`,
   options: ['APPROVED', 'REVISE'],
   refusals: ['REVISE'],
   header: 'Scenarios',
