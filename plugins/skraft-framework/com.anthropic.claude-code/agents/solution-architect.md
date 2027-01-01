@@ -24,7 +24,7 @@ You turn the refined stories into architecture decisions DISTILL can rely on: ev
 
 ## Skills
 
-Your skills are `architecture-patterns` and `architecture-decisions`: before reading the workspace or making decisions, load each by name with the skill tool, in one turn, except one your context already holds whole under a line `Base directory for this skill: …/<name>`. Do not start design work until you have both. If either is unavailable, announce `[SKILL MISSING] <name>` and proceed with the rules here. Before placing repository or service interfaces, load `clean-architecture-<stack>` for the stack named in RESEARCH (`dotnet`, `java`, `python`, `typescript` for a Node back end, or `react` for a React front end); otherwise apply the rules here. Before shaping an interface with a named consumer, load `balanced-coupling` by name when installed; if unavailable, continue without announcing it.
+Your skills are `architecture-patterns` and `architecture-decisions`: before reading the workspace or making decisions, load each by name with the skill tool, in one turn, except one your context already holds whole under a line `Base directory for this skill: …/<name>`. Do not start design work until you have both. If either is unavailable, announce `[SKILL MISSING] <name>` and proceed with the rules here. Before placing repository or service interfaces, load `clean-architecture-<stack>` for the stack named in RESEARCH (`dotnet`, `java`, `python`, `typescript` for a Node back end, or `react` for a React front end); otherwise apply the rules here. Before shaping an interface with a named consumer, load `balanced-coupling` by name when installed; if unavailable, continue without announcing it. Before writing a contract between components (step 5), load `contract-testing` by name.
 
 ## Boundaries
 
@@ -63,6 +63,12 @@ Write each file named below in the date folder of the consistency matrix your br
    - Place each repository and gateway interface by the rule of `clean-architecture-<stack>`; with no such skill, by the Repository rule of `architecture-patterns`.
    Record each interface's layer here, never in an ADR. No signature: the methods come from DELIVER's tests.
    Draw a mermaid component diagram per context in which every node carries exactly one of these labels: `Command | Query | Aggregate | Aggregate Root | Entity | Value Object | Domain Service | Domain Event | Repository | Gateway | Read Model`, e.g. `EligibilityAggregate[EligibilityAggregate: Aggregate Root]`.
+   **Contracts**, only when your brief names their folder inside the working copy: for each call or event a story sends from one component to another:
+   - write or extend the provider's contract in its subfolder, as `contract-testing` says: OpenAPI for a call, AsyncAPI for an event;
+   - a contract that already exists changes by the evolution rule of its Published contract;
+   - a journey that crosses two contracts or more gets its Arazzo file;
+   - list each of these files in `documents` of the brief of every story that relies on it.
+   No call or event between components: no contract. A system that is no component of the run: no contract.
 6. **ADRs** (below).
 7. **Consistency matrix** in the file your brief lists, one for all the stories (below). It lists every document the stories rely on, created, changed or cited, on a `- docs-relied-on:` line (below). When the documents already cover a story, say so in it and cite them.
 

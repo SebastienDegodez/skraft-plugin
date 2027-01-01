@@ -100,6 +100,9 @@ export const contractProblem = (path, folder) => {
   return folder === null ? 'a contract, while this run settled no folder for them' : `a contract out of ${folder}, where the contracts live`
 }
 
+/** Why a contract the run changed and no brief cites is refused: nothing pins it, and no delivery reads it. @param {string} path */
+export const uncitedContract = (path) => `${path}: no brief of this run cites this contract; list it in the documents of the brief of each story that relies on it, or undo the change.`
+
 /** The folder AGENTS.md names, else the one beside the architecture. @param {string | null} rules */
 export const projectFolder = (rules) => contractsFolder(rules) ?? BESIDE_ARCHITECTURE
 

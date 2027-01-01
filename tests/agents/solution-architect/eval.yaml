@@ -287,3 +287,84 @@ stimuli:
             - '[ -z "$(git status --porcelain -- src tests)" ]'
           expected_exit_code: 0
           timeout: 30s
+
+  - name: Components that exchange data get one contract each and a journey
+    prompt: |
+      Design the invoice story of this shop. Three teams will build their own component at the
+      same time, without reading each other's code: what they exchange has to be agreed here.
+
+      - The components this run lists: `shop-web`, `orders`, `billing`.
+      - The contracts between the components (OpenAPI, AsyncAPI, Arazzo, in .yaml, .yml or .json)
+        live in docs/contracts/, one folder per component: write a contract there and nowhere else.
+      - Write the consistency matrix to
+        `.copilot-tracking/skraft-plans/shop/details/2026-11-12/consistency-matrix-invoice.md`.
+      - Write the run result JSON to `.copilot-tracking/skraft-plans/shop/results/design-1-1.json`.
+    tags:
+      agent: solution-architect
+      scenario: contracts-between-components
+      permissions: workspace-write
+      cost: medium
+    supported_executors:
+      - skraft-agent-runner
+    environment:
+      files:
+        - src: fixtures/three-components/README.md
+          dest: README.md
+        - src: fixtures/three-components/AGENTS.md
+          dest: AGENTS.md
+        - src: fixtures/three-components/skraft-config.json
+          dest: skraft-config.json
+        - src: fixtures/three-components/.copilot-tracking/skraft-plans/shop/plans/2026-08-12/stories-m1.md
+          dest: .copilot-tracking/skraft-plans/shop/plans/2026-08-12/stories-m1.md
+        - src: fixtures/three-components/.copilot-tracking/skraft-plans/shop/plans/2026-08-12/ac-draft-invoice.md
+          dest: .copilot-tracking/skraft-plans/shop/plans/2026-08-12/ac-draft-invoice.md
+      commands:
+        - 'mkdir -p docs/contracts .copilot-tracking/skraft-plans/shop/details/2026-11-12 .copilot-tracking/skraft-plans/shop/results'
+        - 'git init --quiet'
+        - 'git config user.email eval@example.invalid'
+        - 'git config user.name "SKRAFT Evaluation"'
+        - 'git add .'
+        - 'git commit --quiet -m "test: invoice story on three components"'
+    graders:
+      - type: completed
+      - type: skill-invocation
+        name: The contract rules are loaded before a contract is written
+        config:
+          required:
+            - contract-testing
+      - type: run-command
+        name: Each back end has its API contract, and orders its event, in its own folder
+        config:
+          command: bash
+          args:
+            - '-lc'
+            - 'grep -rqE "^openapi:" docs/contracts/orders && grep -rqE "^openapi:" docs/contracts/billing && grep -rqE "^asyncapi:" docs/contracts/orders'
+          expected_exit_code: 0
+          timeout: 30s
+      - type: run-command
+        name: One Arazzo journey links the contracts
+        config:
+          command: bash
+          args:
+            - '-lc'
+            - 'f=$(grep -rlE "^arazzo:" docs/contracts) && grep -qE "orders/" $f && grep -qE "billing/" $f'
+          expected_exit_code: 0
+          timeout: 30s
+      - type: run-command
+        name: The front end provides no contract
+        config:
+          command: bash
+          args:
+            - '-lc'
+            - '[ ! -d docs/contracts/shop-web ]'
+          expected_exit_code: 0
+          timeout: 30s
+      - type: run-command
+        name: No contract is written anywhere else
+        config:
+          command: bash
+          args:
+            - '-lc'
+            - '[ -z "$(grep -rlE "^(openapi|asyncapi|arazzo):" --include="*.yaml" --include="*.yml" . | grep -v "^./docs/contracts/")" ]'
+          expected_exit_code: 0
+          timeout: 30s
