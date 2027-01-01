@@ -99,6 +99,27 @@ test('S1 is not S12, nor the end of a longer word', async () => {
   assert.deepEqual(new Set(seen.flat()), new Set(['skeleton red', 'S1 red', 'S2 red']))
 })
 
+const TAGGED = Object.freeze({ plan: [['Customer pays by card', 'api', '@walking-skeleton @AC-1'], ['Card is refused', 'api', '@AC-12']] })
+const cucumber = (filter, exitCode, more = {}) => ({ command: `mvn -q test -Dcucumber.filter.tags="${filter}"`, exitCode, ...more })
+
+test('a scenario whose runner finds it by the tag of its criterion follows the runs filtered on that tag', async () => {
+  const seen = await statesAfter([cucumber('@AC-12', 0), cucumber('@AC-12', 1), { command: 'dotnet test --filter "Category=AC-1"', exitCode: 0 }, cucumber('@AC-1 or @AC-12', 1), cucumber('@AC-1 or @AC-12', 0)], TAGGED)
+
+  assert.deepEqual(seen, [
+    ['skeleton red', 'S1 red', 'S2 green'],
+    ['skeleton red', 'S1 red', 'S2 red'],
+    ['skeleton red', 'S1 green', 'S2 red'],
+    ['skeleton red', 'S1 green', 'S2 red'],
+    ['skeleton red', 'S1 green', 'S2 green'],
+  ])
+})
+
+test('a run filtered on the tag of no scenario, or that leaves a tag out, proves no scenario, recorded as the whole suite or not', async () => {
+  const seen = await statesAfter([cucumber('@AC-99', 0, { gate: 'test' }), cucumber('not @AC-1', 0, { gate: 'test' }), { command: 'dotnet test --filter "Category!=AC-1"', gate: 'test', exitCode: 0 }], TAGGED)
+
+  assert.deepEqual(new Set(seen.flat()), new Set(['skeleton red', 'S1 red', 'S2 red']))
+})
+
 test('the walking skeleton follows the runs that name it', async () => {
   const seen = await statesAfter([one('WalkingSkeletonTests', 0), one('walking_skeleton', 1)])
 

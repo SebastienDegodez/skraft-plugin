@@ -256,7 +256,7 @@ cost: ~$<montant>
 
 Les lignes des scénarios apparaissent une fois le plan de l'acceptance designer enregistré, à partir
 de ce que le run a déjà gardé : aucun test n'est lancé, aucun agent n'est interrogé. Un scénario est
-`red` tant que la dernière exécution de `skraft_repl` qui nomme son test (`S<n>_`), ou la suite
+`red` tant que la dernière exécution de `skraft_repl` qui nomme son test (`S<n>_`, ou le tag de son critère `@AC-<n>`), ou la suite
 entière de son composant, n'est pas passée ; il est `delivered` une fois que le moteur a accepté le
 commit vert de son groupe. `green` seul ne dit que le résultat de cette dernière exécution : un filtre
 qui ne trouve aucun test peut passer aussi. Une story sans walking skeleton affiche

@@ -6,7 +6,8 @@ import { runsUnder } from '../pipeline/component-files.mjs'
  * engineer's attempts, the green commit the engine accepted. Nothing is run, and no agent is asked.
  *
  * `red`: its test is written and its last run did not pass; `green`: its last run passed. A run
- * tells of the scenarios its command names (`S<n>_`, or the walking skeleton); the whole suite of
+ * tells of the scenarios its command names (`S<n>_`, the tag of its criterion, `@AC-<n>`, or the
+ * walking skeleton); the whole suite of
  * a component, once it passes, tells of every scenario of that component. A run that fails tells
  * of a scenario only when it names no other: which one failed is not known.
  *
@@ -61,22 +62,33 @@ const greenTests = (scenarios, proofs, components) => {
 
 /** @param {Set<number | string>} green @param {RunRecord} run @param {{ scenarios: Scenarios, components: Array<{ name: string, root: string }> }} story */
 const readRun = (green, run, story) => {
-  const named = namedIn(run.command)
-  if (passed(run)) (named.length > 0 ? named : suiteOf(run, story)).forEach((id) => green.add(id))
-  else if (named.length === 1) green.delete(named[0])
+  const named = namedIn(run.command, story.scenarios)
+  if (passed(run)) (named ?? suiteOf(run, story)).forEach((id) => green.add(id))
+  else if (named?.length === 1) green.delete(named[0])
 }
 
 /** @param {RunRecord} run */
 const passed = ({ started, exitCode, killed, timedOut }) => started && exitCode === 0 && !killed && !timedOut
 
 /**
- * The tests a command names, each once: `S<n>_` or `test_s<n>_`, not inside a longer word, and the walking skeleton.
- * @param {string} command @returns {Array<number | string>}
+ * The tests a command names, each once: `S<n>_` or `test_s<n>_`, not inside a longer word, the
+ * scenarios its tag filter keeps, and the walking skeleton; null when it names none and filters on
+ * no criterion, so that it may be a whole suite.
+ * @param {string} command @param {Scenarios} scenarios @returns {Array<number | string> | null}
  */
-const namedIn = (command) => {
+const namedIn = (command, scenarios) => {
   const numbers = [...command.matchAll(/(?<![A-Za-z0-9])(?:test_)?S(\d+)_/gi)].map(([, number]) => Number(number))
-  return [...new Set([...numbers, ...(/walking[-_ ]?skeleton/i.test(command) ? [SKELETON] : [])])]
+  const filters = [...command.matchAll(CRITERION)]
+  const tagged = filters.filter(([, leftOut]) => leftOut === undefined).flatMap(([, , tag]) => taggedWith(tag, scenarios))
+  const named = [...new Set([...numbers, ...tagged, ...(/walking[-_ ]?skeleton/i.test(command) ? [SKELETON] : [])])]
+  return named.length > 0 || filters.length > 0 ? named : null
 }
+
+/** A criterion's tag in a filter (`@AC-4`, `Category=AC-4`), with what leaves it out (`not @AC-4`, `Category!=AC-4`) when something does. */
+const CRITERION = /(\bnot\s+|!=)?(?<![\w@-])@?(ac[-_.:]?\d+)(?![\w-])/gi
+
+/** The scenarios carrying that tag, whatever its case. @param {string} tag without its `@` @param {Scenarios} scenarios */
+const taggedWith = (tag, { list }) => list.filter(({ tags }) => tags.some((own) => own.toLowerCase() === `@${tag.toLowerCase()}`)).map(({ index }) => index)
 
 /**
  * The tests of the component whose whole suite the run is; none for any other run.

@@ -252,7 +252,7 @@ cost: ~$<amount>
 
 The scenario lines show once the acceptance designer's plan is recorded, from what the run already
 kept: no test is run and no agent is asked. A scenario is `red` until the last `skraft_repl` run
-naming its test (`S<n>_`) passes, or the whole suite of its component does; it is `delivered` once
+naming its test (`S<n>_`, or its criterion's tag `@AC-<n>`) passes, or the whole suite of its component does; it is `delivered` once
 the engine accepted the green commit of its group. `green` alone is only what that last run said: a
 test filter that matches no test may pass too. A story with no walking skeleton reads
 `walking skeleton  none (<exemption>)`. When the trace of an attempt does not verify, its runs count
