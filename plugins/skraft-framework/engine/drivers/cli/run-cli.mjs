@@ -710,7 +710,7 @@ const doctorSummary = ({ ok, checks }) => {
   return counted('warn') === 0 ? 'skraft doctor: every check passed' : `skraft doctor: no check failed, ${counted('warn')} with a warning`
 }
 
-/** `workflow eject [review | design | delivery]`, `workflow check [design | delivery] [--json]`, `workflow diff [design | delivery] [--json]`. @param {string[]} args @param {CliServices} services @param {Console} console */
+/** `workflow eject [review | design | delivery]`, `workflow check [design | delivery | fix] [--json]`, `workflow diff [design | delivery] [--json]`. @param {string[]} args @param {CliServices} services @param {Console} console */
 const workflow = async (args, services, console) => {
   const [action, ...rest] = workflowAction(args)
   const options = optionsOf(rest, { flags: action?.startsWith('eject') ? [] : ['--json'] })
@@ -738,6 +738,7 @@ const WORKFLOW_ACTIONS = new Map([
   ['check', async (commands, { json }, console) => workflowReport(await commands.check(), json, console)],
   ['check design', async (commands, { json }, console) => workflowReport(await commands.check({ workflow: 'design' }), json, console)],
   ['check delivery', async (commands, { json }, console) => workflowReport(await commands.check({ workflow: 'delivery' }), json, console)],
+  ['check fix', async (commands, { json }, console) => workflowReport(await commands.check({ workflow: 'fix' }), json, console)],
   ['diff', async (commands, { json, services }, console) => workflowReport(await commands.diff({ pluginVersion: services.pluginVersion() }), json, console)],
   ['diff design', async (commands, { json, services }, console) => workflowReport(await commands.diff({ pluginVersion: services.pluginVersion(), workflow: 'design' }), json, console)],
   ['diff delivery', async (commands, { json, services }, console) => workflowReport(await commands.diff({ pluginVersion: services.pluginVersion(), workflow: 'delivery' }), json, console)],
@@ -843,7 +844,7 @@ const TABLE = [
   ['review', review, [{ synopsis: '--pr <number> [--publish] [--record] [--json]', summary: 'review one pull request with the review workflow (--publish: keep its verdict in a comment)' }]],
   ['workflow', workflow, [
     { synopsis: 'eject [review | design | delivery]', summary: 'copy the plugin pipeline into .skraft/ (review: the review alone; design, delivery: a design or a delivery run\'s alone)' },
-    { synopsis: 'check [design | delivery] [--json]', summary: 'validate the workflow a run follows (design, delivery: a design or a delivery run\'s)' },
+    { synopsis: 'check [design | delivery | fix] [--json]', summary: 'validate the workflow a run follows (design, delivery: a design or a delivery run\'s; fix: the fix workflow)' },
     { synopsis: 'diff [design | delivery] [--json]', summary: 'compare the repository workflow with the plugin one (design, delivery: a design or a delivery run\'s)' },
   ]],
   ['commands', commands, [{ synopsis: '--json', summary: 'every command, its synopsis and summary, as JSON (help and completion of the skraft command)' }]],

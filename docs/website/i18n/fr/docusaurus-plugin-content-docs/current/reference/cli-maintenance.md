@@ -161,7 +161,7 @@ aucun run ne peut être migré, la dernière ligne est la raison du refus au lie
 slug, status, code, reason, events?, dropped? }] }`, `status` = `migrated`, `would-migrate`,
 `skipped` ou `refused`.
 
-## `skraft workflow eject [review | design]`, `check [design] [--json]`, `diff [design] [--json]`
+## `skraft workflow eject [review | design]`, `check [design | fix] [--json]`, `diff [design] [--json]`
 
 **`skraft workflow eject`** copie le `workflows/pipeline.skraft.dot` du plugin dans
 `.skraft/pipeline.skraft.dot`, tamponné de la version du plugin (`skraft_version`) ; le run suit
@@ -178,7 +178,7 @@ design` copie seulement `design.skraft.dot` dans `.skraft/design.skraft.dot` ; u
 Syntaxe, règles de validité et nœuds obligatoires : [Le workflow DOT](./workflow-dot.mdx).
 
 **`skraft workflow check`** valide le workflow qu'un run suivrait (la copie du dépôt s'il y en a
-une, sinon celui du plugin), avec `design` celui qu'un run de design suivrait, et les workflows qu'il appelle, face à `skraft-config.json` : un
+une, sinon celui du plugin), avec `design` celui qu'un run de design suivrait, avec `fix` le [workflow de correctif](./phases.md#fix), et les workflows qu'il appelle, face à `skraft-config.json` : un
 début et une fin, chaque nœud atteignable, `max_visits` sur toute boucle, formes et attributs
 connus, agents existants, aucun nœud gate ni attribut `goal_gate`, `locked`, `unlock`, `each` ou `proposal` (chacun est refusé avec un message de migration, voir [Gates](./gates.md#command-gates)), nœuds obligatoires
 gardés.

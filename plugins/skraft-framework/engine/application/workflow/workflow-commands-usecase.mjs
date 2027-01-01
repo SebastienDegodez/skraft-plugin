@@ -4,7 +4,7 @@ import { diffWorkflows, stampVersion } from '../../domain/workflow/workflow.mjs'
 import { BUILT_IN, loadWorkflow, readWorkflows, WORKFLOW_FILE } from './load-workflow.mjs'
 import { ejectedPath } from './called-workflows.mjs'
 import { maskedFamilies } from './masked-families.mjs'
-import { following, OWN_WORKFLOW } from './run-workflow.mjs'
+import { FIX, following, followingFix, OWN_WORKFLOW } from './run-workflow.mjs'
 
 /**
  * @typedef {Omit<import('./load-workflow.mjs').WorkflowDeps, 'workspace'> & { workspace: import('../ports/workspace.mjs').Workspace }} WorkflowCommandDeps
@@ -15,6 +15,7 @@ import { following, OWN_WORKFLOW } from './run-workflow.mjs'
  * @typedef {{ ok: boolean, name: string, changes: string[], reason: string }} DiffOutcome
  * @typedef {import('../../domain/workflow/workflow.mjs').Workflow} Workflow
  * @typedef {{ workflow?: 'design' | 'delivery' }} Designation design, delivery: the workflow a run of that kind follows, else the pipeline
+ * @typedef {{ workflow?: 'design' | 'delivery' | 'fix' }} Checked fix: the fix workflow
  */
 
 export { WORKFLOW_FILE }
@@ -41,8 +42,8 @@ export const createWorkflowCommands = (deps) => Object.freeze({
    * @returns {Promise<EjectOutcome>}
    */
   eject: (request) => (COPIED_ALONE.has(request.workflow) ? ejectAlone(deps, request) : ejectWorkflow(deps, request)),
-  /** @param {Designation} [request] @returns {Promise<CheckOutcome>} */
-  check: (request = {}) => checkWorkflow(designated(deps, request)),
+  /** @param {Checked} [request] @returns {Promise<CheckOutcome>} */
+  check: ({ workflow } = {}) => checkWorkflow(workflow === FIX ? followingFix(deps) : designated(deps, { workflow })),
   /** @param {{ pluginVersion: string } & Designation} request @returns {Promise<DiffOutcome>} */
   diff: (request) => diffWorkflow(designated(deps, request), request),
 })

@@ -1,0 +1,23 @@
+// The review skraft runs on the test that reproduces a bug, before the bug is fixed (the call distill_review of
+// fix.skraft.dot). Copy it into .skraft/regression-review.skraft.dot to add lenses; every call to regression-review runs the copy.
+// business-alignment: the scenario is the bug the issue tells, in its own values. testability: its test exists and fails
+// on its assertion, not on a compile or setup error. Nothing else is judged: a fix changes behaviour already described.
+// It reads only its inputs, as review.skraft.dot does; it takes no trace, which is the DELIVER review's.
+// A node marked mandatory=true can never be dropped, bypassed or weakened, whatever the copy says.
+digraph regression_review {
+  graph [version="2", goal="Review the test that reproduces the bug", input_base="required", input_head="required", input_story="optional", input_documents="optional", input_components="optional"]
+
+  start  [shape=Mdiamond]
+  lenses [shape=component]
+  business_alignment [shape=note, lens="business-alignment"]
+  testability        [shape=note, lens="testability"]
+  refuter [shape=octagon, mandatory=true]
+  verdict [shape=tripleoctagon, mandatory=true]
+  exit   [shape=Msquare]
+
+  start -> lenses
+  lenses -> business_alignment -> refuter
+  lenses -> testability -> refuter
+  refuter -> verdict
+  verdict -> exit [label="APPROVED"]
+}

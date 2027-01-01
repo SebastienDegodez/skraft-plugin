@@ -360,6 +360,25 @@ section adds.
 
 How to start one and answer it: [Deliver a story](../how-to/deliver-a-story.md).
 
+## The fix workflow <!-- #fix -->
+
+`workflows/fix.skraft.dot` corrects one bug of a behaviour already described, as one pull
+request. It starts on DISTILL: no RESEARCH, no DESIGN, no ADR. No command starts a run on it yet;
+`skraft workflow check fix` validates it with the review it calls.
+
+| Node | Kind | Role |
+| --- | --- | --- |
+| `distill` | agent `acceptance-designer` | the failing test that reproduces the bug |
+| `distill_review` | call `workflow="regression-review"` | lenses `business-alignment` (the scenario is the bug the issue tells) and `testability` (its test fails on its assertion), then the refuter; `NEEDS_REWORK` once |
+| `scenario_review` | question `scenario-review` | a person reads the test of the bug before the correction |
+| `deliver` | agent `software-engineer` | the correction, in one pass, with its gates |
+| `deliver_review` | call `workflow="review"` | the DELIVER review of the pipeline; `NEEDS_REWORK` once |
+| `visuals` … `publish` | as in the pipeline | the screenshots of a front end, the prose, the pull request |
+
+Its agents may write no file of `docs/adr`, `docs/architecture` or `docs/domain/event-model`. For
+one scenario, with no rework, it starts 11 agents, each review's refuter included; the `mock` and
+`contract` lenses add theirs when their trigger matches.
+
 ## Questions to a human <!-- #human-questions -->
 
 | Question | Asked by | Options | Refusal (reason required) | Header |

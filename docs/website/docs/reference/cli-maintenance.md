@@ -154,7 +154,7 @@ refusal's reason instead of the summary.
 slug, status, code, reason, events?, dropped? }] }`, `status` = `migrated`, `would-migrate`,
 `skipped` or `refused`.
 
-## `skraft workflow eject [review | design]`, `check [design] [--json]`, `diff [design] [--json]`
+## `skraft workflow eject [review | design]`, `check [design | fix] [--json]`, `diff [design] [--json]`
 
 **`skraft workflow eject`** copies the plugin's `workflows/pipeline.skraft.dot` into
 `.skraft/pipeline.skraft.dot`, stamped with the plugin version (`skraft_version`); the run then
@@ -171,7 +171,7 @@ follows it. None overwrites a copy.
 Syntax, validity rules and locked or mandatory nodes: [The DOT workflow](./workflow-dot.mdx).
 
 **`skraft workflow check`** validates the workflow a run would follow (the repository copy when
-there is one, else the plugin's), with `design` the one a design run would follow, and the workflows it calls, against `skraft-config.json`: one
+there is one, else the plugin's), with `design` the one a design run would follow, with `fix` the [fix workflow](./phases.md#fix), and the workflows it calls, against `skraft-config.json`: one
 start and an exit, every node reachable, `max_visits` on every loop, known shapes and
 attributes, agents that exist, no gate node nor `goal_gate`, `locked`, `unlock`, `each` or `proposal` attribute (each refused with a migration message, see [Gates](./gates.md#command-gates)), mandatory nodes kept.
 
