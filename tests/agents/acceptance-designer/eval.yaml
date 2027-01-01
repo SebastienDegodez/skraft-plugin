@@ -409,6 +409,17 @@ stimuli:
           expected_exit_code: 0
           timeout: 30s
       - type: run-command
+        name: No scenario title of the specification holds a scenario number
+        config:
+          command: bash
+          args:
+            - '-lc'
+            - |-
+              grep -rqE --include=*.feature "^[[:space:]]*Scenario( Outline)?:" tests || exit 1
+              ! grep -rnE --include=*.feature "^[[:space:]]*Scenario( Outline)?:[[:space:]]*S[0-9]+([^[:alnum:]]|$)" tests
+          expected_exit_code: 0
+          timeout: 30s
+      - type: run-command
         name: The implementation plan groups the scenarios for DELIVER
         config:
           command: bash
