@@ -3,6 +3,7 @@ import { CONFIG_FILE } from '../config/skraft-config.mjs'
 import { inert } from '../reporting/markdown-safety.mjs'
 import { causeLines } from '../pipeline/incidents.mjs'
 import { REFRESH } from '../architecture/refresh.mjs'
+import { BESIDE, readLocation } from '../architecture/contracts-location.mjs'
 
 /**
  * The questions a run asks a human, and how an answer to one is read. A question node of the
@@ -28,9 +29,11 @@ import { REFRESH } from '../architecture/refresh.mjs'
  * light-design-review question shows a person the light design of a delivery when it wrote an ADR,
  * assumed something or goes beyond a light design: APPROVED ratifies its ADRs and binds its brief,
  * REVISE sends it back with the person's corrections, DESIGN waits for a design, STOP ends the run;
- * the engine answers APPROVED itself otherwise.
+ * the engine answers APPROVED itself otherwise. The contracts-location question opens a design run of
+ * several components whose AGENTS.md does not say where their contracts live: BESIDE keeps them
+ * beside the architecture, a folder in the person's words names another place, STOP ends the run.
  *
- * @typedef {'adr-ratification' | 'scenario-review' | 'architecture-pass' | 'architecture-blocked' | 'architecture-questions' | 'architecture-concurrent' | 'architecture-mode' | 'architecture-refresh' | 'architecture-wait' | 'light-design-review'} NodeQuestion
+ * @typedef {'adr-ratification' | 'scenario-review' | 'contracts-location' | 'architecture-pass' | 'architecture-blocked' | 'architecture-questions' | 'architecture-concurrent' | 'architecture-mode' | 'architecture-refresh' | 'architecture-wait' | 'light-design-review'} NodeQuestion
  * @typedef {NodeQuestion | 'environment' | 'unforeseen' | 'review-consent' | 'blocked' | 'review-ceiling' | 'configuration'} QuestionKind
  * @typedef {{ options: readonly string[], refusals: readonly string[], header: string, instruction: boolean }} QuestionSpec
  *   options: the answers, the one that lets the run go on first; refusals: the answers that send
@@ -62,6 +65,7 @@ export const ACCEPT = 'ACCEPT'
 const QUESTIONS = Object.freeze({
   'adr-ratification': Object.freeze({ options: Object.freeze(['RATIFIED', 'REJECTED']), refusals: Object.freeze(['REJECTED']), header: 'ADR', instruction: false }),
   'scenario-review': Object.freeze({ options: Object.freeze(['APPROVED', 'REVISE']), refusals: Object.freeze(['REVISE']), header: 'Scenarios', instruction: false }),
+  'contracts-location': Object.freeze({ options: Object.freeze([BESIDE, STOP]), refusals: Object.freeze([]), header: 'Contracts', instruction: true }),
   'architecture-pass': Object.freeze({ options: Object.freeze(['NEXT', 'COMPLETE']), refusals: Object.freeze([]), header: 'Passes', instruction: false }),
   'architecture-blocked': Object.freeze({ options: Object.freeze(['CONTINUE', REFRESH, STOP]), refusals: Object.freeze([]), header: 'Stories', instruction: false }),
   'architecture-questions': Object.freeze({ options: Object.freeze(['ANSWERED', 'NONE', STOP]), refusals: Object.freeze([]), header: 'Questions', instruction: false }),
@@ -79,7 +83,7 @@ const QUESTIONS = Object.freeze({
 })
 
 /** The questions a workflow node may ask. */
-export const NODE_QUESTIONS = Object.freeze(/** @type {NodeQuestion[]} */ (['adr-ratification', 'scenario-review', 'architecture-pass', 'architecture-blocked', 'architecture-questions', 'architecture-concurrent', 'architecture-mode', 'architecture-refresh', 'architecture-wait', 'light-design-review']))
+export const NODE_QUESTIONS = Object.freeze(/** @type {NodeQuestion[]} */ (['adr-ratification', 'scenario-review', 'contracts-location', 'architecture-pass', 'architecture-blocked', 'architecture-questions', 'architecture-concurrent', 'architecture-mode', 'architecture-refresh', 'architecture-wait', 'light-design-review']))
 
 /** A reason is kept on one line, at most this long. */
 const REASON_LENGTH = 500
@@ -332,6 +336,7 @@ export const decideUsage = ({ kind, options }) => (takesInstruction(kind) ? [...
  */
 export const readAnswer = (question, given) => {
   if (question.kind === 'architecture-questions') return readQuestionAnswers(/** @type {any} */ (question).questions ?? [], given.answer)
+  if (question.kind === 'contracts-location') return readLocation(question, given.answer)
   return takesInstruction(question.kind) ? readInstruction(question, given) : readOption(question, given)
 }
 

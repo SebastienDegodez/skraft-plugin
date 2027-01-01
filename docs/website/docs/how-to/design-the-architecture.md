@@ -82,6 +82,7 @@ The chat asks each question with the engine's exact text and options, and relays
 
 | Question | When | Answers |
 | --- | --- | --- |
+| `contracts-location` | several components, and `AGENTS.md` does not say where their contracts live; asked once per project, before any agent | `BESIDE`: in `docs/contracts/`, beside the architecture; a folder, such as `../shop-contracts` for a repository of the contracts; `STOP` |
 | `architecture-blocked` | the architect lists stories it cannot design before a person decides something; the text names each story with the architect's reason | `CONTINUE`: the run goes on without them, and a later run designs them once refined; `REFRESH`; `STOP` |
 | `architecture-questions` | in CI only: the architect designed with an option it assumed and lists the choice for a person | one answer per question (`Q1: B`, or your own words); the design runs again once with them; `STOP` |
 | `adr-ratification` | the review approved a design that holds `Proposed` ADRs; in CI (`--mode ci`), only when one of them is not the run's own | `RATIFIED`; `REJECTED`, with a reason the architect gets |

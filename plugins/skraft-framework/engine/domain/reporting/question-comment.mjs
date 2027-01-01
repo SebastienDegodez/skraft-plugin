@@ -66,6 +66,7 @@ const WORDS = Object.freeze({
       STOP: 'ends the run', RETRY: 'tries the step again, once the machine is fixed', ABORT: 'ends the run',
       'adr-ratification': { RATIFIED: 'marks the ADRs Accepted and goes on', REJECTED: 'sends the design back with your reason' },
       'scenario-review': { APPROVED: 'DELIVER makes the scenarios pass', REVISE: 'sends DISTILL back with your corrections' },
+      'contracts-location': { BESIDE: 'keeps the contracts in docs/contracts/, beside docs/architecture/', instruction: 'the folder you name keeps them, such as ../shop-contracts' },
       'architecture-pass': { NEXT: 'designs the next pass', COMPLETE: 'ends the design with the passes done' },
       'architecture-blocked': { CONTINUE: 'goes on without the blocked stories' },
       'architecture-concurrent': { CONTINUE: 'publishes this design anyway' },
@@ -91,6 +92,7 @@ const WORDS = Object.freeze({
       STOP: 'arrête le run', RETRY: 'relance l’étape, une fois la machine réparée', ABORT: 'arrête le run',
       'adr-ratification': { RATIFIED: 'passe les ADR à Accepted et continue', REJECTED: 'renvoie le design avec votre raison' },
       'scenario-review': { APPROVED: 'DELIVER fait passer les scénarios', REVISE: 'renvoie DISTILL avec vos corrections' },
+      'contracts-location': { BESIDE: 'range les contrats dans docs/contracts/, à côté de docs/architecture/', instruction: 'le dossier que vous nommez les contient, par exemple ../shop-contracts' },
       'architecture-pass': { NEXT: 'conçoit la passe suivante', COMPLETE: 'termine le design avec les passes faites' },
       'architecture-blocked': { CONTINUE: 'continue sans les stories bloquées' },
       'architecture-concurrent': { CONTINUE: 'publie ce design quand même' },
@@ -155,12 +157,13 @@ const replyLines = (question, words) => [
 
 /**
  * The answer the reply to copy gives: REFRESH again once Git stopped on a conflict, which the
- * person merges by hand; an instruction where the question takes one; else its first option.
+ * person merges by hand; the place skraft proposes for the contracts; an instruction where the
+ * question takes one; else its first option.
  * @param {PostedQuestion} question @param {any} words
  */
 const exampleOf = ({ kind, options, facts }, words) => {
   if (facts?.refreshConflict) return 'REFRESH'
-  return takesInstruction(kind) ? words.instructionExample : options[0]
+  return takesInstruction(kind) && kind !== 'contracts-location' ? words.instructionExample : options[0]
 }
 
 /** @param {string} key @param {any} words */

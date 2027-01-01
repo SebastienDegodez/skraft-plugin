@@ -30,7 +30,7 @@ test('a story starts a design run of its own, on its branch, whose first agent i
   await design.run()
 
   assert.deepEqual(design.host.agentRunner.dispatches.map(({ agent: name }) => name), ['solution-researcher', 'solution-architect'])
-  const researched = design.host.events().find(({ type }) => type === 'step.started')
+  const researched = design.host.events().find(({ type, agent: name }) => type === 'step.started' && name)
   assert.deepEqual(readFirst(design.host.agentRunner.dispatches[0].prompt), ['plans/2026-10-11/issue-42.md', ...PLANS])
   assert.deepEqual([researched.step, design.host.codeHost.issuesRead], ['research', []])
   assert.deepEqual(design.host.types().filter((type) => type === 'run.started' || type.startsWith('architecture.')), ['run.started', 'architecture.scope', 'architecture.bound'])
@@ -38,7 +38,7 @@ test('a story starts a design run of its own, on its branch, whose first agent i
 
 test('a working copy with no skraft-config.json is designed all the same: its architect is handed the projects the working copy holds, and the run starts on the consent its developer keeps in skraft-config.local.json', async () => {
   const design = designHost({ files: {
-    'Shop.slnx': '<Solution />', 'src/Shop/Shop.csproj': '<Project />', 'web/package.json': JSON.stringify({ dependencies: { react: '19.0.0' } }),
+    'Shop.slnx': '<Solution />', 'src/Shop/Shop.csproj': '<Project />', 'web/package.json': JSON.stringify({ dependencies: { react: '19.0.0' } }), 'AGENTS.md': 'Contracts: docs/contracts/\n',
     'skraft-config.local.json': JSON.stringify({ publish: { ...SETTLED_PUBLISH, pullRequest: true } }),
   } })
   design.host.workspace.files.delete('skraft-config.json')
@@ -77,7 +77,7 @@ test('a working copy that ejected the design workflow follows its copy, whatever
   assert.deepEqual([started.status, design.host.events()[0].workflow], ['ready', '.skraft/design.skraft.dot'], started.reason)
   design.host.agentRunner.behaviours.push(agent({ result: { status: 'blocked', summary: 'stop here' } })(design.host))
   const outcome = await design.run()
-  assert.deepEqual([outcome.status, outcome.code, design.host.events().find(({ type }) => type === 'step.started').step], ['waiting', 'blocked', 'investigate'], outcome.reason)
+  assert.deepEqual([outcome.status, outcome.code, design.host.events().find(({ type, agent: name }) => type === 'step.started' && name).step], ['waiting', 'blocked', 'investigate'], outcome.reason)
 })
 
 test('a design run started again goes on with the same run, and a finished one opens the next run of the issue', async () => {

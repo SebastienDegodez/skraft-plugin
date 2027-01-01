@@ -68,6 +68,7 @@ const WORDS = Object.freeze({
     assumedHeading: 'What it assumed where the story leaves a choice open',
     beyond: 'What goes beyond a light design (DESIGN is advised)',
     texts: {
+      'contracts-location': () => ['Where do the contracts between the components live (OpenAPI, AsyncAPI, Arazzo)? AGENTS.md does not say it.', '', 'Your answer is kept in AGENTS.md, and no later run asks again.'],
       'architecture-wait': ({ issue, why }) => [`The delivery of #${issue} waits for a design: ${clause(why)}.`, '', `Run a design of #${issue} and merge its pull request, then answer RESUME.`],
       'architecture-refresh': ({ issue, brief, why }) => [brief === null ? `The issue of #${issue} changed since its brief was designed: ${clause(why)}.` : `The issue of #${issue} changed since its brief ${code(brief)} was designed.`],
       'architecture-blocked': ({ stories }) => ['The architect cannot design these stories:', ...stories.map((/** @type {any} */ story) => storyLine(story, ':')), '', 'Go on without them, or stop. Refine the stories left out, then design them in a later run.'],
@@ -100,6 +101,7 @@ const WORDS = Object.freeze({
     assumedHeading: 'Ce qu’il a supposé là où la story laisse un choix ouvert',
     beyond: 'Ce qui dépasse un design léger (DESIGN est conseillé)',
     texts: {
+      'contracts-location': () => ['Où vivent les contrats entre les composants (OpenAPI, AsyncAPI, Arazzo) ? AGENTS.md ne le dit pas.', '', 'Votre réponse est gardée dans AGENTS.md, et aucun run suivant ne repose la question.'],
       'architecture-wait': ({ issue, why }) => [`La livraison de #${issue} attend un design : ${clause(why)}.`, '', `Lancez un design de #${issue} et fusionnez sa pull request, puis répondez RESUME.`],
       'architecture-refresh': ({ issue, brief, why }) => [brief === null ? `L’issue #${issue} a changé depuis la conception de son brief : ${clause(why)}.` : `L’issue #${issue} a changé depuis la conception de son brief ${code(brief)}.`],
       'architecture-blocked': ({ stories }) => ['L’architecte ne peut pas concevoir ces stories :', ...stories.map((/** @type {any} */ story) => storyLine(story, ' :')), '', 'Continuez sans elles, ou arrêtez. Affinez les stories laissées de côté, puis concevez-les dans un run suivant.'],

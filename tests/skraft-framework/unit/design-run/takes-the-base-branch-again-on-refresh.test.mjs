@@ -26,7 +26,7 @@ const brings = async (host, change) => host.workspace.write('skraft-config.json'
 const eventsOf = (host, type) => host.events().filter((event) => event.type === type)
 const labels = (host) => host.agentRunner.dispatches.map((dispatch) => dispatch.label)
 /** A design of story 42 its architect blocks. @param {ConstructorParameters<typeof InMemoryArchitectureRepository>[0]} [repository] @param {object} [options] */
-const blocked = (repository, options = {}) => designed([stuck], { ...PUBLISHING, ...options, repository: new InMemoryArchitectureRepository(repository) })
+const blocked = (repository, options = {}) => designed([stuck], { ...PUBLISHING, ...options, files: { ...PUBLISHING.files, 'AGENTS.md': 'Contracts: docs/contracts/\n', ...options.files }, repository: new InMemoryArchitectureRepository(repository) })
 /** A working copy whose stories leave from develop, with a component in the repository next to it. */
 const onDevelop = () => ({
   config: { ...PUBLISHING.config, baseBranch: 'develop' }, components: [NEIGHBOUR, API],
