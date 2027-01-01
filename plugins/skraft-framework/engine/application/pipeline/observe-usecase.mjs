@@ -1,3 +1,4 @@
+import { passesOf } from '../../domain/pipeline/component-turns.mjs'
 import { deriveRun, openNode } from '../../domain/journal/run-state.mjs'
 import { reasonOf, statusOf, waitingOn } from '../../domain/reporting/run-status.mjs'
 import { runReport } from '../../domain/reporting/run-report.mjs'
@@ -24,7 +25,7 @@ import { journalEntries, unverifiedCount } from '../../domain/reporting/journal-
  *   status: 'idle' | 'not-initialised' | 'running' | 'waiting' | 'done' | 'blocked' | 'tampered',
  *   reason: string,
  *   phases: PhaseView[],
- *   current: { step: string, phase: string, agent: string | null, question: string | null, visit: number, attempt: number } | null,
+ *   current: { step: string, phase: string, agent: string | null, question: string | null, visit: number, attempt: number, component?: string } | null,
  *   question: import('../../domain/reporting/run-status.mjs').WaitingQuestion | null,
  *   attempts: number,
  *   costUsd: number | null,
@@ -187,7 +188,7 @@ const currentNode = (run) => {
   const found = openNode(run)
   if (found === null) return null
   const { step, open: attempt } = found
-  return { step, phase: attempt.phase, agent: attempt.agent, question: attempt.question, visit: attempt.visit, attempt: attempt.attempt }
+  return { step, phase: attempt.phase, agent: attempt.agent, question: attempt.question, visit: passesOf(run.nodes[step]), attempt: attempt.attempt, ...(attempt.component === null ? {} : { component: attempt.component }) }
 }
 
 /**

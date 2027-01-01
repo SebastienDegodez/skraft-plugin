@@ -108,6 +108,24 @@ Microcks, l'horloge simulée. Cette [politique d'infrastructure](../../reference
 vient des défauts du plugin par stack, qu'une équipe surcharge par composant dans
 `skraft-config.json`. Pourquoi Microcks : [Mocking avec Microcks](../deep-dive/mocking-microcks.md).
 
+## Plusieurs composants, plusieurs designers
+
+Une story qui touche un front et deux back a trois endroits à spécifier, et un agent qui tient les
+trois les mélange. Quand le brief d'architecture donne les critères à plusieurs composants, DISTILL
+lance un acceptance designer par composant, l'un après l'autre. Chacun lit le même contrat
+fusionné, n'écrit que dans son composant et commite son propre rouge ; des autres il a le contrat,
+jamais le code.
+
+```mermaid
+flowchart LR
+  B[Brief et contrats fusionnés] --> O[orders : rouge] --> I[billing : rouge] --> W[shop-web : rouge] --> R[une revue] --> H[un humain lit une fois]
+```
+
+Un critère que deux composants partagent reçoit un scénario dans chacun, limité à ce que ce
+composant montre. La story garde une seule numérotation et un seul walking skeleton, dans le premier
+back. La revue et l'humain lisent toujours la story une fois, entière. Détails :
+[Un designer par composant](../../reference/phases.md#distill-by-component).
+
 ## Un humain lit les scénarios
 
 Avant que DELIVER ne construise quoi que ce soit, le run pose à un humain la question

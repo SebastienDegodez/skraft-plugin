@@ -1,3 +1,5 @@
+import { numberingFailures } from './component-scenarios.mjs'
+
 /**
  * The scenarios of a story, as the acceptance designer lists them in its test plan; the pass that
  * writes them commits the walking skeleton and the acceptance test of every scenario as one
@@ -39,13 +41,14 @@ const SHAPE = 'a "## Scenarios" heading followed by the table | # | Scenario | C
 /**
  * The scenario plan a test plan holds, or why it holds none the engine can follow.
  * @param {{ path: string, text: string }} plan @param {readonly PlanComponent[]} components
+ * @param {import('./component-scenarios.mjs').Numbering | null} [numbering] how the plan of one component numbers its rows, null for the plan of the whole story
  * @returns {{ ok: true, plan: ScenarioPlan } | { ok: false, failures: string[] }}
  */
-export const readScenarioPlan = ({ path, text }, components) => {
+export const readScenarioPlan = ({ path, text }, components, numbering = null) => {
   const rows = tableRows(text.split(/\r?\n/))
   if (rows === null) return { ok: false, failures: [`${path} lists no scenario: write ${SHAPE}`] }
   const scenarios = rows.map(scenarioOf)
-  const failures = rowFailures(path, scenarios, components)
+  const failures = [...numberFailures(path, scenarios.map(({ index }) => index), numbering), ...rowFailures(path, scenarios, components)]
   return failures.length > 0 ? { ok: false, failures } : { ok: true, plan: { scenarios, exemption: exemptionOf(text) } }
 }
 
@@ -85,15 +88,18 @@ const scenarioOf = ([id, title, component, tags]) => ({
 /** @param {string} text */
 const exemptionOf = (text) => EXEMPTION.exec(text)?.[1].toLowerCase() ?? 'none'
 
+/** The rows numbered out of order: S1, S2, … for a story, after the other components' for one of them. @param {string} path @param {number[]} numbers @param {import('./component-scenarios.mjs').Numbering | null} numbering */
+const numberFailures = (path, numbers, numbering) => (numbering === null
+  ? numbers.flatMap((number, position) => (number === position + 1 ? [] : [`${path}: row ${position + 1} is not S${position + 1}; number the scenarios S1, S2, … in the order DELIVER builds them`]))
+  : numberingFailures(path, numbers, numbering))
+
 /**
- * The rows the engine cannot follow: numbered out of order, untitled, or in a component the
- * configuration does not list.
+ * The rows the engine cannot follow: untitled, or in a component the configuration does not list.
  * @param {string} path @param {StoryScenario[]} scenarios @param {readonly PlanComponent[]} components
  */
 const rowFailures = (path, scenarios, components) => scenarios.flatMap((scenario, position) => [
-  ...(scenario.index === position + 1 ? [] : [`${path}: row ${position + 1} is not S${position + 1}; number the scenarios S1, S2, … in the order DELIVER builds them`]),
-  ...(scenario.title === '' ? [`${path}: S${position + 1} has no title`] : []),
-  ...(components.some(({ name }) => name === scenario.component) ? [] : [`${path}: S${position + 1} names component "${scenario.component}", which is none of ${components.map(({ name }) => name).join(', ')}`]),
+  ...(scenario.title === '' ? [`${path}: S${scenario.index || position + 1} has no title`] : []),
+  ...(components.some(({ name }) => name === scenario.component) ? [] : [`${path}: S${scenario.index || position + 1} names component "${scenario.component}", which is none of ${components.map(({ name }) => name).join(', ')}`]),
 ])
 
 /**

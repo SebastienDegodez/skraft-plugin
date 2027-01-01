@@ -174,6 +174,25 @@ After `APPROVED`, no edge leads the groups: the engine runs `deliver` once for t
 software engineer working the groups in the plan's order; `deliver` then leaves by its edge to
 `deliver_review`.
 
+### One designer per component <!-- #distill-by-component -->
+
+When the brief a delivery bound gives its criteria to several components, `distill` runs once per component, one after the other, in the same working copy. A story on a single component, or without a brief, keeps one pass for the whole story.
+
+| | |
+| --- | --- |
+| Components | those a criterion of the brief names and `skraft-config.json` lists, in the order of the brief, the back ends before the front ends (stack `react`) |
+| Allowed writes | the tracking folder, the `src` and `tests` paths of that component and the files at its root, no other component's |
+| Outputs | `test-plan-{slug}-<component>.md`, and `impl-plan-{slug}-<component>.md` beside it |
+| Scenario numbers | one numbering for the story: the second component goes on after the first. A number of another component is refused (`<plan>: S<n> is a scenario of another component; number yours from S<m>`), and so is a row out of order |
+| Walking skeleton | one for the story, S1, in the first component; the others write none |
+| Commits | one red per component: `test(<story>): acceptance tests of <component>, S<m>–S<n>` |
+| Review | `distill_review` and `scenario_review` run once, after the last component; the question lists every scenario, every red and every traced run |
+| `NEEDS_REWORK` | sends back the components whose files or plans the findings cite, each with its own findings; a finding in no component goes to all of them |
+| `REVISE` | sends every component back with the corrections |
+| `blocked` | an instruction runs the blocked component again, then the ones left |
+
+DELIVER then makes the groups of every component pass, in the order of the components, in one pass. A run whose component left `skraft-config.json` stops with `component-gone`.
+
 ### The `## Scenarios` table <!-- #scenarios -->
 
 The test plan lists the scenarios in the order DELIVER builds them:

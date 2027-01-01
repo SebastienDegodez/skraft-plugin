@@ -173,6 +173,25 @@ ligne `**Status:**`, ligne de `docs/adr/decisions-index.md`) et les commite seul
 Après `APPROVED`, aucune arête ne mène les groupes : le moteur lance `deliver` une seule fois
 pour l'histoire, le software engineer travaillant les groupes dans l'ordre du plan ; `deliver` sort ensuite par son arête vers `deliver_review`.
 
+### Un designer par composant <!-- #distill-by-component -->
+
+Quand le brief lié par une livraison donne ses critères à plusieurs composants, `distill` tourne une fois par composant, l'un après l'autre, dans la même copie de travail. Une story sur un seul composant, ou sans brief, garde un seul passage pour toute la story.
+
+| | |
+| --- | --- |
+| Composants | ceux qu'un critère du brief nomme et que `skraft-config.json` liste, dans l'ordre du brief, les back avant les front (stack `react`) |
+| Écriture permise | le dossier de suivi, les chemins `src` et `tests` de ce composant et les fichiers à sa racine, ceux d'aucun autre composant |
+| Sorties | `test-plan-{slug}-<composant>.md`, et `impl-plan-{slug}-<composant>.md` à côté |
+| Numéros des scénarios | une seule numérotation pour la story : le deuxième composant continue après le premier. Un numéro d'un autre composant est refusé (`<plan>: S<n> is a scenario of another component; number yours from S<m>`), une ligne dans le désordre aussi |
+| Walking skeleton | un seul pour la story, S1, dans le premier composant ; les autres n'en écrivent pas |
+| Commits | un rouge par composant : `test(<story>): acceptance tests of <composant>, S<m>–S<n>` |
+| Revue | `distill_review` et `scenario_review` tournent une fois, après le dernier composant ; la question liste chaque scénario, chaque rouge et chaque run tracé |
+| `NEEDS_REWORK` | renvoie les composants dont les constats citent les fichiers ou les plans, chacun avec ses constats ; un constat hors de tout composant va à tous |
+| `REVISE` | renvoie chaque composant avec les corrections |
+| `blocked` | une instruction relance le composant bloqué, puis ceux qui restent |
+
+DELIVER fait ensuite passer les groupes de chaque composant, dans l'ordre des composants, en un passage. Un run dont le composant a quitté `skraft-config.json` s'arrête avec `component-gone`.
+
 ### Le tableau `## Scenarios` <!-- #scenarios -->
 
 Le plan de test liste les scénarios dans l'ordre où DELIVER les construit :

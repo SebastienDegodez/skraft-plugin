@@ -78,8 +78,8 @@ const evidenceRows = (evidence) => (evidence.length === 0 ? [] : [{
  * attempt.
  * @param {NonNullable<RunView['current']>} current
  */
-export const currentText = ({ step, agent, question, visit, attempt }) => {
-  const pass = visit > 1 ? `, pass ${visit}` : ''
+export const currentText = ({ step, agent, question, visit, attempt, component }) => {
+  const pass = `${component === undefined ? '' : `, ${component}`}${visit > 1 ? `, pass ${visit}` : ''}`
   if (agent !== null) return `agent: ${agent} (${step}${pass}, attempt ${attempt})`
   return question ? `question: ${question} (${step}${pass})` : `(${step}${pass})`
 }

@@ -3,6 +3,7 @@ import { deriveRun } from '../../domain/journal/run-state.mjs'
 import { DEFAULT_ATTEMPTS, causeFields, nextStep } from '../../domain/pipeline/next-step.mjs'
 import { attemptMs } from '../../domain/pipeline/attempt-time.mjs'
 import { composeBrief, dispatchLabel } from '../../domain/pipeline/dispatch-brief.mjs'
+import { passOfTurn, turnAfter, turnOutput } from '../../domain/pipeline/component-turns.mjs'
 import { dayOf, isFilled, outputPath, templateName } from '../../domain/pipeline/outputs.mjs'
 import { isDocument, writtenDocuments } from '../../domain/pipeline/documents.mjs'
 import { callsOf, callsPath } from '../../domain/pipeline/precheck-calls.mjs'
@@ -352,7 +353,22 @@ const work = (context, run, next) => {
   if (next.kind === 'review' || next.kind === 'call') return review(context, run, next)
   if (next.kind === 'ask') return askStep(context, run, next)
   if (next.kind === 'publish') return publishStep(context, run, next)
-  return noScenarioComponent(context, next) ?? dispatch(context, run, next)
+  return noScenarioComponent(context, next) ?? inComponent(context, run, next)
+}
+
+/**
+ * Dispatches the agent of a node on the components it works in: every one, or the one whose turn
+ * it is, and then neither its brief nor its checks know another. A run whose turn is of a
+ * component the configuration lists no more stops.
+ * @param {Context} context @param {RunState} run @param {WorkStep} next
+ * @returns {Promise<RunOutcome | null>}
+ */
+const inComponent = (context, run, next) => {
+  if (next.turn === null) return dispatch(context, run, next)
+  const { component: name } = next.turn
+  const components = context.config.components.filter((component) => component.name === name)
+  if (components.length === 0) return stop(context, next.phase, 'component-gone', `${CONFIG_FILE} lists no component ${name} any more, which the architecture brief of the story names; put it back, or start the story again`)
+  return dispatch({ ...context, config: { ...context.config, components } }, run, next)
 }
 
 /**
@@ -418,11 +434,14 @@ const refusedBy = (context, { cause, node, previous }, event) => {
 const dispatch = async (context, run, next) => {
   const job = await prepareJob(context, run, next)
   const { heads, engine } = await openAttempt(context, run, next, job)
-  context.deps.progress.log(`${context.slug}: ${job.agent}${passOf(next.visit)}, attempt ${next.attempt} — ${modelText(onHost(job.assignment, context.deps.agentRunner.host))}`)
+  context.deps.progress.log(`${context.slug}: ${job.agent}${next.turn === null ? '' : ` for ${next.turn.component}`}${passOf(passNumber(run, next))}, attempt ${next.attempt} — ${modelText(onHost(job.assignment, context.deps.agentRunner.host))}`)
   const asked = await runAgent(context, run, next, job)
   if (asked.outcome !== null || asked.asked) return asked.outcome
   return judgeAttempt(context, run, next, { job, heads, engine, cost: asked.cost, model: asked.model })
 }
+
+/** Which pass this is of the agent's work: the node's visit, or the one of the component whose turn it is. @param {RunState} run @param {WorkStep} next */
+const passNumber = (run, { node, visit, turn }) => (turn === null ? visit : passOfTurn(run.nodes[node.id]?.taken[turn.component], visit))
 
 /** @param {number} visit */
 const passOf = (visit) => (visit > 1 ? `, pass ${visit}` : '')
@@ -454,10 +473,16 @@ const prepareJob = async (context, run, next) => {
 const outputsOf = async ({ deps, slug }, run, next, { role, language }) => {
   const date = dayOf(deps.clock.now())
   return {
-    outputs: run.nodes[next.node.id]?.outputs ?? role.outputs.map((output) => outputPath(output.path, { date, slug })),
+    outputs: firstOutputs(run, next) ?? role.outputs.map((output) => ownOutput(outputPath(output.path, { date, slug }), next)),
     precreated: await Promise.all(role.outputs.map((output) => (output.template ? deps.templates.read(templateName(output.template, language)) : null))),
   }
 }
+
+/** The outputs of the first attempt of the node, or of the component whose turn it is. @param {RunState} run @param {WorkStep} next */
+const firstOutputs = (run, { node, turn }) => (turn === null ? run.nodes[node.id]?.outputs : run.nodes[node.id]?.taken[turn.component]?.outputs)
+
+/** An output, named after the component whose turn it is. @param {string} path @param {WorkStep} next */
+const ownOutput = (path, { turn }) => (turn === null ? path : turnOutput(path, turn.component))
 
 /**
  * The Proposed ADRs of the working copy, for an agent that keeps the DESIGN records; none when
@@ -519,9 +544,12 @@ const openAttempt = async (context, run, next, job) => {
   const engine = await engineAsFound(context, run, next)
   const { phase, node, visit, attempt, missing, feedback } = next
   const { agent, outputs, result, assignment } = job
-  await context.journal.append('step.started', { step: node.id, phase, agent, visit, attempt, outputs, result, missing, feedback, ...causeFields(next), heads, engine, assignment, host: context.deps.agentRunner.host })
+  await context.journal.append('step.started', { step: node.id, phase, agent, ...turnFields(next), visit, attempt, outputs, result, missing, feedback, ...causeFields(next), heads, engine, assignment, host: context.deps.agentRunner.host })
   return { heads, engine }
 }
+
+/** What a step.started journals of a component's turn: the component, and the round when it opens one. @param {WorkStep} next */
+const turnFields = ({ turn }) => (turn === null ? {} : { component: turn.component, ...(turn.opens ? { round: turn.round } : {}) })
 
 /**
  * Clears the temporary files, creates the role's folders and pre-creates the outputs, then takes
@@ -712,14 +740,14 @@ const incidentLog = async ({ deps, slug }, path, reason) => {
 const agentCall = (context, run, next, job) => ({
   agent: job.agent,
   source: context.loaded.sources[job.agent],
-  label: dispatchLabel({ slug: context.slug, step: next.node.id, visit: next.visit, attempt: next.attempt }),
+  label: dispatchLabel({ slug: context.slug, step: next.node.id, component: next.turn?.component ?? null, visit: passNumber(run, next), attempt: next.attempt }),
   prompt: composeBrief(briefOf(context, run, next, job)),
   ...modelOf(job.assignment),
 })
 
 /** @param {Context} context @param {RunState} run @param {WorkStep} next @param {Job} job */
 const briefOf = (context, run, next, job) => ({
-  agent: job.agent, phase: next.phase, slug: context.slug, story: run.story, visit: next.visit, attempt: next.attempt,
+  agent: job.agent, phase: next.phase, slug: context.slug, story: run.story, visit: passNumber(run, next), attempt: next.attempt,
   maxAttempts: next.node.maxAttempts ?? DEFAULT_ATTEMPTS,
   ...briefPaths(context, run, next, job),
   ...briefStack(context, run, job.role),
@@ -755,12 +783,12 @@ const briefScenarioOf = (context, run, next) => {
  * @param {Context} context @param {RunState} run @param {WorkStep} next
  * @returns {import('../../domain/pipeline/dispatch-brief.mjs').BriefScenario | null}
  */
-const briefScenario = ({ config, deps, slug }, run, { node, visit }) => {
-  const pass = scenarioPassOf(run, node)
+const briefScenario = ({ config }, run, { node, turn }) => {
+  const pass = scenarioPassOf(run, node, turn?.component)
   if (pass === null) return null
   const groups = pass.groups.map((group) => briefGroup(group, { of: pass.groups.length, test: scenarioTest(config, run, group.scenarios[0]?.component ?? null) }))
   const oracles = pass.kind === 'plan' ? [] : pass.reds.map((red) => oracleTold(red, config.components))
-  return { kind: pass.kind, groups, oracles, skeleton: pass.skeleton !== null, redRun: pass.kind === 'plan' }
+  return { kind: pass.kind, groups, oracles, skeleton: pass.skeleton !== null, redRun: pass.kind === 'plan', numbering: pass.numbering }
 }
 
 /** @param {import('./scenario-checks.mjs').PassGroup} group @param {{ of: number, test: string | null }} told */
@@ -879,9 +907,9 @@ const failedCheck = ({ missing, failures }) => missing.length > 0 || failures.le
  * @param {Context} context @param {RunState} run @param {WorkStep} next
  * @param {{ job: Job, heads: any, engine: Array<{ path: string, hash: string | null }> }} attempt
  */
-const checkAttempt = ({ deps, slug, config, journal }, run, { node, visit, attempt }, { job, heads, engine }) => {
+const checkAttempt = ({ deps, slug, config, journal }, run, { node, visit, attempt, turn }, { job, heads, engine }) => {
   const inState = attempt > 1
-  const scenario = scenarioPassOf(run, node)
+  const scenario = scenarioPassOf(run, node, turn?.component)
   const { role, outputs, precreated, result } = job
   return checkStep({ deps, slug, config, base: run.base, story: run.story, pass: designPass(journal.events) }, {
     role, outputs, precreated, result, scenario,
@@ -912,18 +940,21 @@ const recordAttempt = async (context, run, next, attempt) => context.journal.app
 )
 
 /** @param {Context} context @param {RunState} run @param {WorkStep} next @param {Parameters<typeof recordAttempt>[3]} attempt */
-const attemptRecord = async (context, run, { node, visit, attempt }, { job, cost, model, checked, committed }) => {
+const attemptRecord = async (context, run, { node, visit, attempt, turn }, { job, cost, model, checked, committed }) => {
   const failed = failedCheck(checked)
   const incidents = failed ? await attemptIncidents(context, node.id, checked) : []
-  const routed = failed ? repeatedAttemptRoute(node.id, incidents) : leave(context, run, node.id, null, [])
+  const routed = failed ? repeatedAttemptRoute(node.id, incidents) : leaveTurn(context, run, node.id, turn)
   return {
-    step: node.id, visit, attempt, ...await attemptFiles(context, job, { step: node.id, visit, attempt }),
+    step: node.id, ...(turn === null ? {} : { component: turn.component }), visit, attempt, ...await attemptFiles(context, job, { step: node.id, visit, attempt }),
     outcome: failed ? 'failed' : 'done', code: attemptCode(failed, checked, routed),
     missing: checked.missing, failures: checked.failures, incidents,
     next: routed.next, ceiling: routed.ceiling, reason: routed.reason, model,
     ...spent(context, cost), ...(committed ? { committed } : {}), ...(failed ? {} : checked.scenario),
   }
 }
+
+/** Where a done attempt leads: to the same node for the next component of the round, else by the node's edge. @param {Context} context @param {RunState} run @param {string} step @param {WorkStep['turn']} turn */
+const leaveTurn = (context, run, step, turn) => (turn !== null && turnAfter(turn) !== null ? { next: step } : leave(context, run, step, null, []))
 
 /** @param {boolean} failed @param {{ code: string | null }} checked @param {{ code?: string }} routed */
 const attemptCode = (failed, checked, routed) => (failed ? routed.code ?? checked.code : routed.code ?? null)

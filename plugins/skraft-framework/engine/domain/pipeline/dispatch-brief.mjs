@@ -37,13 +37,14 @@ import { issueOf } from './commits.mjs'
  * @typedef {{
  *   kind: 'plan' | 'delivery' | 'rework', groups: BriefGroup[],
  *   oracles: Array<{ sha: string, subject: string, files: string[] }>, skeleton: boolean, redRun: boolean,
+ *   numbering: import('./component-scenarios.mjs').Numbering | null,
  * }} BriefScenario
  *   plan: the pass that writes every scenario and their one red; delivery: the one pass that
  *   makes every group pass in one green commit; rework: a pass after the story is delivered, which
  *   changes no acceptance test. groups: those a delivery pass makes pass, in the order it commits
  *   them, the green holding all of them; oracles: every red of acceptance tests DISTILL committed, whose files no pass changes;
  *   skeleton: whether the story has a walking skeleton, which passes in that commit; redRun: whether the plan's pass runs its one run of the acceptance
- *   tests through `skraft_repl`, labelled `red`, which the review of its phase reads.
+ *   tests through `skraft_repl`, labelled `red`, which the review of its phase reads; numbering: on the plan's pass of one component, how it numbers its scenarios.
  * @typedef {{
  *   index: number, of: number, scenarios: Array<{ index: number, title: string, component: string, tags: string[] }>,
  *   test: string | null,
@@ -117,17 +118,48 @@ const groupLine = ({ index, of, scenarios }) => `${index} of ${of} — ${scenari
 /** The red commits DISTILL left, whose files no pass changes. @param {BriefScenario['oracles']} oracles */
 const redLines = (oracles) => section('- Acceptance tests DISTILL committed, which you never change (a wrong one, or one failing on a build or setup error: stop blocked, naming it):', oracles.map(({ sha, subject, files }) => `${sha.slice(0, 7)} "${subject}": ${files.join(', ')}`))
 
+/** The line that says what S1 is, to the agent that writes it. */
+const SKELETON_ROW = Object.freeze([
+  '  S1 is the scenario the walking skeleton walks, tagged `@walking-skeleton`, in a back-end component; a story with no new entry point writes instead',
+  '  `Walking skeleton exemption: library`, `refactoring` or `docs-only` under the table, and tags no scenario `@walking-skeleton`.',
+])
+
+/** What the pass that writes every scenario of the story lists. */
+const STORY_PLAN = Object.freeze([
+  '- Scenarios: write every scenario of the story, then list them in your test plan under a `## Scenarios` heading, as the table',
+  '  `| # | Scenario | Component | Tags |`, one row per scenario, S1, S2, …, each in the component where its test lives.',
+  ...SKELETON_ROW,
+])
+
+const WRITE_SKELETON = Object.freeze([
+  '- Write the failing walking skeleton, a plain test with no Gherkin in the integration tests of S1\'s component: it enters by the real entry point,',
+  '  crosses the chain the production wiring builds, asserts the response\'s status, its shape and one value S1 names, and no other rule.',
+])
+
+/** What the pass that writes the scenarios of one component lists. @param {NonNullable<BriefScenario['numbering']>} numbering */
+const componentPlan = ({ component, first, next, again, skeleton }) => [
+  `- Component: ${component}, the only one you work in. The criteria the architecture brief gives it are your whole scope: a criterion it shares with another component gets here one scenario, limited to what ${component} shows.`,
+  '  Each other component has its own acceptance designer: write nothing for it, and let the contract between you stand for it in your tests.',
+  `- Scenarios: write every scenario of ${component}, then list them in your test plan under a \`## Scenarios\` heading, as the table`,
+  `  \`| # | Scenario | Component | Tags |\`, one row per scenario; ${again ? `keep the numbers of your scenarios, from S${first}, and give a new one the number S${next} or the next` : `number them from S${first}`}: the story has one numbering for every component.`,
+  ...(skeleton === null ? SKELETON_ROW : [skeletonElsewhere(skeleton)]),
+]
+
+/** Who holds the walking skeleton, to a component that has none. @param {NonNullable<NonNullable<BriefScenario['numbering']>['skeleton']>} skeleton */
+const skeletonElsewhere = ({ component, exemption }) => (exemption === 'none'
+  ? `  The walking skeleton of the story is S1, in ${component}: write none, tag no scenario \`@walking-skeleton\` and declare no exemption.`
+  : `  The story has no walking skeleton, as the plan of ${component} declares (${exemption}): write none and tag no scenario \`@walking-skeleton\`.`)
+
+/** The subject of the red, whose numbers the designer completes. @param {BriefScenario['numbering']} numbering */
+const redSubject = (numbering) => `acceptance tests ${numbering === null ? 'S1' : `of ${numbering.component}, S${numbering.first}`}–S<n>, n the last scenario of your test plan`
+
 /** What a pass on the story's scenarios does, by kind of pass. @type {Readonly<Record<BriefScenario['kind'], (scenario: BriefScenario) => string[]>>} */
 const SCENARIO_WORK = Object.freeze({
-  plan: () => [
-    '- Scenarios: write every scenario of the story, then list them in your test plan under a `## Scenarios` heading, as the table',
-    '  `| # | Scenario | Component | Tags |`, one row per scenario, S1, S2, …, each in the component where its test lives.',
-    '  S1 is the scenario the walking skeleton walks, tagged `@walking-skeleton`, in a back-end component; a story with no new entry point writes instead',
-    '  `Walking skeleton exemption: library`, `refactoring` or `docs-only` under the table, and tags no scenario `@walking-skeleton`.',
+  plan: ({ numbering }) => [
+    ...(numbering === null ? STORY_PLAN : componentPlan(numbering)),
     '- Groups: in your implementation plan, the table `| Group | Scenarios | Rule | … |`, one row per group DELIVER works, in its order:',
-    '  the scenarios one rule of the story makes pass together (`S1, S2` or `S3–S5`), every scenario once, S1 in group 1.',
-    '- Write the failing walking skeleton, a plain test with no Gherkin in the integration tests of S1\'s component: it enters by the real entry point,',
-    '  crosses the chain the production wiring builds, asserts the response\'s status, its shape and one value S1 names, and no other rule.',
+    `  the scenarios one rule of the story makes pass together (\`S1, S2\` or \`S3–S5\`), every scenario once${numbering?.skeleton ? '' : ', S1 in group 1'}.`,
+    ...(numbering?.skeleton ? [] : WRITE_SKELETON),
     '- Write the failing acceptance test of every scenario, the binding of its Gherkin entering by its use case; name a test written in code after its scenario\'s number (`S1_…`, `test_s1_…`),',
     '  never a title of the `.feature`, found by its `@AC-<n>` tag; with them, the skeleton of every class they call, each returning an empty value.',
   ],
@@ -147,7 +179,7 @@ const SCENARIO_WORK = Object.freeze({
  * @type {Readonly<Record<BriefScenario['kind'], (scenario: BriefScenario, story: { slug: string, issue: number | null }) => string[]>>}
  */
 const SCENARIO_COMMIT = Object.freeze({
-  plan: (_scenario, story) => [`- Run the acceptance tests once through \`skraft_repl\`, as \`gate('test', <the component's test command>, { cwd, label: 'red' })\`, and read its output: every acceptance test and the walking skeleton fail, each on its assertion, except a guard (\`outside-in-tdd\`, Guards), seen failing in a run of its own labelled \`guard\`. Then commit them, the skeleton they call and the scenarios in one commit, exactly:`, `  ${commitCommand('test', 'acceptance tests S1–S<n>, n the last scenario of your test plan', story)}`],
+  plan: ({ numbering }, story) => [`- Run the acceptance tests once through \`skraft_repl\`, as \`gate('test', <the component's test command>, { cwd, label: 'red' })\`, and read its output: every acceptance test and the walking skeleton fail, each on its assertion, except a guard (\`outside-in-tdd\`, Guards), seen failing in a run of its own labelled \`guard\`. Then commit them, the skeleton they call and the scenarios in one commit, exactly:`, `  ${commitCommand('test', redSubject(numbering), story)}`],
   delivery: ({ groups }, story) => [
     '- Commit once, naming each file you changed; in sh or PowerShell 7:', `  ${chained(greenSteps(groups, story))}`,
     '  in Windows PowerShell 5.1:', `  ${chainedIn51(greenSteps(groups, story))}`,
@@ -350,6 +382,6 @@ export const storyLine = (story) => {
 
 /**
  * Stable across a resume: a host that memoises dispatches by label finds it again.
- * @param {{ slug: string, step: string, visit: number, attempt: number }} dispatch
+ * @param {{ slug: string, step: string, component?: string | null, visit: number, attempt: number }} dispatch visit: the component's own when it names one
  */
-export const dispatchLabel = ({ slug, step, visit, attempt }) => `skraft ${slug} · ${step}${visit > 1 ? ` · pass ${visit}` : ''} · attempt ${attempt}`
+export const dispatchLabel = ({ slug, step, component = null, visit, attempt }) => `skraft ${slug} · ${step}${component === null ? '' : ` · ${component}`}${visit > 1 ? ` · pass ${visit}` : ''} · attempt ${attempt}`

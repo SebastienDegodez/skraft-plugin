@@ -21,6 +21,7 @@ sentences stay in the domain's own language; only the keywords are fixed.
 Each acceptance criterion produces exactly one scenario. The mapping is explicit and traceable.
 
 - Each criterion has exactly one scenario of its own, tagged `@AC-<n>` with the criterion's number as the story writes it. A scenario carries one `@AC` tag; two criteria never share a scenario, even when their outcomes look alike.
+- A criterion the architecture brief gives to several components has one scenario in each, same `@AC-<n>` tag, limited to what that component shows.
 - A `Scenario Outline` holds the examples of one criterion only. An example of another criterion is a scenario of its own.
 
 | AC type | Gherkin pattern |

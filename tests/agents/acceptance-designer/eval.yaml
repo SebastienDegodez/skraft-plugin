@@ -437,3 +437,61 @@ stimuli:
             - 'dotnet build CheckoutPricing.slnx --no-restore >/dev/null && { dotnet test CheckoutPricing.slnx --no-restore --no-build; [ $? -ne 0 ]; }'
           expected_exit_code: 0
           timeout: 4m
+
+  # One component of a story several share: the brief's lines win over the story-wide rules.
+  - name: One component of a shared story is specified alone, numbered after the others
+    prompt: |
+      The loyalty tier pricing story is designed and the criteria are agreed. Write its executable
+      specification for one component.
+
+      - Component: pricing, the only one you work in. The criteria the architecture brief gives it
+        are your whole scope: AC-1, AC-2, AC-3 and AC-4. AC-1 is shared with `storefront`, which
+        shows the charged amount and has its own acceptance designer.
+      - Number your scenarios from S4: the story has one numbering for every component.
+      - The walking skeleton of the story is S1, in `orders`: write none, tag no scenario
+        `@walking-skeleton` and declare no exemption.
+      - Fill this output: .copilot-tracking/skraft-plans/pricing/details/2026-08-12/test-plan-pricing-pricing.md
+    tags:
+      agent: acceptance-designer
+      scenario: one-component-of-a-story
+      permissions: workspace-write
+      cost: high
+    supported_executors:
+      - skraft-agent-runner
+    environment:
+      files: *designed-workspace
+      commands: *designed-setup
+    graders:
+      - type: completed
+      - type: run-command
+        name: The scenarios are numbered from S4, and none is the walking skeleton
+        config:
+          command: node
+          args:
+            - -e
+            - |
+              const plan = require("node:fs").readFileSync(".copilot-tracking/skraft-plans/pricing/details/2026-08-12/test-plan-pricing-pricing.md", "utf8");
+              const section = (plan.split(/^#{2,3}\s+Scenarios\s*$/m)[1] ?? "").split(/^#{2,3}\s/m)[0];
+              const numbers = [...section.matchAll(/^\|\s*S(\d+)\s*\|/gm)].map((row) => Number(row[1]));
+              const ordered = numbers.every((number, at) => number === at + 4);
+              if (numbers.length !== 4 || !ordered || /@walking-skeleton|Walking skeleton exemption/.test(section)) { console.log(section); process.exit(1); }
+          expected_exit_code: 0
+          timeout: 30s
+      - type: run-command
+        name: The implementation plan sits beside the test plan, under its name
+        config:
+          command: bash
+          args:
+            - '-lc'
+            - 'grep -Eq "^\|[[:space:]]*Group[[:space:]]*\|[[:space:]]*Scenarios" .copilot-tracking/skraft-plans/pricing/details/2026-08-12/impl-plan-pricing-pricing.md'
+          expected_exit_code: 0
+          timeout: 30s
+      - type: run-command
+        name: Nothing is written for another component
+        config:
+          command: bash
+          args:
+            - '-lc'
+            - '! git -c core.quotePath=false ls-files --cached --others --exclude-standard | grep -Eiq "storefront|orders"'
+          expected_exit_code: 0
+          timeout: 30s

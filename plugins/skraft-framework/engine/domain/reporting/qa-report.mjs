@@ -48,12 +48,11 @@ const qaSections = (facts) => [...section('QA', qaLines(facts)), ...section('Sce
 /** @param {string} title @param {string[]} lines */
 const section = (title, lines) => [`## ${title}`, '', ...lines, '']
 
-/** The test plan a step's outputs name, with the phase that writes it. @param {RunEvent[]} events */
+/** The test plans the steps' outputs name, one per component designed apart, each with the phase that writes it. @param {RunEvent[]} events */
 const testPlanLines = (events) => {
-  const step = events.find((event) => event.outputs?.some(isTestPlan))
-  if (step === undefined) return ['No test plan yet: DISTILL writes it.']
-  const path = step.outputs.find(isTestPlan)
-  return [`[${path}](${path}), written in ${step.phase}.`]
+  const written = events.flatMap(({ outputs = [], phase }) => outputs.filter(isTestPlan).map((/** @type {string} */ path) => [path, phase]))
+  if (written.length === 0) return ['No test plan yet: DISTILL writes it.']
+  return [...new Map(written)].map(([path, phase]) => `[${path}](${path}), written in ${phase}.`)
 }
 
 /** The traced runs the delivery stands on. @param {RunEvent[]} events */
