@@ -1,6 +1,6 @@
 ---
 name: contract-testing
-description: 'Use when writing or fixing an OpenAPI or AsyncAPI contract, its Microcks examples (`.apiexamples.yaml`) or dispatcher metadata (`.apimetadata.yaml`), when a Microcks mock answers the wrong example, 400 or 500, when the contract lives in another repository, or when a component''s brief line says `contract testing: on`. Routes to the `contract-testing-<stack>` skill for the provider test.'
+description: 'Use when writing or fixing an OpenAPI or AsyncAPI contract, an Arazzo journey across components, its Microcks examples (`.apiexamples.yaml`) or dispatcher metadata (`.apimetadata.yaml`), when a Microcks mock answers the wrong example, 400 or 500, when the contract lives in another repository, or when a component''s brief line says `contract testing: on`. Routes to the `contract-testing-<stack>` skill for the provider test.'
 ---
 
 # Contract Testing
@@ -8,13 +8,26 @@ description: 'Use when writing or fixing an OpenAPI or AsyncAPI contract, its Mi
 The contract is the source of truth: the mock serves it, the provider is tested against it.
 
 ```
-DESIGN  {api}.yaml               OpenAPI 3.1 or AsyncAPI 2.6   main artifact
-DISTILL {api}.apiexamples.yaml   examples, from the Gherkin    secondary artifact
-        {api}.apimetadata.yaml   which example answers         secondary artifact, only when needed
+DESIGN  <contracts>/{component}/{api}.yaml   OpenAPI 3.1 or AsyncAPI 2.6   main artifact
+        <contracts>/{journey}.arazzo.yaml    Arazzo 1.1                    only when a journey crosses two contracts
+DISTILL <details>/{api}.apiexamples.yaml     examples, from the Gherkin    secondary artifact
+        <details>/{api}.apimetadata.yaml     which example answers         secondary artifact, only when needed
 DELIVER test code, in the stack's skill
 ```
 
-Folder: `.copilot-tracking/skraft-plans/{projectSlug}/details/{date}/contracts/`. Same file stem for the three.
+- `<contracts>`: the folder your brief names, else the `Contracts:` line of `AGENTS.md`, else `docs/contracts/`. Never a copy elsewhere.
+- `{component}`: the provider, the one that serves the API or publishes the event; its root's last segment.
+- `<details>`: `.copilot-tracking/skraft-plans/{projectSlug}/details/{date}/contracts/`. Same stem as the contract.
+- Only DESIGN writes in `<contracts>`. A contract that lacks a field in DISTILL or DELIVER: blocked, naming the contract and the field.
+
+## Contract
+
+- One file per API, one per event stream. Write only the operations and events the stories use.
+- `info.title` and `info.version` set; an `operationId` on each OpenAPI operation, unique in the file.
+- Every field the consumer shows or sends, and every error its criteria observe, under the event model's names. `required` on what the consumer needs.
+- No example values: DISTILL writes them from the Gherkin.
+- Arazzo: one file per journey, steps in the order the user lives them. See [04-arazzo-journey.md](examples/04-arazzo-journey.md).
+- With a shell and npm, check before your result; all three formats, and each Arazzo step against its source: `npx --yes @redocly/cli lint --extends=spec <files>`. Without, say `contracts not linted` in your summary.
 
 ## Provider test: which skill
 
@@ -87,3 +100,4 @@ Load it by URL, with the remote artifact methods of the stack's Microcks library
 - [01-openapi-path-parameter.md](examples/01-openapi-path-parameter.md): GET, 200 and 404, default answer.
 - [02-openapi-js-dispatcher.md](examples/02-openapi-js-dispatcher.md): POST routed on its body.
 - [03-asyncapi-events.md](examples/03-asyncapi-events.md): events.
+- [04-arazzo-journey.md](examples/04-arazzo-journey.md): a journey across two components.

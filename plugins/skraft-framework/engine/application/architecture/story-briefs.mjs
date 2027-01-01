@@ -22,6 +22,16 @@ export const briefFailures = async ({ workspace }, { slug, stories, components =
   return failures
 }
 
+/** What the briefs of the run cite, those of its earlier passes included; a brief that does not read cites nothing. @param {BriefDeps} deps @param {string} slug @returns {Promise<Set<string>>} */
+export const citedByRun = async ({ workspace }, slug) => {
+  const cited = new Set()
+  for (const { name } of (await workspace.list(briefFolder(slug))) ?? []) {
+    const read = readBrief((await regularFile(workspace, `${briefFolder(slug)}/${name}`)) ?? '')
+    if ('brief' in read) for (const path of citedPaths(read.brief)) cited.add(path)
+  }
+  return cited
+}
+
 /** @param {BriefDeps['workspace']} workspace @param {Story} story @param {{ folder: string, names: string[], components: Components, contracts: string | null }} written */
 const storyFailures = async (workspace, story, { folder, names, components, contracts }) => {
   const briefs = names.filter((name) => isBriefOf(name, story.number))

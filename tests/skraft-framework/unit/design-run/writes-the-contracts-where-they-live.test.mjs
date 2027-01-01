@@ -80,3 +80,15 @@ test('an ejected workflow that never settles their folder gives the architect no
   assert.deepEqual(designAttempts(host)[0].slice(1), ['failed', 'design-records', [`out of write scope: ${contract}`, `${BRIEF}: it cites ${contract}, a contract, while this run settled no folder for them.`].reverse()])
   assert.doesNotMatch(architectPrompt(host), /contracts between the components/)
 })
+
+test('a contract the run changed that no brief cites is sent back: nothing would pin it, and no delivery would read it', async () => {
+  const [backend, orphan, journey, kept, removed] = ['docs/contracts/backend-a/orders-api.yaml', 'docs/contracts/backend-b/invoices-api.yaml', 'docs/contracts/order-to-invoice.arazzo.yaml', 'docs/contracts/legacy-api.yaml', 'docs/contracts/old-api.yaml']
+  const { host, outcome } = await designed([
+    contracting({ [backend]: OPENAPI, [orphan]: OPENAPI, [journey]: 'arazzo: 1.1.0\n', [removed]: OPENAPI, 'docs/contracts/README.md': '# Contracts\n' }, [backend]),
+    contracting({ [removed]: null }, [backend, orphan, journey]),
+  ], ruled('Contracts: docs/contracts/\n', { [kept]: OPENAPI }))
+
+  assert.equal(outcome.status, 'done', outcome.reason)
+  const uncited = (/** @type {string} */ path) => `${path}: no brief of this run cites this contract; list it in the documents of the brief of each story that relies on it, or undo the change.`
+  assert.deepEqual(designAttempts(host), [[1, 'failed', 'design-records', [orphan, journey, removed].map(uncited)], [2, 'done', null, []]])
+})
