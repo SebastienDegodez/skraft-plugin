@@ -19,7 +19,7 @@ the software engineer's runs; no agent writes a QA report.
   delivered its group, and the whole test suite of its component (the last traced `test` run under
   it) passed on the final commit. Anything else is `not proven`, with why: missing is never
   passed. *Named in log* says whether that run's log names the scenario's test (`S3_…`,
-  `test_S3_…`); *Screenshot* lists the themes, light first, of the screenshots whose manifest
+  `test_S3_…`) or the tag of its criterion (`@AC-3`, which Cucumber prints with its `pretty` plugin); *Screenshot* lists the themes, light first, of the screenshots whose manifest
   entry names it (`"scenario": "S3"`), else of those titled after it (`S3 …`, or its title).
 - **Tests**, folded: the test plan, whole.
 - **Screenshots**, folded: what follows.

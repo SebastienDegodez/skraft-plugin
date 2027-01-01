@@ -89,6 +89,10 @@ Keep the runner's name discoverable (`*Test` here). Run
 and their resolved steps actually execute. Do not rely on Maven's exit code or the suite
 class's aggregate test count alone; retain Cucumber's scenario report.
 
+Cucumber names each test after its scenario's title: run one scenario by its tag, never by a
+number put in the title. `-Dcucumber.filter.tags="@AC-4" -Dcucumber.plugin=pretty` runs it and
+prints its tag; a tag that matches nothing still exits 0, so read that the scenario ran.
+
 Do not add Cucumber to `orders-integration-test`;
 write its API, persistence and architecture checks as ordinary JUnit tests. Keep existing
 runner selectors and confirmed paths when extending a repository.

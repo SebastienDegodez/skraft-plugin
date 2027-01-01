@@ -199,15 +199,16 @@ Code no approved behaviour asks for and no test covers: delete it. Run no mutati
   the walking skeleton and the groups before it passing.
 - **First delivery** holds only the approved outcome; defer unapproved validations, states and
   abstractions.
-- **All acceptance tests first:** write the acceptance test of every scenario, each name starting
-  with its scenario's number, run them once and read that each fails on a business assertion,
+- **All acceptance tests first:** write the acceptance test of every scenario, a test written
+  in code named by its scenario's number (never a `.feature` title), run them once and read that each fails on a business assertion,
   never a build or setup error; one that passes is a guard or a finding (*Guards*); commit
-  them all in one `test` commit. Never skip one: a scenario not delivered yet stays an active, failing test, left out by the name filter (Commit policy).
+  them all in one `test` commit. Never skip one: a scenario not delivered yet stays an active, failing test, left out by the name or tag filter (Commit policy).
 - **One group at a time, one commit:** the implementation plan groups the scenarios by the rule
   they pin down: consecutive scenarios that enter through the same use case and state one rule or
   its edge cases form one group; a scenario on its own is a group of one. One dispatch works every
   group in plan order and makes one green commit for the story. For each group, in one turn: run its
-  acceptance tests filtered by their numbers; scenarios that already pass, a guard excepted, are
+  acceptance tests filtered by their numbers, or by their `@AC-<n>` tags where the runner names its
+  tests after the Gherkin titles; scenarios that already pass, a guard excepted, are
   covered by an earlier one: confirm it with the deletion test (*Post-GREEN wiring verification*),
   write no code for them, name the covering scenario on the change-log line; write the
   code its red tests demand, nothing more. After the last group run the chained commit, whose unfiltered test run is the one

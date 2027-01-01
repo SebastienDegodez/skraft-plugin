@@ -67,7 +67,8 @@ the test command so that it happens only once every test passes; a second green 
 
 DISTILL commits every acceptance test red at once, beside the failing walking skeleton, in one test
 commit: the history holds one red for the whole story, and the review reads the run that shows each
-test failing on its business assertion. The engine never sees the inner loop's unit tests fail;
+test failing on its business assertion; a test that already passes is accepted only as a proven
+[guard](../pipeline/distill.md#guards). The engine never sees the inner loop's unit tests fail;
 mutation testing, which the developer runs on the branch apart from the pipeline, is what shows
 they would catch a mistake.
 
