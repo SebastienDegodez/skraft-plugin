@@ -1,4 +1,5 @@
 import { readOrName } from '../shared/workspace-reading.mjs'
+import { writableFolder } from '../../domain/architecture/contracts-location.mjs'
 import { CONFIG_FILE, REPL_ORPHANS } from '../../domain/config/skraft-config.mjs'
 import { joinRelative, pathUnder } from '../../domain/config/relative-path.mjs'
 import { readResult } from '../../domain/pipeline/agent-result.mjs'
@@ -201,7 +202,7 @@ const readWritten = async ({ deps, slug, config, base, pass }, step) => {
   const changed = await touchedPaths(deps, step.visitHeads)
   if (typeof changed === 'string') return { stopped: changed }
   const touched = await withoutKeptEngineFiles(deps, changed, step.engineBefore)
-  const scope = await scopeFailures(deps, step, { slug, config, touched })
+  const scope = await scopeFailures(deps, step, { slug, config, touched, contracts: writableFolder(pass?.contracts ?? null) })
   if (typeof scope === 'string') return { stopped: scope }
   const records = await keptRecords(deps, step, { slug, base, config, pass })
   if (typeof records === 'string') return { stopped: records }
@@ -298,14 +299,14 @@ const resultFailures = (reading) => (reading.ok ? [] : [{ code: 'invalid-result'
  * attempt of the step wrote them: a pass that resumes a blocked one leaves its work as it was.
  * @param {Pick<CheckDeps, 'sourceControl' | 'files'>} deps
  * @param {{ role: import('../../domain/pipeline/roles.mjs').Role, visitHeads: Head[] }} step
- * @param {{ slug: string, config: import('../../domain/config/skraft-config.mjs').SkraftConfig, touched: string[] }} attempt
+ * @param {{ slug: string, config: import('../../domain/config/skraft-config.mjs').SkraftConfig, touched: string[], contracts: string | null }} attempt contracts: the folder the run may write contracts in
  * @returns {Promise<{ failures: Failure[], uncommitted: UncommittedFile[] } | string>} a string: why Git cannot tell
  */
-const scopeFailures = async (deps, { role, visitHeads }, { slug, config, touched }) => {
+const scopeFailures = async (deps, { role, visitHeads }, { slug, config, touched, contracts }) => {
   const left = await uncommittedPaths(deps, visitHeads)
   if (typeof left === 'string') return left
   const folder = deps.files.folder
-  const scope = writeScopeOf(role, { slug, folder, config })
+  const scope = writeScopeOf(role, { slug, folder, config, contracts })
   const refused = outOfScope(touched, scope)
   const inScope = left.filter(({ path }) => !isRefused(scope, path) && pathUnder(path, trackingFolder(slug, folder)) === null)
   const kept = makesCommits(role) ? inScope.filter(({ path }) => touched.includes(path)) : inScope
@@ -373,11 +374,11 @@ const outOfScope = (touched, scope) => touched.filter((path) => isRefused(scope,
  * What the role may write: folders, the files right in component roots, never the engine's own
  * files: the configuration and the workflows of `.skraft/`.
  * @param {import('../../domain/pipeline/roles.mjs').Role} role
- * @param {{ slug: string, folder: string, config: import('../../domain/config/skraft-config.mjs').SkraftConfig }} run folder: where the runs' folders are
+ * @param {{ slug: string, folder: string, config: import('../../domain/config/skraft-config.mjs').SkraftConfig, contracts: string | null }} run folder: where the runs' folders are
  * @returns {WriteScope}
  */
-const writeScopeOf = (role, { slug, folder, config }) => ({
-  allowed: allowedPaths(role, { slug, folder, components: config.components }),
+const writeScopeOf = (role, { slug, folder, config, contracts }) => ({
+  allowed: allowedPaths(role, { slug, folder, components: config.components, contracts }),
   roots: rootFiles(role, config.components),
   engineFiles: [CONFIG_FILE],
 })

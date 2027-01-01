@@ -74,5 +74,34 @@ export const readLocation = ({ options }, answer) => {
   return { ok: true, answer: chosen, reason: null }
 }
 
+/** The question that settles the folder. */
+const QUESTION = 'contracts-location'
+
+/**
+ * The folder of the contracts the run settled before its first agent, kept by its journal: an
+ * AGENTS.md an agent changes since widens nothing. Null for a run that never asked.
+ * @param {import('../journal/run-state.mjs').RunEvent[]} events @returns {string | null}
+ */
+export const settledFolder = (events) => {
+  const node = events.find((event) => event.type === 'step.started' && event.question === QUESTION)?.step
+  const settled = events.findLast((event) => event.type === 'step.recorded' && event.step === node && typeof event.answer === 'string')
+  return node === undefined || settled === undefined ? null : answeredFolder(settled.answer)
+}
+
+/** The folder a run may write contracts in: null for none, and for one out of the working copy, which no commit of the run reaches. @param {string | null} folder */
+export const writableFolder = (folder) => (folder === null || folder.startsWith('../') ? null : folder)
+
+/** A contract as its format names it: OpenAPI, AsyncAPI and Arazzo are YAML or JSON. @param {string} path */
+export const isContract = (path) => /\.(?:ya?ml|json)$/.test(path)
+
+/** Why a brief may not cite a contract, null when it may or when the path is none: it lives with the others. @param {string} path @param {string | null} folder */
+export const contractProblem = (path, folder) => {
+  if (!isContract(path) || (folder !== null && pathUnder(path, folder) !== null)) return null
+  return folder === null ? 'a contract, while this run settled no folder for them' : `a contract out of ${folder}, where the contracts live`
+}
+
+/** The folder AGENTS.md names, else the one beside the architecture. @param {string | null} rules */
+export const projectFolder = (rules) => contractsFolder(rules) ?? BESIDE_ARCHITECTURE
+
 /** The subject of the commit that keeps the answer. @param {string} slug */
 export const locationSubject = (slug) => `docs(${slug}): record where the contracts live`

@@ -88,7 +88,7 @@ test('a design run creates the folders its architect writes in before the archit
   const fresh = await designedOn({ [MAP]: '# Context map\n' })
 
   assert.equal(fresh.outcome.status, 'done', fresh.outcome.reason)
-  assert.deepEqual(folderCommits(fresh.host), [['docs/adr/.gitkeep', 'docs/domain/event-model/.gitkeep']])
+  assert.deepEqual(folderCommits(fresh.host), [['docs/adr/.gitkeep', 'docs/domain/event-model/.gitkeep', 'docs/contracts/.gitkeep']])
 
   const established = await designedOn(EVERY_FOLDER)
 

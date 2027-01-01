@@ -1,4 +1,5 @@
 import { citedPaths, identityGaps, readBrief } from '../../domain/architecture/brief.mjs'
+import { contractProblem, projectFolder, RULES_FILE } from '../../domain/architecture/contracts-location.mjs'
 import { APPROVED, assumedItems, assumptionsOf, corrections, DESIGN, LIGHT_DESIGN_FILE, lightDesignReasons, NO_PLAN, NOTHING_TO_READ, plannedStory, REVISE, reviewText, STOPPED_LIGHT } from '../../domain/architecture/light-design.mjs'
 import { adrNumber, adrStatus, field } from '../../domain/decisions/adr.mjs'
 import { STOP } from '../../domain/decisions/questions.mjs'
@@ -73,8 +74,9 @@ const componentFailures = (path, brief, components) => {
 /** @param {any} workspace @param {string} path the brief @param {Brief} brief @param {string[]} written */
 const citedFailures = async (workspace, path, brief, written) => {
   const failures = []
+  const contracts = projectFolder(await workspace.read(RULES_FILE))
   for (const cited of citedPaths(brief)) {
-    const problem = citedProblem(cited, await regularFile(workspace, cited), brief.adrs.includes(cited) && !written.includes(cited))
+    const problem = contractProblem(cited, contracts) ?? citedProblem(cited, await regularFile(workspace, cited), brief.adrs.includes(cited) && !written.includes(cited))
     if (problem !== null) failures.push(`${path}: it cites ${cited}, ${problem}.`)
   }
   return failures
