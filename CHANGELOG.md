@@ -3,6 +3,12 @@
 Toutes les modifications notables de ce projet sont documentées ici.
 Format basé sur [Conventional Commits](https://www.conventionalcommits.org/) — versionnage [SemVer](https://semver.org/).
 
+## [2.0.3](https://github.com/SebastienDegodez/skraft-plugin/compare/v2.0.2...v2.0.3) (2027-01-01)
+
+### 🐛 Bug Fixes
+
+* **agents:** keep scenario numbers out of the .feature titles ([dba9aea](https://github.com/SebastienDegodez/skraft-plugin/commit/dba9aea5c02f1704dca828ffa72f0f32447566bb))
+
 ## [2.0.2](https://github.com/SebastienDegodez/skraft-plugin/compare/v2.0.1...v2.0.2) (2026-12-31)
 
 ### 🐛 Bug Fixes
