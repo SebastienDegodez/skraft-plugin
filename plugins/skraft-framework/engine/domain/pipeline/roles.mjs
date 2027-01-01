@@ -13,7 +13,7 @@ import { joinRelative } from '../config/relative-path.mjs'
  * @typedef {'cycle' | 'red' | null} TddMode
  *   cycle: each failing test commit, then the code that passes it; red: failing acceptance tests
  *   only, with the skeleton they call; null: no test commit.
- * @typedef {{ outputs: readonly OutputSpec[], writes: readonly string[], components: readonly ComponentPaths[], records: boolean, scan: boolean, tdd: TddMode, prose: boolean, files?: readonly string[], shell?: boolean, citations?: boolean, brief?: boolean, scenarios?: boolean }} Role
+ * @typedef {{ outputs: readonly OutputSpec[], writes: readonly string[], components: readonly ComponentPaths[], records: boolean, scan: boolean, tdd: TddMode, prose: boolean, files?: readonly string[], shell?: boolean, citations?: boolean, brief?: boolean, contracts?: boolean, scenarios?: boolean }} Role
  *   writes: folders relative to the working copy; files: files at the working copy's root the role
  *   may change, never created as folders; components: which paths of every component of
  *   skraft-config.json the agent may write; records: the engine checks the DESIGN records
@@ -21,6 +21,7 @@ import { joinRelative } from '../config/relative-path.mjs'
  *   scan: the engine scans the code for its structural commitments before each attempt;
  *   citations: the engine checks the citations of the research document its attempts leave;
  *   brief: the engine checks the light brief of a delivery its attempts leave;
+ *   contracts: the agent writes the contracts between the components, in the folder a design run settled;
  *   scenarios: the agent writes the story's scenarios, beside their acceptance tests in the components' tests paths;
  *   tdd: how its commits drive the tests; prose: the engine checks the pull request prose its
  *   output holds (a summary line of at most 72 characters, no section left empty);
@@ -74,6 +75,7 @@ const ROLES = Object.freeze({
     outputs: Object.freeze([Object.freeze({ path: 'details/{date}/consistency-matrix-{slug}.md', template: null })]),
     writes: Object.freeze(['docs/adr', 'docs/architecture', 'docs/domain/event-model']),
     files: Object.freeze(['ARCHITECTURE.md', 'CONTRIBUTING.md', 'AGENTS.md']),
+    contracts: true,
     components: Object.freeze([]),
     records: true,
     scan: true,
@@ -176,13 +178,17 @@ export const scenarioWriter = ({ nodes, order }) => order.find((id) => writesSce
  * story's brief there, a delivery's light designer. A folder that holds another of them is left
  * out: creating the deeper one creates it. A node's own `writes=` may name files, so it adds none.
  * @param {WorkflowNode} node an agent node @param {string} slug the run's
+ * @param {string | null} [contracts] the folder the run may write contracts in, null for none
  * @returns {string[]}
  */
-export const roleFolders = (node, slug) => {
+export const roleFolders = (node, slug, contracts = null) => {
   const role = ROLES[/** @type {string} */ (node.agent)] ?? NO_ROLE
-  const folders = role.brief === true ? [...role.writes, briefFolder(slug)] : [...role.writes]
+  const folders = [...role.writes, ...(role.brief === true ? [briefFolder(slug)] : []), ...contractPaths(role, contracts)]
   return folders.filter((folder) => !folders.some((other) => other.startsWith(`${folder}/`)))
 }
+
+/** @param {Role} role @param {string | null} folder the folder the run may write contracts in @returns {string[]} */
+const contractPaths = (role, folder) => (role.contracts === true && folder !== null ? [joinRelative(folder)] : [])
 
 /** What an agent with no role of its own (a repository agent) starts from. @type {Role} */
 const NO_ROLE = Object.freeze({ outputs: Object.freeze([]), writes: Object.freeze([]), components: Object.freeze([]), records: false, scan: false, tdd: null, prose: false })
@@ -191,11 +197,13 @@ const NO_ROLE = Object.freeze({ outputs: Object.freeze([]), writes: Object.freez
  * Every path an agent may change, relative to the working copy: its run's tracking folder,
  * its role's paths, and the source or test paths of each component.
  * @param {Role} role
- * @param {{ slug: string, folder: string, components: readonly Component[] }} context folder: where the runs' folders are
+ * @param {{ slug: string, folder: string, components: readonly Component[], contracts?: string | null }} context folder: where the runs' folders are;
+ *   contracts: the folder the run may write contracts in, null for none
  */
-export const allowedPaths = (role, { slug, folder, components }) => [...new Set([
+export const allowedPaths = (role, { slug, folder, components, contracts = null }) => [...new Set([
   trackingFolder(slug, folder),
   ...[...role.writes, ...(role.files ?? [])].map((path) => joinRelative(path)),
+  ...contractPaths(role, contracts),
   ...components.flatMap((component) => role.components.flatMap((kind) => component.paths[kind].map((path) => joinRelative(component.root, path)))),
 ])]
 

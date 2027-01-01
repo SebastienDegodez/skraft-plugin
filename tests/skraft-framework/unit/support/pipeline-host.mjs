@@ -21,7 +21,7 @@ export const SLUG = 'checkout'
  * The docs folders the plugin's agents write in, as a repository that already has them holds
  * them; a scenario of a repository without them deletes them from the workspace.
  */
-export const DOCS_FOLDERS = Object.freeze({ 'docs/adr/.gitkeep': '', 'docs/domain/event-model/.gitkeep': '', 'docs/features/.gitkeep': '' })
+export const DOCS_FOLDERS = Object.freeze({ 'docs/adr/.gitkeep': '', 'docs/contracts/.gitkeep': '', 'docs/domain/event-model/.gitkeep': '', 'docs/features/.gitkeep': '' })
 /** The consent questions the default workflow asks before its first agent. */
 /** The publication consents settled, as /skraft-init leaves them: a configuration a run may start on. */
 export const SETTLED_PUBLISH = Object.freeze({ pullRequest: false, visuals: false, questionVersions: Object.freeze({ pullRequest: 2, visuals: 1 }) })

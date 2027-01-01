@@ -15,6 +15,7 @@
  * @typedef {{ number: number, forge: string, repository: string, bodySha256: string }} Story a story as the run's scope identifies it
  */
 import { adrStatus } from '../decisions/adr.mjs'
+import { contractProblem, isContract } from './contracts-location.mjs'
 
 const OPEN = '<!-- skraft-architecture-brief:v1\n'
 const CLOSE = '\n-->'
@@ -51,8 +52,8 @@ const words = (value) => Array.isArray(value) && value.every((word) => typeof wo
 const unique = (values) => new Set(values).size === values.length
 /** @param {string} path */
 const plain = (path) => !path.split('/').some((part) => part === '..' || part === '.' || part === '')
-/** A Markdown document of the architecture, the decisions or the event model. @param {string} path */
-const documentPath = (path) => ROOTS.some((root) => path.startsWith(root)) && path.endsWith('.md') && plain(path)
+/** A Markdown document of the architecture, the decisions or the event model, or a contract, whose folder the project chose. @param {string} path */
+const documentPath = (path) => plain(path) && (isContract(path) || (ROOTS.some((root) => path.startsWith(root)) && path.endsWith('.md')))
 /** @param {unknown} value */
 const paths = (value) => words(value) && unique(value) && value.every(documentPath)
 /** @param {unknown} value */
@@ -85,7 +86,7 @@ const versioned = (brief) => (brief.version === 1 && brief.pins === undefined) |
 const RULES = /** @type {Array<[string, (brief: any) => boolean]>} */ ([
   ['version, which must be 1, or 2 with a SHA-256 pin of every document', versioned],
   ['issue, forge, repository or bodySha256', identified],
-  ['components (at least one, each once), adrs (only docs/adr/adr-<number>-*.md files) or documents (files of docs/architecture, docs/adr or docs/domain/event-model)', depends],
+  ['components (at least one, each once), adrs (only docs/adr/adr-<number>-*.md files) or documents (files of docs/architecture, docs/adr or docs/domain/event-model, or contracts in .yaml, .yml or .json)', depends],
   ['criteria (at least one, unique ids, each with components listed in components and adrs listed in the brief adrs)', criteria],
 ])
 
@@ -145,11 +146,14 @@ export const designsStory = (brief, { number, forge, repository }) => brief.issu
 export const citedPaths = (brief) => [...new Set([...brief.documents, ...brief.adrs])]
 
 /**
- * Why a brief may not cite a path, null when it may: the working copy holds it and, for an ADR, a
- * person accepted it or is asked to ratify it before the pull request.
- * @param {string} cited @param {string | null} held its text in the working copy @returns {string | null}
+ * Why a brief may not cite a path, null when it may: the working copy holds it, a contract lives
+ * with the others and, for an ADR, a person accepted it or is asked to ratify it before the pull request.
+ * @param {string} cited @param {string | null} held its text in the working copy @param {string | null} contracts the folder of the contracts
+ * @returns {string | null}
  */
-export const citationProblem = (cited, held) => {
+export const citationProblem = (cited, held, contracts) => {
+  const misplaced = contractProblem(cited, contracts)
+  if (misplaced !== null) return `it cites ${cited}, ${misplaced}`
   if (held === null) return `it cites ${cited}, which the working copy does not hold`
   const status = ADR.test(cited) ? adrStatus(held) : CITABLE[0]
   if (status !== null && CITABLE.includes(status)) return null

@@ -26,6 +26,7 @@ import { following } from '../workflow/run-workflow.mjs'
 import { kindOf } from '../../domain/pipeline/run-kind.mjs'
 import { designCheckpoint, researchWhileWaiting } from '../architecture/checkpoint.mjs'
 import { REFRESH } from '../../domain/architecture/refresh.mjs'
+import { settledFolder, writableFolder } from '../../domain/architecture/contracts-location.mjs'
 import { designPass, PASS_FILE } from '../../domain/architecture/passes.mjs'
 import { BLOCKED_FILE } from '../../domain/architecture/blocked-stories.mjs'
 import { OPEN_QUESTIONS_FILE } from '../../domain/architecture/open-questions.mjs'
@@ -602,8 +603,8 @@ const documentsWritten = async (context, { result, scan }) => {
  * before the attempt, so never held against the agent.
  * @param {Context} context @param {RunState} run @param {WorkStep['node']} node
  */
-const createRoleFolders = async ({ deps, slug }, run, node) => {
-  const created = await missingFolders(deps, roleFolders(node, slug))
+const createRoleFolders = async ({ deps, slug, journal }, run, node) => {
+  const created = await missingFolders(deps, roleFolders(node, slug, writableFolder(settledFolder(journal.events))))
   if (created.length === 0) return
   await deps.sourceControl.commitFiles('.', created, engineMessage(`chore: create the folders ${node.agent} writes in`, issueOf(run.story)))
 }
@@ -731,9 +732,10 @@ const briefOf = (context, run, next, job) => ({
 
 /** What a design run adds for the agent that keeps the DESIGN records of its pass; nothing in any other brief. @param {Context} context @param {Job} job */
 const briefPass = ({ deps, slug, journal }, { role }) => {
-  if (!role.records || designPass(journal.events) === null) return {}
+  const pass = designPass(journal.events)
+  if (!role.records || pass === null) return {}
   const questions = modeOf(journal.events[0]) === CI ? deps.files.location(slug, OPEN_QUESTIONS_FILE) : null
-  return { pass: passLines({ slug, pass: deps.files.location(slug, PASS_FILE), components: deps.files.location(slug, COMPONENTS_FILE), blocked: deps.files.location(slug, BLOCKED_FILE), questions }) }
+  return { pass: passLines({ slug, pass: deps.files.location(slug, PASS_FILE), components: deps.files.location(slug, COMPONENTS_FILE), blocked: deps.files.location(slug, BLOCKED_FILE), contracts: pass.contracts, questions }) }
 }
 
 /**
@@ -798,7 +800,7 @@ const briefRole = (_next, { role, drafts, language, checklists }) => ({
 })
 
 /** @param {Context} context @param {RunState} run @param {WorkStep} next @param {Job} job */
-const briefPaths = ({ deps, slug, config }, run, next, { role, outputs, result, scan, skills }) => {
+const briefPaths = ({ deps, slug, config, journal }, run, next, { role, outputs, result, scan, skills }) => {
   const at = (/** @type {string} */ path) => deps.files.location(slug, path)
   return {
     skills: skills.paths,
@@ -807,7 +809,7 @@ const briefPaths = ({ deps, slug, config }, run, next, { role, outputs, result, 
     outputs: outputs.map(at),
     result: at(result),
     scratch: { logs: at('logs/'), tmp: at('.tmp/') },
-    allowed: allowedPaths(role, { slug, folder: deps.files.folder, components: config.components }),
+    allowed: allowedPaths(role, { slug, folder: deps.files.folder, components: config.components, contracts: writableFolder(settledFolder(journal.events)) }),
   }
 }
 

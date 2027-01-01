@@ -26,17 +26,17 @@ import { briefFailures } from './story-briefs.mjs'
  */
 export const passFailures = async (deps, { slug, base, changed, pass }) => [
   ...await layoutFailures(deps, base, changed.filter((path) => !laidOut(path))),
-  ...await storyFailures(deps, slug, pass.stories),
+  ...await storyFailures(deps, slug, pass),
   ...questionsProblems(await deps.files.read(slug, OPEN_QUESTIONS_FILE), pass.stories.map(({ number }) => number)),
   ...await sharedFailures(deps, changed.filter(isShared)),
 ]
 
-/** What each story of the pass is owed: its brief, unless the architect lists it as one it cannot design. @param {PassDeps} deps @param {string} slug @param {import('../../domain/architecture/brief.mjs').Story[]} stories */
-const storyFailures = async (deps, slug, stories) => {
+/** What each story of the pass is owed: its brief, unless the architect lists it as one it cannot design. @param {PassDeps} deps @param {string} slug @param {import('../../domain/architecture/passes.mjs').DesignPass} pass */
+const storyFailures = async (deps, slug, { stories, contracts }) => {
   const blocked = blockedStories(await deps.files.read(slug, BLOCKED_FILE), stories.map(({ number }) => number))
   const components = await componentsOf(deps.files, slug)
-  if (blocked === null) return [BLOCKED_PROBLEM, ...await briefFailures(deps, { slug, stories, components })]
-  return briefFailures(deps, { slug, stories: stories.filter(({ number }) => !blocked.some(({ issue }) => issue === number)), components })
+  if (blocked === null) return [BLOCKED_PROBLEM, ...await briefFailures(deps, { slug, stories, components, contracts })]
+  return briefFailures(deps, { slug, stories: stories.filter(({ number }) => !blocked.some(({ issue }) => issue === number)), components, contracts })
 }
 
 /** The components the run lists, which a brief may cite; null when it lists none it can read. @param {PassDeps['files']} files @param {string} slug */

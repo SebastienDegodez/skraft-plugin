@@ -51,6 +51,19 @@ test('a brief that pins the documents it cites is delivered on while the base br
   assert.deepEqual([await host.tracking.read('issue-42', `architecture/${MAP}`), await host.tracking.read('issue-42', `architecture/${ACCEPTED_ADR}`)], [windows, amended])
 })
 
+test('a contract its brief pins is handed to the agents while the base branch holds it as the design left it; one changed since makes the delivery wait for a new design', async () => {
+  const contract = 'api/contracts/backend-a/openapi.yaml'
+  const designed = { [MAP]: MERGED_MAP, [contract]: 'openapi: 3.1.0\n' }
+  const same = await delivered(merged({ [BRIEF]: briefText(pinnedHeader(designed)), [contract]: designed[contract] }))
+
+  assert.deepEqual(bound(same.host), [snapshots([BRIEF, MAP, contract, ACCEPTED_ADR])])
+
+  const changed = await delivered(merged({ [BRIEF]: briefText(pinnedHeader(designed)), [contract]: 'openapi: 3.1.0\npaths: {}\n' }))
+
+  assert.deepEqual(settled(changed.host, 'architecture_mode'), [['skipped', 'WAIT', `${contract} changed on the merged base since the design; design the story again before delivery.`, 'design_wait']])
+  assert.deepEqual(bound(changed.host), [])
+})
+
 test('a story no brief of the base branch names is delivered without one, which the run tells its agents', async () => {
   const others = {
     [MAP]: MERGED_MAP,
