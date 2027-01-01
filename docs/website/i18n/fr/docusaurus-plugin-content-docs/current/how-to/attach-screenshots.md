@@ -19,7 +19,8 @@ la trace signée des runs du software engineer ; aucun agent n'écrit de rapport
   red, qu'un commit green a livré son groupe, et que toute la suite de tests de son composant (le
   dernier run `test` tracé sous lui) est passée sur le commit final. Tout autre cas est
   `non prouvé`, avec la raison : ce qui manque n'est jamais réussi. *Nommé dans le log* dit si le
-  log de ce run nomme le test du scénario (`S3_…`, `test_S3_…`) ; *Capture* liste les thèmes, clair
+  log de ce run nomme le test du scénario (`S3_…`, `test_S3_…`) ou le tag de son critère (`@AC-3`, que Cucumber
+  affiche avec son plugin `pretty`) ; *Capture* liste les thèmes, clair
   d'abord, des captures dont l'entrée du manifeste le nomme (`"scenario": "S3"`), sinon de celles
   titrées d'après lui (`S3 …`, ou son titre).
 - **Tests**, repliés : le plan de test, en entier.
