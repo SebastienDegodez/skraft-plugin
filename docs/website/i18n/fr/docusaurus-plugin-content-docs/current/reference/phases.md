@@ -360,6 +360,26 @@ de DISTILL, et ce que cette section ajoute.
 
 Comment en lancer un et lui répondre : [Livrer une story](../how-to/deliver-a-story.md).
 
+## Le workflow de correctif <!-- #fix -->
+
+`workflows/fix.skraft.dot` corrige un bug d'un comportement déjà décrit, en une pull request. Il
+démarre à DISTILL : ni RESEARCH, ni DESIGN, ni ADR. Aucune commande ne lance encore de run dessus ;
+`skraft workflow check fix` le valide avec la revue qu'il appelle.
+
+| Nœud | Type | Rôle |
+| --- | --- | --- |
+| `distill` | agent `acceptance-designer` | le test en échec qui reproduit le bug |
+| `distill_review` | appel `workflow="regression-review"` | lentilles `business-alignment` (le scénario est le bug que raconte l'issue) et `testability` (son test échoue sur son assertion), puis le réfuteur ; `NEEDS_REWORK` une fois |
+| `scenario_review` | question `scenario-review` | une personne lit le test du bug avant la correction |
+| `deliver` | agent `software-engineer` | la correction, en une passe, avec ses gates |
+| `deliver_review` | appel `workflow="review"` | la revue DELIVER du pipeline ; `NEEDS_REWORK` une fois |
+| `visuals` … `publish` | comme dans le pipeline | les captures d'un front, la prose, la pull request |
+
+Ses agents ne peuvent écrire aucun fichier de `docs/adr`, `docs/architecture` ou
+`docs/domain/event-model`. Pour un scénario, sans reprise, il lance 11 agents, réfuteur de chaque
+revue compris ; les lentilles `mock` et `contract` ajoutent le leur quand leur déclencheur
+correspond.
+
 ## Questions à un humain <!-- #human-questions -->
 
 | Question | Posée par | Options | Refus (raison obligatoire) | En-tête |

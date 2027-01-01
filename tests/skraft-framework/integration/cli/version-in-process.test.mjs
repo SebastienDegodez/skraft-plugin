@@ -68,7 +68,7 @@ test('an unknown command or a malformed option prints the usage on stderr and ex
     'skraft doctor [--json]',
     'skraft review --pr <number> [--publish] [--record] [--json]',
     'skraft workflow eject [review | design | delivery]',
-    'skraft workflow check [design | delivery] [--json]',
+    'skraft workflow check [design | delivery | fix] [--json]',
     'skraft workflow diff [design | delivery] [--json]',
     'skraft commands --json',
     'skraft mcp',
@@ -92,6 +92,6 @@ test('commands --json lists every usage line as data: the help of the skraft com
   assert.deepEqual(listed.commands.find(({ command }) => command === 'precheck'), {
     command: 'precheck', synopsis: '[--json]', summary: 'run, inside the open attempt, the mechanical checks the engine runs on its submission, and keep what it read',
   })
-  assert.deepEqual(listed.commands.filter(({ command }) => command === 'workflow').map(({ synopsis }) => synopsis), ['eject [review | design | delivery]', 'check [design | delivery] [--json]', 'diff [design | delivery] [--json]'])
+  assert.deepEqual(listed.commands.filter(({ command }) => command === 'workflow').map(({ synopsis }) => synopsis), ['eject [review | design | delivery]', 'check [design | delivery | fix] [--json]', 'diff [design | delivery] [--json]'])
   assert.deepEqual(lines.err, [])
 })

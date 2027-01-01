@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { answerYaml, citedBy, refuterAnswer } from './answer-yaml.mjs'
 
 // Hand-written doubles for the engine ports. No mock library: each double is a small
@@ -974,12 +974,17 @@ export const BUILT_IN_DESIGN = readFileSync(new URL('../../../../plugins/skraft-
 
 export const BUILT_IN_DELIVERY = readFileSync(new URL('../../../../plugins/skraft-framework/workflows/delivery.skraft.dot', import.meta.url), 'utf8')
 
+/** Every workflow the plugin ships, by the name a run or a call names it by. @type {Readonly<Record<string, string>>} */
+export const SHIPPED_WORKFLOWS = Object.freeze(Object.fromEntries(readdirSync(new URL('../../../../plugins/skraft-framework/workflows/', import.meta.url))
+  .filter((file) => file.endsWith('.skraft.dot'))
+  .map((file) => [file.replace('.skraft.dot', ''), readFileSync(new URL(`../../../../plugins/skraft-framework/workflows/${file}`, import.meta.url), 'utf8')])))
+
 export class InMemoryWorkflowSource {
   /**
    * @param {string} [text] @param {Record<string, string>} [called] the plugin's other workflows, by file
    * @param {string} [name] the workflow a run follows, by its base name
    */
-  constructor(text = BUILT_IN_WORKFLOW, called = { review: BUILT_IN_REVIEW, design: BUILT_IN_DESIGN, delivery: BUILT_IN_DELIVERY }, name = 'pipeline') {
+  constructor(text = BUILT_IN_WORKFLOW, called = SHIPPED_WORKFLOWS, name = 'pipeline') {
     this.text = text
     this.workflows = called
     this.name = name

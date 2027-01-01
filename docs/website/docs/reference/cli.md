@@ -63,7 +63,7 @@ usage: skraft --version
        skraft doctor [--json]                                            check the configuration and list each component's commands (it starts none)
        skraft review --pr <number> [--publish] [--record] [--json]       review one pull request with the review workflow (--publish: keep its verdict in a comment)
        skraft workflow eject [review | design | delivery]                copy the plugin pipeline into .skraft/ (review: the review alone; design, delivery: a design or a delivery run's alone)
-       skraft workflow check [design | delivery] [--json]                validate the workflow a run follows (design, delivery: a design or a delivery run's)
+       skraft workflow check [design | delivery | fix] [--json]          validate the workflow a run follows (design, delivery: a design or a delivery run's; fix: the fix workflow)
        skraft workflow diff [design | delivery] [--json]                 compare the repository workflow with the plugin one (design, delivery: a design or a delivery run's)
        skraft commands --json                                            every command, its synopsis and summary, as JSON (help and completion of the skraft command)
        skraft mcp                                                        serve these commands to an agent host as MCP tools, over stdin and stdout (the host starts it from mcp.json)

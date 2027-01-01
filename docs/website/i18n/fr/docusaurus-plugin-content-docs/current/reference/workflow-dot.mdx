@@ -23,6 +23,8 @@ workflow livré produit : [Phases](./phases.md).
 | `pipeline.skraft.dot` | le pipeline d'un run (`digraph skraft`) | `.skraft/pipeline.skraft.dot` de la copie de travail s'il existe, sinon `workflows/pipeline.skraft.dot` du plugin |
 | `design.skraft.dot` | le workflow d'un [run de design](./phases.md#design-run) (`digraph design`) | `.skraft/design.skraft.dot` s'il existe, sinon `workflows/design.skraft.dot` du plugin |
 | `review.skraft.dot` | la revue que le nœud `deliver_review` appelle et que `skraft review --pr` lance (`digraph review`) | `.skraft/review.skraft.dot` s'il existe, sinon `workflows/review.skraft.dot` du plugin |
+| `fix.skraft.dot` | le [workflow de correctif](./phases.md#fix) (`digraph fix`) | `.skraft/fix.skraft.dot` s'il existe, sinon `workflows/fix.skraft.dot` du plugin |
+| `regression-review.skraft.dot` | la revue que le nœud `distill_review` de `fix.skraft.dot` appelle (`digraph regression_review`) | `.skraft/regression-review.skraft.dot` s'il existe, sinon `workflows/regression-review.skraft.dot` du plugin |
 | `<nom>.skraft.dot` | tout workflow qu'un nœud d'appel nomme (`workflow="<nom>"`) | `.skraft/<nom>.skraft.dot`, sinon `workflows/<nom>.skraft.dot` du plugin ; introuvable : workflow refusé |
 
 | Règle | Détail |
@@ -151,7 +153,9 @@ Les workflows du plugin marquent `mandatory=true` :
 - dans `pipeline.skraft.dot` : les fan-in `design_review` et `distill_review`, leurs réfuteurs
   `design_review_refuter` et `distill_review_refuter`, et l'appel `deliver_review` ;
 - dans `review.skraft.dot` : le fan-in `verdict`, son réfuteur `refuter` et les lentilles
-  `test_integrity` et `architecture_boundaries`.
+  `test_integrity` et `architecture_boundaries` ;
+- dans `fix.skraft.dot` : les appels `distill_review` et `deliver_review` ;
+- dans `regression-review.skraft.dot` : le fan-in `verdict` et son réfuteur `refuter`.
 
 Rien ne permet à un dépôt d'en sauter un : pas d'option CLI, pas de réglage
 dans `skraft-config.json`. Le workflow du plugin décide : retirer l'attribut de la copie ne
@@ -160,7 +164,7 @@ change rien, et `mandatory=false` est refusé.
 | Nœud obligatoire | Gardé quand |
 | --- | --- |
 | Fan-in d'une revue | il reste un fan-in de même id ; son arête `NEEDS_REWORK` revient vers un agent de sa phase dans le workflow du plugin (renommer cette phase est refusé) ; aucun chemin n'atteint la sortie sans lui depuis le départ, depuis cet agent, ou depuis un agent de sa phase que le run n'atteint qu'à travers la revue. Un chemin que le workflow du plugin a aussi est gardé |
-| Appel | il reste un appel (`shape=house`) de même id, aux mêmes règles qu'un fan-in de revue. Il peut appeler un autre workflow : celui-ci doit garder les nœuds obligatoires du `review.skraft.dot` du plugin |
+| Appel | il reste un appel (`shape=house`) de même id, aux mêmes règles qu'un fan-in de revue. Il peut appeler un autre workflow : celui-ci doit garder les nœuds obligatoires du workflow que le nœud du plugin appelle (`review.skraft.dot` pour `deliver_review`, `regression-review.skraft.dot` pour le `distill_review` d'un correctif) |
 | Nœud lentille | il garde son id, sa lentille (son `model=` peut changer), son fan-out et son fan-in, et ne porte aucun `when`. Ceux de `review.skraft.dot` sont vérifiés dans le fichier que lit l'appel, éjecté ou non |
 | Fan-in de `review.skraft.dot` | il garde son id (`verdict`), dans le workflow qu'appelle l'appel obligatoire, quel qu'il soit |
 | Réfuteur | sa revue garde un réfuteur (`shape=octagon`) de même id entre ses lentilles et son fan-in (`refuter` dans `review.skraft.dot`, `<revue>_refuter` dans `pipeline.skraft.dot`), dans le workflow qu'appelle l'appel obligatoire, quel qu'il soit |

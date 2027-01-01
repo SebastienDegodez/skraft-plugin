@@ -1,0 +1,32 @@
+// The skraft fix: one bug of a behaviour already described, corrected as one pull request. It starts on the test that
+// reproduces the bug: no research, no design, no ADR. `skraft workflow check fix` validates it with the review it calls.
+// Its nodes read as the pipeline's do, and from distill to exit it is the pipeline's, but for two things: regression-review
+// reviews the test in place of the DISTILL review, and each review sends the work back once (max_visits=1, two passes).
+// tests/skraft-framework/unit/fix/ compares the three endings (pipeline, delivery, fix): declare there what one does otherwise.
+// scenario_review asks a human to read the test of the bug before the software engineer corrects anything.
+// No agent here writes in docs/adr, docs/architecture or docs/domain/event-model: a fix that needs to is no fix.
+digraph fix {
+  graph [version="2", goal="Fix the bug"]
+
+  start    [shape=Mdiamond]
+  distill  [shape=box, agent="acceptance-designer", phase="DISTILL"]
+  distill_review [shape=house, workflow="regression-review", mandatory=true]
+  scenario_review [shape=hexagon, question="scenario-review"]
+  deliver  [shape=box, agent="software-engineer", phase="DELIVER"]
+  deliver_review [shape=house, workflow="review", mandatory=true]
+  visuals  [shape=parallelogram, publish="playwright-visuals", when="frontend"]
+  pr_writer [shape=box, agent="pr-writer", phase="PUBLISH"]
+  publish  [shape=parallelogram, publish="pull-request"]
+  exit     [shape=Msquare]
+
+  start -> distill
+  distill -> distill_review
+  distill_review -> distill [label="NEEDS_REWORK", max_visits=1]
+  distill_review -> scenario_review [label="APPROVED"]
+  scenario_review -> deliver [label="APPROVED"]
+  scenario_review -> distill [label="REVISE", max_visits=2]
+  deliver -> deliver_review
+  deliver_review -> deliver [label="NEEDS_REWORK", max_visits=1]
+  deliver_review -> visuals [label="APPROVED"]
+  visuals -> pr_writer -> publish -> exit
+}

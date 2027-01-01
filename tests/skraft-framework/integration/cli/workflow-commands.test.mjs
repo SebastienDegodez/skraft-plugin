@@ -111,6 +111,8 @@ test('skraft workflow eject design copies the plugin\'s .skraft/design.skraft.do
   })
   assert.deepEqual(await skraft(cwd, ['workflow', 'diff', 'delivery']), { status: 0, stdout: '.skraft/delivery.skraft.dot: 0 changes from the skraft in-process workflow\n', stderr: '' })
   assert.equal((await skraft(cwd, ['workflow', 'diff', 'design'])).stdout.split('\n')[0], '~ edge design_review -> design: max_visits 2 → 3')
+  // The fix workflow is checked with the regression review it calls.
+  assert.deepEqual(await skraft(cwd, ['workflow', 'check', 'fix']), { status: 0, stdout: 'skraft is valid: phases DISTILL, DELIVER, PUBLISH\n', stderr: '' })
   for (const args of [['workflow', 'eject', 'design', '--json'], ['workflow', 'eject', 'review', 'design'], ['workflow', 'check', 'review'], ['workflow', 'check', '--json', 'design'], ['workflow', 'diff', 'design', 'design']]) {
     assert.deepEqual(await skraft(cwd, args), { status: 2, stdout: '', stderr: `${USAGE}\n` }, args.join(' '))
   }
