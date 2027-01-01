@@ -12,7 +12,7 @@ import { createPublish } from '../../../../plugins/skraft-framework/engine/appli
 import { createPrecheck } from '../../../../plugins/skraft-framework/engine/application/pipeline/precheck-usecase.mjs'
 import {
   BUILT_IN_WORKFLOW, FakeHasher, FixedClock, InMemoryAgentCatalog, InMemoryCodeHost, InMemoryGit, InMemoryPullRequests, InMemoryRunLock, InMemoryTemplates, InMemoryTracking, InMemoryUserSettings, InMemoryWorkflowSource, InMemoryWorkspace,
-  ManualTimer, RecordingProgress, ScriptedAgentRunner, ScriptedHuman, ScriptedMachine,
+  ManualTimer, RecordingProgress, ScriptedAgentRunner, ScriptedHuman, ScriptedMachine, SHIPPED_WORKFLOWS,
 } from './in-memory-host.mjs'
 
 export const SLUG = 'checkout'
@@ -51,8 +51,8 @@ export const API = Object.freeze({
  *   tracking: the tracking folder, shared with another session's host; owner: this session's id;
  *   journalKeys: the machine's journal keys, the tracking folder's machine by default;
  *   forge: the forge the code host double stands for, github unless given; slug: the run's slug, checkout unless given;
- *   follows: the workflow the run follows by its base name, the pipeline unless given; mutation follows the plugin's
- *   mutation workflow unless workflow says otherwise
+ *   follows: the workflow the run follows by its base name, the pipeline unless given, its text the plugin's unless
+ *   workflow says otherwise
  */
 export const pipelineHost = ({
   components = [API], config = {}, files = {}, behaviours = [], git = new InMemoryGit(), machine, catalog = new InMemoryAgentCatalog(),
@@ -76,7 +76,7 @@ export const pipelineHost = ({
     userSettings: new InMemoryUserSettings(user),
     sourceControl: git,
     commandRunner: machine ?? new ScriptedMachine({ clock }),
-    workflowSource: follows === 'pipeline' ? new InMemoryWorkflowSource(workflow) : new InMemoryWorkflowSource(workflow ?? undefined, follows),
+    workflowSource: new InMemoryWorkflowSource(workflow ?? shipped(follows), undefined, follows),
     agentCatalog: catalog,
     forges: { [forge]: { codeHost, pullRequests: new InMemoryPullRequests({ repository: codeHost.named }) } },
     runLock: new InMemoryRunLock(tracking, owner),
@@ -124,6 +124,12 @@ export const pipelineHost = ({
   codeHost.read = (file) => tracking.files.get(file.slice(`${tracking.root}/`.length)) ?? ''
   deps.agentRunner.writer = (dispatch) => (host.prWriters.shift() ?? prWriter())(host)(dispatch)
   return host
+}
+
+/** The plugin's workflow of that name. @param {string} name */
+const shipped = (name) => {
+  assert.ok(name in SHIPPED_WORKFLOWS, `the plugin ships no workflows/${name}.skraft.dot`)
+  return SHIPPED_WORKFLOWS[name]
 }
 
 /** The publication consents settled, as /skraft-init leaves them, so that no run is refused for want of them. */
