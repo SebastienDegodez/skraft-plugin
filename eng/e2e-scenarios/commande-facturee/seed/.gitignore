@@ -1,0 +1,8 @@
+node_modules/
+reports/
+dist/
+.copilot-tracking/
+skraft-config.local.json
+bin/
+obj/
+TestResults/

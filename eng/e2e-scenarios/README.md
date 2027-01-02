@@ -13,6 +13,7 @@ Chaque scénario est un dossier :
 | `files/` | facultatif : des fichiers posés par-dessus la graine (le PRD d'un scénario backlog, l'API .NET de `mastermind-dotnet`) ; ils remplacent ceux de la graine, `skraft-config.template.json` compris |
 | `issue.md` | scénario `skraft-pipeline` : l'issue ouverte à chaque remise à zéro (`# <titre>` puis le corps) |
 | `scenario.json` | le dépôt de bac à sable (`repo`), le slug du run ; `seed` pour rejouer la graine d'un autre scénario, `without` pour en retirer des chemins (relatifs à la graine, séparés par `/`), `workflow` et `prd` pour un scénario backlog |
+| `play-local.mjs` | scénario local (`"local": true` dans `scenario.json`, sans `repo`) : plante le dépôt et un `origin` sur le disque ; `reset.mjs` le refuse |
 | `scenario.md` | les points de contrôle de chaque phase et le journal des passes |
 
 | Scénario | Workflow | Ce qu'il joue |
@@ -20,6 +21,7 @@ Chaque scénario est un dossier :
 | `mastermind` | `skraft-pipeline` | la story « Jouer une partie » dans une API et un front |
 | `mastermind-backlog` | `skraft-prd-backlog` | le PRD du jeu complet, jusqu'aux épics et stories sur GitHub |
 | `mastermind-dotnet` | `skraft-pipeline` | la même story dans une API ASP.NET Core (.NET 10) et le même front |
+| `commande-facturee` | `skraft-pipeline` | une story dont le design est fusionné, sur un front et deux back liés par leurs contrats ; joué sur la machine seule, sans GitHub |
 
 Un scénario compose son dépôt : la graine nommée par `seed`, moins les chemins de `without`,
 puis ses `files/` par-dessus. `mastermind-dotnet` rejoue ainsi la graine de `mastermind` sans son

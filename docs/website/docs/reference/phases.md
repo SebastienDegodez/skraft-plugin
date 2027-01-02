@@ -184,7 +184,7 @@ When the brief a delivery bound gives its criteria to several components, `disti
 | Allowed writes | the tracking folder, the `src` and `tests` paths of that component and the files at its root, no other component's |
 | Outputs | `test-plan-{slug}-<component>.md`, and `impl-plan-{slug}-<component>.md` beside it |
 | Scenario numbers | one numbering for the story: the second component goes on after the first. A number of another component is refused (`<plan>: S<n> is a scenario of another component; number yours from S<m>`), and so is a row out of order |
-| Walking skeleton | one for the story, S1, in the first component; the others write none |
+| Walking skeleton | one per back end, on its first scenario, or its own exemption; a React front end has none. When the back end sets [`contractTesting`](./skraft-config.md), DELIVER adds its contract test, on its own Microcks |
 | Commits | one red per component: `test(<story>): acceptance tests of <component>, S<m>–S<n>` |
 | Review | `distill_review` and `scenario_review` run once, after the last component; the question lists every scenario, every red and every traced run |
 | `NEEDS_REWORK` | sends back the components whose files or plans the findings cite, each with its own findings; a finding in no component goes to all of them |

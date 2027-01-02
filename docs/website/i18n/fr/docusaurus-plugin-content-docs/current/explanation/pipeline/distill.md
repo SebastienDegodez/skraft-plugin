@@ -122,8 +122,10 @@ flowchart LR
 ```
 
 Un critère que deux composants partagent reçoit un scénario dans chacun, limité à ce que ce
-composant montre. La story garde une seule numérotation et un seul walking skeleton, dans le premier
-back. La revue et l'humain lisent toujours la story une fois, entière. Détails :
+composant montre. La story garde une seule numérotation. Chaque back a son walking skeleton, par sa
+vraie entrée, et, s'il a `"contractTesting": true`, le
+[test de contrat](../deep-dive/contract-testing.md) que DELIVER écrit : deux back, deux walking
+skeletons, chacun avec son Microcks, sur les mêmes contrats communs. La revue et l'humain lisent toujours la story une fois, entière. Détails :
 [Un designer par composant](../../reference/phases.md#distill-by-component).
 
 ## Un humain lit les scénarios

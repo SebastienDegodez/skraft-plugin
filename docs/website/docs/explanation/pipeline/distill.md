@@ -117,8 +117,11 @@ flowchart LR
 ```
 
 A criterion two components share gets one scenario in each, limited to what that component shows.
-The story keeps one numbering and one walking skeleton, in the first back end. The review and the
-human still read the story once, whole. Details:
+The story keeps one numbering. Each back end has its own walking skeleton, through its real entry
+point, and, when it sets `"contractTesting": true`, the
+[contract test](../deep-dive/contract-testing.md) DELIVER writes: two back ends, two walking
+skeletons, each with its own Microcks, on the same shared contracts. The review and the human still read the
+story once, whole. Details:
 [One designer per component](../../reference/phases.md#distill-by-component).
 
 ## A human reads the scenarios

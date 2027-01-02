@@ -20,6 +20,8 @@ Gates G5, G6, T2, T3, T4, T1, G11 of the DISTILL review, the gates the `testabil
 
 **Checking G5:** For each step, ask "could two engineers implement this differently and both be correct?" If yes, the step is ambiguous.
 
+**Story designed component by component** (one test plan per component): A story designed component by component has one walking skeleton per back-end component, on that component's first scenario, or that component's own exemption; its React front end has none. G6, G11, T2 and T3 judge each as a story's: S1 reads as the first scenario of that component's plan.
+
 **Checking T2:** for each row of the test plan's `## Scenarios` table, find the acceptance test whose name starts with its number or, where the runner names its tests after the Gherkin titles (Cucumber, behave), the bound scenario carrying its `@AC-<n>` tag; a row with none, a test marked `Skip`, `[Ignore]` or `.skip`, or a test written in code whose name has no scenario number is a finding. For each literal value an acceptance test holds, find the same value in its scenario of the `.feature`; a value rounded, reworded or absent from the `.feature` is a finding at the test's line. In the walking skeleton, a value absent from S1 of the `.feature` is a finding; status and shape assertions are not, and the absence of S1's other values is not either.
 
 **Checking T3:** the engine runs no test: judge from the committed tests, the skeleton and the designer's traced run of the acceptance tests, labelled `red` (the path of its log is among the review's documents) that the walking skeleton and every scenario's acceptance test fail on their assertion, not on a build, collection or import error, another test failing, a test skipped, or all green.

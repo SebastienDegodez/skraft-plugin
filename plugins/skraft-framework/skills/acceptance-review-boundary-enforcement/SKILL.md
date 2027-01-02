@@ -21,6 +21,8 @@ Gates G7, G8, E1, E2, G9, G10 of the DISTILL review, the gates the `boundary-enf
 
 **Checking E2:** the skeleton DISTILL writes in the production code (T3) is the real module the story fills, not a double; a stand-in for it inside the tests is one. A Microcks or Testcontainers dependency that cannot run because no container runtime answers is an environment problem, never a reason for a fake.
 
+**Story designed component by component** (one test plan per component): A story designed component by component has one walking skeleton per back-end component, on that component's first scenario, or that component's own exemption; its React front end has none. Every gate judges each as a story's: S1 reads as the first scenario of that component's plan. A back end with neither → G8 finding at its plan.
+
 **Checking G8:** read the test plan's `## Scenarios` table and its exemption line: S1 alone carries `@walking-skeleton`, in a back-end component when the configuration has one (a `react` front end only when it is the only component); a story that declares `Walking skeleton exemption:` declares `library`, `refactoring` or `docs-only`, tags no scenario `@walking-skeleton`, and `docs-only` holds only when no commit of the story changes a component's source. Then the walking skeleton runs the real path and S1 has its own acceptance test besides; `library` holds only when the component has no entry point at all; `refactoring` only when the patch and the story add no public interface.
 
 **Checking G9:**

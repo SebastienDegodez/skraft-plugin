@@ -1,6 +1,7 @@
 import { isCode, ownersOf } from '../../domain/pipeline/component-files.mjs'
 import { delivers, writesScenarios } from '../../domain/pipeline/roles.mjs'
 import { numberingOf } from '../../domain/pipeline/component-scenarios.mjs'
+import { isFront } from '../../domain/pipeline/component-turns.mjs'
 import { readDeliveryGroups, readScenarioPlan } from '../../domain/pipeline/scenarios.mjs'
 
 /**
@@ -50,7 +51,7 @@ import { readDeliveryGroups, readScenarioPlan } from '../../domain/pipeline/scen
  */
 export const scenarioPassOf = (run, node, component = null) => {
   const scenarios = run.scenarios ?? NO_SCENARIOS
-  if (writesScenarios(node)) return component === null ? planPass(scenarios) : componentPass(scenarios, component, run.components)
+  if (writesScenarios(node)) return component === null ? planPass(scenarios) : componentPass(scenarios, component)
   return delivers(node) ? deliveryPass(scenarios) : null
 }
 
@@ -60,8 +61,8 @@ const NO_SCENARIOS = Object.freeze({ list: [], exemption: 'none', groups: [], or
 /** @param {NonNullable<import('../../domain/journal/run-state.mjs').RunState['scenarios']>} scenarios @returns {ScenarioPass} */
 const planPass = ({ list, exemption, oracles, skeleton, reds }) => ({ kind: 'plan', groups: [], oracles: Object.values(oracles), reds, skeleton, exemption, approved: list, numbering: null })
 
-/** The plan's pass of one component, which finds again only what that component recorded. @param {NonNullable<import('../../domain/journal/run-state.mjs').RunState['scenarios']>} scenarios @param {string} component @param {string[]} order @returns {ScenarioPass} */
-const componentPass = (scenarios, component, order) => ({ ...planPass({ ...scenarios, ...(scenarios.parts?.[component] ?? { list: [], oracles: {}, skeleton: null }) }), numbering: numberingOf(scenarios, component, order) })
+/** The plan's pass of one component, which finds again only what that component recorded. @param {NonNullable<import('../../domain/journal/run-state.mjs').RunState['scenarios']>} scenarios @param {string} component @returns {ScenarioPass} */
+const componentPass = (scenarios, component) => ({ ...planPass({ ...scenarios, ...(scenarios.parts?.[component] ?? { list: [], oracles: {}, skeleton: null }) }), numbering: numberingOf(scenarios, component) })
 
 /**
  * @param {NonNullable<import('../../domain/journal/run-state.mjs').RunState['scenarios']>} scenarios
@@ -172,8 +173,11 @@ export const scenarioRecord = (judged, scenario, { plan, components }) => {
 const planRecord = (judged, scenario, { plan, components }) => {
   const red = newOracle(judged, { components }) ?? scenario.oracles[0] ?? null
   const oracles = red === null ? [] : plan.scenarios.map(({ index }) => ({ ...red, scenario: index }))
-  return { scenarios: plan.scenarios, groups: plan.groups, exemption: plan.exemption, skeleton: plan.exemption === 'none' && red !== null ? { ...red, scenario: 1 } : null, oracles }
+  return { scenarios: plan.scenarios, groups: plan.groups, exemption: plan.exemption, skeleton: red !== null && walks(scenario, { plan, components }) ? { ...red, scenario: scenario.numbering?.first ?? 1 } : null, oracles }
 }
+
+/** Whether the pass writes a walking skeleton: a story designed whole, or a back end, not exempt of one. @param {ScenarioPass} scenario @param {{ plan: ScenarioPlan, components: Component[] }} context */
+const walks = ({ numbering }, { plan, components }) => plan.exemption === 'none' && !components.some((component) => component.name === numbering?.component && isFront(component))
 
 /**
  * The last group a done delivery pass delivered, and the other components its greens changed.

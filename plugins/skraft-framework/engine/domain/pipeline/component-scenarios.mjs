@@ -7,17 +7,13 @@
  * @typedef {Pick<Scenarios, 'list' | 'groups' | 'exemption' | 'skeleton' | 'oracles'>} Part
  * @typedef {{
  *   component: string, first: number, next: number, taken: number[], again: boolean,
- *   skeleton: { component: string, exemption: string } | null,
  * }} Numbering
  *   first: its first scenario; next: the first number no scenario of the story has; taken: the
- *   numbers of the other components; again: whether it listed scenarios before; skeleton: the
- *   component that holds the story's walking skeleton, with the exemption its plan declares, null
- *   when this one does.
+ *   numbers of the other components; again: whether it listed scenarios before.
  */
 
 /**
- * The story's scenarios once a component recorded its plan, its earlier plan replaced. The
- * component whose turn comes first holds the walking skeleton, or the story's exemption of one.
+ * The story's scenarios once a component recorded its plan, its earlier plan replaced.
  * @param {Scenarios | null} scenarios @param {RunEvent} event @param {string[]} order the components, in turn order
  * @returns {Scenarios}
  */
@@ -27,24 +23,32 @@ export const withPart = (scenarios, event, order) => {
   return { ...joined(order.flatMap((name) => (parts[name] === undefined ? [] : [parts[name]]))), parts, reds: scenarios?.reds ?? [], delivered: 0 }
 }
 
-/** @param {Part[]} parts at least one @returns {Part} */
+/**
+ * The story is exempt of a walking skeleton when no component has one.
+ * @param {Part[]} parts at least one @returns {Part}
+ */
 const joined = (parts) => ({
   list: parts.flatMap(({ list }) => list).sort((a, b) => a.index - b.index),
   groups: parts.flatMap(({ groups }) => groups).map(({ scenarios }, at) => ({ index: at + 1, scenarios })),
-  exemption: parts[0].exemption,
-  skeleton: parts[0].skeleton,
+  ...walked(parts),
   oracles: Object.assign({}, ...parts.map(({ oracles }) => oracles)),
 })
 
+/** @param {Part[]} parts @returns {Pick<Part, 'exemption' | 'skeleton'>} */
+const walked = (parts) => {
+  const { exemption, skeleton } = parts.find((part) => part.skeleton !== null) ?? parts[0]
+  return { exemption, skeleton }
+}
+
 /**
  * How a component numbers its scenarios, among those the story has.
- * @param {Scenarios} scenarios @param {string} component @param {string[]} order the components, in turn order
+ * @param {Scenarios} scenarios @param {string} component
  * @returns {Numbering}
  */
-export const numberingOf = ({ list, exemption }, component, order) => {
+export const numberingOf = ({ list }, component) => {
   const [own, others] = [true, false].map((same) => list.filter((scenario) => (scenario.component === component) === same).map(({ index }) => index))
   const next = Math.max(0, ...own, ...others) + 1
-  return { component, first: own[0] ?? next, next, taken: others, again: own.length > 0, skeleton: order[0] === component ? null : { component: order[0], exemption } }
+  return { component, first: own[0] ?? next, next, taken: others, again: own.length > 0 }
 }
 
 /**

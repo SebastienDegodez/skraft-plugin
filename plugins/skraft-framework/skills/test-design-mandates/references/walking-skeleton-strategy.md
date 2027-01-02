@@ -17,12 +17,15 @@ other scenario.
 | Runs on | the walking skeleton column of the policy below | the targeted column |
 | Asserts | the status, the shape of the response, and one value S1 names, word for word | every value of the scenario, word for word |
 | Written | in DISTILL, first, with the skeleton of every class of the chain it lacks | in DISTILL, in the same pass, after the walking skeleton |
-| One per | story | scenario |
+| One per | story; back-end component when the story is designed component by component | scenario |
 
 - S1 is the scenario the walking skeleton walks: tagged `@walking-skeleton` in the `.feature`
   and in the test plan's `## Scenarios` table, always S1. The tag never removes S1 from the
   Cucumber run.
 - In a back-end component; a React front end has none (its end-to-end run is Playwright's).
+- Story designed component by component, one acceptance designer each: every back-end component has
+  its own, on its first scenario (S1 here reads as that one), or its own exemption. Without it, a
+  back end passes all its acceptance tests, which enter by the use case, and answers 404.
 - The skeleton of the chain: the entry point, the use case, its ports and adapters and their
   wiring, each returning the empty value of its type; reuse what exists, create only what is missing.
 - Green: S1 passes when its acceptance test and the walking skeleton both pass; the walking
@@ -125,6 +128,6 @@ repository and asserts that the driver is eligible; so does every later scenario
 | Walking skeleton that calls the use case | Proves no wiring: it is a targeted scenario |
 | Walking skeleton on an in-memory repository | The real internal gateway is never run |
 | An exemption the diff contradicts | Hides a path nothing proves |
-| A second walking skeleton | The slow suite grows; every later scenario is targeted |
+| A second walking skeleton in one component | The slow suite grows; every later scenario is targeted |
 | Walking skeleton carrying the scenario's business assertions | Doubles S1's acceptance test on the slow path; the rule belongs to the Cucumber binding |
 | Walking skeleton standing in for S1's acceptance test | S1's Gherkin runs nowhere; tag S1 `@walking-skeleton` and bind it like any scenario |

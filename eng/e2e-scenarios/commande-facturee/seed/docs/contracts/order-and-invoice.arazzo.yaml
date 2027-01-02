@@ -1,0 +1,23 @@
+arazzo: 1.0.1
+info: { title: Order then invoice, version: 1.0.0 }
+sourceDescriptions:
+  - { name: orders, url: ./orders/openapi.yaml, type: openapi }
+  - { name: billing, url: ./billing/openapi.yaml, type: openapi }
+workflows:
+  - workflowId: orderAndInvoice
+    inputs:
+      type: object
+      properties:
+        quantity: { type: integer }
+        unitPrice: { type: number }
+    steps:
+      - stepId: placeOrder
+        operationId: $sourceDescriptions.orders.placeOrder
+        requestBody: { payload: { quantity: $inputs.quantity, unitPrice: $inputs.unitPrice } }
+        successCriteria: [{ condition: $statusCode == 201 }]
+        outputs: { orderId: $response.body#/orderId, amount: $response.body#/amount }
+      - stepId: invoiceOrder
+        operationId: $sourceDescriptions.billing.invoiceOrder
+        requestBody: { payload: { orderId: $steps.placeOrder.outputs.orderId, amount: $steps.placeOrder.outputs.amount } }
+        successCriteria: [{ condition: $statusCode == 201 }]
+        outputs: { total: $response.body#/total }

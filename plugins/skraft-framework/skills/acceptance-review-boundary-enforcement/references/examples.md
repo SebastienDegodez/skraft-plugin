@@ -30,6 +30,7 @@ Worked examples of the gates of `acceptance-review-boundary-enforcement`, gate b
 0. The `## Scenarios` table and its exemption line: S1 alone carries `@walking-skeleton`, in a back-end component when the configuration has one (a `react` front end only when it is the only component); a story that declares `Walking skeleton exemption:` declares `library`, `refactoring` or `docs-only`, tags no scenario `@walking-skeleton`, and `docs-only` holds only when no commit of the story changes a component's source.
 1. No exemption: open the walking skeleton. It starts the component through its production composition root and sends the request, command or message the story's entry point takes; the use case and the internal gateways it reaches are the real ones, the database a Testcontainers container. A walking skeleton that calls the use case, uses an in-memory repository or is a Gherkin binding is a finding; so is an S1 with no acceptance test of its own.
 2. An exemption: check it against the story and the patch; an entry point the component has (`library`), or a public interface the story adds (`refactoring`), is a finding.
+3. One test plan per component: steps 0 to 2 once per back-end component, S1 read as its first scenario. FAIL: `orders` has its walking skeleton, `billing` has none and no exemption; its acceptance tests call the use case and pass while `POST /invoices` answers 404.
 
 **Severity:** BLOCKER — without a real walking skeleton, DELIVER builds every scenario on wiring nothing proved; an exemption the changes contradict hides that.
 

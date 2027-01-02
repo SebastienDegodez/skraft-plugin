@@ -1,6 +1,7 @@
 import { architectureContextLines } from '../architecture/architecture-context.mjs'
 import { RESULT_SHAPE } from './agent-result.mjs'
 import { issueOf } from './commits.mjs'
+import { isFront } from './component-turns.mjs'
 
 /**
  * @typedef {{ name: string, root: string, stack: string, mocking: string, contractTesting: boolean, test: string | null, gates: BriefGate[] }} BriefComponent
@@ -101,10 +102,11 @@ const workLines = ({ inputs, outputs, result, scratch, allowed, components, tdd,
  * The scenarios the pass works on and the commits it makes for them, their messages exact.
  * @param {Brief} brief
  */
-const scenarioLines = ({ scenario = null, slug, story, policy }) => {
+const scenarioLines = ({ scenario = null, slug, story, policy, components }) => {
   if (scenario === null) return []
   const issue = issueOf(story)
-  return [...SCENARIO_WORK[scenario.kind](scenario), ...SCENARIO_COMMIT[scenario.kind](scenario, { slug, issue }), ...section(POLICY, /** @type {string[]} */ (policy))]
+  const walk = walkOf(scenario.numbering, components)
+  return [...SCENARIO_WORK[scenario.kind](scenario, walk), ...SCENARIO_COMMIT[scenario.kind](scenario, { slug, issue }, walk), ...section(POLICY, /** @type {string[]} */ (policy))]
 }
 
 const POLICY = '- How the tests of each component treat what the code depends on, in the scenarios\' acceptance tests (targeted) and in the walking skeleton:'
@@ -118,55 +120,74 @@ const groupLine = ({ index, of, scenarios }) => `${index} of ${of} — ${scenari
 /** The red commits DISTILL left, whose files no pass changes. @param {BriefScenario['oracles']} oracles */
 const redLines = (oracles) => section('- Acceptance tests DISTILL committed, which you never change (a wrong one, or one failing on a build or setup error: stop blocked, naming it):', oracles.map(({ sha, subject, files }) => `${sha.slice(0, 7)} "${subject}": ${files.join(', ')}`))
 
-/** The line that says what S1 is, to the agent that writes it. */
-const SKELETON_ROW = Object.freeze([
-  '  S1 is the scenario the walking skeleton walks, tagged `@walking-skeleton`, in a back-end component; a story with no new entry point writes instead',
+/**
+ * What the walking skeleton of a pass walks: the component's first scenario, S1 for the story.
+ * @typedef {{ first: number, of: string, place: string, otherwise: string }} Walk
+ *   of: whose it is, in the sentence; place: the component that holds it; otherwise: what declares an exemption instead.
+ */
+const STORY_WALK = Object.freeze({ first: 1, of: '', place: "S1's component", otherwise: 'in a back-end component; a story with no new entry point writes instead' })
+
+/** The walk of a pass; null for a React front end beside other components. @param {BriefScenario['numbering']} numbering @param {BriefComponent[]} components @returns {Walk | null} */
+const walkOf = (numbering, components) => {
+  if (numbering === null) return STORY_WALK
+  const { component: name, first } = numbering
+  return components.some((component) => component.name === name && isFront(component)) ? null : { first, of: ` of ${name}`, place: name, otherwise: 'whatever the other components have; with no new entry point here, the plan writes instead' }
+}
+
+/** The lines that say which scenario it walks, to the agent that writes it. @param {Walk} walk */
+const skeletonRow = ({ first, of, otherwise }) => [
+  `  S${first} is the scenario the walking skeleton${of} walks, tagged \`@walking-skeleton\`, ${otherwise}`,
   '  `Walking skeleton exemption: library`, `refactoring` or `docs-only` under the table, and tags no scenario `@walking-skeleton`.',
-])
+]
 
 /** What the pass that writes every scenario of the story lists. */
-const STORY_PLAN = Object.freeze([
+const STORY_PLAN = [
   '- Scenarios: write every scenario of the story, then list them in your test plan under a `## Scenarios` heading, as the table',
   '  `| # | Scenario | Component | Tags |`, one row per scenario, S1, S2, …, each in the component where its test lives.',
-  ...SKELETON_ROW,
-])
+  ...skeletonRow(STORY_WALK),
+]
 
-const WRITE_SKELETON = Object.freeze([
-  '- Write the failing walking skeleton, a plain test with no Gherkin in the integration tests of S1\'s component: it enters by the real entry point,',
-  '  crosses the chain the production wiring builds, asserts the response\'s status, its shape and one value S1 names, and no other rule.',
-])
+/** @param {Walk} walk */
+const writeSkeleton = ({ first, place }) => [
+  `- Write the failing walking skeleton, a plain test with no Gherkin in the integration tests of ${place}: it enters by the real entry point,`,
+  `  crosses the chain the production wiring builds, asserts the response's status, its shape and one value S${first} names, and no other rule.`,
+]
 
-/** What the pass that writes the scenarios of one component lists. @param {NonNullable<BriefScenario['numbering']>} numbering */
-const componentPlan = ({ component, first, next, again, skeleton }) => [
+/** What the pass that writes the scenarios of one component lists. @param {NonNullable<BriefScenario['numbering']>} numbering @param {Walk | null} walk */
+const componentPlan = ({ component, first, next, again }, walk) => [
   `- Component: ${component}, the only one you work in. The criteria the architecture brief gives it are your whole scope: a criterion it shares with another component gets here one scenario, limited to what ${component} shows.`,
   '  Each other component has its own acceptance designer: write nothing for it, and let the contract between you stand for it in your tests.',
   `- Scenarios: write every scenario of ${component}, then list them in your test plan under a \`## Scenarios\` heading, as the table`,
   `  \`| # | Scenario | Component | Tags |\`, one row per scenario; ${again ? `keep the numbers of your scenarios, from S${first}, and give a new one the number S${next} or the next` : `number them from S${first}`}: the story has one numbering for every component.`,
-  ...(skeleton === null ? SKELETON_ROW : [skeletonElsewhere(skeleton)]),
+  ...(walk === null ? ['  A React front end has no walking skeleton here: write none, tag no scenario `@walking-skeleton` and declare no exemption.'] : skeletonRow(walk)),
 ]
-
-/** Who holds the walking skeleton, to a component that has none. @param {NonNullable<NonNullable<BriefScenario['numbering']>['skeleton']>} skeleton */
-const skeletonElsewhere = ({ component, exemption }) => (exemption === 'none'
-  ? `  The walking skeleton of the story is S1, in ${component}: write none, tag no scenario \`@walking-skeleton\` and declare no exemption.`
-  : `  The story has no walking skeleton, as the plan of ${component} declares (${exemption}): write none and tag no scenario \`@walking-skeleton\`.`)
 
 /** The subject of the red, whose numbers the designer completes. @param {BriefScenario['numbering']} numbering */
 const redSubject = (numbering) => `acceptance tests ${numbering === null ? 'S1' : `of ${numbering.component}, S${numbering.first}`}–S<n>, n the last scenario of your test plan`
 
-/** What a pass on the story's scenarios does, by kind of pass. @type {Readonly<Record<BriefScenario['kind'], (scenario: BriefScenario) => string[]>>} */
+/** Where the scenario the walking skeleton walks is grouped. @param {BriefScenario['numbering']} numbering @param {Walk | null} walk */
+const firstGrouped = (numbering, walk) => {
+  if (walk === null) return ''
+  return numbering === null ? ', S1 in group 1' : `, S${walk.first} in your first group`
+}
+
+/** The components the groups are in, once. @param {BriefGroup[]} groups */
+const componentsOf = (groups) => [...new Set(groups.flatMap(({ scenarios }) => scenarios.map(({ component }) => component)))]
+
+/** What a pass on the story's scenarios does, by kind of pass. @type {Readonly<Record<BriefScenario['kind'], (scenario: BriefScenario, walk: Walk | null) => string[]>>} */
 const SCENARIO_WORK = Object.freeze({
-  plan: ({ numbering }) => [
-    ...(numbering === null ? STORY_PLAN : componentPlan(numbering)),
+  plan: ({ numbering }, walk) => [
+    ...(numbering === null ? STORY_PLAN : componentPlan(numbering, walk)),
     '- Groups: in your implementation plan, the table `| Group | Scenarios | Rule | … |`, one row per group DELIVER works, in its order:',
-    `  the scenarios one rule of the story makes pass together (\`S1, S2\` or \`S3–S5\`), every scenario once${numbering?.skeleton ? '' : ', S1 in group 1'}.`,
-    ...(numbering?.skeleton ? [] : WRITE_SKELETON),
+    `  the scenarios one rule of the story makes pass together (\`S1, S2\` or \`S3–S5\`), every scenario once${firstGrouped(numbering, walk)}.`,
+    ...(walk === null ? [] : writeSkeleton(walk)),
     '- Write the failing acceptance test of every scenario, the binding of its Gherkin entering by its use case; name a test written in code after its scenario\'s number (`S1_…`, `test_s1_…`),',
     '  never a title of the `.feature`, found by its `@AC-<n>` tag; with them, the skeleton of every class they call, each returning an empty value.',
   ],
   delivery: ({ groups, oracles, skeleton }) => [
     ...section('- Groups, in the order you work them; their code and their unit tests go in one green commit (a group whose acceptance tests already pass needs no code: name the scenario whose code makes them pass on the change-log line):', groups.map(groupLine)),
     ...redLines(oracles),
-    ...(skeleton ? ['- The walking skeleton passes in that commit, with every acceptance test and the whole suite.'] : []),
+    ...(skeleton ? [`- ${componentsOf(groups).length > 1 ? 'Every' : 'The'} walking skeleton passes in that commit, with every acceptance test and the whole suite.`] : []),
     '- Deliver every group in this one pass, in this order, with outside-in TDD, unit tests included, and commit nothing until every acceptance test and the whole suite pass; change another component than the groups\' own only where a group needs it, in the same commit. The pass ends when that one commit is made, or on a blocker.',
   ],
   rework: ({ oracles }) => redLines(oracles),
@@ -176,10 +197,10 @@ const SCENARIO_WORK = Object.freeze({
  * The commits a pass makes: the red, never chained to the test command, whose output tells a
  * failing assertion from a build error; the green, once, chained to the tests of every component of the story, in sh or
  * PowerShell 7 and in Windows PowerShell 5.1, which has no `&&`.
- * @type {Readonly<Record<BriefScenario['kind'], (scenario: BriefScenario, story: { slug: string, issue: number | null }) => string[]>>}
+ * @type {Readonly<Record<BriefScenario['kind'], (scenario: BriefScenario, story: { slug: string, issue: number | null }, walk: Walk | null) => string[]>>}
  */
 const SCENARIO_COMMIT = Object.freeze({
-  plan: ({ numbering }, story) => [`- Run the acceptance tests once through \`skraft_repl\`, as \`gate('test', <the component's test command>, { cwd, label: 'red' })\`, and read its output: every acceptance test and the walking skeleton fail, each on its assertion, except a guard (\`outside-in-tdd\`, Guards), seen failing in a run of its own labelled \`guard\`. Then commit them, the skeleton they call and the scenarios in one commit, exactly:`, `  ${commitCommand('test', redSubject(numbering), story)}`],
+  plan: ({ numbering }, story, walk) => [`- Run the acceptance tests once through \`skraft_repl\`, as \`gate('test', <the component's test command>, { cwd, label: 'red' })\`, and read its output: every acceptance test ${walk === null ? 'fails' : 'and the walking skeleton fail, each'} on its assertion, except a guard (\`outside-in-tdd\`, Guards), seen failing in a run of its own labelled \`guard\`. Then commit them, the skeleton they call and the scenarios in one commit, exactly:`, `  ${commitCommand('test', redSubject(numbering), story)}`],
   delivery: ({ groups }, story) => [
     '- Commit once, naming each file you changed; in sh or PowerShell 7:', `  ${chained(greenSteps(groups, story))}`,
     '  in Windows PowerShell 5.1:', `  ${chainedIn51(greenSteps(groups, story))}`,

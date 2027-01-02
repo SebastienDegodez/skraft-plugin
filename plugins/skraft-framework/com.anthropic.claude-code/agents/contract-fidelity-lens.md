@@ -17,11 +17,12 @@ Find every provider-side contract test that is missing where its component asks 
 - Read the patch; open a whole file only when the patch lacks the context a finding needs.
 - Read the components file your brief lists: the component whose `root` holds the API under test asks for contract tests when its `contractTesting` is `true`.
 - A component whose `contractTesting` is `false` or absent asks for none: never report a missing contract test for it (K1, K2).
+- Judge each component that asks on its own: the contract test of one proves nothing of another. A test it had before the patch counts: look for it in the component. Changes that touch none of its operations need no new one.
 
 | Gate | Name | Criterion | Severity |
 |---|---|---|---|
-| K1 | In-process HTTP test | When the component asks for contract tests, the patch has an integration test that starts the app in-process and calls it over HTTP (`WebApplicationFactory` + `HttpClient` or the stack's equivalent). | blocker |
-| K2 | Microcks provider verification | When the component asks for contract tests, the patch also has a Microcks provider verification: `TestEndpointAsync` with the `OPEN_API_SCHEMA` runner. | high |
+| K1 | In-process HTTP test | For each operation the patch adds or changes in a component that asks for contract tests, that component has an integration test that starts the app in-process and calls it over HTTP (`WebApplicationFactory` + `HttpClient` or the stack's equivalent). | blocker |
+| K2 | Microcks provider verification | That component also has a Microcks provider verification, on the one Microcks its test session shares: `TestEndpointAsync` with the `OPEN_API_SCHEMA` runner, against the component started on a real port and its published contract, each such operation with an example. | high |
 | K3 | Result asserted | A Microcks provider verification asserts its result. | blocker |
 | K4 | Response contract asserted | The integration test asserts the response contract. | high |
 | K5 | No real downstream call | No real downstream call leaks. | blocker |

@@ -183,7 +183,7 @@ Quand le brief lié par une livraison donne ses critères à plusieurs composant
 | Écriture permise | le dossier de suivi, les chemins `src` et `tests` de ce composant et les fichiers à sa racine, ceux d'aucun autre composant |
 | Sorties | `test-plan-{slug}-<composant>.md`, et `impl-plan-{slug}-<composant>.md` à côté |
 | Numéros des scénarios | une seule numérotation pour la story : le deuxième composant continue après le premier. Un numéro d'un autre composant est refusé (`<plan>: S<n> is a scenario of another component; number yours from S<m>`), une ligne dans le désordre aussi |
-| Walking skeleton | un seul pour la story, S1, dans le premier composant ; les autres n'en écrivent pas |
+| Walking skeleton | un par back, sur son premier scénario, ou sa propre exemption ; un front React n'en a pas. Quand le back a [`contractTesting`](./skraft-config.md), DELIVER ajoute son test de contrat, sur son propre Microcks |
 | Commits | un rouge par composant : `test(<story>): acceptance tests of <composant>, S<m>–S<n>` |
 | Revue | `distill_review` et `scenario_review` tournent une fois, après le dernier composant ; la question liste chaque scénario, chaque rouge et chaque run tracé |
 | `NEEDS_REWORK` | renvoie les composants dont les constats citent les fichiers ou les plans, chacun avec ses constats ; un constat hors de tout composant va à tous |

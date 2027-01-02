@@ -60,7 +60,7 @@ A brief with a `- Component: <name>` line gives you one component of a story sev
 - scope: the criteria the architecture brief gives that component. A criterion it shares gets one scenario here, limited to what this component shows; the other components' criteria get none;
 - write and test in this component only. Another component is its contract: a stand-in on the mechanism of the policy line, never its code;
 - number your scenarios as the brief says, in the table, the groups and the test names;
-- walking skeleton in another component: write none, tag nothing, declare no exemption; your red holds your acceptance tests alone.
+- the walking skeleton is your component's own, whatever the others have: it walks your first scenario, the one your brief names (read S1 as that number below), and the other components it calls stand in as above. Its API is proven against its contract in DELIVER, where `contract testing:` is on: write no contract test. A React front end has none beside other components: tag nothing, declare no exemption; its red holds its acceptance tests alone.
 Name the implementation plan after the test plan the brief lists: `test-plan-<x>.md` → `impl-plan-<x>.md`.
 
 ## Paths

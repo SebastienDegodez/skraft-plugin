@@ -16,9 +16,12 @@ import { pathUnder } from '../config/relative-path.mjs'
  *   visits of the node that were its own.
  */
 
+/** Whether a component is a React front end, which has no walking skeleton beside other components. @param {{ stack: string }} component */
+export const isFront = ({ stack }) => stack === 'react'
+
 /**
  * The components of a story that each get an acceptance designer, in turn order: those a criterion
- * of its brief names, by name or by root, the back ends first, since the first one holds the walking skeleton; none
+ * of its brief names, by name or by root, the back ends first; none
  * when a single one does, and the story is then designed whole.
  * @param {{ components: string[], criteria: Array<{ components: string[] }> }} brief
  * @param {readonly { name: string, root: string, stack: string }[]} components the components of the configuration
@@ -27,7 +30,6 @@ import { pathUnder } from '../config/relative-path.mjs'
 export const componentsToDesign = (brief, components) => {
   const covered = brief.components.filter((cited) => brief.criteria.some((criterion) => criterion.components.includes(cited)))
   const named = [...new Set(covered.flatMap((cited) => components.filter(({ name, root }) => name === cited || root === cited)))]
-  const isFront = (/** @type {{ stack: string }} */ { stack }) => stack === 'react'
   return named.length < 2 ? [] : [...named.filter((component) => !isFront(component)), ...named.filter(isFront)].map(({ name }) => name)
 }
 

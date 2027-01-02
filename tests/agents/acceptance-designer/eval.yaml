@@ -448,8 +448,10 @@ stimuli:
         are your whole scope: AC-1, AC-2, AC-3 and AC-4. AC-1 is shared with `storefront`, which
         shows the charged amount and has its own acceptance designer.
       - Number your scenarios from S4: the story has one numbering for every component.
-      - The walking skeleton of the story is S1, in `orders`: write none, tag no scenario
-        `@walking-skeleton` and declare no exemption.
+      - S4 is the scenario the walking skeleton of pricing walks, tagged `@walking-skeleton`, whatever
+        the other components have; with no new entry point here, the plan writes instead
+        `Walking skeleton exemption: library`, `refactoring` or `docs-only` under the table, and tags
+        no scenario `@walking-skeleton`.
       - Fill this output: .copilot-tracking/skraft-plans/pricing/details/2026-08-12/test-plan-pricing-pricing.md
     tags:
       agent: acceptance-designer
@@ -464,7 +466,7 @@ stimuli:
     graders:
       - type: completed
       - type: run-command
-        name: The scenarios are numbered from S4, and none is the walking skeleton
+        name: The scenarios are numbered from S4, and a component with no entry point declares its own exemption
         config:
           command: node
           args:
@@ -474,7 +476,7 @@ stimuli:
               const section = (plan.split(/^#{2,3}\s+Scenarios\s*$/m)[1] ?? "").split(/^#{2,3}\s/m)[0];
               const numbers = [...section.matchAll(/^\|\s*S(\d+)\s*\|/gm)].map((row) => Number(row[1]));
               const ordered = numbers.every((number, at) => number === at + 4);
-              if (numbers.length !== 4 || !ordered || /@walking-skeleton|Walking skeleton exemption/.test(section)) { console.log(section); process.exit(1); }
+              if (numbers.length !== 4 || !ordered || /@walking-skeleton/.test(section) || !/Walking skeleton exemption: library/.test(section)) { console.log(section); process.exit(1); }
           expected_exit_code: 0
           timeout: 30s
       - type: run-command

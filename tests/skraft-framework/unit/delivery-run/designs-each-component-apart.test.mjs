@@ -18,8 +18,8 @@ const PLANS = '/work/.copilot-tracking/skraft-plans/issue-42/details/2026-10-11'
 const sharedBy = (...criteria) => merged({ [BRIEF]: briefText(headerOf({ components: [...new Set(criteria.flat())], criteria: criteria.map((components, at) => ({ id: `AC-${at + 1}`, components, adrs: [] })) })) })
 
 /** An acceptance designer that lists scenarios of a component from a number, and commits their tests red there. */
-const designs = ({ name, root }, from, titles, files = [`${root}/tests/Acceptance${from}.cs`]) => agent({
-  from, plan: titles.map((title, at) => [title, name, from + at === 1 ? '@walking-skeleton' : '@happy-path']),
+const designs = ({ name, root, stack }, from, titles, files = [`${root}/tests/Acceptance${from}.cs`]) => agent({
+  from, plan: titles.map((title, at) => [title, name, at === 0 && stack !== 'react' ? '@walking-skeleton' : '@happy-path']),
   work: ({ git }) => { if (files.length > 0) git.commit(`test(issue-42): acceptance tests of ${name}`, files, 'Refs: #42') },
 })
 const orders = (files) => designs(ORDERS, 1, ['Customer places an order', 'Customer is refused an empty cart'], files)
@@ -48,7 +48,7 @@ test('a story on three components starts three acceptance designers, one per com
   const { host, outcome } = await shop([orders(), billing(), front(), delivers])
 
   assert.equal(outcome.status, 'done', outcome.reason)
-  assert.deepEqual(designed(host), [['orders', 1, 1], ['billing', 2, 1], ['front', 3, 1]], 'the back ends first, which hold the walking skeleton')
+  assert.deepEqual(designed(host), [['orders', 1, 1], ['billing', 2, 1], ['front', 3, 1]], 'the back ends first')
   assert.deepEqual(of(host, 'commits.checked', 'distill').map(({ commits }) => commits.map(({ subject, kind, verdict }) => [subject, kind, verdict])), [
     [['test(issue-42): acceptance tests of orders', 'red', 'ok']],
     [['test(issue-42): acceptance tests of billing', 'red', 'ok']],
@@ -59,21 +59,48 @@ test('a story on three components starts three acceptance designers, one per com
   assert.ok(host.progress.lines.some((line) => line.startsWith('issue-42: acceptance-designer for billing, attempt 1')), host.progress.lines.join('\n'))
 })
 
-test('each acceptance designer is told its own component only: what it may write, its plan, its number, and who holds the walking skeleton', async () => {
+test('each acceptance designer is told its own component only: what it may write, its plan and its number', async () => {
   const { host } = await shop([orders(), billing(), front(), stopped])
 
   const [first, second, third] = prompts(host, 'acceptance-designer')
   assert.ok(first.includes('- Attempt: 1 of 3') && !/- Pass:/.test(second), 'a component\'s first pass is no second pass of the story')
   assert.ok(first.includes('- Component: orders, the only one you work in.'), first)
   assert.ok(first.includes('number them from S1'), first)
-  assert.ok(first.includes('S1 is the scenario the walking skeleton walks'), first)
   assert.ok(second.includes(`- ${PLANS}/test-plan-issue-42-billing.md`) && !second.includes('test-plan-issue-42-orders.md'), second)
   assert.ok(second.includes('- services/billing/src') && !second.includes('services/orders') && !second.includes('front/src'), second)
   assert.ok(second.includes('number them from S3'), second)
-  assert.ok(second.includes('The walking skeleton of the story is S1, in orders: write none'), second)
-  assert.ok(!second.includes('S1 is the scenario the walking skeleton walks'), second)
   assert.ok(third.includes('- front: front (react)') && !third.includes('dotnet'), third)
   assert.ok(third.includes('git commit -s -m "test(issue-42): acceptance tests of front, S4–S<n>, n the last scenario of your test plan" -m "Refs: #42"'), third)
+})
+
+test('each back end gets its own walking skeleton, on its first scenario; a React front end beside them gets none', async () => {
+  const { host } = await shop([orders(), billing(), front(), delivers])
+
+  const [first, second, third] = prompts(host, 'acceptance-designer')
+  for (const [brief, name, number] of [[first, 'orders', 'S1'], [second, 'billing', 'S3']]) {
+    assert.ok(brief.includes(`${number} is the scenario the walking skeleton of ${name} walks, tagged \`@walking-skeleton\``), brief)
+    assert.ok(brief.includes(`- Write the failing walking skeleton, a plain test with no Gherkin in the integration tests of ${name}: it enters by the real entry point,`), brief)
+    assert.ok(brief.includes(`asserts the response's status, its shape and one value ${number} names`), brief)
+    assert.ok(brief.includes(`every scenario once, ${number} in your first group.`), brief)
+    assert.ok(brief.includes('every acceptance test and the walking skeleton fail, each on its assertion'), brief)
+  }
+  assert.ok(third.includes('A React front end has no walking skeleton here: write none, tag no scenario `@walking-skeleton` and declare no exemption.'), third)
+  assert.ok(!third.includes('Write the failing walking skeleton') && third.includes('every acceptance test fails on its assertion'), third)
+  assert.ok(prompts(host, 'software-engineer')[0].includes('- Every walking skeleton passes in that commit'), prompts(host, 'software-engineer')[0])
+})
+
+test('a back end exempt of a walking skeleton exempts no other: the next one still writes its own, and the person is told the story has one', async () => {
+  const exempt = (/** @type {any} */ host) => async (/** @type {any} */ dispatch) => {
+    const result = await designs(ORDERS, 1, ['Customer places an order'])(host)(dispatch)
+    const path = 'issue-42/details/2026-10-11/test-plan-issue-42-orders.md'
+    host.tracking.files.set(path, `${host.tracking.files.get(path).replace('@walking-skeleton', '@happy-path')}\nWalking skeleton exemption: library\n`)
+    return result
+  }
+  const { host } = await shop([exempt, designs(BILLING, 2, ['Customer is billed once']), designs(FRONT, 3, ['Customer sees the receipt']), delivers])
+
+  assert.ok(prompts(host, 'acceptance-designer')[1].includes('S2 is the scenario the walking skeleton of billing walks'))
+  const [{ facts }] = host.events().filter(({ type, kind }) => type === 'question.asked' && kind === 'scenario-review')
+  assert.equal(facts.exemption, null)
 })
 
 test('an acceptance designer that writes in another component is sent back, and the next component waits for it', async () => {
