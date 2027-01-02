@@ -38,6 +38,9 @@ const treeOf = (name) => {
   return trees.get(name)
 }
 
+/** The scenarios reset.mjs plays on a GitHub sandbox; a local one has its own script and names no repository. */
+const hosted = scenarios.filter((name) => scenarioOf(name).local !== true)
+
 const configText = (name) => readFileSync(join(treeOf(name), 'skraft-config.json'), 'utf8')
 const componentsOf = (name) => JSON.parse(configText(name)).components
 
@@ -74,13 +77,14 @@ const sourceOf = (name, path) => {
   return existsSync(join(ROOT, own)) ? own : posix.join('eng', 'e2e-scenarios', seed, 'seed', path)
 }
 
-test('every scenario names a seed, its sandbox repository and a slug', () => {
+test('every scenario names a seed and a slug, and a sandbox repository unless it is local', () => {
   assert.ok(scenarios.length > 0)
   for (const name of scenarios) {
     const { repo, slug, seed = name, without = [] } = scenarioOf(name)
     assert.ok(seeds.includes(seed), `${name}: no seed named ${seed}`)
     assert.ok(Array.isArray(without) && without.every((path) => typeof path === 'string' && !path.split('/').includes('..')), `${name}: without lists paths inside the seed`)
-    assert.match(repo, /^[\w.-]+\/[\w.-]+$/, `${name}: sandbox repository owner/name`)
+    if (hosted.includes(name)) assert.match(repo, /^[\w.-]+\/[\w.-]+$/, `${name}: sandbox repository owner/name`)
+    else assert.equal(repo, undefined, `${name}: a local scenario names no repository`)
     assert.match(slug, /^[a-z0-9]+(-[a-z0-9]+)*$/, `${name}: kebab-case slug`)
   }
 })
@@ -129,7 +133,7 @@ test('every gate script a scenario names ships in the plugin', () => {
     const text = configText(name)
     assert.doesNotMatch(text, /\{\{/, `${name}: unresolved placeholder`)
     const scripts = [...text.matchAll(/node \\"([^"\\]+)\\"/g)].map(([, path]) => path)
-    assert.ok(scripts.length > 0, `${name}: names no gate script`)
+    assert.ok(scripts.length > 0 || !hosted.includes(name), `${name}: names no gate script`)
     for (const script of scripts) assert.ok(existsSync(script), `${name}: ${script} does not exist`)
   }
 })
@@ -164,7 +168,8 @@ test('every component a scenario configures holds its project, and its gates nam
 test('a front end of a scenario guards its layers with the rules clean-architecture-react ships today', () => {
   const shipped = readFileSync(join(PLUGIN, 'skills', 'clean-architecture-react', 'eslint', 'clean-architecture.js'), 'utf8')
   for (const name of scenarios) {
-    for (const { root } of componentsOf(name).filter(({ stack }) => stack === 'react')) {
+    // A front end whose configuration names no lint gate runs none of these rules.
+    for (const { root } of componentsOf(name).filter(({ stack, commands }) => stack === 'react' && commands.lint)) {
       assert.equal(readFileSync(join(treeOf(name), root, 'eslint', 'clean-architecture.js'), 'utf8'), shipped, `${name} ${root}`)
     }
   }
@@ -182,6 +187,28 @@ test('the lock files of each component of a scenario are planted, and git keeps 
         assert.equal(git(['check-ignore', '--quiet', '--no-index', sourceOf(name, lock)], ROOT).status, 1, `${name}: ${sourceOf(name, lock)} is ignored by git`)
       }
     }
+  }
+})
+
+test('reset.mjs refuses a local scenario before it touches anything', () => {
+  for (const name of scenarios.filter((scenario) => !hosted.includes(scenario))) {
+    const workdir = join(PLANTED, `reset-${name}`)
+    const { status, stderr } = spawnSync(process.execPath, [join(SCENARIOS, 'reset.mjs'), name, '--workdir', workdir, '--plugin', PLUGIN], { encoding: 'utf8' })
+    assert.equal(status, 2)
+    assert.match(stderr, /is played on this machine alone.*play-local\.mjs/)
+    assert.ok(!existsSync(workdir))
+  }
+})
+
+test('a local scenario plants its shop on this machine, its brief bound to its issue, with a push target on disk', () => {
+  for (const name of scenarios.filter((scenario) => !hosted.includes(scenario))) {
+    const played = spawnSync(process.execPath, [join(SCENARIOS, name, 'play-local.mjs'), join(PLANTED, `local-${name}`)], { encoding: 'utf8' })
+    assert.equal(played.status, 0, played.stderr)
+    const shop = played.stdout.trim()
+    const briefs = join(shop, 'docs', 'architecture', 'runs', 'issue-42')
+    for (const brief of readdirSync(briefs)) assert.doesNotMatch(readFileSync(join(briefs, brief), 'utf8'), /\{\{/, `${name}: ${brief}`)
+    assert.equal(git(['status', '--porcelain'], shop).stdout, '')
+    assert.equal(git(['rev-parse', 'origin/main'], shop).stdout, git(['rev-parse', 'HEAD'], shop).stdout)
   }
 })
 

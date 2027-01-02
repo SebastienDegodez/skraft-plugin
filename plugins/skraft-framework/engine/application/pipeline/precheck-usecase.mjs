@@ -47,8 +47,11 @@ const precheck = async (deps, { slug: requested } = {}) => {
   if (found.ok === false) return { ...nothingRead(slug), status: found.status, code: found.code, reason: found.reason }
   const loaded = await loadConfig(deps)
   if (!loaded.ok) return { ...nothingRead(slug), status: 'blocked', step: found.step, attempt: found.open.attempt, code: 'environment', reason: loaded.reason }
-  return runCheck(deps, { slug, run, config: loaded.config, step: found.step, open: found.open, role: found.role, pass: designPass(journal.events) })
+  return runCheck(deps, { slug, run, config: inComponent(loaded.config, found.open.component), step: found.step, open: found.open, role: found.role, pass: designPass(journal.events) })
 }
+
+/** The configuration an attempt works in: its component's alone when it works for one. @param {any} config @param {string | null} name */
+const inComponent = (config, name) => (name === null ? config : { ...config, components: config.components.filter((/** @type {{ name: string }} */ component) => component.name === name) })
 
 /**
  * What a pre-check that read nothing of the step answers; its caller gives the status, the code and

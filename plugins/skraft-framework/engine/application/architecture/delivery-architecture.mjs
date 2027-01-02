@@ -1,5 +1,6 @@
 import { briefFolder, citedPaths, designsStory, isBriefPath, normalBody, readBrief } from '../../domain/architecture/brief.mjs'
 import { ABSENT, BOUND, BRIEF, boundFiles, CHANGED, briefOfChange, citedProblem, CONTINUE, issueChanged, KEEP, REDESIGN, REDESIGNED, refreshText, FOREIGN, INVALID, NO_BRIEF, NO_DELIVERY, NOT_READ, NOT_SEARCHED, SEVERAL, STOPPED_WAITING, UNMERGED, WAIT, WAIT_QUESTION, waitText, WITHOUT_BRIEF } from '../../domain/architecture/merged-architecture.mjs'
+import { componentsToDesign } from '../../domain/pipeline/component-turns.mjs'
 import { DESIGN, DESIGN_ASKED, LIGHT_DESIGN_FILE, lightPlan } from '../../domain/architecture/light-design.mjs'
 import { STOP } from '../../domain/decisions/questions.mjs'
 import { deriveRun } from '../../domain/journal/run-state.mjs'
@@ -86,14 +87,22 @@ const bound = async (context, architecture) => {
 
 /**
  * Keeps the architecture in the run's tracking folder, and hands it to the run's agents, with the other files given;
- * the brief it holds is the one the delivery relies on, which leaves its branch before the pull request.
- * @param {Pick<Context, 'deps' | 'slug' | 'journal'>} context @param {Architecture} architecture @param {Array<[path: string, text: string]>} [also]
+ * the brief it holds is the one the delivery relies on, which leaves its branch before the pull request, and
+ * says which components each get an acceptance designer.
+ * @param {Pick<Context, 'deps' | 'slug' | 'journal' | 'config'>} context @param {Architecture} architecture @param {Array<[path: string, text: string]>} [also]
  */
-export const keepArchitecture = async ({ deps, slug, journal }, architecture, also = []) => {
+export const keepArchitecture = async ({ deps, slug, journal, config }, architecture, also = []) => {
   const files = [...boundFiles(architecture), ...also]
   for (const [path, text] of files) await deps.files.write(slug, path, text)
-  await journal.append('architecture.bound', { artifacts: files.map(([path]) => path) })
+  await journal.append('architecture.bound', { artifacts: files.map(([path]) => path), ...designedApart(architecture, config.components) })
   if (architecture.brief !== null) await journal.append('architecture.accepted', { path: architecture.brief, sha: architecture.sha, status: architecture.mode })
+}
+
+/** The components of the brief designed one by one, as the journal keeps them; nothing for a story designed whole. @param {Architecture} architecture @param {Context['config']['components']} components */
+const designedApart = ({ brief, documents }, components) => {
+  const read = brief === null ? { problem: NO_BRIEF } : readBrief(documents[0][1])
+  const names = 'brief' in read ? componentsToDesign(read.brief, components) : []
+  return names.length === 0 ? {} : { components: names }
 }
 
 /** A delivery without a design: no brief to hand its agents, and the plan of the light design that writes one. @param {Context} context */

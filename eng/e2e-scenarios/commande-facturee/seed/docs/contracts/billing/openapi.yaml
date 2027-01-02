@@ -1,0 +1,34 @@
+openapi: 3.1.0
+info: { title: Billing, version: 1.0.0 }
+paths:
+  /invoices:
+    post:
+      operationId: invoiceOrder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/InvoiceOrder' }
+      responses:
+        '201':
+          description: The invoice of the order.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Invoice' }
+components:
+  schemas:
+    InvoiceOrder:
+      type: object
+      required: [orderId, amount]
+      properties:
+        orderId: { type: string }
+        amount: { type: number, description: Amount of the order, in euros. }
+    Invoice:
+      type: object
+      required: [invoiceId, orderId, net, vat, total]
+      properties:
+        invoiceId: { type: string }
+        orderId: { type: string }
+        net: { type: number }
+        vat: { type: number, description: 20 % of net. }
+        total: { type: number, description: net + vat. }

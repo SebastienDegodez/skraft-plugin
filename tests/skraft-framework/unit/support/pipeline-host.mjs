@@ -143,11 +143,11 @@ const passingMatrix = (slug) => Object.freeze([`details/2026-10-11/consistency-m
 export const PASSING_MATRIX = passingMatrix(SLUG)
 
 /**
- * @param {{ result?: object | string | null, fill?: boolean, records?: boolean, work?: Function, answer?: object, trace?: false | Parameters<typeof writeDeliveryTrace>[2] | Parameters<typeof writeRedTrace>[2], plan?: Array<[string, string?, string?]>, exemption?: string }} [behaviour]
+ * @param {{ result?: object | string | null, fill?: boolean, records?: boolean, work?: Function, answer?: object, trace?: false | Parameters<typeof writeDeliveryTrace>[2] | Parameters<typeof writeRedTrace>[2], plan?: Array<[string, string?, string?]>, from?: number, exemption?: string }} [behaviour]
  *   plan: the scenarios the acceptance designer lists on the pass that writes them, each `[title, component, tags]`;
- *   one walking skeleton in the first component unless given; exemption: the walking skeleton exemption it declares under them
+ *   one walking skeleton in the first component unless given; from: the number of the first one, 1 unless given; exemption: the walking skeleton exemption it declares under them
  */
-export const agent = ({ result = { status: 'done', summary: 'done' }, fill = true, records = true, work, answer, plan, exemption, trace } = {}) => (host) => async () => {
+export const agent = ({ result = { status: 'done', summary: 'done' }, fill = true, records = true, work, answer, plan, from, exemption, trace } = {}) => (host) => async () => {
   const step = asked(host)
   const matrix = records && step.agent === 'solution-architect'
   const [matrixPath, matrixText] = passingMatrix(host.slug)
@@ -155,7 +155,7 @@ export const agent = ({ result = { status: 'done', summary: 'done' }, fill = tru
   if (fill) {
     for (const path of step.outputs.filter((output) => !(matrix && output === matrixPath))) {
       const before = (await host.tracking.read(host.slug, path)) ?? ''
-      await host.tracking.write(host.slug, path, `${before.replace(/\{\{[^{}]*\}\}/g, 'filled in')}\nFindings for ${step.step}.\n${plansScenarios(step) ? scenarioTable(host, plan, exemption) : ''}`)
+      await host.tracking.write(host.slug, path, `${before.replace(/\{\{[^{}]*\}\}/g, 'filled in')}\nFindings for ${step.step}.\n${plansScenarios(step) ? scenarioTable(host, plan, exemption, from) : ''}`)
     }
   }
   if (result !== null) await host.tracking.write(host.slug, step.result, typeof result === 'string' ? result : JSON.stringify(result))
@@ -209,11 +209,11 @@ const plansScenarios = (step) => step.agent === 'acceptance-designer' && step.ou
 /**
  * The Scenarios table of a test plan: the scenarios given, or one walking skeleton in the first
  * component of the configuration; then the walking skeleton exemption, when one is given.
- * @param {ReturnType<typeof pipelineHost>} host @param {Array<[string, string?, string?]> | undefined} plan @param {string} [exemption]
+ * @param {ReturnType<typeof pipelineHost>} host @param {Array<[string, string?, string?]> | undefined} plan @param {string} [exemption] @param {number} [from] the number of the first row
  */
-export const scenarioTable = (host, plan, exemption) => {
+export const scenarioTable = (host, plan, exemption, from = 1) => {
   const [first = { name: 'api' }] = JSON.parse(host.workspace.files.get('skraft-config.json') ?? '{}').components ?? []
-  const rows = (plan ?? [['Customer pays by card']]).map(([title, component = first.name, tags], index) => `| S${index + 1} | ${title} | ${component} | ${tags ?? (index === 0 ? '@walking-skeleton' : '@happy-path')} |`)
+  const rows = (plan ?? [['Customer pays by card']]).map(([title, component = first.name, tags], index) => `| S${index + from} | ${title} | ${component} | ${tags ?? (index === 0 ? '@walking-skeleton' : '@happy-path')} |`)
   return `\n## Scenarios\n\n| # | Scenario | Component | Tags |\n|---|---|---|---|\n${rows.join('\n')}\n${exemption === undefined ? '' : `\nWalking skeleton exemption: ${exemption}\n`}`
 }
 

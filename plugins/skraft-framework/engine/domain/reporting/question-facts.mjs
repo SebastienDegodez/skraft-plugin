@@ -24,15 +24,15 @@ const storyLine = ({ issue, reason }, colon) => `- #${issue}${colon} ${line(reas
 /** @param {{ branch: string, contexts: string[] }} overlap */
 const overlapLine = ({ branch, contexts }) => `- ${code(branch)}: ${contexts.map(code).join(', ')}`
 
-/** The scenarios, the order DELIVER makes them pass in, and their red. @param {any} words @param {any} facts */
-const scenarioLines = (words, { scenarios, features, groups, exemption, red, log }) => [
+/** The scenarios, the order DELIVER makes them pass in, and their red, one per component designed apart. @param {any} words @param {any} facts */
+const scenarioLines = (words, { scenarios, features, groups, exemption, red, log, reds = [red], logs = log === null ? [] : [log] }) => [
   `**${words.scenarios(scenarios.length)}**`, '',
   ...table(['#', words.scenario, words.component, words.tags], scenarios.map(({ index, title, component, tags }) => [`S${index}`, title, component, tags.join(' ')])), '',
   ...(features.length === 0 ? [] : [words.writtenIn(features.map(code).join(', ')), '']),
   `**${words.order}**`, ...groups.map(({ index, scenarios: numbers }) => `${index}. ${numbers.map((/** @type {number} */ number) => `S${number}`).join(', ')}`), '',
   ...(exemption === null ? [] : [words.noSkeleton(line(exemption)), '']),
-  `**${words.red}** ${red.sha.slice(0, 7)} ${code(red.subject)} — ${red.files.map(code).join(', ')}`, '',
-  words.checkRed, log === null ? words.noRun : words.run(code(log)),
+  ...reds.flatMap(({ sha, subject, files }) => [`**${words.red}** ${sha.slice(0, 7)} ${code(subject)} — ${files.map(code).join(', ')}`, '']),
+  words.checkRed, ...(logs.length === 0 ? [words.noRun] : logs.map((each) => words.run(code(each)))),
 ]
 
 /** The light design a person reads: its brief, each ADR's decision, what it assumed, what goes beyond. @param {any} words @param {any} facts */

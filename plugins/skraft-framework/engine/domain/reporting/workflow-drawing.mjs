@@ -1,3 +1,4 @@
+import { passesOf } from '../pipeline/component-turns.mjs'
 import { edgeKey } from '../journal/run-state.mjs'
 import { REFUTER } from '../review/lenses.mjs'
 
@@ -80,5 +81,5 @@ const refuterOf = ({ refutedBy }) => (refutedBy === null ? null : { id: refutedB
 /** @param {import('../journal/run-state.mjs').NodeState | undefined} state */
 const stateOf = (state) => {
   if (state === undefined) return { state: /** @type {const} */ ('pending'), visits: 0 }
-  return { state: state.open === null ? /** @type {const} */ ('done') : /** @type {const} */ ('open'), visits: state.visit }
+  return { state: state.open === null ? /** @type {const} */ ('done') : /** @type {const} */ ('open'), visits: passesOf(state) }
 }

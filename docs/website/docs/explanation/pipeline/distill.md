@@ -103,6 +103,27 @@ gateways in memory or in Testcontainers, external gateways on Microcks, the cloc
 defaults per stack, which a team overrides per component in `skraft-config.json`. Why Microcks:
 [Mocking with Microcks](../deep-dive/mocking-microcks.md).
 
+## Several components, several designers
+
+A story that touches a front end and two back ends has three places to specify, and one agent
+holding all three mixes them up. When the architecture brief gives the criteria to several
+components, DISTILL starts one acceptance designer per component, one after the other. Each reads
+the same merged contract, writes in its own component only and commits its own red; for the others
+it has their contract, never their code.
+
+```mermaid
+flowchart LR
+  B[Merged brief and contracts] --> O[orders: red] --> I[billing: red] --> W[shop-web: red] --> R[one review] --> H[a human reads once]
+```
+
+A criterion two components share gets one scenario in each, limited to what that component shows.
+The story keeps one numbering. Each back end has its own walking skeleton, through its real entry
+point, and, when it sets `"contractTesting": true`, the
+[contract test](../deep-dive/contract-testing.md) DELIVER writes: two back ends, two walking
+skeletons, each with its own Microcks, on the same shared contracts. The review and the human still read the
+story once, whole. Details:
+[One designer per component](../../reference/phases.md#distill-by-component).
+
 ## A human reads the scenarios
 
 Before DELIVER builds anything, the run asks a human the `scenario-review` question: here are the

@@ -53,6 +53,8 @@ operations:
   "POST /eligibilities":
     "Underage driver":
       request:
+        headers:
+          Content-Type: application/json
         body: |
           {"driverAge": 16, "vehicleType": "CAR"}
       response:
@@ -62,6 +64,8 @@ operations:
           {"eligible": false, "surcharge": null}
     "Young driver":
       request:
+        headers:
+          Content-Type: application/json
         body: |
           {"driverAge": 22, "vehicleType": "CAR"}
       response:
@@ -71,6 +75,8 @@ operations:
           {"eligible": true, "surcharge": 0.25}
     "Adult driver":
       request:
+        headers:
+          Content-Type: application/json
         body: |
           {"driverAge": 35, "vehicleType": "CAR"}
       response:
@@ -80,6 +86,8 @@ operations:
           {"eligible": true, "surcharge": 0}
     "Missing vehicle type":
       request:
+        headers:
+          Content-Type: application/json
         body: |
           {"driverAge": 35}
       response:

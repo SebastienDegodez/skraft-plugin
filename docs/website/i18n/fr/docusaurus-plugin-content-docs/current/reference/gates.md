@@ -175,7 +175,7 @@ Revue `distill_review` : 4 lentilles, verdict calculé par le moteur.
 | **T3** | `testability` | Le walking skeleton et le test d'acceptation du scénario en cours existent et chacun échoue sur une assertion, pas sur une erreur de compilation, d'import ou de mise en place ; un test qui passe dans le run rouge est un défaut, sauf s'il est une [garde](../explanation/pipeline/distill.md#guards) prouvée ; le code de production du patch est un squelette dont les signatures rendent la valeur vide de leur type, avec, pour le walking skeleton, le point d'entrée, les ports et les adaptateurs de sa chaîne câblés dans la composition root. | blocker |
 | **T4** | `testability` | Gherkin bien formé : chaque `.feature` que cite le plan de test existe dans les chemins de tests de son composant, à côté des tests d'acceptation qui le lient ; chaque scénario dit Given, When et Then ; les `Examples` d'un plan remplissent chaque variable ; deux scénarios d'un fichier ne partagent pas un titre ; mots-clés en anglais. | blocker |
 | **G7** | `boundary-enforcement` | Chaque scénario du plan de test vise un cas d'usage Application que nomme le modèle d'événements (une de ses Commands ou Queries) ; une étape du plan d'implémentation qui n'écrit le test d'acceptation d'aucun scénario (un test API ou HTTP d'un cercle suivant) est hors de sa portée. | blocker |
-| **G8** | `boundary-enforcement` | L'histoire a un walking skeleton qui parcourt S1, tagué `@walking-skeleton`, dans un composant back : un test simple sans Gherkin qui pilote le vrai point d'entrée à travers le cas d'usage jusqu'aux vraies gateways internes, S1 gardant à côté son propre test d'acceptation ; ou l'exemption déclarée (`library`, `refactoring`, `docs-only`) tient et les changements de l'histoire la confirment ; S1 seul est tagué `@walking-skeleton`. | blocker |
+| **G8** | `boundary-enforcement` | L'histoire a un walking skeleton qui parcourt S1, tagué `@walking-skeleton`, dans un composant back : un test simple sans Gherkin qui pilote le vrai point d'entrée à travers le cas d'usage jusqu'aux vraies gateways internes, S1 gardant à côté son propre test d'acceptation ; ou l'exemption déclarée (`library`, `refactoring`, `docs-only`) tient et les changements de l'histoire la confirment ; S1 seul est tagué `@walking-skeleton`. Une story conçue composant par composant en a un par back, sur son premier scénario. | blocker |
 | **E1** | `boundary-enforcement` | Le test d'acceptation de chaque scénario, S1 compris, ne pilote que son cas d'usage ; le walking skeleton ne pilote que le vrai point d'entrée. Ni l'un ni l'autre n'appelle ni n'affirme sur un élément interne du domaine, un repository ou une classe d'infrastructure. Construire les vrais collaborateurs du cas d'usage pour les passer à son constructeur, ou l'hôte de test et les conteneurs du walking skeleton, est du câblage, pas un finding. | blocker |
 | **E2** | `boundary-enforcement` | Les doublures ne remplacent que des dépendances du bord extérieur, jamais un objet du domaine ni le cas d'usage ; le squelette de DISTILL est le vrai module. | high |
 
@@ -221,8 +221,8 @@ lentilles jugent une pull request par `skraft review --pr`.
 | **M2** | `mock-fidelity` | Le mock est branché dans l'hôte de test. | blocker |
 | **M3** | `mock-fidelity` | Aucun appel réel vers l'aval ne fuit. | blocker |
 | **M4** | `mock-fidelity` | La doublure remplace l'aval, jamais le système testé. | high |
-| **K1** | `contract-fidelity` | Quand le composant demande des tests de contrat, le patch a un test d'intégration qui démarre l'application en processus et l'appelle en HTTP. | blocker |
-| **K2** | `contract-fidelity` | Quand le composant demande des tests de contrat, le patch a aussi une vérification fournisseur Microcks (`TestEndpointAsync`, runner `OPEN_API_SCHEMA`). | high |
+| **K1** | `contract-fidelity` | Pour chaque opération que le patch ajoute ou change dans un composant qui demande des tests de contrat, ce composant a un test d'intégration qui démarre l'application en processus et l'appelle en HTTP. | blocker |
+| **K2** | `contract-fidelity` | Ce composant a aussi une vérification fournisseur Microcks (`TestEndpointAsync`, runner `OPEN_API_SCHEMA`) contre son contrat publié, chacune de ces opérations ayant un exemple. | high |
 | **K3** | `contract-fidelity` | Une vérification fournisseur Microcks vérifie son résultat. | blocker |
 | **K4** | `contract-fidelity` | Le test d'intégration vérifie le contrat de la réponse. | high |
 | **K5** | `contract-fidelity` | Aucun appel réel vers l'aval ne fuit. | blocker |
@@ -234,7 +234,7 @@ lentilles jugent une pull request par `skraft review --pr`.
 
 `quality-gates` ne tourne que dans la revue DELIVER d'un run (`when="delivery"`), jamais sur une pull request : une pull request n'a pas de trace.
 `mock-fidelity` ne tourne que sur des changements qui touchent des mocks (`when="mock"`),
-`contract-fidelity` que sur des changements qui touchent des contrats (`when="contract"`)
+`contract-fidelity` que sur des changements qui touchent des contrats ou le code d'un composant dont `contractTesting` vaut `true` (`when="contract"`)
 ([déclencheurs](./workflow-dot.mdx#conditional-lenses)).
 
 Le moteur vérifie aussi, sans identifiant de gate, les commits de chaque tentative

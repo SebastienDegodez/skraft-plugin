@@ -64,8 +64,8 @@ operations:
           {"driverId": "DRV-001", "eligible": true}
 ```
 
-- One example per response the scenarios need, errors included.
-- POST, PUT: `request.body`, same form as `response.body`.
+- One example per response the scenarios need, errors included. An operation without one fails the provider test, `testStepResults` empty.
+- POST, PUT: `request.body`, same form as `response.body`, and `request.headers` with `Content-Type: application/json`: without it the provider test sends none, and ASP.NET Core answers 415.
 - Event: operation `SUBSCRIBE {channel}`, one `eventMessage` with its `payload`, no request or response. See [03-asyncapi-events.md](examples/03-asyncapi-events.md).
 - Microcks answers 201 to a file it does not understand, then drops its examples. So call the mock once per example before relying on it.
 

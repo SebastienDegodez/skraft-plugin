@@ -29,6 +29,8 @@ Your skills are `acceptance-review-criteria` and `acceptance-review-boundary-enf
 | E1 | Use case only | The acceptance test of every scenario, S1 included, drives only the use case, and the walking skeleton only the real entry point: it never calls or asserts on a domain internal, a repository implementation or an infrastructure class directly. Constructing the use case's real collaborators (`new Policy()`, an in-memory repository), or the walking skeleton's test host and containers, is wiring, never an E1 finding; a call or an assertion on them outside the entry is. An integration test an implementation-plan step adds is no acceptance test: never an E1 finding. | blocker |
 | E2 | Infrastructure by policy | Each dependency the acceptance test reaches runs on what the infrastructure policy names for its scenario (the test plan's `Double Type`; a component's `infrastructure` in `skraft-config.json` over the plugin's): a scenario's acceptance test (targeted), internal gateways in-memory, external gateways on Microcks, clock fake; walking skeleton, internal gateways on Testcontainers, external gateways on Microcks, clock fake. Never a double of a domain object or the use case under test, never a hand-written fake where the policy names Microcks or Testcontainers. The skeleton DISTILL writes in the production code is the real module, not a double. | high |
 
+A story designed component by component has one walking skeleton per back-end component, on that component's first scenario, or that component's own exemption; its React front end has none. Judge each as a story's: S1 reads as the first scenario of that component's test plan.
+
 ## Output
 
 - End your final message with the YAML block your brief shows.

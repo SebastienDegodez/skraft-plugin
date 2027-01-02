@@ -38,7 +38,8 @@ const options = () => {
   const scenario = join(HERE, name)
   if (!existsSync(join(scenario, 'scenario.json'))) throw new UsageError(`no scenario named ${name} in ${HERE}`)
   // The repository is the scenario's, never an argument: a slip would wipe another repository.
-  const { repo, slug, seed = name, without = [], workflow = PIPELINE, prd } = JSON.parse(readFileSync(join(scenario, 'scenario.json'), 'utf8'))
+  const { local = false, repo, slug, seed = name, without = [], workflow = PIPELINE, prd } = JSON.parse(readFileSync(join(scenario, 'scenario.json'), 'utf8'))
+  if (local) throw new UsageError(`${name} is played on this machine alone: node ${join(scenario, 'play-local.mjs')} <dir>`)
   if (!existsSync(join(HERE, seed, 'seed'))) throw new UsageError(`${name}: no seed in ${join(HERE, seed)}`)
   return { name, scenario, seed: join(HERE, seed, 'seed'), without, repo, slug, workflow, prd, workdir: resolve(values.workdir), plugin: resolve(values.plugin) }
 }

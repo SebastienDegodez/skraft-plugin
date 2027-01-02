@@ -1,4 +1,6 @@
 import { edgeKey } from '../journal/run-state.mjs'
+import { firstTurn, turnAfter } from './component-turns.mjs'
+import { writesScenarios } from './roles.mjs'
 import { acceptedOf, instructionOf, questionSpec } from '../decisions/questions.mjs'
 
 /**
@@ -12,12 +14,14 @@ import { acceptedOf, instructionOf, questionSpec } from '../decisions/questions.
  * @typedef {{
  *   visit: number, attempt: number, missing: string[], feedback: string[], instruction: string | null,
  *   sentBy: 'review' | 'ask' | 'answer' | null, resumed: OpenAttempt | null,
+ *   turn?: import('./component-turns.mjs').CurrentTurn | null,
  * }} Entry
+ *   turn: the component the visit works for, null when it works for the whole story; absent until `enter` settles it.
  *   missing and feedback: what the previous attempt left missing or got refused for, or for a
  *   new pass the gate failures, review findings, human refusal or human choice that sent the run
  *   on, sentBy naming which; instruction: the instruction a human answered a block with, on the
  *   pass it reopened, null otherwise; resumed: the open attempt a resumed run picks up.
- * @typedef {Entry & { kind: 'agent' | 'review' | 'ask' | 'publish' | 'call', phase: string, node: WorkflowNode }} WorkStep
+ * @typedef {Entry & { turn: import('./component-turns.mjs').CurrentTurn | null } & { kind: 'agent' | 'review' | 'ask' | 'publish' | 'call', phase: string, node: WorkflowNode }} WorkStep
  * @typedef {'agent-blocked' | 'breaker' | 'ceiling' | 'route' | 'workflow-changed' | 'node-retired'} BlockCause
  * @typedef {{ kind: 'blocked', phase: string | null, node: WorkflowNode | null, cause: BlockCause, last: RunEvent | null, previous: RunEvent | null, missingNode: string | null, reopens: string | null }} BlockedStep
  *   reopens: the node a human's instruction runs again on a new pass: the agent a refusal
@@ -73,8 +77,11 @@ export const nextStep = (workflow, run) => {
 const resume = (workflow, run, [id, { open: attempt }]) => {
   const node = workflow.nodes[id]
   if (!node) return changed(run, id)
-  return enter(node, { visit: attempt.visit, attempt: attempt.attempt, missing: attempt.missing, feedback: attempt.feedback, instruction: attempt.instruction, sentBy: attempt.sentBy, resumed: attempt }, run)
+  return enter(node, { visit: attempt.visit, attempt: attempt.attempt, missing: attempt.missing, feedback: attempt.feedback, instruction: attempt.instruction, sentBy: attempt.sentBy, resumed: attempt, turn: sameTurn(run.nodes[id], attempt) }, run)
 }
+
+/** The turn an attempt of a node is in, which a later attempt of the same component keeps. @param {RunState['nodes'][string]} state @param {{ component?: string | null }} attempt */
+const sameTurn = ({ round }, { component = null }) => (component === null ? null : { component, round: /** @type {import('./component-turns.mjs').Round} */ (round), opens: false })
 
 /**
  * A human's instruction lifts the block: the node runs again on a new pass, with the failures
@@ -88,7 +95,7 @@ const reopen = (workflow, run, id, instruction) => {
   const node = workflow.nodes[id]
   if (!node) return changed(run, id)
   const last = /** @type {RunEvent} */ (run.last)
-  return enter(node, { ...FRESH, visit: run.nodes[id].visit + 1, missing: last.missing ?? [], feedback: last.failures, instruction, sentBy: 'ask' }, run)
+  return enter(node, { ...FRESH, visit: run.nodes[id].visit + 1, missing: last.missing ?? [], feedback: last.failures, instruction, sentBy: 'ask', ...(last.step === id ? { turn: sameTurn(run.nodes[id], last) } : {}) }, run)
 }
 
 /**
@@ -140,7 +147,7 @@ const retry = (node, run, last) => {
   const { previous } = run.nodes[last.step]
   const cause = refusalBlock(node, previous, last)
   if (cause !== null) return { kind: 'blocked', phase: node.phase, node, cause, last, previous, missingNode: null, reopens: cause === 'route' ? null : node.id }
-  return enter(node, { visit: last.visit, attempt: last.attempt + 1, missing: last.missing, feedback: last.failures, instruction: null, sentBy: run.nodes[last.step].sentBy, resumed: null }, run)
+  return enter(node, { visit: last.visit, attempt: last.attempt + 1, missing: last.missing, feedback: last.failures, instruction: null, sentBy: run.nodes[last.step].sentBy, resumed: null, turn: sameTurn(run.nodes[last.step], last) }, run)
 }
 
 /**
@@ -164,6 +171,8 @@ const refusalBlock = (node, previous, last) => {
  * @returns {NextStep}
  */
 const advance = (workflow, run, node, last) => {
+  const turn = last.next === node.id ? sameTurn(run.nodes[node.id], last) : null
+  if (turn !== null) return takeTurn(node, run, turn)
   if (last.next === null) return { kind: 'blocked', phase: node.phase, node, cause: 'route', last, previous: null, missingNode: null, reopens: reopened(last) }
   const target = workflow.nodes[last.next]
   if (!target) return changed(run, last.next)
@@ -171,6 +180,15 @@ const advance = (workflow, run, node, last) => {
   if (closes(run, phase, target)) return { kind: 'close-phase', phase }
   const visit = (run.nodes[target.id]?.visit ?? 0) + 1
   return enter(target, { visit, attempt: 1, missing: [], feedback: last.failures, instruction: null, sentBy: sentBy(node, last), resumed: null }, run)
+}
+
+/**
+ * The next component of the round, told what sent the round back, never what a block of the one before it left.
+ * @param {WorkflowNode} node @param {RunState} run @param {import('./component-turns.mjs').CurrentTurn} done @returns {NextStep}
+ */
+const takeTurn = (node, run, done) => {
+  const { feedback, ...turn } = /** @type {NonNullable<ReturnType<typeof turnAfter>>} */ (turnAfter(done))
+  return enter(node, { ...FRESH, visit: run.nodes[node.id].visit + 1, feedback, sentBy: turn.round.sentBy, instruction: turn.round.instruction, turn }, run)
 }
 
 /** Who sends the run on with failures, by the kind of node it leaves: a call sends it as the review it runs. */
@@ -192,6 +210,17 @@ const isRefusal = (node, last) => questionSpec(/** @type {import('../decisions/q
 const closes = (run, phase, target) => !run.closed.includes(phase) && (target.kind === 'exit' || target.phase !== phase)
 
 /**
+ * An entry with the component it works for: the one it says, else the first of a new round, with
+ * what sent that one back; none on a node that writes no scenario.
+ * @param {WorkflowNode} node @param {Entry} entry @param {RunState} run @returns {Entry & { turn: import('./component-turns.mjs').CurrentTurn | null }}
+ */
+const inTurn = (node, entry, run) => {
+  if (entry.turn !== undefined) return { ...entry, turn: entry.turn }
+  const turn = writesScenarios(node) ? firstTurn(run, run.nodes[node.id], entry) : null
+  return turn === null ? { ...entry, turn } : { ...entry, turn, feedback: turn.round.turns[0].feedback }
+}
+
+/**
  * @param {WorkflowNode} node
  * @param {Entry} entry
  * @param {RunState} run
@@ -200,7 +229,7 @@ const closes = (run, phase, target) => !run.closed.includes(phase) && (target.ki
 const enter = (node, entry, run) => {
   if (node.kind === 'exit') return { kind: 'done', phase: run.closed.at(-1) ?? null }
   const phase = /** @type {string} */ (node.phase)
-  return { kind: /** @type {WorkStep['kind']} */ (node.kind), phase, node, ...entry }
+  return { kind: /** @type {WorkStep['kind']} */ (node.kind), phase, node, ...inTurn(node, entry, run) }
 }
 
 /** The ids of the nodes of the plugin's earlier workflows that ran gates, which a run started then may still point at. */

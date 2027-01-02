@@ -219,6 +219,18 @@ test('a lens whose trigger matches a changed path or an added line runs with the
   assert.deepEqual(JSON.parse(await contracts.tracking.read(SLUG, 'reviews/design_review-1/components.json'))[0].gates, [])
 })
 
+test('the code of a component that asks for contract tests gets the contract lens even when no contract test was written', async () => {
+  const delivers = (files) => (it) => [...nominal(it).slice(0, 3), agent({ work: ({ git }) => git.commit('feat(checkout): S1 Checkout pays by card', files) })(it)]
+  const lensesOf = async (/** @type {boolean} */ contractTesting, /** @type {string[]} */ files) => {
+    const host = scripted({ components: [{ ...API, contractTesting }] }, delivers(files))
+    await host.start()
+    return host.agentRunner.batches.at(-1).map(({ agent: id }) => id)
+  }
+
+  assert.ok((await lensesOf(true, ['tests/CheckoutTests.cs', 'src/Checkout.cs'])).includes('contract-fidelity-lens'))
+  assert.ok(!(await lensesOf(false, ['tests/CheckoutTests.cs', 'src/Checkout.cs'])).includes('contract-fidelity-lens'))
+})
+
 test('a lens runs on the trigger its node names, whichever lens it is: none runs it always, when="contract" waits for contracts', async () => {
   const review = edit(BUILT_IN_REVIEW,
     ['lens="mock-fidelity", when="mock"', 'lens="mock-fidelity"'],

@@ -82,6 +82,9 @@ scenario's acceptance test, S1's included:
 | External gateway (REST, SOAP, GraphQL, gRPC, Kafka, webhook sent…) | Microcks | Microcks |
 | Clock, randomness | fake | fake |
 
+A story on several components has one walking skeleton per back end, on that back end's first
+scenario ([One designer per component](../../reference/phases.md#distill-by-component)).
+
 These are the plugin's defaults; a team overrides them per component in `skraft-config.json`
 ([infrastructure policy](../../reference/skraft-config.md#infrastructure)). A React front end
 carries no walking skeleton of its own: its targeted tests stand in for the back end with MSW,

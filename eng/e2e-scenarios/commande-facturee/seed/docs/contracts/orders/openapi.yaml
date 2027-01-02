@@ -1,0 +1,41 @@
+openapi: 3.1.0
+info: { title: Orders, version: 1.0.0 }
+paths:
+  /orders:
+    post:
+      operationId: placeOrder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PlaceOrder' }
+      responses:
+        '201':
+          description: The order is created.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Order' }
+        '422':
+          description: The order is refused, nothing is created.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Refusal' }
+components:
+  schemas:
+    PlaceOrder:
+      type: object
+      required: [quantity, unitPrice]
+      properties:
+        quantity: { type: integer, description: Number of items. }
+        unitPrice: { type: number, description: Price of one item, in euros. }
+    Order:
+      type: object
+      required: [orderId, amount]
+      properties:
+        orderId: { type: string }
+        amount: { type: number, description: quantity x unitPrice, in euros. }
+    Refusal:
+      type: object
+      required: [reason]
+      properties:
+        reason: { type: string }

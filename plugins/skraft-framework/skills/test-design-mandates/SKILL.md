@@ -146,6 +146,8 @@ the entry point through the use case to the real internal gateways. S1, tagged
 binding of its Gherkin, like every scenario.
 
 - One per story, in a back-end component, never a React front end.
+- Story designed component by component: one per back-end component, on its first scenario, the
+  other components it calls doubled as the policy says; each declares its own exemption.
 - It drives the real entry point (HTTP endpoint, CLI command, webhook received, topic consumed),
   wired by the production composition root; it lives in the integration-test place of its component.
 - It asserts the wiring: the status, the shape of the response and one value S1 names, word for

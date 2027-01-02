@@ -48,14 +48,19 @@ Le brief porte la stack du composant et son réglage de contract testing ; la sk
 | Layer 1 — baseline | **toujours**, quel que soit l'opt-in | un test d'intégration `WebApplicationFactory` + `HttpClient` |
 | Layer 2 — Microcks | seulement quand l'opt-in est `true` | un test fournisseur `TestEndpointAsync(OPEN_API_SCHEMA)`, **ajouté** à la baseline |
 
+Avec plusieurs back, chacun active l'opt-in et répond de son propre contrat : Microcks envoie les
+requêtes de ce contrat au back démarré pour de vrai, donc une route que personne n'a écrite fait
+échouer son test. Chaque back a son propre Microcks, pour toute sa session de tests,
+chargé avec les contrats communs.
+
 La couche Microcks est **additive** — elle ne remplace jamais la baseline et n'est
 jamais supprimée. Le test de contrat passe par les mêmes commits rouge/vert que le code
 métier.
 
 ## Comment la lentille de fidélité l'audite
 
-Quand le diff relu touche un contrat, un appel `VerifyAsync`/`TestEndpointAsync`, ou un
-scaffold côté fournisseur, la `contract-fidelity-lens` rejoint les lentilles de la revue
+Quand le diff relu touche un contrat, un appel `VerifyAsync`/`TestEndpointAsync`, un scaffold
+côté fournisseur ou le code d'un composant qui a activé l'opt-in, la `contract-fidelity-lens` rejoint les lentilles de la revue
 DELIVER (conditionnelle, pas l'une des trois lentilles CORE).
 
 | Gate | Ce qu'elle vérifie | Sévérité |

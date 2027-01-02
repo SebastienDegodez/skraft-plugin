@@ -47,6 +47,11 @@ The brief carries the component's stack and its contract-testing setting; the
 | Layer 1 — baseline | **always**, regardless of opt-in | a `WebApplicationFactory` + `HttpClient` integration test |
 | Layer 2 — Microcks | only when the opt-in is `true` | a `TestEndpointAsync(OPEN_API_SCHEMA)` provider test, **added** to the baseline |
 
+With several back ends, each one opts in and answers for its own contract: Microcks sends the
+requests of that contract to the back end started for real, so a route nobody wrote fails its test.
+Each back end has one Microcks of its own, for its whole test session, loaded with the shared
+contracts.
+
 The Microcks layer is **additive** — it never replaces the baseline and is never
 suppressed. The contract test goes through the same red/green commits as the business
 code.
@@ -54,7 +59,7 @@ code.
 ## How the fidelity lens audits it
 
 When the reviewed diff touches a contract, a `VerifyAsync`/`TestEndpointAsync` call, or
-a provider-side scaffold, the `contract-fidelity-lens` joins the lenses of the DELIVER
+a provider-side scaffold, or the code of a component that opted in, the `contract-fidelity-lens` joins the lenses of the DELIVER
 review (conditional, not one of the three CORE lenses).
 
 | Gate | What it checks | Severity |

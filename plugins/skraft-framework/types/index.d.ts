@@ -8,7 +8,7 @@ export type SkraftRunView = {
   status: 'idle' | 'not-initialised' | 'running' | 'waiting' | 'done' | 'blocked' | 'tampered'
   reason: string
   phases: SkraftPhaseView[]
-  current: { step: string; phase: string; agent: string | null; gates: string[] | null; question: string | null; visit: number; attempt: number } | null
+  current: { step: string; phase: string; agent: string | null; gates: string[] | null; question: string | null; visit: number; attempt: number; component?: string } | null
   question: { key: string; kind: string; text: string; options: string[]; refusals: string[]; header: string } | null
   attempts: number
   costUsd: number | null

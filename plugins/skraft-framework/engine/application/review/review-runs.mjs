@@ -257,7 +257,7 @@ const prepareChanges = async (review) => {
  * @returns {Partial<Record<Scope, { paths: string[], patch: string }>>}
  */
 const scopesOf = (review, changes) => {
-  const used = new Set(['code', ...planLenses(review.step.node.branches, { ...changes, delivery: delivers(review) }).map(({ scope }) => scope)])
+  const used = new Set(['code', ...planLenses(review.step.node.branches, { ...changes, delivery: delivers(review), components: review.inputs.components ?? [] }).map(({ scope }) => scope)])
   return Object.fromEntries(SCOPES.filter((scope) => used.has(scope)).map((scope) => [scope, scopedChanges(changes, scope)]))
 }
 
@@ -413,7 +413,7 @@ const copied = async (review, rules) => {
  * @param {Review} review @param {Prepared} prepared
  * @returns {Promise<PlannedLens[]>}
  */
-const planLensInputs = async (review, prepared) => Promise.all(planLenses(review.step.node.branches, { ...prepared, delivery: delivers(review) }).map(async (lens) => {
+const planLensInputs = async (review, prepared) => Promise.all(planLenses(review.step.node.branches, { ...prepared, delivery: delivers(review), components: review.inputs.components ?? [] }).map(async (lens) => {
   const kinds = lens.blind ? lens.inputs : [/** @type {InputKind} */ ('overview'), ...lens.inputs]
   const tracked = lens.scope === null ? prepared.inputs : { ...prepared.inputs, ...prepared.scoped[lens.scope].inputs }
   const inputs = kinds.flatMap((kind) => tracked[kind].map((path) => ({ kind, path })))

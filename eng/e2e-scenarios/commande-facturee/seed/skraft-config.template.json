@@ -1,0 +1,9 @@
+{
+  "baseBranch": "main",
+  "publish": { "pullRequest": false, "visuals": false },
+  "components": [
+    {"name": "orders", "root": "orders", "stack": "dotnet", "mocking": {"strategy": "inprocess"}, "infrastructure": {"internalGateway": {"walkingSkeleton": "in-memory"}}, "paths": {"src": ["src"], "tests": ["tests"]}, "commands": {"build": "dotnet build --nologo", "test": "dotnet test --nologo"}, "contractTesting": true},
+    {"name": "billing", "root": "billing", "stack": "dotnet", "mocking": {"strategy": "inprocess"}, "infrastructure": {"internalGateway": {"walkingSkeleton": "in-memory"}}, "paths": {"src": ["src"], "tests": ["tests"]}, "commands": {"build": "dotnet build --nologo", "test": "dotnet test --nologo"}, "contractTesting": true},
+    {"name": "shop-web", "root": "shop-web", "stack": "react", "paths": {"src": ["src"], "tests": ["tests"]}, "commands": {"test": "npx vitest run"}}
+  ]
+}

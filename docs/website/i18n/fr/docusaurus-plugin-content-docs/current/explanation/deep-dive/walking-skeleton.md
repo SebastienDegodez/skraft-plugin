@@ -87,6 +87,9 @@ d'acceptation de chaque scénario, S1 compris :
 | Gateway externe (REST, SOAP, GraphQL, gRPC, Kafka, webhook émis…) | Microcks | Microcks |
 | Horloge, aléa | fake | fake |
 
+Une story sur plusieurs composants a un walking skeleton par back, sur le premier scénario de ce
+back ([Un designer par composant](../../reference/phases.md#distill-by-component)).
+
 Ce sont les défauts du plugin ; une équipe les surcharge par composant dans `skraft-config.json`
 ([politique d'infrastructure](../../reference/skraft-config.md#infrastructure)). Un front React ne
 porte pas de walking skeleton à lui : ses tests ciblés remplacent le back par MSW, ses tests

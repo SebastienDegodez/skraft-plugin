@@ -83,29 +83,38 @@ const SCENARIO_REVIEW = {
 }
 
 /**
- * Where the designer's traced run of the acceptance tests, labelled `red`, left its output; null when it traced none.
- * @param {Context} context @param {string} writer the node that writes the scenarios
+ * Where the designer's traced run of the acceptance tests, labelled `red`, left its output: the last
+ * one of the story, or of each component designed apart; none when it traced none.
+ * @param {Context} context @param {RunState['nodes'][string]} state the node that writes the scenarios @param {string} writer its id
  */
-const redLogOf = ({ deps, slug, journal }, writer) => {
-  const kept = journal.events.findLast((/** @type {RunEvent} */ event) => event.type === 'evidence.checked' && event.red === true && event.step === writer)
-  return kept === undefined ? null : deps.files.location(slug, kept.runs[0].log)
+const redLogsOf = ({ deps, slug, journal }, { taken }, writer) => {
+  const reds = journal.events.filter((/** @type {RunEvent} */ event) => event.type === 'evidence.checked' && event.red === true && event.step === writer)
+  const last = Object.keys(taken).length === 0 ? [reds.at(-1)] : Object.values(taken).map(({ visits }) => reds.findLast(({ visit }) => visits.includes(visit)))
+  return last.flatMap((kept) => (kept === undefined ? [] : [deps.files.location(slug, kept.runs[0].log)]))
 }
 
+/** The `.feature` files the test plans of the story name, each once. @param {Context} context @param {string[]} plans */
+const featuresOf = async ({ deps, slug }, plans) => {
+  const texts = await Promise.all(plans.map((plan) => deps.files.read(slug, plan)))
+  return [...new Set(texts.flatMap((text) => namedFeatures(/** @type {string} */ (text))))]
+}
+
+/** The red of each part of the story, once. @param {NonNullable<RunState['scenarios']>} scenarios */
+const redsOf = ({ list, oracles }) => [...new Map(list.map(({ index }) => [oracles[index].sha, oracles[index]])).values()].map(({ sha, subject, files }) => ({ sha, subject, files }))
+
 /**
- * The scenarios, the `.feature` files the test plan names, the groups and the red of the
+ * The scenarios, the `.feature` files the test plans name, the groups and the reds of the
  * acceptance tests, once the node that writes them recorded them; a question the machine cannot ask before.
  * @param {Context} context @param {RunState} run @returns {Promise<Plan>}
  */
 const scenarioReviewPlan = async (context, { scenarios, nodes }) => {
   if (scenarios === null) return { environment: 'the run recorded no scenario of the story to show yet; put the scenario review after the node that writes them' }
-  const oracle = scenarios.oracles[1]
   const writer = /** @type {string} */ (scenarioWriter(context.loaded.workflow))
-  const [plan] = nodes[writer].outputs
-  const features = namedFeatures(/** @type {string} */ (await context.deps.files.read(context.slug, plan)))
-  const { skeleton, exemption, list, groups } = scenarios
-  const log = redLogOf(context, writer)
-  const facts = { scenarios: list, features, groups, exemption: skeleton === null ? exemption : null, red: { sha: oracle.sha, subject: oracle.subject, files: oracle.files }, log }
-  return { text: scenarioReviewText({ scenarios: list, features, skeleton, exemption, oracle, groups, log }), subjects: oracle.files, facts }
+  const { skeleton, exemption, list, groups, parts } = scenarios
+  const [reds, logs] = [redsOf(scenarios), redLogsOf(context, nodes[writer], writer)]
+  const features = await featuresOf(context, parts === undefined ? nodes[writer].outputs.slice(0, 1) : nodes[writer].outputs)
+  const facts = { scenarios: list, features, groups, exemption: skeleton === null ? exemption : null, red: reds[0], log: logs[0] ?? null, ...(parts === undefined ? {} : { reds, logs }) }
+  return { text: scenarioReviewText({ scenarios: list, features, skeleton, exemption, reds, groups, logs }), subjects: reds.flatMap(({ files }) => files), facts }
 }
 
 /** The engine ends a pass of a design run itself: no human answers, so no answer is acted on. @type {Questionnaire} */

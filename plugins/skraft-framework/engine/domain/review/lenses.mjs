@@ -1,3 +1,4 @@
+import { joinRelative, pathUnder } from '../config/relative-path.mjs'
 import { FAMILY } from '../config/model-assignment.mjs'
 
 /**
@@ -21,6 +22,7 @@ import { FAMILY } from '../config/model-assignment.mjs'
  *   runs the lens only in a run's DELIVER review, the one bound to the delivery's trace, never on a pull request
  * @typedef {string} Family a kebab-case word: economy, reviewer, gpt-codex…
  * @typedef {import('./changes.mjs').Scope} Scope
+ * @typedef {import('../config/skraft-config.mjs').Component} Component
  * @typedef {{ name: string, model: Family | null }} LensSpec
  * @typedef {{
  *   id: string, name: string, agent: string, inputs: readonly InputKind[], blind: boolean, scope: Scope | null,
@@ -99,15 +101,20 @@ const lensOf = (spec) => {
 /**
  * The lenses of a review node that run on these changes: every lens without a trigger, each
  * one whose trigger matches a changed path or a line the patch adds or keeps, and a delivery
- * lens when the review reads a delivery's trace.
+ * lens when the review reads a delivery's trace. A contract lens runs too when the code of a
+ * component that asks for contract tests changes: the one that was not written matches nothing.
  * @param {Array<{ lens: string, when: TriggerName | null }>} branches the node's lenses in order, each with its trigger
- * @param {{ paths: string[], patch: string, delivery: boolean }} changes delivery: the review is bound to a delivery's trace
+ * @param {{ paths: string[], patch: string, delivery: boolean, components: readonly Component[] }} changes delivery: the review is bound to a delivery's trace
  * @returns {Lens[]}
  */
-export const planLenses = (branches, { paths, patch, delivery }) => {
+export const planLenses = (branches, { paths, patch, delivery, components }) => {
   const lines = keptLines(patch)
-  return branches.filter(({ when }) => when === null || (when === 'delivery' ? delivery : fires(TRIGGERS[when], paths, lines))).map(({ lens }) => lensOf(lens))
+  const provides = components.some((component) => component.contractTesting && paths.some(inSourceOf(component)))
+  return branches.filter(({ when }) => when === null || (when === 'delivery' ? delivery : (when === 'contract' && provides) || fires(TRIGGERS[when], paths, lines))).map(({ lens }) => lensOf(lens))
 }
+
+/** Whether a path is code of the component. @param {Component} component */
+const inSourceOf = ({ root, paths }) => (/** @type {string} */ path) => paths.src.some((src) => pathUnder(path, joinRelative(root, src)))
 
 /** @param {Trigger} trigger @param {string[]} paths @param {string[]} lines */
 const fires = (trigger, paths, lines) => paths.some((path) => trigger.path.test(path)) || lines.some((line) => trigger.line.test(line))

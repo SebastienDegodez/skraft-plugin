@@ -1,3 +1,4 @@
+import { passesOf } from '../pipeline/component-turns.mjs'
 import { statusLine } from './run-status.mjs'
 import { drawnOrder } from './workflow-drawing.mjs'
 
@@ -55,5 +56,5 @@ export const WHAT =Object.freeze({
 const progressOf = (state) => {
   const outcome = state?.open ? 'in progress' : state?.last?.outcome
   if (state === undefined || outcome === undefined) return ''
-  return `: ${outcome}${state.visit > 1 ? `, pass ${state.visit}` : ''}`
+  return `: ${outcome}${passesOf(state) > 1 ? `, pass ${passesOf(state)}` : ''}`
 }

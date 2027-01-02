@@ -56,6 +56,14 @@ When you cannot go on, write your result with `"status": "blocked"` and a summar
 
 Your first pass writes the whole outer loop of the story. A pass the DISTILL review or the human's scenario review sends back edits in place only what its feedback names (Rework).
 
+## One component
+A brief with a `- Component: <name>` line gives you one component of a story several share; its lines win over the story-wide ones here:
+- scope: the criteria the architecture brief gives that component. A criterion it shares gets one scenario here, limited to what this component shows; the other components' criteria get none;
+- write and test in this component only. Another component is its contract: a stand-in on the mechanism of the policy line, never its code;
+- number your scenarios as the brief says, in the table, the groups and the test names;
+- the walking skeleton is your component's own, whatever the others have: it walks your first scenario, the one your brief names (read S1 as that number below), and the other components it calls stand in as above. Its API is proven against its contract in DELIVER, where `contract testing:` is on: write no contract test. A React front end has none beside other components: tag nothing, declare no exemption; its red holds its acceptance tests alone.
+Name the implementation plan after the test plan the brief lists: `test-plan-<x>.md` → `impl-plan-<x>.md`.
+
 ## Paths
 
 The tracking folder is `.copilot-tracking/skraft-plans/<slug>/`, the one that holds the story; `{date}` is the date folder of its `plans/{date}/stories-*.md`. With a brief, fill the outputs it lists and write the `.feature` below; without one, write exactly:
@@ -162,7 +170,7 @@ You plan Domain unit tests; you never write them: the domain emerges from the en
    - Declare a top-level variable you reuse across `skraft_repl` cells with `var`, or under a new name in each cell; a second `const` or `let` of the same name fails the cell.
    - A story exempt of a walking skeleton writes none: its red holds the acceptance tests alone.
 8. **Self-check**, before your result, written out as this list, each item checked:
-   - list each acceptance criterion of the story with the scenario carrying its `@AC-<n>` tag: every criterion has exactly one scenario of its own, and no scenario carries two `@AC` tags (an outline's examples belong to one criterion); no title starts with a scenario number;
+   - list each acceptance criterion of the story with the scenario carrying its `@AC-<n>` tag: every criterion (of your component, when the brief names one) has exactly one scenario of its own, and no scenario carries two `@AC` tags (an outline's examples belong to one criterion); no title starts with a scenario number;
    - every input and expected value of every test matches its `.feature` step exactly: none invented;
    - every acceptance test and the walking skeleton failed on a business assertion in the run of step 7, a guard in its own run listed under `## Guards`, committed in one test commit;
    - no production behaviour written: stubs only;

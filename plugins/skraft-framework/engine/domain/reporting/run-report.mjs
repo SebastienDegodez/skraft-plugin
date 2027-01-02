@@ -9,7 +9,7 @@ import { REFRESHED } from '../architecture/refresh.mjs'
 /**
  * The run report: time, cost and retries of each step, and every answer a human gave, read from
  * the journal alone. A step started again (a retry, or a new visit the gates, a review or a human
- * sent back) counts one retry.
+ * sent back) counts one retry, the first start of each component of a step that works one by one none.
  *
  * @typedef {import('../journal/run-state.mjs').RunEvent} RunEvent
  * @typedef {{
@@ -34,7 +34,8 @@ import { REFRESHED } from '../architecture/refresh.mjs'
  *   write on the forge with its outcome, in journal order; agents: what
  *   each agent ran on, in the order it first started; startedAt: the first event's; elapsedMs:
  *   from the first event to the last.
- * @typedef {{ step: string, phase: string, visits: number, attempts: number, durationMs: number, costUsd: number | null, outcome: string | null, open: boolean }} Row
+ * @typedef {{ step: string, phase: string, visits: number, attempts: number, durationMs: number, costUsd: number | null, outcome: string | null, open: boolean, turns: Record<string, number> }} Row
+ *   turns: how many passes each component had, for a step that works one component at a time
  */
 
 export const RUN_REPORT_FILE = 'run-report.md'
@@ -65,8 +66,9 @@ const answersOf = (events) => {
 
 /** @param {Map<string, Row>} rows @param {RunEvent} event */
 const started = (rows, event) => {
-  const row = rows.get(event.step) ?? /** @type {Row} */ ({ step: event.step, phase: event.phase, visits: 0, attempts: 0, durationMs: 0, costUsd: null, outcome: null })
-  row.visits = event.visit
+  const row = rows.get(event.step) ?? /** @type {Row} */ ({ step: event.step, phase: event.phase, visits: 0, attempts: 0, durationMs: 0, costUsd: null, outcome: null, turns: {} })
+  if (event.component !== undefined && event.attempt === 1) row.turns[event.component] = (row.turns[event.component] ?? 0) + 1
+  row.visits = event.component === undefined ? event.visit : Math.max(...Object.values(row.turns))
   row.attempts += 1
   row.open = true
   rows.set(event.step, row)
@@ -96,8 +98,8 @@ const ON_EVENT = Object.freeze({ __proto__: null, 'step.started': started, 'step
 const addCost = (total, cost) => (typeof cost === 'number' ? (total ?? 0) + cost : total)
 
 /** @param {Row} row @returns {StepReport} */
-const stepOf = ({ step, phase, visits, attempts, durationMs, costUsd, outcome, open }) => ({
-  step, phase, visits, attempts, retries: attempts - 1, durationMs, costUsd, outcome: open ? null : outcome,
+const stepOf = ({ step, phase, visits, attempts, durationMs, costUsd, outcome, open, turns }) => ({
+  step, phase, visits, attempts, retries: attempts - Math.max(1, Object.keys(turns).length), durationMs, costUsd, outcome: open ? null : outcome,
 })
 
 /** @param {StepReport[]} steps @returns {ReportTotals} */

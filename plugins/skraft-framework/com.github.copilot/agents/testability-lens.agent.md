@@ -35,6 +35,8 @@ Your skills are `acceptance-review-criteria` and `acceptance-review-testability`
 | T4 | Well-formed Gherkin | Every `.feature` the coverage matrix of the test plan cites is a file in its component's tests paths, beside the acceptance tests that bind it; each scenario says Given, When and Then; an outline's `Examples` fill every placeholder its title and steps open; no two scenarios of one file share a title, no title the patch adds starts with a scenario number (`S1_…`, `S1 …`); keywords in English and no `# language:` header other than `en`. | blocker |
 | T1 | One observable behaviour | Each scenario and test checks one behaviour through an observable outcome and depends on no time, order or randomness it does not fix. | high |
 
+A story designed component by component has one walking skeleton per back-end component, on that component's first scenario, or that component's own exemption; its React front end has none. Judge each as a story's: S1 reads as the first scenario of that component's test plan.
+
 ## Output
 
 - End your final message with the YAML block your brief shows.

@@ -174,7 +174,7 @@ The `distill_review` review: 4 lenses, verdict computed by the engine.
 | **T3** | `testability` | The walking skeleton and the acceptance test of the scenario in progress exist and each fails on an assertion, not on a compile, import or setup error; a test that passes in the red run is a finding unless it is a proven [guard](../explanation/pipeline/distill.md#guards); the patch's production code is a skeleton whose signatures answer the empty value of their type, with, for the walking skeleton, the entry point, ports and adapters of its chain wired in the composition root. | blocker |
 | **T4** | `testability` | Well-formed Gherkin: every `.feature` the test plan cites exists in its component's tests paths, beside the acceptance tests that bind it; each scenario says Given, When and Then; an outline's `Examples` fill every placeholder; no two scenarios of a file share a title; keywords in English. | blocker |
 | **G7** | `boundary-enforcement` | Every scenario in the test plan targets an Application use case the event model names (one of its Commands or Queries); an implementation-plan step that writes no scenario's acceptance test (an API or HTTP test of a later circle) is out of its scope. | blocker |
-| **G8** | `boundary-enforcement` | The story has a walking skeleton walking S1, tagged `@walking-skeleton`, in a back-end component: a plain test with no Gherkin that drives the real entry point through the use case to the real internal gateways, S1 keeping its own acceptance test beside it; or the declared exemption (`library`, `refactoring`, `docs-only`) holds and the story's changes bear it out; S1 alone is tagged `@walking-skeleton`. | blocker |
+| **G8** | `boundary-enforcement` | The story has a walking skeleton walking S1, tagged `@walking-skeleton`, in a back-end component: a plain test with no Gherkin that drives the real entry point through the use case to the real internal gateways, S1 keeping its own acceptance test beside it; or the declared exemption (`library`, `refactoring`, `docs-only`) holds and the story's changes bear it out; S1 alone is tagged `@walking-skeleton`. A story designed component by component has one per back end, on its first scenario. | blocker |
 | **E1** | `boundary-enforcement` | The acceptance test of every scenario, S1 included, drives only its use case; the walking skeleton drives only the real entry point. Neither calls or asserts on a domain internal, a repository or an infrastructure class. Constructing the use case's real collaborators to hand them to its constructor, or the walking skeleton's test host and containers, is wiring, not a finding. | blocker |
 | **E2** | `boundary-enforcement` | Test doubles replace only outer-edge dependencies, never a domain object or the use case; DISTILL's skeleton is the real module. | high |
 
@@ -219,8 +219,8 @@ a pull request through `skraft review --pr`.
 | **M2** | `mock-fidelity` | The mock is wired into the test host. | blocker |
 | **M3** | `mock-fidelity` | No real downstream call leaks. | blocker |
 | **M4** | `mock-fidelity` | The double stands in for the downstream, never for the system under test. | high |
-| **K1** | `contract-fidelity` | When the component asks for contract tests, the patch has an integration test that starts the app in-process and calls it over HTTP. | blocker |
-| **K2** | `contract-fidelity` | When the component asks for contract tests, the patch also has a Microcks provider verification (`TestEndpointAsync`, `OPEN_API_SCHEMA` runner). | high |
+| **K1** | `contract-fidelity` | For each operation the patch adds or changes in a component that asks for contract tests, that component has an integration test that starts the app in-process and calls it over HTTP. | blocker |
+| **K2** | `contract-fidelity` | That component also has a Microcks provider verification (`TestEndpointAsync`, `OPEN_API_SCHEMA` runner) against its published contract, each such operation with an example. | high |
 | **K3** | `contract-fidelity` | A Microcks provider verification asserts its result. | blocker |
 | **K4** | `contract-fidelity` | The integration test asserts the response contract. | high |
 | **K5** | `contract-fidelity` | No real downstream call leaks. | blocker |
@@ -232,7 +232,7 @@ a pull request through `skraft review --pr`.
 
 `quality-gates` runs only in a run's DELIVER review (`when="delivery"`), never on a pull request: a pull request has no trace.
 `mock-fidelity` runs only on changes that touch mocks (`when="mock"`), `contract-fidelity` only on
-changes that touch contracts (`when="contract"`)
+changes that touch contracts or the code of a component whose `contractTesting` is `true` (`when="contract"`)
 ([triggers](./workflow-dot.mdx#conditional-lenses)).
 
 The engine also checks, with no gate id, the commits of each attempt (`commits.checked`):
