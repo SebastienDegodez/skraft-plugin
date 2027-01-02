@@ -296,10 +296,25 @@ const statusLines = (view) => [
   `${skraftOf(view.slug)}: ${view.status}`,
   ...view.phases.map(({ phase, state }) => `${phase}  ${state}`),
   ...(view.current ? [currentLine(view.current)] : []),
+  ...(view.scenarios ? scenarioLines(view.scenarios) : []),
   ...(view.question ? [answerLine(view.question)] : []),
   ...(view.costUsd !== null ? [`cost: ${costText(view.costUsd)}`] : []),
   ...(view.reason ? [view.reason] : []),
 ]
+
+/**
+ * The walking skeleton then each scenario, with where its test stands, then why the runs of an
+ * attempt count for nothing.
+ * @param {NonNullable<import('../../application/pipeline/observe-usecase.mjs').RunView['scenarios']>} scenarios
+ */
+const scenarioLines = ({ skeleton, list, reason }) => [
+  `walking skeleton  ${skeleton.state === 'exempt' ? `none (${skeleton.exemption})` : testState(skeleton)}`,
+  ...list.map((scenario) => `S${scenario.index}  ${testState(scenario)}  ${scenario.title} (${scenario.component})`),
+  ...(reason ? [`runs not counted: ${reason}`] : []),
+]
+
+/** @param {{ state: string, delivered: boolean }} test */
+const testState = ({ state, delivered }) => (delivered ? `${state}, delivered` : state)
 
 /**
  * The node the run stands on: a question node by its question, an agent node by its agent and

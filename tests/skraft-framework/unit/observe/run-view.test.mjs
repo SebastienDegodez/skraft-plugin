@@ -39,7 +39,7 @@ const PENDING_GRAPH = Object.freeze({
 })
 /** What lenses that all passed with no finding say. @param {...string} names */
 const passing = (...names) => names.map((lens) => ({ lens, verdict: 'pass', findings: 0 }))
-const NO_RUN = Object.freeze({ graph: PENDING_GRAPH, reviews: [], evidence: [], agents: [] })
+const NO_RUN = Object.freeze({ graph: PENDING_GRAPH, reviews: [], evidence: [], agents: [], scenarios: null })
 /** The view less its graph and its agents, which the scenarios on them assert. */
 const core = ({ graph, agents, ...rest }) => rest
 
@@ -94,10 +94,10 @@ test('the view follows a run, its open step, its attempts and its cost', async (
 
   assert.deepEqual(seen, [{
     slug: SLUG, status: 'running', reason: '', phases: phases('open', 'pending', 'pending', 'pending', 'pending'),
-    current: { step: 'research', phase: 'RESEARCH', agent: 'solution-researcher', question: null, visit: 1, attempt: 1 }, question: null, attempts: 1, costUsd: null, reviews: [], evidence: [],
+    current: { step: 'research', phase: 'RESEARCH', agent: 'solution-researcher', question: null, visit: 1, attempt: 1 }, question: null, attempts: 1, costUsd: null, reviews: [], evidence: [], scenarios: null,
   }, {
     slug: SLUG, status: 'running', reason: '', phases: phases('closed', 'open', 'pending', 'pending', 'pending'),
-    current: { step: 'design', phase: 'DESIGN', agent: 'solution-architect', question: null, visit: 1, attempt: 1 }, question: null, attempts: 3, costUsd: 0.75, reviews: [], evidence: [],
+    current: { step: 'design', phase: 'DESIGN', agent: 'solution-architect', question: null, visit: 1, attempt: 1 }, question: null, attempts: 3, costUsd: 0.75, reviews: [], evidence: [], scenarios: null,
   }])
   assert.deepEqual((await host.view()).status, 'blocked')
 })

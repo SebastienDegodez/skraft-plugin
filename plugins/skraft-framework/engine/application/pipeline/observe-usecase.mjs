@@ -6,6 +6,7 @@ import { reviewPasses } from '../../domain/reporting/review-passes.mjs'
 import { qualityEvidence } from '../../domain/reporting/run-facts.mjs'
 import { agentModels } from '../../domain/reporting/agent-models.mjs'
 import { NO_ACTIVE_PIPELINE } from './active-run.mjs'
+import { scenarioProgress } from './scenario-progress.mjs'
 import { loadConfig } from '../config/bases.mjs'
 import { BUILT_IN, loadWorkflow } from '../workflow/load-workflow.mjs'
 import { following } from '../workflow/run-workflow.mjs'
@@ -32,12 +33,14 @@ import { journalEntries, unverifiedCount } from '../../domain/reporting/journal-
  *   reviews: import('../../domain/reporting/review-passes.mjs').ReviewPass[],
  *   evidence: import('../../domain/reporting/run-facts.mjs').EvidenceFact[],
  *   agents: import('../../domain/reporting/agent-models.mjs').AgentModel[],
+ *   scenarios: import('../../domain/reporting/scenario-states.mjs').ScenarioStates | null,
  * }} RunView
  *   phases: those of the workflow the run follows; when it cannot be read, those the journal
  *   names. question: the one the run waits on, until a human answers it. graph: the workflow's
  *   steps and edges with where the run stands; reviews: the last pass of each review step;
  *   evidence: the traced runs the delivery stands on; agents: what
- *   each agent the run started runs on under the host that started it.
+ *   each agent the run started runs on under the host that started it; scenarios: where the walking
+ *   skeleton and each scenario of the story stand, null until its plan is recorded.
  * @typedef {import('../../domain/journal/run-state.mjs').RunEvent} RunEvent
  * @typedef {import('../../domain/workflow/workflow.mjs').Workflow} Workflow
  * @typedef {import('../../domain/pipeline/run-kind.mjs').RunKind} RunKind
@@ -46,6 +49,7 @@ import { journalEntries, unverifiedCount } from '../../domain/reporting/journal-
  *   workspace: import('../ports/workspace.mjs').ConfigSource,
  *   userSettings: import('../ports/user-settings.mjs').UserSettings,
  *   workflowSource: import('../ports/workflow-source.mjs').WorkflowSource,
+ *   files: import('../ports/tracking-files.mjs').TrackingFiles,
  * } & Parameters<typeof openJournal>[0]} ObserveDeps
  * @typedef {{ slug: string | null, status: RunView['status'], reason: string } & import('../../domain/reporting/run-report.mjs').RunReport} RunReportView
  * @typedef {'verified' | 'tampered' | 'unverifiable' | 'none'} ChainState
@@ -110,7 +114,7 @@ const view = async (deps) => {
   if (slug === null || opened === null) return withoutRun({ slug, status: 'idle', reason: NO_ACTIVE_PIPELINE }, workflow)
   if (!opened.ok) return withoutRun({ slug, status: 'tampered', reason: opened.reason }, workflow)
   if (opened.journal.events.length === 0) return withoutRun({ slug, status: 'not-initialised', reason: notInitialised(slug) }, workflow)
-  return runView(slug, opened.journal.events, workflow)
+  return { ...runView(slug, opened.journal.events, workflow), scenarios: await scenarioProgress(deps, { slug, events: opened.journal.events }) }
 }
 
 /**
@@ -126,16 +130,17 @@ const withoutRun = (where, workflow) => ({
   attempts: 0,
   costUsd: null,
   graph: runGraph(workflow, [], {}),
-  reviews: [],
-  evidence: [],
-  agents: [],
+  ...NO_RESULTS,
 })
+
+/** What the steps of a run that has none came to. @type {Pick<RunView, 'reviews' | 'evidence' | 'agents' | 'scenarios'>} */
+const NO_RESULTS = Object.freeze({ reviews: [], evidence: [], agents: [], scenarios: null })
 
 /**
  * @param {string} slug
  * @param {RunEvent[]} events
  * @param {Workflow | null} workflow
- * @returns {RunView}
+ * @returns {Omit<RunView, 'scenarios'>}
  */
 const runView = (slug, events, workflow) => {
   const run = deriveRun(events)
@@ -145,7 +150,7 @@ const runView = (slug, events, workflow) => {
 /**
  * The run's status, phases, open step, waiting question and totals.
  * @param {RunState} run @param {Workflow | null} workflow
- * @returns {Omit<RunView, 'slug' | 'graph' | 'reviews' | 'evidence' | 'agents'>}
+ * @returns {Omit<RunView, 'slug' | 'graph' | 'reviews' | 'evidence' | 'agents' | 'scenarios'>}
  */
 const whereRunStands = (run, workflow) => ({
   status: statusOf(run),

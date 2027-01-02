@@ -8,8 +8,8 @@ import { fileURLToPath } from 'node:url'
 import { runCli, USAGE } from '../../../../plugins/skraft-framework/engine/drivers/cli/run-cli.mjs'
 import { runSkraftPipelineWorkflow } from '../../../../plugins/skraft-framework/engine/drivers/copilot-workflow/skraft-pipeline-workflow.mjs'
 import { createNodeAdapters } from '../../../../plugins/skraft-framework/engine/infrastructure/node-adapters.mjs'
-import { actsAs, copilotHost, simulatedContext } from '../copilot-workflow/simulated-host.mjs'
-import { PAY, SLUG, blocked, briefOf, deliverWith, designateWorkflow, pipelineRepository, scriptedLlm } from '../support/pipeline-repository.mjs'
+import { actsAs, answeringSession, copilotHost, simulatedContext } from '../copilot-workflow/simulated-host.mjs'
+import { CHECK, PAY, SLUG, acceptanceWith, blocked, briefOf, deliverWith, designateWorkflow, pipelineRepository, scriptedLlm } from '../support/pipeline-repository.mjs'
 import { journal } from '../support/workspace.mjs'
 import { ISSUE, issueFile, repositoryOnForge } from '../support/issue-forge.mjs'
 import { fillsItsOutputs, scriptedModHost, stops } from '../claude-mod/support/scripted-mod-host.mjs'
@@ -105,7 +105,7 @@ test('skraft status prints the view of the active pipeline, as text or JSON', as
   assert.equal(json.code, 0)
   const { graph, ...view } = JSON.parse(json.out.join('\n'))
   assert.deepEqual(view, {
-    slug: 'checkout', status: 'running', reason: '', phases: PHASES.map((phase) => ({ phase, state: 'pending' })), current: null, question: null, attempts: 0, costUsd: null, reviews: [], evidence: [], agents: [],
+    slug: 'checkout', status: 'running', reason: '', phases: PHASES.map((phase) => ({ phase, state: 'pending' })), current: null, question: null, attempts: 0, costUsd: null, reviews: [], evidence: [], agents: [], scenarios: null,
   })
   assert.deepEqual([graph.nodes.length, graph.edges.length, graph.nodes[0]], [12, 16, {
     id: 'research', kind: 'agent', phase: 'RESEARCH', what: 'solution-researcher', state: 'pending', outcome: null, visits: 0, attempts: 0, retries: 0, durationMs: 0, costUsd: null,
@@ -162,6 +162,40 @@ test('skraft status shows the cost a Claude Code run journaled as approximate', 
   const status = await inProcess(mod.root, ['status'])
 
   assert.ok(status.out.includes('cost: ~$0.42'), status.out.join('\n'))
+})
+
+test('skraft status tells where the walking skeleton and each scenario stand: red before the delivery, green and delivered after it, whatever becomes of the trace', async (t) => {
+  const { cwd } = pipelineRepository(t)
+  const shown = () => spawnSync(process.execPath, [cli, 'status'], { cwd, encoding: 'utf8', env: { ...process.env, HOME: `${cwd}-home`, USERPROFILE: `${cwd}-home` } }).stdout.split('\n').filter((line) => /^(walking skeleton|S\d+|runs not counted)/.test(line))
+  const before = []
+  const engineer = (brief, repository) => {
+    before.push(...shown())
+    deliverWith(PAY)(brief, repository)
+  }
+  const llm = scriptedLlm({ cwd, acts: { 'software-engineer': [engineer] } })
+
+  await runSkraftPipelineWorkflow(simulatedContext({ args: { slug: SLUG }, otherwise: actsAs(llm) }).ctx, copilotHost(cwd, pluginRoot, answeringSession({ answers: ['RATIFIED'] })))
+
+  assert.deepEqual(before, ['walking skeleton  red', 'S1  red  Customer pays by card (app)'])
+  const after = ['walking skeleton  green, delivered', 'S1  green, delivered  Customer pays by card (app)']
+  assert.deepEqual(shown(), after)
+
+  const trace = tracking(cwd, SLUG, 'logs', 'runs', 'deliver-1-1', 'runs.jsonl')
+  writeFileSync(trace, readFileSync(trace, 'utf8').replace('"exitCode":0', '"exitCode":1'))
+  assert.deepEqual(shown(), [...after, "runs not counted: runs.jsonl line 1 does not carry the signature of the run's key"])
+})
+
+test('skraft status says why a story has no walking skeleton', async (t) => {
+  const { cwd } = pipelineRepository(t)
+  const designer = (brief, repository) => {
+    acceptanceWith(CHECK)(brief, repository)
+    const plan = brief.outputs.find((path) => path.includes('test-plan-'))
+    writeFileSync(plan, `${readFileSync(plan, 'utf8').replace(' @walking-skeleton ', ' @happy-path ')}\nWalking skeleton exemption: library\n`)
+  }
+  const llm = scriptedLlm({ cwd, acts: { 'acceptance-designer': [designer], 'software-engineer': [blocked('later')] } })
+  await assert.rejects(runSkraftPipelineWorkflow(simulatedContext({ args: { slug: SLUG }, otherwise: actsAs(llm) }).ctx, copilotHost(cwd, pluginRoot, answeringSession({ answers: ['RATIFIED'] }))), { message: 'paused at deliver-1' })
+
+  assert.ok((await inProcess(cwd, ['status'])).out.includes('walking skeleton  none (library)'))
 })
 
 test('skraft status says the journal is tampered and exits 1', async (t) => {
